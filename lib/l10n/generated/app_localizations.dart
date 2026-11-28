@@ -2780,7 +2780,7 @@ abstract class AppLocalizations {
   /// **'Nicht hinzugefügt. {reason}'**
   String shoppingAddFailed(String reason);
 
-  /// Snackbar when Tandoor found no food in the typed line.
+  /// Snackbar when the typed line has no food, such as only an amount.
   ///
   /// In de, this message translates to:
   /// **'„{text}“ habe ich nicht verstanden. Versuch es mit Menge und Artikel, etwa „2 Zitronen“.'**

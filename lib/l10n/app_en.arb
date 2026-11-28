@@ -473,7 +473,7 @@
   },
   "shoppingAddUnparsed": "I didn't understand “{text}”. Try an amount and an item, like “2 lemons”.",
   "@shoppingAddUnparsed": {
-    "description": "Snackbar when Tandoor found no food in the typed line.",
+    "description": "Snackbar when the typed line has no food, such as only an amount.",
     "placeholders": {
       "text": {
         "type": "String",
