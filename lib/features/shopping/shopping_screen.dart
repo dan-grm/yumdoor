@@ -10,11 +10,11 @@ import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
-import '../../domain/models/recipe_draft.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/services/food_note.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/shopping_list_groups.dart';
+import '../../domain/services/shopping_line.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
@@ -290,38 +290,36 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     await set(checked);
   }
 
-  /// Adds the typed [line] ("2 Zitronen"): Tandoor splits it into amount,
-  /// unit and food. Returns whether it is on the list now.
+  /// Adds the typed [line] ("2 Zitronen"): the app splits it into amount,
+  /// unit (only one the space has) and food, and finds or creates the food.
+  /// Tandoor's ingredient parser isn't used, it creates units. Returns
+  /// whether it is on the list now.
   Future<bool> _addLine(String line) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
       _show(messenger, (context) => context.l10n.offlineWriteDisabled);
       return false;
     }
-    final parser = ref.read(ingredientParserProvider);
     final list = ref.read(shoppingListProvider.notifier);
     Failure? failure;
     final foodId = await () async {
       try {
-        final parsed = await parser.parse(line);
-        if (parsed.food case NamedRef(
-          id: final foodId?,
-          name: final foodName,
-        )) {
-          // Tandoor has no note on an entry: it goes into the food's name,
+        final parsed = await parseShoppingLine(
+          line,
+          () => ref.read(unitRepositoryProvider).autocomplete('', limit: 200),
+        );
+        if (parsed != null) {
+          // Tandoor has no note on an entry: it stays in the food's name,
           // which is found or created (docs/TANDOOR_API.md#shopping-list).
-          final noted = parsed.note.trim().isEmpty
-              ? foodId
-              : (await ref
-                        .read(foodRepositoryProvider)
-                        .create(joinFoodNote(foodName, parsed.note)))
-                    .id;
+          final food = await ref
+              .read(foodRepositoryProvider)
+              .create(parsed.food);
           failure = await list.addItem(
-            noted,
+            food.id,
             parsed.amount,
             unitId: parsed.unit?.id,
           );
-          return noted;
+          return food.id;
         }
       } on Failure catch (error) {
         failure = error;

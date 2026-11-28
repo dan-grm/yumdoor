@@ -5,16 +5,14 @@ import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/food.dart';
-import 'package:yumdoor/domain/models/parsed_ingredient.dart';
-import 'package:yumdoor/domain/models/recipe_draft.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
+import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
-import '../../fakes/fake_ingredient_parser.dart';
 import '../../fakes/fake_shopping_repository.dart';
 import '../../fixtures/shopping.dart';
 import '../fonts.dart';
@@ -25,21 +23,15 @@ void main() {
 
   late FakeShoppingRepository repository;
   late FakeFoodRepository foods;
-  late FakeIngredientParser parser;
+  late FakeUnitRepository units;
 
   setUp(() {
     repository = FakeShoppingRepository(entries: mockupShoppingList());
     foods = FakeFoodRepository(const [
       Food(id: 1, name: 'Karotte'),
-      Food(id: 20, name: 'Zitrone'),
+      Food(id: 20, name: 'Zitrone', pluralName: 'Zitronen'),
     ]);
-    parser = FakeIngredientParser({
-      '2 Zitronen': const ParsedIngredient(
-        originalText: '2 Zitronen',
-        food: NamedRef(id: 20, name: 'Zitrone'),
-        amount: 2,
-      ),
-    });
+    units = FakeUnitRepository(const [Unit(id: 5, name: 'g')]);
   });
 
   Future<void> pumpList(
@@ -53,7 +45,7 @@ void main() {
       ...appOverrides(
         shopping: repository,
         foods: foods,
-        ingredientParser: parser,
+        units: units,
         connectivity: connectivity,
         tokenStore: loggedInTokenStore(),
         users: FakeUserRepository(const [anna, lena], anna.id),
@@ -73,14 +65,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('adds a typed line parsed by Tandoor', (tester) async {
+  testWidgets('adds a typed line, split in the app', (tester) async {
     await pumpList(tester);
 
     await type(tester, '2 Zitronen');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(parser.parsed, ['2 Zitronen']);
+    expect(foods.created, ['Zitronen']);
     expect(repository.addedItems.single, (
       foodId: 20,
       amount: 2.0,
@@ -96,12 +88,6 @@ void main() {
     tester,
   ) async {
     const line = '4,0 Burger Patties, von Vegetarian Butcher';
-    parser.results[line] = const ParsedIngredient(
-      originalText: line,
-      food: NamedRef(id: 30, name: 'Burger Patties'),
-      amount: 4,
-      note: 'von Vegetarian Butcher',
-    );
     repository.foods[21] = const ShoppingFood(
       id: 21,
       name: 'Burger Patties, von Vegetarian Butcher',
@@ -113,11 +99,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(foods.created, ['Burger Patties, von Vegetarian Butcher']);
+    expect(units.created, isEmpty);
+    expect(repository.addedItems.single.unitId, isNull);
     expect(repository.addedItems.single.foodId, 21);
     expect(repository.addedItems.single.amount, 4.0);
     expect(find.text('Burger Patties'), findsOneWidget);
     expect(find.text('von Vegetarian Butcher'), findsOneWidget);
     expect(find.text('Burger Patties, von Vegetarian Butcher'), findsNothing);
+  });
+
+  testWidgets('an existing unit is used, none is ever created', (tester) async {
+    await pumpList(tester);
+
+    await type(tester, '200 g Mehl');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(foods.created, ['Mehl']);
+    expect(units.created, isEmpty);
+    expect(repository.addedItems.single.amount, 200.0);
+    expect(repository.addedItems.single.unitId, 5);
   });
 
   testWidgets('suggests foods while typing', (tester) async {
@@ -129,8 +130,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 Zitrone'), findsOneWidget);
-    // Nothing is parsed while typing.
-    expect(parser.parsed, isEmpty);
+    // Nothing is created while typing.
+    expect(foods.created, isEmpty);
   });
 
   testWidgets('a line without a food says so and keeps the text', (
@@ -138,13 +139,13 @@ void main() {
   ) async {
     await pumpList(tester);
 
-    await type(tester, 'blabla');
+    await type(tester, '2');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('habe ich nicht verstanden'), findsOneWidget);
     expect(repository.addedItems, isEmpty);
-    expect(find.text('blabla'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '2'), findsOneWidget);
   });
 
   testWidgets('a failed add says why', (tester) async {
@@ -588,7 +589,7 @@ void main() {
       find.textContaining('Offline kannst du nichts ändern'),
       findsOneWidget,
     );
-    expect(parser.parsed, isEmpty);
+    expect(foods.created, isEmpty);
     expect(repository.addedItems, isEmpty);
   });
 }

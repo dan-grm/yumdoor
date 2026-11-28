@@ -568,10 +568,13 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   `description` of a named list (`ShoppingList`). Yumdoor keeps the note in the **food name**: the text after the
   first `", "` is the note (`lib/domain/services/food_note.dart`). Rows show the name and, smaller under it, the
   note; this also applies to existing foods with a comma ("Kreuzkümmel, gemahlen"). Rows merge entries of the same
-  food and unit only, so different notes stay separate rows. Adding "Burger Patties, von Vegetarian Butcher" parses
-  the line (see [Ingredient parser](#ingredient-parser)), then gets or creates the food `"<food>, <note>"` with
-  `POST /api/food/` and adds the entry with it. Renaming edits the whole food name, note included. Checked on
-  2.6.15 against the parser (a comma inside the amount is never a note separator):
+  food and unit only, so different notes stay separate rows. Adding "Burger Patties, von Vegetarian Butcher" does
+  **not** use the ingredient parser (it creates units, see [Ingredient parser](#ingredient-parser)): the app splits
+  the line itself (`lib/domain/services/shopping_line.dart`): amount at the start, then the next word as the unit
+  only if the space already has a unit with that name or plural name (ignoring case; read with `GET /api/unit/`),
+  all the rest, note included, is the food name. It gets or creates that food with `POST /api/food/` and adds the
+  entry with it. No unit is created from this field. Renaming edits the whole food name, note included. What the parser
+  would make of it on 2.6.15, and why it isn't used here:
 
   | Line | amount | unit | food | note |
   | --- | --- | --- | --- | --- |
@@ -584,9 +587,8 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   | `Milch, laktosefrei (1 l)` | 1.0 | l | Milch, laktosefrei | none (the bracket is the amount) |
 
   **Gotcha:** with an amount and a multi-word food, the parser takes the **first word as the unit** ("4 Burger
-  Patties" is unit "Burger", food "Patties", and creates the unit), as in Tandoor's own editor. The entry is
-  "4 Burger" + "Patties, von Vegetarian Butcher"; it looks the same on the list. Foods and units the parser created
-  stay in the space.
+  Patties" is unit "Burger", food "Patties") and creates that unit, which then shows up in the recipe editor's unit
+  suggestions. That is why "Artikel hinzufügen" parses in the app. Units the parser created stay in the space.
 - Delete: `DELETE /api/shopping-list-entry/{id}/` (204; 404 when already gone). There is no bulk delete.
 - Supermarket categories: `Food.supermarket_category`. Per-store ordering:
   `GET /api/supermarket/` (all of the space's) → each has `category_to_supermarket` relations with an `order`.
@@ -604,7 +606,9 @@ filter finds (see [Recipe search](#recipe-search)).
 
 `POST /api/ingredient-parser/post/` splits ingredient lines into amount, unit, food and note
 (`IngredientParserView`, `cookbook/views/api.py:3319`; the parser is `cookbook/helper/ingredient_parser.py`).
-Tandoor's own editor uses it for its "paste ingredients" dialog (`vue3/src/components/inputs/StepEditor.vue`).
+Tandoor's own editor uses it for its "paste ingredients" dialog (`vue3/src/components/inputs/StepEditor.vue`),
+and so does Yumdoor's recipe editor. The shopping list's "Artikel hinzufügen" does not: a multi-word item such as
+`4,0 Burger Patties, …` became unit "Burger" + food "Patties" and left a bogus unit in the space.
 Verified on 2.6.15:
 
 - **Request:** `{"ingredient": "<line>"}` and/or `{"ingredients": ["<line>", …]}` (both optional). Lines are sent
