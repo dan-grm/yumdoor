@@ -3415,6 +3415,96 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{count, plural, =1{vor 1 Monat} other{vor {count} Monaten}}'**
   String homeActivityMonthsAgo(int count);
+
+  /// Button on the recipe screen: add the recipe to a recipe book.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu Buch hinzufügen'**
+  String get recipeBookAdd;
+
+  /// Title of the sheet that lists the books a recipe can be added to or removed from.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu Buch hinzufügen'**
+  String get bookSheetTitle;
+
+  /// Hint in the add-to-book sheet when there is no book. "New book" is the name of the entry that creates one.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast noch keine Bücher. Lege eins mit \"Neues Buch\" an.'**
+  String get bookSheetEmpty;
+
+  /// Entry in the add-to-book sheet that creates a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Neues Buch'**
+  String get bookSheetNew;
+
+  /// Label of the field for the name of a new book.
+  ///
+  /// In de, this message translates to:
+  /// **'Name des Buchs'**
+  String get bookSheetNameLabel;
+
+  /// Button that creates the new book and adds the recipe to it.
+  ///
+  /// In de, this message translates to:
+  /// **'Anlegen und hinzufügen'**
+  String get bookSheetCreate;
+
+  /// Reason shown under a shared book in the add-to-book sheet that already holds the recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur {name} kann Rezepte aus diesem Buch entfernen.'**
+  String bookSheetOwnerOnly(String name);
+
+  /// Snackbar after creating a book from the add-to-book sheet.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch \"{book}\" angelegt, Rezept hinzugefügt'**
+  String bookSheetCreated(String book);
+
+  /// Error when adding or removing a recipe in a book failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Buch konnte nicht geändert werden: {reason}'**
+  String bookChangeFailed(String reason);
+
+  /// Tooltip of the menu button on a recipe of a book screen.
+  ///
+  /// In de, this message translates to:
+  /// **'Menü für {name}'**
+  String bookRecipeMenu(String name);
+
+  /// Menu entry on a book screen: remove the recipe from the book.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Buch entfernen'**
+  String get bookRemoveRecipe;
+
+  /// Menu entry (disabled) for a recipe that a dynamic book holds only because its saved search finds it.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur über die gespeicherte Suche im Buch, kann nicht entfernt werden'**
+  String get bookRemoveDynamicOnly;
+
+  /// Menu entry (disabled) on a book shared with the user.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur {name} kann Rezepte aus diesem Buch entfernen'**
+  String bookRemoveOwnerOnly(String name);
+
+  /// Snackbar after removing a recipe from a book, with an undo action.
+  ///
+  /// In de, this message translates to:
+  /// **'\"{recipe}\" aus dem Buch entfernt'**
+  String bookRecipeRemoved(String recipe);
+
+  /// Snackbar action that puts a removed recipe back into the book.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get bookUndo;
 }
 
 class _AppLocalizationsDelegate

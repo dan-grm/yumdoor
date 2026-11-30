@@ -847,5 +847,95 @@
   "homeActivityHoursAgo": "{count} h ago",
   "homeActivityDaysAgo": "{count, plural, =1{yesterday} other{{count} days ago}}",
   "homeActivityWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
-  "homeActivityMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}"
+  "homeActivityMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "recipeBookAdd": "Add to book",
+  "@recipeBookAdd": {
+    "description": "Button on the recipe screen: add the recipe to a recipe book."
+  },
+  "bookSheetTitle": "Add to book",
+  "@bookSheetTitle": {
+    "description": "Title of the sheet that lists the books a recipe can be added to or removed from."
+  },
+  "bookSheetEmpty": "You have no books yet. Create one with \"New book\".",
+  "@bookSheetEmpty": {
+    "description": "Hint in the add-to-book sheet when there is no book. \"New book\" is the name of the entry that creates one."
+  },
+  "bookSheetNew": "New book",
+  "@bookSheetNew": {
+    "description": "Entry in the add-to-book sheet that creates a book."
+  },
+  "bookSheetNameLabel": "Book name",
+  "@bookSheetNameLabel": {
+    "description": "Label of the field for the name of a new book."
+  },
+  "bookSheetCreate": "Create and add",
+  "@bookSheetCreate": {
+    "description": "Button that creates the new book and adds the recipe to it."
+  },
+  "bookSheetOwnerOnly": "Only {name} can remove recipes from this book.",
+  "@bookSheetOwnerOnly": {
+    "description": "Reason shown under a shared book in the add-to-book sheet that already holds the recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookSheetCreated": "Created \"{book}\" and added the recipe",
+  "@bookSheetCreated": {
+    "description": "Snackbar after creating a book from the add-to-book sheet.",
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "bookChangeFailed": "Couldn't change the book: {reason}",
+  "@bookChangeFailed": {
+    "description": "Error when adding or removing a recipe in a book failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bookRecipeMenu": "Menu for {name}",
+  "@bookRecipeMenu": {
+    "description": "Tooltip of the menu button on a recipe of a book screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookRemoveRecipe": "Remove from book",
+  "@bookRemoveRecipe": {
+    "description": "Menu entry on a book screen: remove the recipe from the book."
+  },
+  "bookRemoveDynamicOnly": "Only in the book through its saved search, can't be removed",
+  "@bookRemoveDynamicOnly": {
+    "description": "Menu entry (disabled) for a recipe that a dynamic book holds only because its saved search finds it."
+  },
+  "bookRemoveOwnerOnly": "Only {name} can remove recipes from this book",
+  "@bookRemoveOwnerOnly": {
+    "description": "Menu entry (disabled) on a book shared with the user.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookRecipeRemoved": "Removed \"{recipe}\" from the book",
+  "@bookRecipeRemoved": {
+    "description": "Snackbar after removing a recipe from a book, with an undo action.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "bookUndo": "Undo",
+  "@bookUndo": {
+    "description": "Snackbar action that puts a removed recipe back into the book."
+  }
 }

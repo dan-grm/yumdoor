@@ -16,6 +16,7 @@ class RecipeCard extends StatelessWidget {
     this.image,
     this.meta,
     this.match,
+    this.trailing,
   });
 
   final String title;
@@ -29,6 +30,10 @@ class RecipeCard extends StatelessWidget {
 
   /// Why the recipe matched: "enthält Karotten".
   final String? match;
+
+  /// A control at the end of the card, such as a menu button. It takes its
+  /// own taps; the rest of the card still opens the recipe.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +99,7 @@ class RecipeCard extends StatelessWidget {
                   ],
                 ),
               ),
+              ?trailing,
             ],
           ),
         ),

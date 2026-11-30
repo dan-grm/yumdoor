@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/repository_providers.dart';
+import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/recipe_card.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
+import '../../domain/models/recipe_summary.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/markdown_text.dart';
+import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
 import '../shell/app_shell.dart';
@@ -193,6 +197,11 @@ class _Recipes extends ConsumerWidget {
                           ),
                           onTap: () =>
                               unawaited(context.push('/recipe/${recipe.id}')),
+                          trailing: _RecipeMenu(
+                            book: book,
+                            recipe: recipe,
+                            isEntry: state.entryIds.contains(recipe.id),
+                          ),
                         ),
                       );
                     },
@@ -353,6 +362,116 @@ class _LoadMoreState extends State<_LoadMore> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// How long the snackbar with the undo stays, and how long an error does.
+const bookSnackBarDuration = Duration(seconds: 4);
+const bookFailureSnackBarDuration = Duration(seconds: 8);
+
+enum _RecipeAction { remove }
+
+/// The menu of a recipe in a book: remove it, with undo. Disabled, with the
+/// reason as the only entry, where the user can't: the recipe is only in the
+/// book through its saved search, or the book is shared with them (only the
+/// owner removes recipes, docs/TANDOOR_API.md#recipe-books).
+class _RecipeMenu extends ConsumerWidget {
+  const _RecipeMenu({
+    required this.book,
+    required this.recipe,
+    required this.isEntry,
+  });
+
+  final RecipeBook book;
+  final RecipeSummary recipe;
+  final bool isEntry;
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(bookRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    void reload() => container
+      ..invalidate(bookRecipesProvider)
+      ..invalidate(bookRecipeCountProvider);
+
+    void say(String Function(BuildContext) text, {SnackBarAction? action}) {
+      if (!messenger.mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(text(messenger.context)),
+            persist: false,
+            duration: action == null
+                ? bookFailureSnackBarDuration
+                : bookSnackBarDuration,
+            action: action,
+          ),
+        );
+    }
+
+    String failed(BuildContext context, Failure failure) =>
+        context.l10n.bookChangeFailed(failureMessage(context, failure));
+
+    try {
+      await repository.remove(book.id, recipe.id);
+    } on Failure catch (failure) {
+      say((context) => failed(context, failure));
+      return;
+    }
+    reload();
+    say(
+      (context) => context.l10n.bookRecipeRemoved(recipe.name),
+      action: SnackBarAction(
+        label: messenger.context.l10n.bookUndo,
+        onPressed: () async {
+          try {
+            await repository.add(book.id, recipe.id);
+          } on Failure catch (failure) {
+            say((context) => failed(context, failure));
+            return;
+          }
+          reload();
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final reason = !book.own
+        ? l10n.bookRemoveOwnerOnly(book.owner.name)
+        : !isEntry
+        ? l10n.bookRemoveDynamicOnly
+        : null;
+    return OfflineDisabled(
+      builder: (context, enabled) => PopupMenuButton<_RecipeAction>(
+        enabled: enabled,
+        tooltip: l10n.bookRecipeMenu(recipe.name),
+        icon: const Icon(Icons.more_vert_rounded),
+        iconColor: t.inkMuted,
+        color: t.surface,
+        onSelected: (_) => unawaited(_remove(context, ref)),
+        itemBuilder: (context) => [
+          if (reason != null)
+            PopupMenuItem<_RecipeAction>(
+              enabled: false,
+              child: Text(reason, style: t.body.copyWith(color: t.inkMuted)),
+            )
+          else
+            PopupMenuItem<_RecipeAction>(
+              enabled: enabled,
+              value: _RecipeAction.remove,
+              child: Text(
+                enabled ? l10n.bookRemoveRecipe : l10n.offlineWriteDisabled,
+                style: t.body.copyWith(color: enabled ? t.danger : t.inkMuted),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

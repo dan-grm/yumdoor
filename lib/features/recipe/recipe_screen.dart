@@ -15,6 +15,7 @@ import '../../domain/models/recipe_step.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
 import '../../l10n/l10n.dart';
+import '../books/book_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
 import '../common/markdown_text.dart';
@@ -251,6 +252,11 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                                 servingsText: recipe.servingsText,
                               ),
                               onShop: _shopping ? null : _shop,
+                              onBook: () => showBookSheet(
+                                context,
+                                recipeId: recipe.id,
+                                recipeName: recipe.name,
+                              ),
                               onEdit: () =>
                                   context.push(editLocation(recipe.id)),
                             ),
@@ -480,6 +486,7 @@ class _WriteActions extends ConsumerWidget {
     required this.onCooked,
     required this.onPlan,
     required this.onShop,
+    required this.onBook,
     required this.onEdit,
   });
 
@@ -492,6 +499,9 @@ class _WriteActions extends ConsumerWidget {
   /// Puts the ingredients on the shopping list; `null` while that is going on.
   final VoidCallback? onShop;
 
+  /// Opens the sheet that adds the recipe to books.
+  final VoidCallback onBook;
+
   /// Opens the editor.
   final VoidCallback onEdit;
 
@@ -503,6 +513,7 @@ class _WriteActions extends ConsumerWidget {
     final actions = [
       (Icons.calendar_today_outlined, l10n.recipePlan, onPlan),
       (Icons.shopping_cart_outlined, l10n.recipeShop, onShop),
+      (Icons.menu_book_outlined, l10n.recipeBookAdd, onBook),
       (Icons.edit_outlined, l10n.recipeEdit, onEdit),
     ];
 
@@ -519,25 +530,31 @@ class _WriteActions extends ConsumerWidget {
           ),
         ),
         SizedBox(height: t.space2),
-        Row(
-          children: [
-            for (final (index, (icon, label, onPressed))
-                in actions.indexed) ...[
-              if (index > 0) SizedBox(width: t.space2),
-              Expanded(
-                child: OfflineDisabled(
-                  builder: (context, enabled) => PillButton(
-                    label: label,
-                    icon: icon,
-                    kind: PillButtonKind.secondary,
-                    compact: true,
-                    onPressed: enabled ? onPressed : null,
+        // Two by two: "Zu Buch hinzufügen" is too long for a row of four.
+        for (final (r, row) in [
+          actions.sublist(0, 2),
+          actions.sublist(2),
+        ].indexed) ...[
+          Row(
+            children: [
+              for (final (index, (icon, label, onPressed)) in row.indexed) ...[
+                if (index > 0) SizedBox(width: t.space2),
+                Expanded(
+                  child: OfflineDisabled(
+                    builder: (context, enabled) => PillButton(
+                      label: label,
+                      icon: icon,
+                      kind: PillButtonKind.secondary,
+                      compact: true,
+                      onPressed: enabled ? onPressed : null,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
-        ),
+          ),
+          if (r == 0) SizedBox(height: t.space2),
+        ],
         if (offline) ...[
           SizedBox(height: t.space2),
           Text(
