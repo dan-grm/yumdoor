@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:built_collection/built_collection.dart';
@@ -21,6 +20,7 @@ import '../mappers/mapping.dart';
 import '../mappers/recipe_draft_mapper.dart';
 import '../mappers/recipe_mapper.dart';
 import '../mappers/recipe_sort_mapper.dart';
+import 'saved_search.dart';
 
 class TandoorRecipeRepository implements RecipeRepository {
   TandoorRecipeRepository(this._api, {required this._dio, this.lastCooked});
@@ -39,7 +39,7 @@ class TandoorRecipeRepository implements RecipeRepository {
   /// The saved searches of dynamic books and saved filters, shared by the
   /// searches and pages that need one within [_savedSearchLifetime].
   final _savedSearches =
-      <_SavedSearchSource, ({DateTime loaded, Future<_SavedSearch?> search})>{};
+      <_SavedSearchSource, ({DateTime loaded, Future<SavedSearch?> search})>{};
 
   @override
   Future<ResultPage<RecipeSummary>> search(
@@ -73,7 +73,7 @@ class TandoorRecipeRepository implements RecipeRepository {
     // they don't clash with an earlier one's. Each one that couldn't send
     // all of its own is checked by the ids it finds.
     final extraQuery = <String, Object>{};
-    final checked = <_SavedSearch>{};
+    final checked = <SavedSearch>{};
     for (final search in searches) {
       // Its own parameters don't clash with each other, only with those of
       // the saved searches before it.
@@ -140,7 +140,7 @@ class TandoorRecipeRepository implements RecipeRepository {
   /// can't be read or isn't there (any more). For a [firstPage], only one
   /// loaded moments ago is reused: the searches of one universal search
   /// start together, a new one sees changes made since.
-  Future<_SavedSearch?> _savedSearch(
+  Future<SavedSearch?> _savedSearch(
     _SavedSearchSource source, {
     required bool firstPage,
   }) {
@@ -177,12 +177,12 @@ class TandoorRecipeRepository implements RecipeRepository {
     ]);
   }
 
-  Future<_SavedSearch?> _loadSavedSearchOfBook(int bookId) async {
+  Future<SavedSearch?> _loadSavedSearchOfBook(int bookId) async {
     try {
       return await guardRequest(() async {
         final response = await _api.apiRecipeBookRetrieve(id: bookId);
         final filter = requireBody(response.data).filter;
-        return filter == null ? null : _SavedSearch.parse(filter.search);
+        return filter == null ? null : SavedSearch.parse(filter.search);
       });
     } on NotFoundFailure {
       // Deleted, or no longer shared with the user.
@@ -192,7 +192,7 @@ class TandoorRecipeRepository implements RecipeRepository {
 
   /// The saved filter [id], from the list: Tandoor answers 403 when someone
   /// it is shared with asks for it by id (docs/TANDOOR_API.md).
-  Future<_SavedSearch?> _loadSavedFilter(int id) => guardRequest(() async {
+  Future<SavedSearch?> _loadSavedFilter(int id) => guardRequest(() async {
     for (var page = 1; ; page++) {
       final response = await _api.apiCustomFilterList(
         page: page,
@@ -200,7 +200,7 @@ class TandoorRecipeRepository implements RecipeRepository {
       );
       final body = requireBody(response.data);
       for (final filter in body.results) {
-        if (filter.id == id) return _SavedSearch.parse(filter.search);
+        if (filter.id == id) return SavedSearch.parse(filter.search);
       }
       // Deleted, or no longer shared with the user.
       if (body.next == null) return null;
@@ -209,41 +209,40 @@ class TandoorRecipeRepository implements RecipeRepository {
 
   /// The ids of every recipe [saved] finds, by itself. Not cancelled with
   /// one search: others may be waiting for it.
-  Future<Set<int>> _savedSearchIds(_SavedSearch saved) =>
-      guardRequest(() async {
-        Future<api.PaginatedRecipeOverviewList?> load(int page) async {
-          try {
-            final response = await _api.apiRecipeList(
-              page: page,
-              pageSize: _idPageSize,
-              // By name, recipes of the same name could swap pages; creation
-              // times hardly ever tie.
-              sortOrder: 'created_at',
-              extra: {ExtraQueryInterceptor.paramsKey: saved.all},
-            );
-            return requireBody<api.PaginatedRecipeOverviewList>(response.data);
-          } on DioException catch (e) {
-            // Recipes were deleted since the first page.
-            if (page > 1 && e.response?.statusCode == 404) return null;
-            rethrow;
-          }
-        }
+  Future<Set<int>> _savedSearchIds(SavedSearch saved) => guardRequest(() async {
+    Future<api.PaginatedRecipeOverviewList?> load(int page) async {
+      try {
+        final response = await _api.apiRecipeList(
+          page: page,
+          pageSize: _idPageSize,
+          // By name, recipes of the same name could swap pages; creation
+          // times hardly ever tie.
+          sortOrder: 'created_at',
+          extra: {ExtraQueryInterceptor.paramsKey: saved.all},
+        );
+        return requireBody<api.PaginatedRecipeOverviewList>(response.data);
+      } on DioException catch (e) {
+        // Recipes were deleted since the first page.
+        if (page > 1 && e.response?.statusCode == 404) return null;
+        rethrow;
+      }
+    }
 
-        final first = (await load(1))!;
-        final ids = {for (final recipe in first.results) ?recipe.id};
-        final pages = (first.count / _idPageSize).ceil();
-        // The other pages a few at a time, to spare the server.
-        for (var page = 2; page <= pages; page += _idParallelPages) {
-          final bodies = await Future.wait([
-            for (var p = page; p < page + _idParallelPages && p <= pages; p++)
-              load(p),
-          ]);
-          for (final body in bodies.nonNulls) {
-            ids.addAll([for (final recipe in body.results) ?recipe.id]);
-          }
-        }
-        return ids;
-      });
+    final first = (await load(1))!;
+    final ids = {for (final recipe in first.results) ?recipe.id};
+    final pages = (first.count / _idPageSize).ceil();
+    // The other pages a few at a time, to spare the server.
+    for (var page = 2; page <= pages; page += _idParallelPages) {
+      final bodies = await Future.wait([
+        for (var p = page; p < page + _idParallelPages && p <= pages; p++)
+          load(p),
+      ]);
+      for (final body in bodies.nonNulls) {
+        ids.addAll([for (final recipe in body.results) ?recipe.id]);
+      }
+    }
+    return ids;
+  });
 
   Future<Response<api.PaginatedRecipeOverviewList>> _list(
     RecipeQuery query,
@@ -448,112 +447,3 @@ typedef _SavedSearchSource = ({bool book, int id});
 
 /// How long it is reused for first pages, which belong to one search.
 const _sameSearch = Duration(seconds: 5);
-
-/// The saved search of a dynamic book (a Tandoor `CustomFilter`): the search
-/// parameters Tandoor stored as JSON, as query parameters.
-///
-/// Tandoor's `filter=<id>` parameter replaces every other one, so the
-/// parameters are sent next to ours instead (docs/TANDOOR_API.md).
-class _SavedSearch {
-  _SavedSearch(this.all);
-
-  /// The saved search as JSON, `null` if it can't be read, which Tandoor
-  /// couldn't either. Only the parameters that narrow the search are kept:
-  /// its order, its page and what it pins to the top don't apply.
-  static _SavedSearch? parse(String json) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(json);
-    } on FormatException {
-      return null;
-    }
-    if (decoded is! Map) return null;
-    final params = <String, Object>{};
-    for (final MapEntry(:key, :value) in decoded.entries) {
-      // JSON keys are strings.
-      key as String;
-      if (_ignored.contains(key) || _isEmpty(value)) continue;
-      final param = _queryValue(value);
-      if (param == null) return null;
-      params[key] = param;
-    }
-    // Tandoor reads `keywords` only without `keywords_or`; one name for each
-    // lets a clash with ours be seen.
-    for (final MapEntry(key: alias, value: name) in _aliases.entries) {
-      final value = params.remove(alias);
-      if (value != null) params.putIfAbsent(name, () => value);
-    }
-    return _SavedSearch(params);
-  }
-
-  static const _aliases = {
-    'keywords': 'keywords_or',
-    'foods': 'foods_or',
-    'books': 'books_or',
-  };
-
-  static const _ignored = {
-    'sort_order',
-    'random',
-    'new',
-    'num_recent',
-    'page',
-    'page_size',
-    'filter',
-    'version',
-  };
-
-  /// Changes what our food and keyword parameters match, not only what the
-  /// saved search's do.
-  static const _global = 'include_children';
-
-  /// Every parameter of the saved search.
-  final Map<String, Object> all;
-
-  /// The parameters that can be sent with ours.
-  late final Map<String, Object> mergeable = {...all}..remove(_global);
-
-  /// Whether the results of a request with [mergeable] have to be checked
-  /// against [ids]: unless [_global] is Tandoor's default, `true`.
-  bool get needsIds => all.containsKey(_global) && all[_global] != 'true';
-
-  Future<Set<int>>? _ids;
-
-  /// The ids of every recipe the saved search finds, loaded with [load] the
-  /// first time.
-  Future<Set<int>> ids(Future<Set<int>> Function() load) {
-    if (_ids case final ids?) return ids;
-    final ids = _ids = load();
-    // A failed load is tried again next time.
-    ids.catchError((Object _) {
-      if (identical(_ids, ids)) _ids = null;
-      return const <int>{};
-    });
-    return ids;
-  }
-
-  /// Whether Tandoor treats [value] as not given.
-  static bool _isEmpty(Object? value) =>
-      value == null || value == '' || (value is List && value.isEmpty);
-
-  /// [value] as a query parameter, `null` for what Tandoor can't use
-  /// either. Tandoor's search page saves some lists as objects (units, as
-  /// `[{"id": 3, "name": "g", …}]`); their ids are what it means.
-  static Object? _queryValue(Object? value) {
-    String? item(Object? item) => switch (item) {
-      bool() || num() || String() => '$item',
-      {'id': final num id} => '$id',
-      _ => null,
-    };
-    return switch (value) {
-      List() => switch ([for (final i in value) item(i)]) {
-        final items when !items.contains(null) => ListParam<String>(
-          items.cast(),
-          ListFormat.multi,
-        ),
-        _ => null,
-      },
-      _ => item(value),
-    };
-  }
-}
