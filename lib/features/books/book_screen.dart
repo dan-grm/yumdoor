@@ -18,6 +18,7 @@ import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
 import '../shell/app_shell.dart';
+import '../search/search_providers.dart';
 import 'book_editor_sheet.dart';
 import 'book_providers.dart';
 
@@ -128,8 +129,14 @@ class _EditButton extends StatelessWidget {
 
   Future<void> _edit(BuildContext context) async {
     final router = GoRouter.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final outcome = await showBookEditor(context, book: book);
-    if (outcome == BookEditOutcome.deleted) router.go(booksPath);
+    if (outcome != BookEditOutcome.deleted) return;
+    // Leave first: the screen of a deleted book can't load it any more.
+    router.go(booksPath);
+    container
+      ..invalidate(booksProvider)
+      ..invalidate(recipeBooksProvider);
   }
 }
 

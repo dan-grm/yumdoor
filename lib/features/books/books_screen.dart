@@ -19,8 +19,8 @@ import 'book_screen.dart';
 /// (mockup 13-kochbuecher): a tile per book with its recipe count, name and
 /// who it is from, and a mark on shared and dynamic books.
 ///
-/// The count of a tile is read when the tile is built. The contents of a
-/// book, adding recipes and creating books come later.
+/// The count of a tile is read when the tile is built. "Neues Buch" opens
+/// the book editor.
 class BooksScreen extends ConsumerWidget {
   const BooksScreen({super.key});
 

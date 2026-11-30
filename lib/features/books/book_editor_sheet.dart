@@ -57,7 +57,8 @@ Future<BookEditOutcome?> showBookEditor(
 /// here, after a confirmation.
 ///
 /// Closes with `(outcome, book)`, the book as it was saved or, for a deleted
-/// one, as it was.
+/// one, as it was. After a delete the caller leaves the book's screen and
+/// then reloads the lists, so the screen doesn't flash "not found".
 class BookEditorSheet extends ConsumerStatefulWidget {
   const BookEditorSheet({super.key, this.book});
 
@@ -78,7 +79,7 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
   late final Set<int> _shared = {
     for (final user in widget.book?.sharedWith ?? const <UserRef>[]) user.id,
   };
-  late int? _savedSearchId = widget.book?.savedSearch?.id;
+  late SavedFilter? _savedSearch = widget.book?.savedSearch;
 
   /// The other users of the space, `null` until loaded.
   List<UserRef>? _users;
@@ -151,9 +152,7 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
       for (final user in _candidates())
         if (_shared.contains(user.id)) user,
     ];
-    final savedSearch = _savedSearchId == null
-        ? null
-        : _searches().where((f) => f.id == _savedSearchId).firstOrNull;
+    final savedSearch = _savedSearch;
     setState(() {
       _busy = true;
       _error = null;
@@ -187,6 +186,7 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
     }
     container
       ..invalidate(booksProvider)
+      ..invalidate(recipeBooksProvider)
       ..invalidate(bookRecipesProvider)
       ..invalidate(bookRecipeCountProvider);
     if (!mounted) return;
@@ -223,7 +223,6 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
     );
     if (confirmed != true || !mounted) return;
     final repository = ref.read(bookRepositoryProvider);
-    final container = ProviderScope.containerOf(context, listen: false);
     final navigator = Navigator.of(context);
     setState(() {
       _busy = true;
@@ -239,10 +238,6 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
       });
       return;
     }
-    container
-      ..invalidate(booksProvider)
-      ..invalidate(bookRecipesProvider)
-      ..invalidate(bookRecipeCountProvider);
     if (!mounted) return;
     navigator.pop((BookEditOutcome.deleted, book));
   }
@@ -359,18 +354,18 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
                 else ...[
                   _SearchChoice(
                     label: l10n.bookEditorNoSearch,
-                    selected: _savedSearchId == null,
+                    selected: _savedSearch == null,
                     onTap: _busy
                         ? null
-                        : () => setState(() => _savedSearchId = null),
+                        : () => setState(() => _savedSearch = null),
                   ),
                   for (final search in searches)
                     _SearchChoice(
                       label: search.name,
-                      selected: _savedSearchId == search.id,
+                      selected: _savedSearch?.id == search.id,
                       onTap: _busy
                           ? null
-                          : () => setState(() => _savedSearchId = search.id),
+                          : () => setState(() => _savedSearch = search),
                     ),
                   if (searches.isEmpty)
                     Padding(
