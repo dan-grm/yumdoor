@@ -638,7 +638,8 @@ keywords for books.
   `GET /api/recipe-book-entry/?book=<id>&page=&page_size=` and are mapped from `recipe_content`, in entry order
   (oldest first), which a recipe search can't give (it sorts by a recipe field, not by entry). For a dynamic book the
   screen then pages through the search with the book's saved search (`RecipeQuery.savedSearchOfBook`, by name) and
-  leaves out the recipes already shown as entries.
+  leaves out the recipes already shown as entries. The entry list isn't limited to recipes the user can see (see
+  Counting below), so the count in the header can be lower than the cards shown.
 - **Counting** (`BookRepository.recipeCount`): a plain book is one `GET /api/recipe/?books_or=<id>&page_size=1`
   (`count`; only recipes the user can see, unlike the entry list). A dynamic book is the entries plus what the filter
   finds minus both: three such searches, the last two with the filter's own parameters (as for a dynamic book in

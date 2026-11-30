@@ -137,6 +137,8 @@ class _Recipes extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: t.sizeWide),
           child: CustomScrollView(
+            // So a short list or an empty book can still be refreshed.
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(

@@ -161,6 +161,23 @@ void main() {
     expect(find.text('Rezept Nr. 60'), findsOneWidget);
   });
 
+  testWidgets('pull to refresh loads the book again', (tester) async {
+    addEntries(1, {7: 'Zucchinipfanne'});
+    await pumpBook(tester, 1);
+    expect(find.text('Linsensuppe'), findsNothing);
+
+    addEntries(1, {5: 'Linsensuppe'});
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 400),
+      800,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Zucchinipfanne'), findsOneWidget);
+    expect(find.text('Linsensuppe'), findsOneWidget);
+  });
+
   testWidgets('explains an empty book', (tester) async {
     await pumpBook(tester, 1);
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -220,7 +222,7 @@ class _BookTile extends ConsumerWidget {
     final count = ref.watch(bookRecipeCountProvider(book)).value;
     final inset = t.space2;
     return InkWell(
-      onTap: () => context.push(bookLocation(book.id)),
+      onTap: () => unawaited(context.push(bookLocation(book.id))),
       borderRadius: BorderRadius.circular(t.radiusL),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
