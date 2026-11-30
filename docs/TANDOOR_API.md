@@ -598,9 +598,45 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
 
 ## Recipe books
 
-`/api/recipe-book/` (name, description, `shared` users, `filter` → a saved search that makes the book dynamic),
-`/api/recipe-book-entry/?book=&recipe=`. Search can also filter by `books`, which leaves out what a dynamic book's
-filter finds (see [Recipe search](#recipe-search)).
+`/api/recipe-book/` (`RecipeBookViewSet`, `RecipeBookSerializer`) and `/api/recipe-book-entry/?book=&recipe=`
+(`RecipeBookEntryViewSet`, `RecipeBookEntrySerializer`), models in `cookbook/models.py:1202`. Checked on 2.6.15.
+Search can also filter by `books`, which leaves out what a dynamic book's filter finds (see
+[Recipe search](#recipe-search)).
+
+Yumdoor treats books like playlists (`BookRepository`): recipes are added to a book directly, as entries
+(`RecipeBookEntry`). A saved search (`filter`) is optional and only makes a book dynamic. Yumdoor creates no tags or
+keywords for books.
+
+- **Fields:** `id, name, description, shared` (users), `created_by` (read-only), `filter` (a nested CustomFilter or
+  `null`), `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
+  `id` (`order_field`/`order_direction` can change it to `id` or `name`).
+- **`order` is one value per book**, set by its owner, not per user: someone a book is shared with sees it at the
+  owner's position and can't change it.
+- **Permissions** (`(CustomIsOwner | (CustomIsShared & IsReadOnlyDRF))` on both view sets): someone a book is shared
+  with can read it and **add** entries (`RecipeBookEntrySerializer.create` checks owner or shared), but gets **403** for
+  editing or deleting the book and for **removing any entry**, even one they added: an entry's owner is the book's
+  creator. Adding to a book that isn't theirs or shared with them is a 404.
+- **Writing the saved search:** the nested `filter` is a `WritableNestedModelSerializer` write. On create (POST) it
+  needs the filter's `name` and `search` (400 without them) and **overwrites** the CustomFilter with them. A PATCH with
+  only `{"filter": {"id": <id>}}` attaches the filter and leaves it as it is (a partial nested update), also for a
+  filter someone else created and shared. So Yumdoor creates the book, then PATCHes the filter's id; `"filter": null`
+  makes the book plain again. `shared` is written as `[{"id": <user>}]`.
+- **Deleting a book** deletes its entries (`on_delete=CASCADE`) but **keeps its saved search**, which stays in the
+  creator's saved searches. **Deleting the saved search** makes the book plain (`RecipeBook.filter` is `SET_NULL`);
+  its entries stay.
+- **Entries:** unique per book and recipe (`rbe_unique_name_per_space`). Adding a recipe twice is a **400**
+  (`The fields recipe, book must make a unique set.`); Yumdoor treats it as done. Removing means finding the entry
+  (`?book=&recipe=`) and deleting it by id. Each entry carries `book_content` (the whole book) and `recipe_content` (a
+  `RecipeOverview`; `get_recipe_content` raises `NotFound` for a recipe the user can't see, so by the source the
+  whole list is then a 404, not checked).
+- **Entries have no date.** They are ordered by `pk` (`Meta.ordering`), so the id is the order they were added in:
+  a book can be sorted like a playlist, oldest or newest first, by entry id. There is no "added at" time to show.
+- **Counting** (`BookRepository.recipeCount`): a plain book is one `GET /api/recipe/?books_or=<id>&page_size=1`
+  (`count`; only recipes the user can see, unlike the entry list). A dynamic book is the entries plus what the filter
+  finds minus both: three such searches, the last two with the filter's own parameters (as for a dynamic book in
+  search) and the last also with `books_and=<id>`, plus `GET /api/recipe-book/<id>/` for the filter's current
+  `search`. `filter=<id>` would also count the filter (it works for someone a book is shared with, even if the filter
+  isn't shared with them and is missing from their `/api/custom-filter/`), but can't be combined with `books_and`.
 
 ## Ingredient parser
 
