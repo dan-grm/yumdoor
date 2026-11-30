@@ -51,6 +51,7 @@ class FakeBookRepository implements BookRepository {
       name: name.trim(),
       description: description.trim(),
       owner: user,
+      own: true,
       sharedWith: sharedWith,
       savedSearch: savedSearch,
     );

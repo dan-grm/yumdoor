@@ -110,8 +110,9 @@ void main() {
 
   test('creates, updates and deletes a book', () async {
     final benUser = await user('ben');
-    final savedSearch = (await anna.savedFilters.savedFilters()).firstWhere(
-      (f) => f.own,
+    final savedSearch = (await anna.savedFilters.savedFilters()).singleWhere(
+      // Seeded, so other tests running meanwhile don't change it.
+      (f) => f.name == 'Selten gekocht',
     );
 
     final created = await createBook(' Zum Testen ');
@@ -161,8 +162,9 @@ void main() {
   });
 
   test('creates a dynamic book', () async {
-    final savedSearch = (await anna.savedFilters.savedFilters()).firstWhere(
-      (f) => f.own,
+    final savedSearch = (await anna.savedFilters.savedFilters()).singleWhere(
+      // Seeded, so other tests running meanwhile don't change it.
+      (f) => f.name == 'Selten gekocht',
     );
     final created = await anna.books.create(
       name: 'Dynamisch (Test)',

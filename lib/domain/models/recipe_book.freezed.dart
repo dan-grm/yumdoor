@@ -247,7 +247,7 @@ return $default(_that.id,_that.name,_that.description,_that.owner,_that.own,_tha
 
 
 class _RecipeBook extends RecipeBook {
-  const _RecipeBook({required this.id, required this.name, this.description = '', required this.owner, this.own = true,  List<UserRef> sharedWith = const [], this.savedSearch, this.order = 0}): _sharedWith = sharedWith,super._();
+  const _RecipeBook({required this.id, required this.name, this.description = '', required this.owner, required this.own,  List<UserRef> sharedWith = const [], this.savedSearch, this.order = 0}): _sharedWith = sharedWith,super._();
   
 
 @override final  int id;
@@ -257,7 +257,7 @@ class _RecipeBook extends RecipeBook {
 /// from it; the users it is shared with can see it and add recipes.
 @override final  UserRef owner;
 /// Whether the current user is the [owner].
-@override@JsonKey() final  bool own;
+@override final  bool own;
 /// The users the owner shared it with.
  final  List<UserRef> _sharedWith;
 /// The users the owner shared it with.

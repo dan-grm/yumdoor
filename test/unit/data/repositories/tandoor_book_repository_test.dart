@@ -160,6 +160,25 @@ void main() {
       );
     });
 
+    test('returns the plain book if it cannot be deleted again', () async {
+      final (books, _) = repository(
+        (request) => request.method == 'POST'
+            ? jsonResponse({...bookJson(2), 'filter': null}, status: 201)
+            : throw DioException.connectionError(
+                requestOptions: request,
+                reason: 'offline',
+              ),
+      );
+
+      final book = await books.create(
+        name: 'Schnelle Küche',
+        savedSearch: const SavedFilter(id: 151, name: 'x'),
+      );
+
+      expect(book.id, 114);
+      expect(book.isDynamic, isFalse);
+    });
+
     test('creates a plain book if the saved search is gone', () async {
       final (books, adapter) = repository(
         (request) => request.method == 'POST'

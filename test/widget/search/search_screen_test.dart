@@ -58,11 +58,13 @@ void main() {
         id: 4,
         name: 'Unsere Lieblingsrezepte',
         owner: UserRef(id: 2, name: 'Anna'),
+        own: true,
       ),
       RecipeBook(
         id: 7,
         name: 'Backen',
         owner: UserRef(id: 2, name: 'Anna'),
+        own: true,
       ),
     ]);
     users = FakeUserRepository(const [
@@ -1093,16 +1095,19 @@ void main() {
               id: 4,
               name: 'Unsere Lieblingsrezepte',
               owner: UserRef(id: 2, name: 'Anna'),
+              own: true,
             ),
             RecipeBook(
               id: 7,
               name: 'Backen',
               owner: UserRef(id: 2, name: 'Anna'),
+              own: true,
             ),
             RecipeBook(
               id: 8,
               name: 'Schnelle Feierabendküche',
               owner: UserRef(id: 2, name: 'Anna'),
+              own: true,
             ),
           ]);
           recipes.bookEntries = {4: recipes.recipes.keys.toSet()};

@@ -22,7 +22,7 @@ abstract class RecipeBook with _$RecipeBook {
     required UserRef owner,
 
     /// Whether the current user is the [owner].
-    @Default(true) bool own,
+    required bool own,
 
     /// The users the owner shared it with.
     @Default([]) List<UserRef> sharedWith,

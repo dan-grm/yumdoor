@@ -90,7 +90,9 @@ class TandoorBookRepository implements BookRepository {
         try {
           await _api.apiRecipeBookDestroy(id: id);
         } on DioException {
-          // It stays, as a plain book.
+          // It stays, as a plain book: say so rather than fail, or trying
+          // again would create it twice.
+          return created.toDomain(userId: userId);
         }
         rethrow;
       }
@@ -142,7 +144,7 @@ class TandoorBookRepository implements BookRepository {
             ..recipe = recipeId,
         ),
       );
-    } on DioException catch (e) {
+    } on DioException catch (e, stackTrace) {
       // A recipe that is in the book already is a 400 (a unique
       // constraint); anything else is a failure.
       if (e.response?.statusCode != 400) rethrow;
@@ -151,7 +153,7 @@ class TandoorBookRepository implements BookRepository {
         existing = await _entries(book: bookId, recipe: recipeId);
       } on Object {
         // The 400 says more than why the check failed.
-        throw e;
+        Error.throwWithStackTrace(e, stackTrace);
       }
       if (existing.isEmpty) rethrow;
     }

@@ -79,6 +79,7 @@ void main() {
           name: 'Unsere Lieblingsrezepte',
           description: 'Was bei uns immer wieder auf den Tisch kommt.',
           owner: anna,
+          own: true,
           sharedWith: [ben],
         ),
       );
