@@ -13,7 +13,8 @@ abstract interface class BookRepository {
   /// owners gave them on Tandoor.
   Future<List<RecipeBook>> books();
 
-  /// Creates a book of the user's own. [savedSearch] makes it dynamic.
+  /// Creates a book of the user's own. [savedSearch] makes it dynamic; if it
+  /// was deleted meanwhile, the book is created plain.
   Future<RecipeBook> create({
     required String name,
     String description = '',
@@ -22,7 +23,9 @@ abstract interface class BookRepository {
   });
 
   /// Saves [book]'s name, description, users it is shared with and saved
-  /// search (`null` makes it a plain book again). Only the owner can.
+  /// search (`null` makes it a plain book again). Only the owner can. A saved
+  /// search deleted meanwhile is left out, as Tandoor did when it was
+  /// deleted; the result shows what was saved.
   Future<RecipeBook> update(RecipeBook book);
 
   /// Deletes a book of the user's own, with its entries. Its saved search

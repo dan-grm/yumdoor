@@ -203,7 +203,8 @@ the book's parameters go first. A saved search's own parameters never clash with
 `timescooked_gte` together are sent as they are; Tandoor lets the exact one win).
 
 Writing a book with a nested `filter` object (`POST`/`PATCH /api/recipe-book/`) **updates that CustomFilter**
-with the fields given (`WritableNestedModelSerializer`): send the whole filter, or its `search` is overwritten.
+with the fields given (`WritableNestedModelSerializer`). A POST needs (and overwrites) its `name` and `search`; a PATCH
+with only `{"id": …}` attaches it unchanged (see [Recipe books](#recipe-books)).
 
 **Creator (`createdby`):** one user id, exact. `GET /api/user/` lists every user of the space, **not paginated**
 (a plain array).
@@ -620,7 +621,9 @@ keywords for books.
   needs the filter's `name` and `search` (400 without them) and **overwrites** the CustomFilter with them. A PATCH with
   only `{"filter": {"id": <id>}}` attaches the filter and leaves it as it is (a partial nested update), also for a
   filter someone else created and shared. So Yumdoor creates the book, then PATCHes the filter's id; `"filter": null`
-  makes the book plain again. `shared` is written as `[{"id": <user>}]`.
+  makes the book plain again. `shared` is written as `[{"id": <user>}]`. A filter id that doesn't exist (any more) is
+  a **400** `{"filter": {"name": [...], "search": [...]}}` (the nested write tries to create one); Yumdoor then saves
+  the book without it.
 - **Deleting a book** deletes its entries (`on_delete=CASCADE`) but **keeps its saved search**, which stays in the
   creator's saved searches. **Deleting the saved search** makes the book plain (`RecipeBook.filter` is `SET_NULL`);
   its entries stay.

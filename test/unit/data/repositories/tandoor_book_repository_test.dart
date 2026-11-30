@@ -160,6 +160,30 @@ void main() {
       );
     });
 
+    test('creates a plain book if the saved search is gone', () async {
+      final (books, adapter) = repository(
+        (request) => request.method == 'POST'
+            ? jsonResponse({...bookJson(2), 'filter': null}, status: 201)
+            : jsonResponse({
+                'filter': {
+                  'name': ['This field is required.'],
+                  'search': ['This field is required.'],
+                },
+              }, status: 400),
+      );
+
+      final book = await books.create(
+        name: 'Schnelle Küche',
+        savedSearch: const SavedFilter(id: 999, name: 'x'),
+      );
+
+      expect(book.isDynamic, isFalse);
+      expect(
+        [for (final r in apiRequests(adapter)) r.method],
+        ['POST', 'PATCH'],
+      );
+    });
+
     test('refuses a blank name', () {
       final (books, _) = repository((_) => throw StateError('no request'));
 
@@ -192,6 +216,27 @@ void main() {
     });
     expect((body(second)! as Map)['filter'], isNull);
     expect((body(second)! as Map).containsKey('filter'), isTrue);
+  });
+
+  test('update leaves out a saved search deleted meanwhile', () async {
+    final (books, adapter) = repository(
+      (request) => (body(request)! as Map)['filter'] != null
+          ? jsonResponse({
+              'filter': {
+                'name': ['This field is required.'],
+                'search': ['This field is required.'],
+              },
+            }, status: 400)
+          : jsonResponse({...bookJson(2), 'filter': null}),
+    );
+
+    final saved = await books.update(domainBook(2).copyWith(name: 'Neu'));
+
+    final [first, second] = apiRequests(adapter);
+    expect((body(first)! as Map)['filter'], {'id': 151});
+    expect((body(second)! as Map)['filter'], isNull);
+    expect((body(second)! as Map)['name'], 'Neu');
+    expect(saved.isDynamic, isFalse);
   });
 
   group('entries', () {
@@ -252,6 +297,18 @@ void main() {
       expect(list.uri.queryParameters, containsPair('recipe', '370'));
       expect(delete.method, 'DELETE');
       expect(delete.uri.path, '/tandoor/api/recipe-book-entry/184/');
+    });
+
+    test('an entry removed meanwhile is no error', () async {
+      final entry =
+          (tandoorFixture('recipe_book_entry_list.json')! as Map)['results'][0];
+      final (books, _) = repository(
+        (request) => request.method == 'GET'
+            ? jsonResponse(page([entry]))
+            : jsonResponse({'detail': 'Not found.'}, status: 404),
+      );
+
+      await books.remove(112, 370);
     });
 
     test('removing a recipe that is not in the book is no error', () async {
@@ -364,6 +421,20 @@ void main() {
           if (r.uri.path.endsWith('/api/recipe/')) r,
       ], hasLength(1));
     });
+  });
+
+  test('counting a dynamic book offline fails once', () async {
+    final (books, _) = repository(
+      (request) => throw DioException.connectionError(
+        requestOptions: request,
+        reason: 'offline',
+      ),
+    );
+
+    await expectLater(
+      books.recipeCount(domainBook(2)),
+      throwsA(isA<OfflineFailure>()),
+    );
   });
 
   test('maps a 403 of someone it is shared with to a failure', () async {
