@@ -157,10 +157,14 @@ List<String> seedDataProblems() {
           if (ingredient.food != null && !foods.contains(ingredient.food))
             'recipe ${recipe.name}: unknown food ${ingredient.food}',
     ],
-    for (final book in seedBooks)
+    for (final book in seedBooks) ...[
       for (final recipe in book.recipes)
         if (!recipes.contains(recipe))
           'book ${book.name}: unknown recipe $recipe',
+      if (book.savedSearch case final filter?
+          when !seedSavedFilters.any((f) => f.name == filter))
+        'book ${book.name}: unknown saved search $filter',
+    ],
     for (final filter in seedSavedFilters) ...[
       if (!users.contains(filter.owner))
         'saved search ${filter.name}: unknown owner',
@@ -353,6 +357,7 @@ class Seeder {
   final _foodIds = <String, int>{};
   final _recipes = <String, Map<String, dynamic>>{};
   final _mealTypes = <String, Map<String, dynamic>>{};
+  final _savedFilterIds = <String, int>{};
   final _onHand = {
     for (final food in seedFoods.where((f) => f.onHand)) food.name,
   };
@@ -367,8 +372,8 @@ class Seeder {
     await _step('foods', _foods);
     await _step('recipes', _recipesStep);
     await _step('cook logs', _cookLogs);
-    await _step('recipe books', _books);
     await _step('saved searches', _savedFilters);
+    await _step('recipe books', _books);
     await _step('on-hand foods', _markOnHand);
     await _step('meal plans and shopping list', _mealPlans);
   }
@@ -494,6 +499,13 @@ class Seeder {
           for (final user in book.sharedWith) {'id': boot.user(user).userId},
         ],
       }) as Map;
+      if (book.savedSearch case final name?) {
+        // Only the saved search's id: a nested write with more would
+        // overwrite it (docs/TANDOOR_API.md#recipe-books).
+        await client.patch('/api/recipe-book/${created['id']}/', {
+          'filter': {'id': _savedFilterIds[name]},
+        });
+      }
       for (final recipe in book.recipes) {
         await client.post('/api/recipe-book-entry/', {
           'book': created['id'],
@@ -509,7 +521,7 @@ class Seeder {
       final keywordIds = [
         for (final name in filter.keywords) await _keywordId(client, name),
       ];
-      await client.post('/api/custom-filter/', {
+      final created = await client.post('/api/custom-filter/', {
         'name': filter.name,
         'search': jsonEncode({
           if (keywordIds.isNotEmpty) 'keywords_and': keywordIds,
@@ -519,7 +531,8 @@ class Seeder {
         'shared': [
           for (final user in filter.sharedWith) {'id': boot.user(user).userId},
         ],
-      });
+      }) as Map;
+      _savedFilterIds[filter.name] = created['id'] as int;
     }
   }
 

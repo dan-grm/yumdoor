@@ -81,8 +81,12 @@ Future<void> main() async {
       // The space's oldest entries, by Anna and Ben, with and without a
       // rating and a comment.
       'cook_log_list.json': '/api/cook-log/?page_size=3',
-      // Anna's own book, shared with Ben.
+      // Anna's own book, shared with Ben; Ben's, shared with her; her
+      // dynamic book.
       'recipe_book_list.json': '/api/recipe-book/',
+      // Carrot Cake is in Anna's book and in Ben's.
+      'recipe_book_entry_list.json':
+          '/api/recipe-book-entry/?recipe=${await recipeId('Carrot Cake')}',
       // Anna's saved searches and Ben's shared with her: one the chips can
       // show, one they can't.
       'custom_filter_list.json': '/api/custom-filter/',
