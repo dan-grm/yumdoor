@@ -17,7 +17,7 @@ import '../fixtures/recipes.dart';
 import 'harness.dart';
 
 const _banner =
-    'Du bist offline. Du siehst geöffnete Rezepte, Wochenplan und '
+    'Du bist offline. Du siehst geöffnete Rezepte und Bücher, Wochenplan und '
     'Einkaufsliste, wie sie zuletzt geladen wurden.';
 const _writeDisabled =
     'Offline kannst du nichts ändern. Sobald du wieder verbunden bist, geht '

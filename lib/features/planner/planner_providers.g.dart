@@ -77,7 +77,7 @@ final class WeekPlansProvider
   }
 }
 
-String _$weekPlansHash() => r'51cf88135c4d12366701ad2045b75047f789348f';
+String _$weekPlansHash() => r'59e30cdbb0781634acd89c18d7a7d494abce43b5';
 
 /// The plans of the household on the seven days from [start]; offline, as
 /// last read, if they were ([MealPlanList.cachedAt]).

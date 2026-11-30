@@ -42,7 +42,7 @@
   "errorUnauthorized": "Your login is no longer valid. Please log in again.",
   "errorThrottled": "Too many requests. Please try again later.",
   "errorServer": "The server reported an error.",
-  "offlineBanner": "You're offline. Opened recipes, the week plan and the shopping list are shown as last loaded.",
+  "offlineBanner": "You're offline. Opened recipes and books, the week plan and the shopping list are shown as last loaded.",
   "offlineAsOf": "Offline · as of {date}, {time}",
   "offlineWriteDisabled": "You can't change anything while offline. It works again once you're connected.",
   "recipeNotFound": "This recipe doesn't exist, or you're not allowed to see it.",
@@ -912,6 +912,8 @@
   "@bookRemoveRecipe": {
     "description": "Menu entry on a book screen: remove the recipe from the book."
   },
+  "bookRecipeNotStored": "Not stored offline",
+  "bookRecipeNotStoredHint": "This recipe isn't stored offline. You can open it once you're connected again.",
   "bookRemoveDynamicOnly": "Only in the book through its saved search, can't be removed",
   "@bookRemoveDynamicOnly": {
     "description": "Menu entry (disabled) for a recipe that a dynamic book holds only because its saved search finds it."

@@ -185,7 +185,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     final t = context.tokens;
     final l10n = context.l10n;
     final offline = ref.watch(isOfflineProvider);
-    final books = ref.watch(booksProvider);
+    final books = ref.watch(booksProvider).whenData((list) => list.books);
     final containing = _containing;
 
     final Widget list;

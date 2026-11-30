@@ -186,7 +186,7 @@
   "@errorServer": {
     "description": "Error message for unexpected server errors."
   },
-  "offlineBanner": "Du bist offline. Du siehst geöffnete Rezepte, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.",
+  "offlineBanner": "Du bist offline. Du siehst geöffnete Rezepte und Bücher, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.",
   "@offlineBanner": {
     "description": "Banner at the top of every screen while the server can't be reached."
   },
@@ -3334,6 +3334,14 @@
   "bookRemoveRecipe": "Aus Buch entfernen",
   "@bookRemoveRecipe": {
     "description": "Menu entry on a book screen: remove the recipe from the book."
+  },
+  "bookRecipeNotStored": "Nicht offline gespeichert",
+  "@bookRecipeNotStored": {
+    "description": "Under a recipe of a book shown offline, instead of its time and rating: the recipe isn't stored on the device, so it can't be opened offline."
+  },
+  "bookRecipeNotStoredHint": "Dieses Rezept ist nicht offline gespeichert. Sobald du wieder verbunden bist, kannst du es öffnen.",
+  "@bookRecipeNotStoredHint": {
+    "description": "Snackbar when the user taps a recipe of a book offline that isn't stored on the device."
   },
   "bookRemoveDynamicOnly": "Nur über die gespeicherte Suche im Buch, kann nicht entfernt werden",
   "@bookRemoveDynamicOnly": {

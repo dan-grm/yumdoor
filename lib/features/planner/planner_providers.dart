@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
@@ -13,6 +12,7 @@ import '../../domain/models/meal_type.dart';
 import '../../domain/models/user_ref.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
 import '../../domain/services/week_plan.dart';
+import '../common/reload_online.dart';
 
 part 'planner_providers.g.dart';
 
@@ -28,30 +28,12 @@ Future<MealPlanList> weekPlans(Ref ref, CalendarDay start) async {
         .watch(mealPlanRepositoryProvider)
         .list(start, start.addDays(daysInWeek - 1));
   } on OfflineFailure {
-    _reloadOnline(ref);
+    reloadWhenOnline(ref);
     rethrow;
   }
-  if (plans.cachedAt != null) _reloadOnline(ref);
+  if (plans.cachedAt != null) reloadWhenOnline(ref);
   return plans;
 }
-
-/// Loads [ref]'s provider again once the server can be reached.
-///
-/// If the app doesn't count as offline (the request timed out, or another
-/// one got an answer meanwhile), it tries again after [_retryOnline].
-void _reloadOnline(Ref ref) {
-  ref.listen(isOfflineProvider, (_, offline) {
-    if (!offline) ref.invalidateSelf();
-  });
-  if (!ref.read(isOfflineProvider)) {
-    final timer = Timer(_retryOnline, ref.invalidateSelf);
-    ref.onDispose(timer.cancel);
-  }
-}
-
-/// How long a week shown from the offline cache waits before asking the
-/// server again while the app doesn't count as offline.
-const _retryOnline = Duration(seconds: 15);
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
