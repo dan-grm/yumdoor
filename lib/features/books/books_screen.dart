@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/offline_disabled.dart';
+import 'book_editor_sheet.dart';
 import 'book_providers.dart';
 import 'book_screen.dart';
 
@@ -16,8 +19,8 @@ import 'book_screen.dart';
 /// (mockup 13-kochbuecher): a tile per book with its recipe count, name and
 /// who it is from, and a mark on shared and dynamic books.
 ///
-/// The count of a tile is read when the tile is built. The contents of a
-/// book, adding recipes and creating books come later.
+/// The count of a tile is read when the tile is built. "Neues Buch" opens
+/// the book editor.
 class BooksScreen extends ConsumerWidget {
   const BooksScreen({super.key});
 
@@ -118,23 +121,41 @@ class _Header extends StatelessWidget {
     final t = context.tokens;
     final l10n = context.l10n;
     final shared = books?.where((book) => !book.own).length ?? 0;
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.navBooksTitle,
-            style: t.titleL.copyWith(color: t.ink),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.navBooksTitle,
+                  style: t.titleL.copyWith(color: t.ink),
+                ),
+              ),
+              if (books case final books? when books.isNotEmpty)
+                Text(
+                  shared == 0
+                      ? l10n.booksSummary(books.length)
+                      : l10n.booksSummaryShared(books.length, shared),
+                  style: t.label.copyWith(color: t.inkMuted),
+                ),
+            ],
           ),
         ),
-        if (books case final books? when books.isNotEmpty)
-          Text(
-            shared == 0
-                ? l10n.booksSummary(books.length)
-                : l10n.booksSummaryShared(books.length, shared),
-            style: t.label.copyWith(color: t.inkMuted),
+        SizedBox(width: t.space3),
+        OfflineDisabled(
+          builder: (context, enabled) => PillButton(
+            label: l10n.bookSheetNew,
+            icon: Icons.add_rounded,
+            compact: true,
+            onPressed: enabled
+                ? () => unawaited(showBookEditor(context))
+                : null,
           ),
+        ),
       ],
     );
   }

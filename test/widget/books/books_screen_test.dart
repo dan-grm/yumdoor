@@ -108,7 +108,10 @@ void main() {
     await pumpBooks(tester, FakeBookRepository());
 
     expect(find.text('Noch keine Kochbücher'), findsOneWidget);
-    expect(find.textContaining('Neues Buch'), findsOneWidget);
+    expect(
+      find.textContaining('legst du dein erstes Kochbuch an'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the error and retries', (tester) async {

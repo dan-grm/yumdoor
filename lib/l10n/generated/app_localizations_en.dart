@@ -2338,4 +2338,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookUndo => 'Undo';
+
+  @override
+  String get bookEditorNewTitle => 'New book';
+
+  @override
+  String get bookEditorEditTitle => 'Edit book';
+
+  @override
+  String get bookEditorNameRequired => 'Give the book a name.';
+
+  @override
+  String get bookEditorDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get bookEditorSharedTitle => 'Share with';
+
+  @override
+  String get bookEditorSharedHelp =>
+      'People a book is shared with can add recipes but not change or remove anything.';
+
+  @override
+  String get bookEditorSharedEmpty =>
+      'There is nobody else here to share with.';
+
+  @override
+  String get bookEditorDynamicTitle => 'Dynamic (optional)';
+
+  @override
+  String get bookEditorDynamicHelp =>
+      'With a saved search the book also holds every recipe the search finds.';
+
+  @override
+  String get bookEditorNoSearch => 'No saved search';
+
+  @override
+  String get bookEditorNoSearches =>
+      'You have no saved searches yet. Save one in the search.';
+
+  @override
+  String get bookEditorCreate => 'Create';
+
+  @override
+  String get bookEditorSave => 'Save';
+
+  @override
+  String bookEditorFailed(String reason) {
+    return 'Couldn\'t save the book: $reason';
+  }
+
+  @override
+  String bookEditorCreated(String name) {
+    return 'Created \"$name\"';
+  }
+
+  @override
+  String bookEditorSaved(String name) {
+    return 'Saved \"$name\"';
+  }
+
+  @override
+  String get bookEdit => 'Edit';
+
+  @override
+  String get bookDelete => 'Delete book';
+
+  @override
+  String get bookDeleteTitle => 'Delete book?';
+
+  @override
+  String bookDeleteBody(String name) {
+    return '\"$name\" is deleted, also for everyone it is shared with. The recipes themselves and the saved search stay.';
+  }
+
+  @override
+  String get bookDeleteKeep => 'Keep';
+
+  @override
+  String get bookDeleteConfirm => 'Delete book';
+
+  @override
+  String bookDeleted(String name) {
+    return 'Deleted \"$name\"';
+  }
+
+  @override
+  String bookDeleteFailed(String reason) {
+    return 'Couldn\'t delete the book: $reason';
+  }
 }
