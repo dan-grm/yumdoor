@@ -133,6 +133,11 @@ void main() {
         tester.widget<CheckboxListTile>(box('Lenas Lieblinge')).onChanged,
         isNotNull,
       );
+      // Said before the tick, as it can't be taken back.
+      expect(
+        find.text('Nur Lena kann Rezepte aus diesem Buch entfernen.'),
+        findsOneWidget,
+      );
       await tester.tap(box('Lenas Lieblinge'));
       await tester.pumpAndSettle();
 

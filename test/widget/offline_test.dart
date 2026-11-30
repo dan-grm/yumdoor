@@ -71,6 +71,7 @@ void main() {
         'Als gekocht eintragen',
         'Planen',
         'Einkaufen',
+        'Zu Buch hinzufügen',
         'Bearbeiten',
       ]) {
         final button = find.ancestor(
@@ -79,7 +80,7 @@ void main() {
         );
         expect(tester.widget<TextButton>(button).onPressed, isNull);
       }
-      expect(find.byTooltip(_writeDisabled), findsNWidgets(4));
+      expect(find.byTooltip(_writeDisabled), findsNWidgets(5));
       expect(find.text(_writeDisabled), findsOneWidget);
       expect(find.textContaining('kommt bald'), findsNothing);
 

@@ -337,7 +337,8 @@ class _BookTile extends StatelessWidget {
         book.name,
         style: t.label.copyWith(color: cantRemove ? t.inkMuted : t.ink),
       ),
-      subtitle: cantRemove
+      // Said before the tick too: it can't be taken back here.
+      subtitle: !book.own
           ? Text(
               l10n.bookSheetOwnerOnly(book.owner.name),
               style: t.caption.copyWith(color: t.inkMuted),
