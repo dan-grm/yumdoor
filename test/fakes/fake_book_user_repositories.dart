@@ -1,20 +1,105 @@
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/book_repository.dart';
 import 'package:yumdoor/domain/repositories/user_repository.dart';
 
-/// [BookRepository] for tests. Set [failure] to make it throw.
+/// [BookRepository] for tests, in memory. Set [failure] to make it throw.
+/// A dynamic book counts only its [entries]; set [savedSearchCounts] for
+/// what its saved search adds.
 class FakeBookRepository implements BookRepository {
-  FakeBookRepository([this.list = const []]);
+  FakeBookRepository([List<RecipeBook> list = const []]) : list = [...list];
 
   final List<RecipeBook> list;
   Failure? failure;
 
+  /// Recipe ids per book id.
+  final Map<int, Set<int>> entries = {};
+
+  /// Recipes a dynamic book's saved search adds to its entries, by book id.
+  final Map<int, int> savedSearchCounts = {};
+
+  /// The user that creates books.
+  UserRef user = const UserRef(id: 1, name: 'Anna');
+
+  void _check() {
+    if (failure case final failure?) throw failure;
+  }
+
+  RecipeBook _book(int id) => list.firstWhere(
+    (book) => book.id == id,
+    orElse: () => throw const NotFoundFailure(),
+  );
+
   @override
   Future<List<RecipeBook>> books() async {
-    if (failure case final failure?) throw failure;
-    return list;
+    _check();
+    return [...list];
+  }
+
+  @override
+  Future<RecipeBook> create({
+    required String name,
+    String description = '',
+    List<UserRef> sharedWith = const [],
+    SavedFilter? savedSearch,
+  }) async {
+    _check();
+    final book = RecipeBook(
+      id: list.fold(0, (max, book) => book.id > max ? book.id : max) + 1,
+      name: name.trim(),
+      description: description.trim(),
+      owner: user,
+      own: true,
+      sharedWith: sharedWith,
+      savedSearch: savedSearch,
+    );
+    list.add(book);
+    return book;
+  }
+
+  @override
+  Future<RecipeBook> update(RecipeBook book) async {
+    _check();
+    final index = list.indexOf(_book(book.id));
+    return list[index] = book;
+  }
+
+  @override
+  Future<void> delete(int id) async {
+    _check();
+    list.remove(_book(id));
+    entries.remove(id);
+  }
+
+  @override
+  Future<void> add(int bookId, int recipeId) async {
+    _check();
+    _book(bookId);
+    (entries[bookId] ??= {}).add(recipeId);
+  }
+
+  @override
+  Future<void> remove(int bookId, int recipeId) async {
+    _check();
+    entries[bookId]?.remove(recipeId);
+  }
+
+  @override
+  Future<List<RecipeBook>> booksContaining(int recipeId) async {
+    _check();
+    return [
+      for (final book in list)
+        if (entries[book.id]?.contains(recipeId) ?? false) book,
+    ];
+  }
+
+  @override
+  Future<int> recipeCount(RecipeBook book) async {
+    _check();
+    return (entries[book.id]?.length ?? 0) +
+        (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0);
   }
 }
 

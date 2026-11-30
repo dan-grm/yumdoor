@@ -990,13 +990,19 @@ class SeedBook {
     required this.recipes,
     this.sharedWith = const [],
     this.description = '',
+    this.savedSearch,
   });
 
   final String name;
   final String owner;
   final List<String> sharedWith;
+
+  /// Added to the book by hand, as its entries.
   final List<String> recipes;
   final String description;
+
+  /// The name of a [seedSavedFilters] entry that makes the book dynamic.
+  final String? savedSearch;
 }
 
 const seedBooks = <SeedBook>[
@@ -1017,12 +1023,22 @@ const seedBooks = <SeedBook>[
   SeedBook(
     "Ben's baking",
     owner: 'ben',
+    sharedWith: ['anna'],
     recipes: [
       'Carrot Cake',
       'Banana Bread',
       'Zitronen-Joghurt-Kuchen',
       'Apfelkuchen vom Blech',
     ],
+  ),
+  // Dynamic: what the saved search finds, plus one recipe it finds anyway
+  // and one it doesn't.
+  SeedBook(
+    'Schnelle Küche',
+    owner: 'anna',
+    description: 'Schnell und vegetarisch, und das Curry.',
+    savedSearch: 'Schnell & vegetarisch',
+    recipes: ['Gemüsepfanne mit Reis', 'Hähnchen-Curry'],
   ),
 ];
 

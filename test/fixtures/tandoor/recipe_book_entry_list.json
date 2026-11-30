@@ -1,0 +1,150 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "timestamp": "2026-11-30T18:01:04.960786+00:00",
+  "results": [
+    {
+      "id": 184,
+      "book": 112,
+      "book_content": {
+        "id": 112,
+        "name": "Unsere Lieblingsrezepte",
+        "description": "Was bei uns immer wieder auf den Tisch kommt.",
+        "shared": [
+          {
+            "id": 27,
+            "username": "ben",
+            "first_name": "Ben",
+            "last_name": "",
+            "display_name": "Ben ",
+            "is_staff": false,
+            "is_superuser": false,
+            "is_active": true
+          }
+        ],
+        "created_by": {
+          "id": 26,
+          "username": "anna",
+          "first_name": "Anna",
+          "last_name": "",
+          "display_name": "Anna ",
+          "is_staff": false,
+          "is_superuser": false,
+          "is_active": true
+        },
+        "filter": null,
+        "order": 0
+      },
+      "recipe": 370,
+      "recipe_content": {
+        "id": 370,
+        "name": "Carrot Cake",
+        "description": "Moist, spiced and topped with cream cheese frosting.",
+        "image": null,
+        "keywords": [
+          {
+            "id": 304,
+            "label": "Dessert"
+          },
+          {
+            "id": 306,
+            "label": "Baking"
+          }
+        ],
+        "working_time": 30,
+        "waiting_time": 50,
+        "created_by": {
+          "id": 27,
+          "username": "ben",
+          "first_name": "Ben",
+          "last_name": "",
+          "display_name": "Ben ",
+          "is_staff": false,
+          "is_superuser": false,
+          "is_active": true
+        },
+        "created_at": "2026-11-30T19:00:52.053907+01:00",
+        "updated_at": "2026-11-30T19:00:52.056088+01:00",
+        "internal": true,
+        "private": false,
+        "servings": 12,
+        "servings_text": "",
+        "rating": null,
+        "last_cooked": null,
+        "new": true
+      }
+    },
+    {
+      "id": 185,
+      "book": 113,
+      "book_content": {
+        "id": 113,
+        "name": "Ben's baking",
+        "description": "",
+        "shared": [
+          {
+            "id": 26,
+            "username": "anna",
+            "first_name": "Anna",
+            "last_name": "",
+            "display_name": "Anna ",
+            "is_staff": false,
+            "is_superuser": false,
+            "is_active": true
+          }
+        ],
+        "created_by": {
+          "id": 27,
+          "username": "ben",
+          "first_name": "Ben",
+          "last_name": "",
+          "display_name": "Ben ",
+          "is_staff": false,
+          "is_superuser": false,
+          "is_active": true
+        },
+        "filter": null,
+        "order": 1
+      },
+      "recipe": 370,
+      "recipe_content": {
+        "id": 370,
+        "name": "Carrot Cake",
+        "description": "Moist, spiced and topped with cream cheese frosting.",
+        "image": null,
+        "keywords": [
+          {
+            "id": 304,
+            "label": "Dessert"
+          },
+          {
+            "id": 306,
+            "label": "Baking"
+          }
+        ],
+        "working_time": 30,
+        "waiting_time": 50,
+        "created_by": {
+          "id": 27,
+          "username": "ben",
+          "first_name": "Ben",
+          "last_name": "",
+          "display_name": "Ben ",
+          "is_staff": false,
+          "is_superuser": false,
+          "is_active": true
+        },
+        "created_at": "2026-11-30T19:00:52.053907+01:00",
+        "updated_at": "2026-11-30T19:00:52.056088+01:00",
+        "internal": true,
+        "private": false,
+        "servings": 12,
+        "servings_text": "",
+        "rating": null,
+        "last_cooked": null,
+        "new": true
+      }
+    }
+  ]
+}

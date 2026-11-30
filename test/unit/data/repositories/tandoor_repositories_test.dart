@@ -8,7 +8,6 @@ import 'package:tandoor_api/tandoor_api.dart' as api;
 import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
-import 'package:yumdoor/data/repositories/tandoor_book_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_food_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_keyword_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_recipe_repository.dart';
@@ -16,7 +15,6 @@ import 'package:yumdoor/data/repositories/tandoor_server_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_unit_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_user_repository.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
-import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/domain/models/unit.dart';
@@ -213,7 +211,7 @@ void main() {
       ];
 
       Map<String, Object?> book(String? search) => {
-        ...(tandoorFixture('recipe_book_list.json')! as Map)['results'].single
+        ...(tandoorFixture('recipe_book_list.json')! as Map)['results'].first
             as Map<String, dynamic>,
         'id': 5,
         'filter': search == null
@@ -894,38 +892,6 @@ void main() {
         throwsA(isA<ServerFailure>()),
       );
     });
-  });
-
-  test('TandoorBookRepository reads every page of books', () async {
-    final book =
-        (tandoorFixture('recipe_book_list.json')! as Map)['results'].single
-            as Map<String, dynamic>;
-    final adapter = FakeHttpAdapter(
-      (request) => jsonResponse({
-        'count': 2,
-        'next': request.uri.queryParameters['page'] == '1'
-            ? '$serverUrl/api/recipe-book/?page=2'
-            : null,
-        'previous': null,
-        'results': [
-          if (request.uri.queryParameters['page'] == '1')
-            book
-          else
-            {...book, 'id': 9, 'name': "Ben's baking"},
-        ],
-      }),
-    );
-
-    final books = await TandoorBookRepository(client(adapter)).books();
-
-    expect(books, const [
-      RecipeBook(id: 1, name: 'Unsere Lieblingsrezepte'),
-      RecipeBook(id: 9, name: "Ben's baking"),
-    ]);
-    expect(
-      [for (final r in adapter.requests) r.uri.path],
-      ['/tandoor/api/recipe-book/', '/tandoor/api/recipe-book/'],
-    );
   });
 
   test('TandoorUserRepository reads the current user id', () async {

@@ -1,16 +1,16 @@
 {
-  "count": 1,
+  "count": 3,
   "next": null,
   "previous": null,
-  "timestamp": "2026-11-15T10:43:00.096824+00:00",
+  "timestamp": "2026-11-30T18:01:04.900232+00:00",
   "results": [
     {
-      "id": 1,
+      "id": 112,
       "name": "Unsere Lieblingsrezepte",
       "description": "Was bei uns immer wieder auf den Tisch kommt.",
       "shared": [
         {
-          "id": 3,
+          "id": 27,
           "username": "ben",
           "first_name": "Ben",
           "last_name": "",
@@ -21,7 +21,7 @@
         }
       ],
       "created_by": {
-        "id": 2,
+        "id": 26,
         "username": "anna",
         "first_name": "Anna",
         "last_name": "",
@@ -32,6 +32,70 @@
       },
       "filter": null,
       "order": 0
+    },
+    {
+      "id": 113,
+      "name": "Ben's baking",
+      "description": "",
+      "shared": [
+        {
+          "id": 26,
+          "username": "anna",
+          "first_name": "Anna",
+          "last_name": "",
+          "display_name": "Anna ",
+          "is_staff": false,
+          "is_superuser": false,
+          "is_active": true
+        }
+      ],
+      "created_by": {
+        "id": 27,
+        "username": "ben",
+        "first_name": "Ben",
+        "last_name": "",
+        "display_name": "Ben ",
+        "is_staff": false,
+        "is_superuser": false,
+        "is_active": true
+      },
+      "filter": null,
+      "order": 1
+    },
+    {
+      "id": 114,
+      "name": "Schnelle Küche",
+      "description": "Schnell und vegetarisch, und das Curry.",
+      "shared": [],
+      "created_by": {
+        "id": 26,
+        "username": "anna",
+        "first_name": "Anna",
+        "last_name": "",
+        "display_name": "Anna ",
+        "is_staff": false,
+        "is_superuser": false,
+        "is_active": true
+      },
+      "filter": {
+        "id": 151,
+        "name": "Schnell & vegetarisch",
+        "search": "{\"keywords_and\":[294,301],\"version\":\"2\"}",
+        "shared": [
+          {
+            "id": 27,
+            "username": "ben",
+            "first_name": "Ben",
+            "last_name": "",
+            "display_name": "Ben ",
+            "is_staff": false,
+            "is_superuser": false,
+            "is_active": true
+          }
+        ],
+        "created_by": 26
+      },
+      "order": 2
     }
   ]
 }
