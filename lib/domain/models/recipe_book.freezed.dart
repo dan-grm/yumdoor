@@ -15,7 +15,14 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RecipeBook {
 
- int get id; String get name;
+ int get id; String get name; String get description;/// Who created it. Only they can edit or delete it, or remove recipes
+/// from it; the users it is shared with can see it and add recipes.
+ UserRef get owner;/// Whether the current user is the [owner].
+ bool get own;/// The users the owner shared it with.
+ List<UserRef> get sharedWith;/// The saved search that makes it dynamic, `null` for a plain book.
+ SavedFilter? get savedSearch;/// Its position among the owner's books, set on Tandoor. The same for
+/// everyone it is shared with.
+ int get order;
 /// Create a copy of RecipeBook
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +34,20 @@ $RecipeBookCopyWith<RecipeBook> get copyWith => _$RecipeBookCopyWithImpl<RecipeB
 @override
 bool operator ==(Object other) {
   final _this = this as RecipeBook;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeBook&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeBook&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.owner, _this.owner) || other.owner == _this.owner)&&(identical(other.own, _this.own) || other.own == _this.own)&&const DeepCollectionEquality().equals(other.sharedWith, _this.sharedWith)&&(identical(other.savedSearch, _this.savedSearch) || other.savedSearch == _this.savedSearch)&&(identical(other.order, _this.order) || other.order == _this.order));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RecipeBook;
-  return Object.hash(runtimeType,_this.id,_this.name);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.description,_this.owner,_this.own,const DeepCollectionEquality().hash(_this.sharedWith),_this.savedSearch,_this.order);
 }
 
 @override
 String toString() {
   final _this = this as RecipeBook;
-  return 'RecipeBook(id: ${_this.id}, name: ${_this.name})';
+  return 'RecipeBook(id: ${_this.id}, name: ${_this.name}, description: ${_this.description}, owner: ${_this.owner}, own: ${_this.own}, sharedWith: ${_this.sharedWith}, savedSearch: ${_this.savedSearch}, order: ${_this.order})';
 }
 
 
@@ -51,11 +58,11 @@ abstract mixin class $RecipeBookCopyWith<$Res>  {
   factory $RecipeBookCopyWith(RecipeBook value, $Res Function(RecipeBook) _then) = _$RecipeBookCopyWithImpl;
 @useResult
 $Res call({
- int id, String name
+ int id, String name, String description, UserRef owner, bool own, List<UserRef> sharedWith, SavedFilter? savedSearch, int order
 });
 
 
-
+$UserRefCopyWith<$Res> get owner;$SavedFilterCopyWith<$Res>? get savedSearch;
 
 }
 /// @nodoc
@@ -68,14 +75,41 @@ class _$RecipeBookCopyWithImpl<$Res>
 
 /// Create a copy of RecipeBook
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? description = null,Object? owner = null,Object? own = null,Object? sharedWith = null,Object? savedSearch = freezed,Object? order = null,}) {
   return _then(RecipeBook(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,owner: null == owner ? _self.owner : owner // ignore: cast_nullable_to_non_nullable
+as UserRef,own: null == own ? _self.own : own // ignore: cast_nullable_to_non_nullable
+as bool,sharedWith: null == sharedWith ? _self.sharedWith : sharedWith // ignore: cast_nullable_to_non_nullable
+as List<UserRef>,savedSearch: freezed == savedSearch ? _self.savedSearch : savedSearch // ignore: cast_nullable_to_non_nullable
+as SavedFilter?,order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
+/// Create a copy of RecipeBook
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$UserRefCopyWith<$Res> get owner {
+  
+  return $UserRefCopyWith<$Res>(_self.owner, (value) {
+    return _then(_self.copyWith(owner: value));
+  });
+}/// Create a copy of RecipeBook
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SavedFilterCopyWith<$Res>? get savedSearch {
+    if (_self.savedSearch == null) {
+    return null;
+  }
 
+  return $SavedFilterCopyWith<$Res>(_self.savedSearch!, (value) {
+    return _then(_self.copyWith(savedSearch: value));
+  });
+}
 }
 
 
@@ -157,10 +191,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String description,  UserRef owner,  bool own,  List<UserRef> sharedWith,  SavedFilter? savedSearch,  int order)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecipeBook() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.description,_that.owner,_that.own,_that.sharedWith,_that.savedSearch,_that.order);case _:
   return orElse();
 
 }
@@ -178,10 +212,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String description,  UserRef owner,  bool own,  List<UserRef> sharedWith,  SavedFilter? savedSearch,  int order)  $default,) {final _that = this;
 switch (_that) {
 case _RecipeBook():
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.description,_that.owner,_that.own,_that.sharedWith,_that.savedSearch,_that.order);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +232,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String description,  UserRef owner,  bool own,  List<UserRef> sharedWith,  SavedFilter? savedSearch,  int order)?  $default,) {final _that = this;
 switch (_that) {
 case _RecipeBook() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.description,_that.owner,_that.own,_that.sharedWith,_that.savedSearch,_that.order);case _:
   return null;
 
 }
@@ -212,12 +246,32 @@ return $default(_that.id,_that.name);case _:
 /// @nodoc
 
 
-class _RecipeBook implements RecipeBook {
-  const _RecipeBook({required this.id, required this.name});
+class _RecipeBook extends RecipeBook {
+  const _RecipeBook({required this.id, required this.name, this.description = '', required this.owner, this.own = true,  List<UserRef> sharedWith = const [], this.savedSearch, this.order = 0}): _sharedWith = sharedWith,super._();
   
 
 @override final  int id;
 @override final  String name;
+@override@JsonKey() final  String description;
+/// Who created it. Only they can edit or delete it, or remove recipes
+/// from it; the users it is shared with can see it and add recipes.
+@override final  UserRef owner;
+/// Whether the current user is the [owner].
+@override@JsonKey() final  bool own;
+/// The users the owner shared it with.
+ final  List<UserRef> _sharedWith;
+/// The users the owner shared it with.
+@override@JsonKey() List<UserRef> get sharedWith {
+  if (_sharedWith is EqualUnmodifiableListView) return _sharedWith;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sharedWith);
+}
+
+/// The saved search that makes it dynamic, `null` for a plain book.
+@override final  SavedFilter? savedSearch;
+/// Its position among the owner's books, set on Tandoor. The same for
+/// everyone it is shared with.
+@override@JsonKey() final  int order;
 
 /// Create a copy of RecipeBook
 /// with the given fields replaced by the non-null parameter values.
@@ -229,18 +283,18 @@ _$RecipeBookCopyWith<_RecipeBook> get copyWith => __$RecipeBookCopyWithImpl<_Rec
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeBook&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeBook&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.owner, owner) || other.owner == owner)&&(identical(other.own, own) || other.own == own)&&const DeepCollectionEquality().equals(other.sharedWith, _sharedWith)&&(identical(other.savedSearch, savedSearch) || other.savedSearch == savedSearch)&&(identical(other.order, order) || other.order == order));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name);
+    return Object.hash(runtimeType,id,name,description,owner,own,const DeepCollectionEquality().hash(_sharedWith),savedSearch,order);
 }
 
 @override
 String toString() {
-    return 'RecipeBook(id: $id, name: $name)';
+    return 'RecipeBook(id: $id, name: $name, description: $description, owner: $owner, own: $own, sharedWith: $sharedWith, savedSearch: $savedSearch, order: $order)';
 }
 
 
@@ -251,11 +305,11 @@ abstract mixin class _$RecipeBookCopyWith<$Res> implements $RecipeBookCopyWith<$
   factory _$RecipeBookCopyWith(_RecipeBook value, $Res Function(_RecipeBook) _then) = __$RecipeBookCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name
+ int id, String name, String description, UserRef owner, bool own, List<UserRef> sharedWith, SavedFilter? savedSearch, int order
 });
 
 
-
+@override $UserRefCopyWith<$Res> get owner;@override $SavedFilterCopyWith<$Res>? get savedSearch;
 
 }
 /// @nodoc
@@ -268,15 +322,42 @@ class __$RecipeBookCopyWithImpl<$Res>
 
 /// Create a copy of RecipeBook
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? description = null,Object? owner = null,Object? own = null,Object? sharedWith = null,Object? savedSearch = freezed,Object? order = null,}) {
   return _then(_RecipeBook(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,owner: null == owner ? _self.owner : owner // ignore: cast_nullable_to_non_nullable
+as UserRef,own: null == own ? _self.own : own // ignore: cast_nullable_to_non_nullable
+as bool,sharedWith: null == sharedWith ? _self._sharedWith : sharedWith // ignore: cast_nullable_to_non_nullable
+as List<UserRef>,savedSearch: freezed == savedSearch ? _self.savedSearch : savedSearch // ignore: cast_nullable_to_non_nullable
+as SavedFilter?,order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
+/// Create a copy of RecipeBook
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$UserRefCopyWith<$Res> get owner {
+  
+  return $UserRefCopyWith<$Res>(_self.owner, (value) {
+    return _then(_self.copyWith(owner: value));
+  });
+}/// Create a copy of RecipeBook
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SavedFilterCopyWith<$Res>? get savedSearch {
+    if (_self.savedSearch == null) {
+    return null;
+  }
 
+  return $SavedFilterCopyWith<$Res>(_self.savedSearch!, (value) {
+    return _then(_self.copyWith(savedSearch: value));
+  });
+}
 }
 
 // dart format on

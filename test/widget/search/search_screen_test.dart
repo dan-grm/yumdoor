@@ -54,8 +54,16 @@ void main() {
   setUp(() {
     recipes = FakeRecipeRepository([ofenkarotten, longNames]);
     books = FakeBookRepository(const [
-      RecipeBook(id: 4, name: 'Unsere Lieblingsrezepte'),
-      RecipeBook(id: 7, name: 'Backen'),
+      RecipeBook(
+        id: 4,
+        name: 'Unsere Lieblingsrezepte',
+        owner: UserRef(id: 2, name: 'Anna'),
+      ),
+      RecipeBook(
+        id: 7,
+        name: 'Backen',
+        owner: UserRef(id: 2, name: 'Anna'),
+      ),
     ]);
     users = FakeUserRepository(const [
       UserRef(id: 1, name: 'Admin'),
@@ -1081,9 +1089,21 @@ void main() {
         tags: goldenTags,
         (tester) async {
           books = FakeBookRepository(const [
-            RecipeBook(id: 4, name: 'Unsere Lieblingsrezepte'),
-            RecipeBook(id: 7, name: 'Backen'),
-            RecipeBook(id: 8, name: 'Schnelle Feierabendküche'),
+            RecipeBook(
+              id: 4,
+              name: 'Unsere Lieblingsrezepte',
+              owner: UserRef(id: 2, name: 'Anna'),
+            ),
+            RecipeBook(
+              id: 7,
+              name: 'Backen',
+              owner: UserRef(id: 2, name: 'Anna'),
+            ),
+            RecipeBook(
+              id: 8,
+              name: 'Schnelle Feierabendküche',
+              owner: UserRef(id: 2, name: 'Anna'),
+            ),
           ]);
           recipes.bookEntries = {4: recipes.recipes.keys.toSet()};
           await pumpSearch(

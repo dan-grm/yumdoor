@@ -1,9 +1,50 @@
 import '../../core/failures.dart';
 import '../models/recipe_book.dart';
+import '../models/saved_filter.dart';
+import '../models/user_ref.dart';
 
 /// Recipe books of the current user. Methods throw a [Failure].
+///
+/// Books work like playlists: recipes are added to a book directly, as its
+/// entries; a saved search only makes a book dynamic
+/// (docs/TANDOOR_API.md#recipe-books).
 abstract interface class BookRepository {
   /// Every book the user owns or that is shared with them, in the order the
-  /// user gave them on Tandoor.
+  /// owners gave them on Tandoor.
   Future<List<RecipeBook>> books();
+
+  /// Creates a book of the user's own. [savedSearch] makes it dynamic.
+  Future<RecipeBook> create({
+    required String name,
+    String description = '',
+    List<UserRef> sharedWith = const [],
+    SavedFilter? savedSearch,
+  });
+
+  /// Saves [book]'s name, description, users it is shared with and saved
+  /// search (`null` makes it a plain book again). Only the owner can.
+  Future<RecipeBook> update(RecipeBook book);
+
+  /// Deletes a book of the user's own, with its entries. Its saved search
+  /// stays.
+  Future<void> delete(int id);
+
+  /// Adds the recipe [recipeId] to the book [bookId]. Owner and the users it
+  /// is shared with can; a recipe already in it stays there once.
+  Future<void> add(int bookId, int recipeId);
+
+  /// Removes the recipe [recipeId] from the book [bookId]. Only the owner
+  /// can; a recipe that isn't in it is no error. What the book's saved search
+  /// finds can't be removed.
+  Future<void> remove(int bookId, int recipeId);
+
+  /// The books the recipe [recipeId] was added to, in the order of [books].
+  /// Books whose saved search finds it but that don't hold it as an entry
+  /// aren't included.
+  Future<List<RecipeBook>> booksContaining(int recipeId);
+
+  /// How many recipes [book] holds: its entries, plus for a dynamic book
+  /// what its saved search finds, each recipe once. Only recipes the user
+  /// can see count.
+  Future<int> recipeCount(RecipeBook book);
 }

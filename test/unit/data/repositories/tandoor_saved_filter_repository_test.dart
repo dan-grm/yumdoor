@@ -194,7 +194,7 @@ void main() {
         if (request.uri.path.endsWith('/recipe-book/5/')) {
           return jsonResponse({
             ...(tandoorFixture('recipe_book_list.json')! as Map)['results']
-                    .single
+                    .first
                 as Map<String, dynamic>,
             'id': 5,
             'filter': {

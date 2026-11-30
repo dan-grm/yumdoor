@@ -103,7 +103,7 @@ class TandoorRepositories {
       units: TandoorUnitRepository(apiClient),
       ingredientParser: TandoorIngredientParser(apiClient),
       cookLogs: cookLogs,
-      books: TandoorBookRepository(apiClient),
+      books: TandoorBookRepository(apiClient, dio, currentUser: currentUser),
       users: TandoorUserRepository(apiClient, currentUser: currentUser),
       savedFilters: switch (savedFilterCache) {
         final cache? => CachingSavedFilterRepository(savedFilters, cache),

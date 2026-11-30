@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
+import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/services/universal_search.dart';
 
@@ -69,24 +70,39 @@ void main() {
       for (final book in seedBooks)
         if (book.owner == user || book.sharedWith.contains(user)) book.name,
     };
-    expect(annas.map((b) => b.name).toSet(), visibleTo('anna'));
-    expect(bens.map((b) => b.name).toSet(), visibleTo('ben'));
+    // Other tests add books of their own meanwhile.
+    final seeded = {for (final book in seedBooks) book.name};
+    Set<String> seededOf(List<RecipeBook> books) => {
+      for (final book in books)
+        if (seeded.contains(book.name)) book.name,
+    };
+    expect(seededOf(annas), visibleTo('anna'));
+    expect(seededOf(bens), visibleTo('ben'));
   });
 
   test('filters by any of the books', () async {
     final books = await ben.books.books();
     final ids = {for (final book in books) book.name: book.id};
 
-    for (final seed in seedBooks) {
+    final visible = [
+      for (final book in seedBooks)
+        if (book.owner == 'ben' || book.sharedWith.contains('ben')) book,
+    ];
+    expect(visible, hasLength(greaterThan(1)));
+    for (final seed in visible) {
       expect(
         await names(RecipeQuery(bookIds: {ids[seed.name]!}), as: ben),
         seed.recipes.toSet(),
         reason: seed.name,
       );
     }
-    expect(await names(RecipeQuery(bookIds: ids.values.toSet()), as: ben), {
-      for (final book in seedBooks) ...book.recipes,
-    });
+    expect(
+      await names(
+        RecipeQuery(bookIds: {for (final book in visible) ids[book.name]!}),
+        as: ben,
+      ),
+      {for (final book in visible) ...book.recipes},
+    );
   });
 
   group('dynamic book', () {

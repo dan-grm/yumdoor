@@ -8,8 +8,11 @@ import 'package:yumdoor/data/mappers/server_mapper.dart';
 import 'package:yumdoor/data/mappers/user_mapper.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_query.dart';
+import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/server_info.dart';
 import 'package:yumdoor/domain/models/unit.dart';
+import 'package:yumdoor/domain/models/user_ref.dart';
 
 import '../../../fixtures/tandoor_fixtures.dart';
 
@@ -52,16 +55,80 @@ void main() {
     );
   });
 
-  test('maps a recipe book', () {
-    final page = api.standardSerializers.deserializeWith(
-      api.PaginatedRecipeBookList.serializer,
-      tandoorFixture('recipe_book_list.json'),
-    )!;
+  group('recipe book', () {
+    // Recorded as Anna (26); Ben is 27.
+    const anna = UserRef(id: 26, name: 'Anna', username: 'anna');
+    const ben = UserRef(id: 27, name: 'Ben', username: 'ben');
 
-    expect(
-      page.results.single.toDomain(),
-      const RecipeBook(id: 1, name: 'Unsere Lieblingsrezepte'),
-    );
+    List<RecipeBook> books({int userId = 26}) => [
+      for (final book
+          in api.standardSerializers
+              .deserializeWith(
+                api.PaginatedRecipeBookList.serializer,
+                tandoorFixture('recipe_book_list.json'),
+              )!
+              .results)
+        book.toDomain(userId: userId),
+    ];
+
+    test('maps an own book shared with someone', () {
+      expect(
+        books()[0],
+        const RecipeBook(
+          id: 112,
+          name: 'Unsere Lieblingsrezepte',
+          description: 'Was bei uns immer wieder auf den Tisch kommt.',
+          owner: anna,
+          sharedWith: [ben],
+        ),
+      );
+      expect(books()[0].isDynamic, isFalse);
+    });
+
+    test('maps a book shared with the user', () {
+      expect(
+        books()[1],
+        const RecipeBook(
+          id: 113,
+          name: "Ben's baking",
+          owner: ben,
+          own: false,
+          sharedWith: [anna],
+          order: 1,
+        ),
+      );
+      expect(books(userId: 27)[1].own, isTrue);
+    });
+
+    test('maps a dynamic book with its saved search', () {
+      final book = books()[2];
+
+      expect(book.name, 'Schnelle Küche');
+      expect(book.owner, anna);
+      expect(book.own, isTrue);
+      expect(book.sharedWith, isEmpty);
+      expect(book.order, 2);
+      expect(book.isDynamic, isTrue);
+      expect(
+        book.savedSearch,
+        const SavedFilter(
+          id: 151,
+          name: 'Schnell & vegetarisch',
+          query: RecipeQuery(keywordIds: {294, 301}),
+        ),
+      );
+      expect(books(userId: 27)[2].savedSearch!.own, isFalse);
+    });
+
+    test('rejects a book without its owner', () {
+      final book = api.RecipeBook(
+        (b) => b
+          ..id = 1
+          ..name = 'Ohne Besitzer',
+      );
+
+      expect(() => book.toDomain(userId: 1), throwsFormatException);
+    });
   });
 
   test('maps the server settings', () {
