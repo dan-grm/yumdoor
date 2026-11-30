@@ -63,8 +63,8 @@ void main() {
   });
 
   test('lists own and shared books only', () async {
-    final annas = await anna.books.books();
-    final bens = await ben.books.books();
+    final annas = (await anna.books.books()).books;
+    final bens = (await ben.books.books()).books;
 
     Set<String> visibleTo(String user) => {
       for (final book in seedBooks)
@@ -81,7 +81,7 @@ void main() {
   });
 
   test('filters by any of the books', () async {
-    final books = await ben.books.books();
+    final books = (await ben.books.books()).books;
     final ids = {for (final book in books) book.name: book.id};
 
     final visible = [

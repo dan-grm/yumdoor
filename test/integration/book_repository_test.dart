@@ -41,7 +41,7 @@ void main() {
   final dynamicSeed = seedBooks.firstWhere((b) => b.savedSearch != null);
 
   Future<RecipeBook> book(TandoorRepositories as, String name) async =>
-      (await as.books.books()).singleWhere((b) => b.name == name);
+      (await as.books.books()).books.singleWhere((b) => b.name == name);
 
   Future<int> recipeId(String name) async {
     final page = await anna.recipes.search(
@@ -81,7 +81,7 @@ void main() {
   }
 
   test("lists Anna's books with owners and sharing", () async {
-    final books = await anna.books.books();
+    final books = (await anna.books.books()).books;
     final annaUser = await user('anna');
     final benUser = await user('ben');
 
@@ -176,7 +176,7 @@ void main() {
 
     await anna.books.delete(created.id);
     expect(
-      (await anna.books.books()).where((b) => b.id == created.id),
+      (await anna.books.books()).books.where((b) => b.id == created.id),
       isEmpty,
     );
     // Deleting a book keeps its saved search.
@@ -289,5 +289,26 @@ void main() {
     expect(dynamicSeed.recipes.toSet().difference(found), isNotEmpty);
 
     expect(await anna.books.recipeCount(dynamicBook), expected.length);
+  });
+
+  test("lists what a dynamic book's saved search finds, by name", () async {
+    final dynamicBook = await book(anna, dynamicSeed.name);
+    final filter = seedSavedFilters.singleWhere(
+      (f) => f.name == dynamicSeed.savedSearch,
+    );
+    final found = [
+      for (final recipe in seedRecipes)
+        if (filter.keywords.every(recipe.keywords.contains)) recipe.name,
+    ];
+
+    final page = await anna.books.foundRecipes(dynamicBook.id, pageSize: 100);
+
+    expect(page.hasMore, isFalse);
+    expect({for (final recipe in page.items) recipe.name}, found.toSet());
+    final names = [for (final recipe in page.items) recipe.name.toLowerCase()];
+    expect(names, [...names]..sort());
+    // A plain book finds nothing.
+    final plain = await book(anna, ownSeed.name);
+    expect((await anna.books.foundRecipes(plain.id)).items, isEmpty);
   });
 }

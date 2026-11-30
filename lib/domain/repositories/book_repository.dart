@@ -1,3 +1,4 @@
+import '../../core/cancellation.dart';
 import '../../core/failures.dart';
 import '../models/recipe_book.dart';
 import '../models/recipe_summary.dart';
@@ -12,8 +13,9 @@ import '../models/user_ref.dart';
 /// (docs/TANDOOR_API.md#recipe-books).
 abstract interface class BookRepository {
   /// Every book the user owns or that is shared with them, in the order the
-  /// owners gave them on Tandoor.
-  Future<List<RecipeBook>> books();
+  /// owners gave them on Tandoor. Offline, the books as last read, if they
+  /// were ([RecipeBookList.cachedAt]).
+  Future<RecipeBookList> books();
 
   /// Creates a book of the user's own. [savedSearch] makes it dynamic. If it
   /// can't be attached (deleted meanwhile, or the connection dropped and the
@@ -52,16 +54,30 @@ abstract interface class BookRepository {
   /// The recipes added to the book [bookId], one page at a time, in the order
   /// they were added (oldest first). What a dynamic book's saved search finds
   /// isn't included. Fails with a [NotFoundFailure] for a page past the end;
-  /// ask for the next page only while [ResultPage.hasMore].
+  /// ask for the next page only while [ResultPage.hasMore]. Offline, a page
+  /// of a book opened before as last read, if it was
+  /// ([ResultPage.cachedAt]).
   Future<ResultPage<RecipeSummary>> addedRecipes(
     int bookId, {
     int page = 1,
     int pageSize = 25,
   });
 
+  /// The recipes the saved search of the dynamic book [bookId] finds,
+  /// whether or not they were added to it, one page at a time, by name.
+  /// Nothing for a book without a saved search. Paged and stored for offline
+  /// use like [addedRecipes].
+  Future<ResultPage<RecipeSummary>> foundRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+    CancelSignal? cancel,
+  });
+
   /// How many recipes [book] holds: its entries, plus for a dynamic book
   /// what its saved search finds, each recipe once. Only recipes the user
   /// can see count. Whether [book] is dynamic is taken from [book] as
-  /// passed in; its saved search is read anew.
+  /// passed in; its saved search is read anew. Offline, the count as last
+  /// read, if it was.
   Future<int> recipeCount(RecipeBook book);
 }

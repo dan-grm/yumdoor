@@ -98,6 +98,15 @@ class RecipeCache implements OfflineCache {
     return [for (final row in await query.get()) ?await _decode(row)];
   }
 
+  @override
+  Future<Set<int>> recipeIds() async {
+    final query = _db.selectOnly(_db.cachedRecipes)
+      ..addColumns([_db.cachedRecipes.id]);
+    return {
+      for (final row in await query.get()) row.read(_db.cachedRecipes.id)!,
+    };
+  }
+
   /// Deletes the recipe with [id], e.g. after the server says it is gone.
   Future<void> remove(int id) => _db.transaction(() async {
     await (_db.delete(_db.cachedRecipes)..where((r) => r.id.equals(id))).go();

@@ -8,6 +8,9 @@ abstract interface class OfflineCache {
   /// The stored bytes of the image at [url], or `null` if it isn't stored.
   Future<Uint8List?> image(Uri url);
 
+  /// The ids of the recipes stored, which open offline.
+  Future<Set<int>> recipeIds();
+
   /// Deletes everything, e.g. on logout. With [keepShoppingQueue], the
   /// shopping check-offs not sent yet stay, for the next login to the same
   /// server (`ShoppingCheckQueue`).

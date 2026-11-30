@@ -15,6 +15,8 @@ import '../../domain/repositories/unit_repository.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../api/image_downloader.dart';
 import '../api/tandoor_dio.dart';
+import '../cache/book_cache.dart';
+import '../cache/caching_book_repository.dart';
 import '../cache/caching_meal_plan_repository.dart';
 import '../cache/caching_recipe_repository.dart';
 import '../cache/caching_saved_filter_repository.dart';
@@ -42,7 +44,8 @@ import 'tandoor_user_repository.dart';
 /// See [createTandoorDio] for [csrfToken], [onUnauthorized] and
 /// [onReachable]. With a [cache], recipes fall back to it offline (see
 /// [CachingRecipeRepository]); so do saved searches, meal plans and the
-/// shopping list with theirs. Planned recipes are stored in [cache] too.
+/// shopping list and books with theirs. Planned recipes are stored in
+/// [cache] too.
 class TandoorRepositories {
   factory TandoorRepositories(
     TandoorConnection connection, {
@@ -53,6 +56,7 @@ class TandoorRepositories {
     SavedFilterCache? savedFilterCache,
     MealPlanCache? mealPlanCache,
     ShoppingCache? shoppingCache,
+    BookCache? bookCache,
   }) {
     final dio = createTandoorDio(
       connection.serverUrl,
@@ -94,6 +98,13 @@ class TandoorRepositories {
     };
     final mealPlans = TandoorMealPlanRepository(apiClient, dio);
     final shopping = TandoorShoppingRepository(apiClient, dio);
+    final books = TandoorBookRepository(
+      apiClient,
+      dio,
+      // The server's search: offline, the book cache answers instead.
+      searchRecipes: remoteRecipes.search,
+      currentUser: currentUser,
+    );
     return TandoorRepositories._(
       dio,
       images,
@@ -103,7 +114,10 @@ class TandoorRepositories {
       units: TandoorUnitRepository(apiClient),
       ingredientParser: TandoorIngredientParser(apiClient),
       cookLogs: cookLogs,
-      books: TandoorBookRepository(apiClient, dio, currentUser: currentUser),
+      books: switch (bookCache) {
+        final cache? => CachingBookRepository(books, cache),
+        null => books,
+      },
       users: TandoorUserRepository(apiClient, currentUser: currentUser),
       savedFilters: switch (savedFilterCache) {
         final cache? => CachingSavedFilterRepository(savedFilters, cache),
@@ -164,6 +178,7 @@ class TandoorRepositories {
     }
     if (mealPlans case final CachingMealPlanRepository cached) cached.close();
     if (shopping case final CachingShoppingRepository cached) cached.close();
+    if (books case final CachingBookRepository cached) cached.close();
     _dio.close(force: true);
     _images?.close();
   }
