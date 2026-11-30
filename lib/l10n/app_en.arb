@@ -351,6 +351,36 @@
   "bookRecipeCount": "{count, plural, =1{1 recipe} other{{count} recipes}}",
   "booksEmptyTitle": "No cookbooks yet",
   "booksEmptyHint": "Use \"New book\" to create your first cookbook.",
+  "bookSharedWith": "shared with {names}",
+  "@bookSharedWith": {
+    "description": "On a book screen, under the name of a book of the user: who it is shared with.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDynamicSearch": "Dynamic: {name}",
+  "@bookDynamicSearch": {
+    "description": "On a book screen: the name of the saved search whose recipes the book also holds.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookEmptyTitle": "No recipes in this book yet",
+  "@bookEmptyTitle": {
+    "description": "Heading of a book screen when the book holds no recipes."
+  },
+  "bookEmptyHint": "Recipes added to this book show up here.",
+  "@bookEmptyHint": {
+    "description": "Hint under the empty book heading."
+  },
+  "bookNotFound": "This book doesn't exist.",
+  "@bookNotFound": {
+    "description": "Shown when the book that was opened does not exist or is not shared with the user."
+  },
   "navHome": "Home",
   "homeGreetingMorning": "Good morning",
   "homeGreetingDay": "Hello",

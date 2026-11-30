@@ -1941,6 +1941,36 @@
   "@booksEmptyHint": {
     "description": "Hint under the empty books heading. \"Neues Buch\" is the name of the button that creates a book."
   },
+  "bookSharedWith": "geteilt mit {names}",
+  "@bookSharedWith": {
+    "description": "On a book screen, under the name of a book of the user: who it is shared with.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDynamicSearch": "Dynamisch: {name}",
+  "@bookDynamicSearch": {
+    "description": "On a book screen: the name of the saved search whose recipes the book also holds.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookEmptyTitle": "Noch keine Rezepte in diesem Buch",
+  "@bookEmptyTitle": {
+    "description": "Heading of a book screen when the book holds no recipes."
+  },
+  "bookEmptyHint": "Rezepte, die zu diesem Buch hinzugefügt werden, erscheinen hier.",
+  "@bookEmptyHint": {
+    "description": "Hint under the empty book heading."
+  },
+  "bookNotFound": "Dieses Buch gibt es nicht.",
+  "@bookNotFound": {
+    "description": "Shown when the book that was opened does not exist or is not shared with the user."
+  },
   "navHome": "Start",
   "@navHome": {
     "description": "Main navigation tab for the start screen (today's plan)."

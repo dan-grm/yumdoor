@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:yumdoor/app/router.dart';
+import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/domain/models/recipe.dart';
+import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_summary.dart';
+import 'package:yumdoor/domain/models/saved_filter.dart';
+import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/features/books/book_screen.dart';
+import 'package:yumdoor/features/books/books_screen.dart';
+
+import '../../fakes/app_overrides.dart';
+import '../../fakes/fake_book_user_repositories.dart';
+import '../../fakes/fake_recipe_repository.dart';
+import '../fonts.dart';
+import '../golden.dart';
+import '../harness.dart';
+
+const _anna = UserRef(id: 1, name: 'Anna');
+const _lena = UserRef(id: 2, name: 'Lena');
+
+const _plain = RecipeBook(
+  id: 1,
+  name: 'Schnell unter der Woche',
+  description: 'Alles in **30 Minuten** auf dem Tisch.',
+  owner: _anna,
+  own: true,
+  sharedWith: [_lena],
+);
+const _dynamic = RecipeBook(
+  id: 4,
+  name: 'Neu und ungekocht',
+  owner: _anna,
+  own: true,
+  savedSearch: SavedFilter(id: 9, name: 'Neue Rezepte'),
+);
+const _shared = RecipeBook(
+  id: 3,
+  name: 'Lenas Lieblinge',
+  owner: _lena,
+  own: false,
+  sharedWith: [_anna],
+);
+
+RecipeSummary _summary(int id, String name) =>
+    RecipeSummary(id: id, name: name, workingTime: const Duration(minutes: 20));
+
+Recipe _recipe(int id, String name) => Recipe(id: id, name: name, servings: 2);
+
+void main() {
+  setUpAll(loadBundledFonts);
+
+  late FakeBookRepository books;
+  late FakeRecipeRepository recipes;
+
+  setUp(() {
+    books = FakeBookRepository(const [_plain, _dynamic, _shared]);
+    recipes = FakeRecipeRepository([
+      _recipe(2, 'Apfelkuchen'),
+      _recipe(3, 'Bohneneintopf'),
+    ]);
+  });
+
+  void addEntries(int book, Map<int, String> named) {
+    for (final MapEntry(:key, :value) in named.entries) {
+      books.summaries[key] = _summary(key, value);
+      (books.entries[book] ??= {}).add(key);
+    }
+  }
+
+  Future<GoRouter> pumpBook(
+    WidgetTester tester,
+    int id, {
+    ThemeData? theme,
+    String? location,
+  }) => pumpRoutes(
+    tester,
+    location: location ?? bookLocation(id),
+    theme: theme,
+    overrides: appOverrides(books: books, recipes: recipes),
+    routes: [
+      tabsRoute(),
+      GoRoute(
+        path: '/books/:id',
+        builder: (context, state) =>
+            BookScreen(bookId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/recipe/:id',
+        builder: (context, state) =>
+            Scaffold(body: Text('Rezept ${state.pathParameters['id']}')),
+      ),
+    ],
+  );
+
+  testWidgets('shows a plain book with its recipes in the order added', (
+    tester,
+  ) async {
+    addEntries(1, {
+      7: 'Zucchinipfanne',
+      5: 'Linsensuppe',
+      6: 'Brokkoli-Nudeln',
+    });
+
+    await pumpBook(tester, 1);
+
+    expect(find.text('Schnell unter der Woche'), findsOneWidget);
+    expect(
+      find.textContaining('30 Minuten', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('von dir · geteilt mit Lena'), findsOneWidget);
+    expect(find.text('3 Rezepte'), findsOneWidget);
+    expect(find.textContaining('Dynamisch'), findsNothing);
+    final order = [
+      for (final name in ['Zucchinipfanne', 'Linsensuppe', 'Brokkoli-Nudeln'])
+        tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(order, [...order]..sort());
+  });
+
+  testWidgets('names who shared a book', (tester) async {
+    await pumpBook(tester, 3);
+
+    expect(find.text('geteilt von Lena'), findsOneWidget);
+  });
+
+  testWidgets('a dynamic book adds what its saved search finds', (
+    tester,
+  ) async {
+    addEntries(4, {7: 'Zucchinipfanne', 2: 'Apfelkuchen'});
+    recipes.savedSearches[4] = {2, 3};
+    books.savedSearchCounts[4] = 1;
+
+    await pumpBook(tester, 4);
+
+    expect(find.text('Dynamisch: Neue Rezepte'), findsOneWidget);
+    expect(find.text('3 Rezepte'), findsOneWidget);
+    // Added recipes first, then the others; the one found twice shows once.
+    expect(find.text('Apfelkuchen'), findsOneWidget);
+    final order = [
+      for (final name in ['Zucchinipfanne', 'Apfelkuchen', 'Bohneneintopf'])
+        tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(order, [...order]..sort());
+  });
+
+  testWidgets('loads more recipes while scrolling', (tester) async {
+    addEntries(1, {for (var i = 1; i <= 60; i++) i: 'Rezept Nr. $i'});
+
+    await pumpBook(tester, 1);
+
+    expect(find.text('Rezept Nr. 60'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Rezept Nr. 60'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Rezept Nr. 60'), findsOneWidget);
+  });
+
+  testWidgets('explains an empty book', (tester) async {
+    await pumpBook(tester, 1);
+
+    expect(find.text('Noch keine Rezepte in diesem Buch'), findsOneWidget);
+  });
+
+  testWidgets('shows the error and retries', (tester) async {
+    addEntries(1, {7: 'Zucchinipfanne'});
+    books.failure = const ServerFailure();
+
+    await pumpBook(tester, 1);
+
+    expect(find.text('Nochmal versuchen'), findsOneWidget);
+
+    books.failure = null;
+    await tester.tap(find.text('Nochmal versuchen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Zucchinipfanne'), findsOneWidget);
+  });
+
+  testWidgets('explains that the server is unreachable offline', (
+    tester,
+  ) async {
+    books.failure = const OfflineFailure();
+
+    await pumpBook(tester, 1);
+
+    expect(find.textContaining('nicht erreichbar'), findsOneWidget);
+  });
+
+  testWidgets('says so when the book does not exist', (tester) async {
+    await pumpBook(tester, 99);
+
+    expect(find.text('Dieses Buch gibt es nicht.'), findsOneWidget);
+  });
+
+  testWidgets('opens a recipe and comes back to the book', (tester) async {
+    addEntries(1, {7: 'Zucchinipfanne'});
+    final router = await pumpBook(tester, 1);
+
+    await tester.tap(find.text('Zucchinipfanne'));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.toString(), '/recipe/7');
+    expect(find.text('Rezept 7'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.toString(), '/books/1');
+    expect(find.text('Zucchinipfanne'), findsOneWidget);
+  });
+
+  testWidgets('a tile on the books tab opens its book', (tester) async {
+    addEntries(1, {7: 'Zucchinipfanne'});
+    final router = await pumpBook(tester, 1, location: '/books');
+    expect(find.byType(BooksScreen), findsOneWidget);
+
+    await tester.tap(find.text('Schnell unter der Woche'));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.toString(), '/books/1');
+    expect(find.text('Zucchinipfanne'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BooksScreen), findsOneWidget);
+  });
+
+  testWidgets('does not overflow with long German texts at 390 px', (
+    tester,
+  ) async {
+    books = FakeBookRepository(const [
+      RecipeBook(
+        id: 1,
+        name: 'Donaudampfschifffahrtsgesellschaftskochbuch für Gäste',
+        description: 'Donaudampfschifffahrtsgesellschaftskapitänsmütze',
+        owner: UserRef(id: 2, name: 'Maximiliane Musterfrau-Schmidt'),
+        own: false,
+        savedSearch: SavedFilter(
+          id: 9,
+          name: 'Donaudampfschifffahrtsgesellschaftssuche',
+        ),
+      ),
+    ]);
+    addEntries(1, {
+      7: 'Rote-Bete-Carpaccio mit Meerrettich-Schmand und Walnusskrokant',
+    });
+
+    await pumpBook(tester, 1);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  group('goldens', skip: goldenSkip, () {
+    testWidgets('dynamic book in light', tags: goldenTags, (tester) async {
+      addEntries(4, {7: 'Zucchinipfanne', 2: 'Apfelkuchen'});
+      recipes.savedSearches[4] = {2, 3};
+      books.savedSearchCounts[4] = 1;
+
+      await pumpBook(tester, 4);
+
+      await expectLater(
+        find.byType(BookScreen),
+        matchesGoldenFile('../goldens/book_dynamic_light.png'),
+      );
+    });
+
+    testWidgets('plain book in light', tags: goldenTags, (tester) async {
+      addEntries(1, {7: 'Zucchinipfanne', 5: 'Linsensuppe'});
+
+      await pumpBook(tester, 1);
+
+      await expectLater(
+        find.byType(BookScreen),
+        matchesGoldenFile('../goldens/book_plain_light.png'),
+      );
+    });
+  });
+}

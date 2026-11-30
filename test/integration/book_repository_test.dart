@@ -108,6 +108,31 @@ void main() {
     ], [for (final b in books) b.order]..sort());
   });
 
+  test(
+    'lists the recipes added to a book in the order they were added',
+    () async {
+      final created = await createBook('Reihenfolge');
+      final names = ['Rindergulasch', 'Pfannkuchen'];
+      final ids = [for (final name in names) await recipeId(name)];
+      for (final id in ids) {
+        await anna.books.add(created.id, id);
+      }
+
+      final page = await anna.books.addedRecipes(created.id, pageSize: 1);
+      expect([for (final r in page.items) r.name], [names.first]);
+      expect(page.totalCount, 2);
+      expect(page.hasMore, isTrue);
+
+      final next = await anna.books.addedRecipes(
+        created.id,
+        page: 2,
+        pageSize: 1,
+      );
+      expect([for (final r in next.items) r.name], [names.last]);
+      expect(next.hasMore, isFalse);
+    },
+  );
+
   test('creates, updates and deletes a book', () async {
     final benUser = await user('ben');
     final savedSearch = (await anna.savedFilters.savedFilters()).singleWhere(

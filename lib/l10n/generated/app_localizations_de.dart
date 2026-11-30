@@ -1410,6 +1410,26 @@ class AppLocalizationsDe extends AppLocalizations {
       'Mit \"Neues Buch\" legst du dein erstes Kochbuch an.';
 
   @override
+  String bookSharedWith(String names) {
+    return 'geteilt mit $names';
+  }
+
+  @override
+  String bookDynamicSearch(String name) {
+    return 'Dynamisch: $name';
+  }
+
+  @override
+  String get bookEmptyTitle => 'Noch keine Rezepte in diesem Buch';
+
+  @override
+  String get bookEmptyHint =>
+      'Rezepte, die zu diesem Buch hinzugefügt werden, erscheinen hier.';
+
+  @override
+  String get bookNotFound => 'Dieses Buch gibt es nicht.';
+
+  @override
   String get navHome => 'Start';
 
   @override

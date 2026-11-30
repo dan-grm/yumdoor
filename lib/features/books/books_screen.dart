@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
@@ -7,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
 import 'book_providers.dart';
+import 'book_screen.dart';
 
 /// The recipe books of the user, their own and the ones shared with them
 /// (mockup 13-kochbuecher): a tile per book with its recipe count, name and
@@ -217,86 +219,90 @@ class _BookTile extends ConsumerWidget {
     // A count that failed or is still loading shows no number.
     final count = ref.watch(bookRecipeCountProvider(book)).value;
     final inset = t.space2;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AspectRatio(
-          aspectRatio: 10 / 7,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: cover,
-              borderRadius: BorderRadius.circular(t.radiusL),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Icon(
-                    Icons.menu_book_outlined,
-                    size: t.space8,
-                    color: onCover,
+    return InkWell(
+      onTap: () => context.push(bookLocation(book.id)),
+      borderRadius: BorderRadius.circular(t.radiusL),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 10 / 7,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: cover,
+                borderRadius: BorderRadius.circular(t.radiusL),
+              ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: Icon(
+                      Icons.menu_book_outlined,
+                      size: t.space8,
+                      color: onCover,
+                    ),
                   ),
-                ),
-                if (count != null)
-                  Positioned(
-                    left: inset,
-                    bottom: inset,
-                    child: Semantics(
-                      label: l10n.bookRecipeCount(count),
-                      excludeSemantics: true,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: t.surface,
-                          borderRadius: BorderRadius.circular(t.radiusFull),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: t.space2,
-                            vertical: t.space1,
+                  if (count != null)
+                    Positioned(
+                      left: inset,
+                      bottom: inset,
+                      child: Semantics(
+                        label: l10n.bookRecipeCount(count),
+                        excludeSemantics: true,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: t.surface,
+                            borderRadius: BorderRadius.circular(t.radiusFull),
                           ),
-                          child: Text(
-                            '$count',
-                            style: t.caption.copyWith(color: t.ink),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: t.space2,
+                              vertical: t.space1,
+                            ),
+                            child: Text(
+                              '$count',
+                              style: t.caption.copyWith(color: t.ink),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                if (book.isDynamic)
-                  Positioned(
-                    left: inset,
-                    top: inset,
-                    child: _Mark(
-                      icon: Icons.auto_awesome_rounded,
-                      label: l10n.bookDynamicMark,
+                  if (book.isDynamic)
+                    Positioned(
+                      left: inset,
+                      top: inset,
+                      child: _Mark(
+                        icon: Icons.auto_awesome_rounded,
+                        label: l10n.bookDynamicMark,
+                      ),
                     ),
-                  ),
-                if (!book.own)
-                  Positioned(
-                    right: inset,
-                    top: inset,
-                    child: _Mark(
-                      icon: Icons.group_outlined,
-                      label: l10n.bookSharedMark,
+                  if (!book.own)
+                    Positioned(
+                      right: inset,
+                      top: inset,
+                      child: _Mark(
+                        icon: Icons.group_outlined,
+                        label: l10n.bookSharedMark,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        SizedBox(height: t.space2),
-        Text(
-          book.name,
-          style: t.titleS.copyWith(color: t.ink),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        Text(
-          book.own ? l10n.bookOwn : l10n.bookSharedBy(book.owner.name),
-          style: t.label.copyWith(color: t.inkMuted),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
+          SizedBox(height: t.space2),
+          Text(
+            book.name,
+            style: t.titleS.copyWith(color: t.ink),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            book.own ? l10n.bookOwn : l10n.bookSharedBy(book.owner.name),
+            style: t.label.copyWith(color: t.inkMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 }
