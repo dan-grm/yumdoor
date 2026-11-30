@@ -13,6 +13,7 @@ import '../../domain/models/saved_filter.dart';
 import '../../domain/models/unit.dart';
 import '../../domain/models/user_ref.dart';
 import '../../domain/services/universal_search.dart';
+import '../common/reload_online.dart';
 
 part 'search_providers.g.dart';
 
@@ -183,18 +184,18 @@ Future<List<Unit>> unitSuggestions(Ref ref, String query) {
 /// The user's recipe books, for the book filter and its chips.
 @Riverpod(retry: _noRetry)
 Future<List<RecipeBook>> recipeBooks(Ref ref) =>
-    _reloadOnline(ref, ref.watch(bookRepositoryProvider).books());
+    reloadOnline(ref, ref.watch(bookRepositoryProvider).books());
 
 /// The members of the space, for the created-by filter and its chip.
 @Riverpod(retry: _noRetry)
 Future<List<UserRef>> spaceUsers(Ref ref) =>
-    _reloadOnline(ref, ref.watch(userRepositoryProvider).users());
+    reloadOnline(ref, ref.watch(userRepositoryProvider).users());
 
 /// The user's saved searches and those shared with them, by name. Offline,
 /// the list as last loaded.
 @Riverpod(retry: _noRetry)
 Future<List<SavedFilter>> savedFilters(Ref ref) async {
-  final filters = await _reloadOnline(
+  final filters = await reloadOnline(
     ref,
     ref.watch(savedFilterRepositoryProvider).savedFilters(),
   );
@@ -205,19 +206,6 @@ Future<List<SavedFilter>> savedFilters(Ref ref) async {
     });
   }
   return filters;
-}
-
-/// [request], loaded again once the server can be reached if it failed
-/// because it couldn't, so chips opened offline get their names back.
-Future<T> _reloadOnline<T>(Ref ref, Future<T> request) async {
-  try {
-    return await request;
-  } on OfflineFailure {
-    ref.listen(isOfflineProvider, (_, offline) {
-      if (!offline) ref.invalidateSelf();
-    });
-    rethrow;
-  }
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;

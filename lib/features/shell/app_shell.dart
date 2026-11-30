@@ -21,11 +21,15 @@ String planLocation(CalendarDay day) =>
 /// The path of the shopping list tab.
 const shoppingPath = '/shopping';
 
+/// The path of the recipe books tab.
+const booksPath = '/books';
+
 /// One tab of the main navigation.
 typedef _Tab = ({IconData icon, IconData selectedIcon, String label});
 
-/// The main navigation around the tabs (Start, Suchen, Planer, Einkauf): a
-/// bar at the bottom on phones, a rail at the side on wide layouts.
+/// The main navigation around the tabs (Start, Suchen, Planer, Einkauf,
+/// Bücher): a bar at the bottom on phones, a rail at the side on wide
+/// layouts.
 ///
 /// [shell] holds one navigator per tab, so each tab keeps its own stack and
 /// scroll position. Its branches are in the order of the destinations here.
@@ -81,6 +85,11 @@ class AppShell extends ConsumerWidget {
         icon: Icons.shopping_cart_outlined,
         selectedIcon: Icons.shopping_cart_rounded,
         label: l10n.navShopping,
+      ),
+      (
+        icon: Icons.menu_book_outlined,
+        selectedIcon: Icons.menu_book_rounded,
+        label: l10n.navBooks,
       ),
     ];
     final border = BorderSide(color: t.line);

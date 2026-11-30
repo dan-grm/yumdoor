@@ -1335,6 +1335,81 @@ class AppLocalizationsDe extends AppLocalizations {
   String get navShoppingTitle => 'Einkaufsliste';
 
   @override
+  String get navBooks => 'Bücher';
+
+  @override
+  String get navBooksTitle => 'Kochbücher';
+
+  @override
+  String booksSummary(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Bücher',
+      one: '1 Buch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String booksSummaryShared(int count, int shared) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat sharedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String sharedString = sharedNumberFormat.format(shared);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Bücher',
+      one: '1 Buch',
+    );
+    return '$_temp0 · $sharedString mit dir geteilt';
+  }
+
+  @override
+  String get bookOwn => 'von dir';
+
+  @override
+  String bookSharedBy(String name) {
+    return 'geteilt von $name';
+  }
+
+  @override
+  String get bookSharedMark => 'geteilt';
+
+  @override
+  String get bookDynamicMark => 'Dynamisches Buch';
+
+  @override
+  String bookRecipeCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Rezepte',
+      one: '1 Rezept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get booksEmptyTitle => 'Noch keine Kochbücher';
+
+  @override
+  String get booksEmptyHint =>
+      'Mit \"Neues Buch\" legst du dein erstes Kochbuch an.';
+
+  @override
   String get navHome => 'Start';
 
   @override

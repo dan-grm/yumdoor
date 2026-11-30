@@ -2138,6 +2138,72 @@ abstract class AppLocalizations {
   /// **'Einkaufsliste'**
   String get navShoppingTitle;
 
+  /// Main navigation tab for the recipe books.
+  ///
+  /// In de, this message translates to:
+  /// **'Bücher'**
+  String get navBooks;
+
+  /// Heading of the recipe books tab.
+  ///
+  /// In de, this message translates to:
+  /// **'Kochbücher'**
+  String get navBooksTitle;
+
+  /// Under the books heading: how many books there are.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Buch} other{{count} Bücher}}'**
+  String booksSummary(int count);
+
+  /// Under the books heading: how many books there are, and how many of them others shared with the user.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Buch} other{{count} Bücher}} · {shared} mit dir geteilt'**
+  String booksSummaryShared(int count, int shared);
+
+  /// Under a book's name: the user created it.
+  ///
+  /// In de, this message translates to:
+  /// **'von dir'**
+  String get bookOwn;
+
+  /// Under a book's name: who shared it with the user.
+  ///
+  /// In de, this message translates to:
+  /// **'geteilt von {name}'**
+  String bookSharedBy(String name);
+
+  /// Accessibility label of the mark on a book that someone shared with the user.
+  ///
+  /// In de, this message translates to:
+  /// **'geteilt'**
+  String get bookSharedMark;
+
+  /// Accessibility label of the mark on a book that also holds the recipes a saved search finds.
+  ///
+  /// In de, this message translates to:
+  /// **'Dynamisches Buch'**
+  String get bookDynamicMark;
+
+  /// Accessibility label of the number of recipes on a book's tile.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Rezept} other{{count} Rezepte}}'**
+  String bookRecipeCount(int count);
+
+  /// Heading of the books tab when the user has no books and none were shared with them.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Kochbücher'**
+  String get booksEmptyTitle;
+
+  /// Hint under the empty books heading. "Neues Buch" is the name of the button that creates a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit \"Neues Buch\" legst du dein erstes Kochbuch an.'**
+  String get booksEmptyHint;
+
   /// Main navigation tab for the start screen (today's plan).
   ///
   /// In de, this message translates to:

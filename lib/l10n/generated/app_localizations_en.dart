@@ -1328,6 +1328,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navShoppingTitle => 'Shopping list';
 
   @override
+  String get navBooks => 'Books';
+
+  @override
+  String get navBooksTitle => 'Cookbooks';
+
+  @override
+  String booksSummary(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String booksSummaryShared(int count, int shared) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat sharedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String sharedString = sharedNumberFormat.format(shared);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString books',
+      one: '1 book',
+    );
+    return '$_temp0 · $sharedString shared with you';
+  }
+
+  @override
+  String get bookOwn => 'by you';
+
+  @override
+  String bookSharedBy(String name) {
+    return 'shared by $name';
+  }
+
+  @override
+  String get bookSharedMark => 'shared';
+
+  @override
+  String get bookDynamicMark => 'Dynamic book';
+
+  @override
+  String bookRecipeCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString recipes',
+      one: '1 recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get booksEmptyTitle => 'No cookbooks yet';
+
+  @override
+  String get booksEmptyHint =>
+      'Use \"New book\" to create your first cookbook.';
+
+  @override
   String get navHome => 'Home';
 
   @override
