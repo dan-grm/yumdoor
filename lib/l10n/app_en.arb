@@ -937,5 +937,131 @@
   "bookUndo": "Undo",
   "@bookUndo": {
     "description": "Snackbar action that puts a removed recipe back into the book."
+  },
+  "bookEditorNewTitle": "New book",
+  "@bookEditorNewTitle": {
+    "description": "Title of the book editor sheet when creating a book."
+  },
+  "bookEditorEditTitle": "Edit book",
+  "@bookEditorEditTitle": {
+    "description": "Title of the book editor sheet for an existing book."
+  },
+  "bookEditorNameRequired": "Give the book a name.",
+  "@bookEditorNameRequired": {
+    "description": "Error under the name field of the book editor when it is empty."
+  },
+  "bookEditorDescriptionLabel": "Description (optional)",
+  "@bookEditorDescriptionLabel": {
+    "description": "Label of the description field of the book editor."
+  },
+  "bookEditorSharedTitle": "Share with",
+  "@bookEditorSharedTitle": {
+    "description": "Heading of the section of the book editor where the user picks who the book is shared with."
+  },
+  "bookEditorSharedHelp": "People a book is shared with can add recipes but not change or remove anything.",
+  "@bookEditorSharedHelp": {
+    "description": "Help under the sharing heading of the book editor."
+  },
+  "bookEditorSharedEmpty": "There is nobody else here to share with.",
+  "@bookEditorSharedEmpty": {
+    "description": "Shown in the book editor when the space has no other users."
+  },
+  "bookEditorDynamicTitle": "Dynamic (optional)",
+  "@bookEditorDynamicTitle": {
+    "description": "Heading of the section of the book editor where the user picks a saved search that makes the book dynamic."
+  },
+  "bookEditorDynamicHelp": "With a saved search the book also holds every recipe the search finds.",
+  "@bookEditorDynamicHelp": {
+    "description": "Help under the dynamic heading of the book editor."
+  },
+  "bookEditorNoSearch": "No saved search",
+  "@bookEditorNoSearch": {
+    "description": "Choice in the book editor that makes the book a plain book."
+  },
+  "bookEditorNoSearches": "You have no saved searches yet. Save one in the search.",
+  "@bookEditorNoSearches": {
+    "description": "Hint in the book editor when there is no saved search to pick."
+  },
+  "bookEditorCreate": "Create",
+  "@bookEditorCreate": {
+    "description": "Button of the book editor that creates the book."
+  },
+  "bookEditorSave": "Save",
+  "@bookEditorSave": {
+    "description": "Button of the book editor that saves the changes."
+  },
+  "bookEditorFailed": "Couldn't save the book: {reason}",
+  "@bookEditorFailed": {
+    "description": "Error in the book editor when saving failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bookEditorCreated": "Created \"{name}\"",
+  "@bookEditorCreated": {
+    "description": "Snackbar after creating a book.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookEditorSaved": "Saved \"{name}\"",
+  "@bookEditorSaved": {
+    "description": "Snackbar after saving changes to a book.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookEdit": "Edit",
+  "@bookEdit": {
+    "description": "Button on a book screen that opens the book editor, for books of the user."
+  },
+  "bookDelete": "Delete book",
+  "@bookDelete": {
+    "description": "Button of the book editor that deletes the book."
+  },
+  "bookDeleteTitle": "Delete book?",
+  "@bookDeleteTitle": {
+    "description": "Title of the confirmation before deleting a book."
+  },
+  "bookDeleteBody": "\"{name}\" is deleted, also for everyone it is shared with. The recipes themselves and the saved search stay.",
+  "@bookDeleteBody": {
+    "description": "Body of the confirmation before deleting a book: what goes and what stays.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDeleteKeep": "Keep",
+  "@bookDeleteKeep": {
+    "description": "Button of the delete-book confirmation that cancels."
+  },
+  "bookDeleteConfirm": "Delete book",
+  "@bookDeleteConfirm": {
+    "description": "Button of the delete-book confirmation that deletes the book."
+  },
+  "bookDeleted": "Deleted \"{name}\"",
+  "@bookDeleted": {
+    "description": "Snackbar after deleting a book.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookDeleteFailed": "Couldn't delete the book: {reason}",
+  "@bookDeleteFailed": {
+    "description": "Error when deleting a book failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

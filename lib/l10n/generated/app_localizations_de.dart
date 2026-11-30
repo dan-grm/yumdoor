@@ -2347,4 +2347,92 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get bookUndo => 'Rückgängig';
+
+  @override
+  String get bookEditorNewTitle => 'Neues Buch';
+
+  @override
+  String get bookEditorEditTitle => 'Buch bearbeiten';
+
+  @override
+  String get bookEditorNameRequired => 'Gib dem Buch einen Namen.';
+
+  @override
+  String get bookEditorDescriptionLabel => 'Beschreibung (optional)';
+
+  @override
+  String get bookEditorSharedTitle => 'Teilen mit';
+
+  @override
+  String get bookEditorSharedHelp =>
+      'Wer ein Buch mit dir teilt, kann Rezepte hinzufügen, aber nichts ändern oder entfernen.';
+
+  @override
+  String get bookEditorSharedEmpty =>
+      'Außer dir gibt es hier niemanden, mit dem du teilen kannst.';
+
+  @override
+  String get bookEditorDynamicTitle => 'Dynamisch (optional)';
+
+  @override
+  String get bookEditorDynamicHelp =>
+      'Mit einer gespeicherten Suche enthält das Buch zusätzlich alle Rezepte, die diese Suche findet.';
+
+  @override
+  String get bookEditorNoSearch => 'Keine gespeicherte Suche';
+
+  @override
+  String get bookEditorNoSearches =>
+      'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.';
+
+  @override
+  String get bookEditorCreate => 'Anlegen';
+
+  @override
+  String get bookEditorSave => 'Speichern';
+
+  @override
+  String bookEditorFailed(String reason) {
+    return 'Das Buch konnte nicht gespeichert werden: $reason';
+  }
+
+  @override
+  String bookEditorCreated(String name) {
+    return 'Buch \"$name\" angelegt';
+  }
+
+  @override
+  String bookEditorSaved(String name) {
+    return 'Buch \"$name\" gespeichert';
+  }
+
+  @override
+  String get bookEdit => 'Bearbeiten';
+
+  @override
+  String get bookDelete => 'Buch löschen';
+
+  @override
+  String get bookDeleteTitle => 'Buch löschen?';
+
+  @override
+  String bookDeleteBody(String name) {
+    return '\"$name\" wird gelöscht, auch bei allen, mit denen es geteilt ist. Die Rezepte selbst und die gespeicherte Suche bleiben erhalten.';
+  }
+
+  @override
+  String get bookDeleteKeep => 'Behalten';
+
+  @override
+  String get bookDeleteConfirm => 'Buch löschen';
+
+  @override
+  String bookDeleted(String name) {
+    return 'Buch \"$name\" gelöscht';
+  }
+
+  @override
+  String bookDeleteFailed(String reason) {
+    return 'Das Buch konnte nicht gelöscht werden: $reason';
+  }
 }

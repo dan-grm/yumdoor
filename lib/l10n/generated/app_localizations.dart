@@ -3505,6 +3505,150 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Rückgängig'**
   String get bookUndo;
+
+  /// Title of the book editor sheet when creating a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Neues Buch'**
+  String get bookEditorNewTitle;
+
+  /// Title of the book editor sheet for an existing book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch bearbeiten'**
+  String get bookEditorEditTitle;
+
+  /// Error under the name field of the book editor when it is empty.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib dem Buch einen Namen.'**
+  String get bookEditorNameRequired;
+
+  /// Label of the description field of the book editor.
+  ///
+  /// In de, this message translates to:
+  /// **'Beschreibung (optional)'**
+  String get bookEditorDescriptionLabel;
+
+  /// Heading of the section of the book editor where the user picks who the book is shared with.
+  ///
+  /// In de, this message translates to:
+  /// **'Teilen mit'**
+  String get bookEditorSharedTitle;
+
+  /// Help under the sharing heading of the book editor.
+  ///
+  /// In de, this message translates to:
+  /// **'Wer ein Buch mit dir teilt, kann Rezepte hinzufügen, aber nichts ändern oder entfernen.'**
+  String get bookEditorSharedHelp;
+
+  /// Shown in the book editor when the space has no other users.
+  ///
+  /// In de, this message translates to:
+  /// **'Außer dir gibt es hier niemanden, mit dem du teilen kannst.'**
+  String get bookEditorSharedEmpty;
+
+  /// Heading of the section of the book editor where the user picks a saved search that makes the book dynamic.
+  ///
+  /// In de, this message translates to:
+  /// **'Dynamisch (optional)'**
+  String get bookEditorDynamicTitle;
+
+  /// Help under the dynamic heading of the book editor.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit einer gespeicherten Suche enthält das Buch zusätzlich alle Rezepte, die diese Suche findet.'**
+  String get bookEditorDynamicHelp;
+
+  /// Choice in the book editor that makes the book a plain book.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine gespeicherte Suche'**
+  String get bookEditorNoSearch;
+
+  /// Hint in the book editor when there is no saved search to pick.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.'**
+  String get bookEditorNoSearches;
+
+  /// Button of the book editor that creates the book.
+  ///
+  /// In de, this message translates to:
+  /// **'Anlegen'**
+  String get bookEditorCreate;
+
+  /// Button of the book editor that saves the changes.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern'**
+  String get bookEditorSave;
+
+  /// Error in the book editor when saving failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Buch konnte nicht gespeichert werden: {reason}'**
+  String bookEditorFailed(String reason);
+
+  /// Snackbar after creating a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch \"{name}\" angelegt'**
+  String bookEditorCreated(String name);
+
+  /// Snackbar after saving changes to a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch \"{name}\" gespeichert'**
+  String bookEditorSaved(String name);
+
+  /// Button on a book screen that opens the book editor, for books of the user.
+  ///
+  /// In de, this message translates to:
+  /// **'Bearbeiten'**
+  String get bookEdit;
+
+  /// Button of the book editor that deletes the book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch löschen'**
+  String get bookDelete;
+
+  /// Title of the confirmation before deleting a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch löschen?'**
+  String get bookDeleteTitle;
+
+  /// Body of the confirmation before deleting a book: what goes and what stays.
+  ///
+  /// In de, this message translates to:
+  /// **'\"{name}\" wird gelöscht, auch bei allen, mit denen es geteilt ist. Die Rezepte selbst und die gespeicherte Suche bleiben erhalten.'**
+  String bookDeleteBody(String name);
+
+  /// Button of the delete-book confirmation that cancels.
+  ///
+  /// In de, this message translates to:
+  /// **'Behalten'**
+  String get bookDeleteKeep;
+
+  /// Button of the delete-book confirmation that deletes the book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch löschen'**
+  String get bookDeleteConfirm;
+
+  /// Snackbar after deleting a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Buch \"{name}\" gelöscht'**
+  String bookDeleted(String name);
+
+  /// Error when deleting a book failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Buch konnte nicht gelöscht werden: {reason}'**
+  String bookDeleteFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

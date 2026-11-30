@@ -18,6 +18,7 @@ import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
 import '../shell/app_shell.dart';
+import 'book_editor_sheet.dart';
 import 'book_providers.dart';
 
 /// Where the book [id] is shown.
@@ -111,6 +112,27 @@ class _BackButton extends StatelessWidget {
   );
 }
 
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.book});
+
+  final RecipeBook book;
+
+  @override
+  Widget build(BuildContext context) => OfflineDisabled(
+    builder: (context, enabled) => RoundIconButton(
+      icon: Icons.edit_outlined,
+      label: context.l10n.bookEdit,
+      onPressed: enabled ? () => unawaited(_edit(context)) : null,
+    ),
+  );
+
+  Future<void> _edit(BuildContext context) async {
+    final router = GoRouter.of(context);
+    final outcome = await showBookEditor(context, book: book);
+    if (outcome == BookEditOutcome.deleted) router.go(booksPath);
+  }
+}
+
 class _Recipes extends ConsumerWidget {
   const _Recipes({required this.book});
 
@@ -153,9 +175,14 @@ class _Recipes extends ConsumerWidget {
                 ),
                 sliver: SliverList.list(
                   children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: _BackButton(),
+                    Row(
+                      children: [
+                        const _BackButton(),
+                        const Spacer(),
+                        // Only the owner can edit a book
+                        // (docs/TANDOOR_API.md#recipe-books).
+                        if (book.own) _EditButton(book: book),
+                      ],
                     ),
                     SizedBox(height: t.space3),
                     _Header(book: book),
