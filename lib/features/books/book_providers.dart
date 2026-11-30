@@ -33,12 +33,17 @@ class BookRecipesState {
   const BookRecipesState({
     required this.items,
     required this.hasMore,
+    this.entryIds = const {},
     this.loadingMore = false,
     this.loadMoreError,
   });
 
   final List<RecipeSummary> items;
   final bool hasMore;
+
+  /// The ids of the recipes among [items] that were added to the book, as
+  /// opposed to those only its saved search finds. Only these can be removed.
+  final Set<int> entryIds;
   final bool loadingMore;
 
   /// Why the next page failed to load; [BookRecipes.loadMore] retries.
@@ -91,7 +96,12 @@ class BookRecipes extends _$BookRecipes {
       return;
     }
     state = AsyncData(
-      BookRecipesState(items: current.items, hasMore: true, loadingMore: true),
+      BookRecipesState(
+        items: current.items,
+        hasMore: true,
+        entryIds: current.entryIds,
+        loadingMore: true,
+      ),
     );
     Failure? failure;
     try {
@@ -115,6 +125,7 @@ class _Paging {
   final RecipeSearch? _search;
   final _loaded = <RecipeSummary>[];
   final _seen = <int>{};
+  final _entryIds = <int>{};
   var _entryPage = 1;
   var _entriesDone = false;
   var _searchDone = false;
@@ -124,6 +135,7 @@ class _Paging {
   BookRecipesState state([Failure? failure]) => BookRecipesState(
     items: [..._loaded],
     hasMore: _hasMore,
+    entryIds: {..._entryIds},
     loadMoreError: failure,
   );
 
@@ -141,6 +153,7 @@ class _Paging {
           );
           _entriesDone = !page.hasMore;
           for (final recipe in page.items) {
+            _entryIds.add(recipe.id);
             if (_seen.add(recipe.id)) _loaded.add(recipe);
           }
         } on NotFoundFailure {

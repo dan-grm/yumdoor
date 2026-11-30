@@ -2288,4 +2288,63 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get recipeBookAdd => 'Zu Buch hinzufügen';
+
+  @override
+  String get bookSheetTitle => 'Zu Buch hinzufügen';
+
+  @override
+  String get bookSheetEmpty =>
+      'Du hast noch keine Bücher. Lege eins mit \"Neues Buch\" an.';
+
+  @override
+  String get bookSheetNew => 'Neues Buch';
+
+  @override
+  String get bookSheetNameLabel => 'Name des Buchs';
+
+  @override
+  String get bookSheetCreate => 'Anlegen und hinzufügen';
+
+  @override
+  String bookSheetOwnerOnly(String name) {
+    return 'Nur $name kann Rezepte aus diesem Buch entfernen.';
+  }
+
+  @override
+  String bookSheetCreated(String book) {
+    return 'Buch \"$book\" angelegt, Rezept hinzugefügt';
+  }
+
+  @override
+  String bookChangeFailed(String reason) {
+    return 'Das Buch konnte nicht geändert werden: $reason';
+  }
+
+  @override
+  String bookRecipeMenu(String name) {
+    return 'Menü für $name';
+  }
+
+  @override
+  String get bookRemoveRecipe => 'Aus Buch entfernen';
+
+  @override
+  String get bookRemoveDynamicOnly =>
+      'Nur über die gespeicherte Suche im Buch, kann nicht entfernt werden';
+
+  @override
+  String bookRemoveOwnerOnly(String name) {
+    return 'Nur $name kann Rezepte aus diesem Buch entfernen';
+  }
+
+  @override
+  String bookRecipeRemoved(String recipe) {
+    return '\"$recipe\" aus dem Buch entfernt';
+  }
+
+  @override
+  String get bookUndo => 'Rückgängig';
 }
