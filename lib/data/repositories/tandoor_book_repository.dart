@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../domain/models/recipe_book.dart';
+import '../../domain/models/recipe_summary.dart';
+import '../../domain/models/result_page.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/models/user_ref.dart';
 import '../../domain/repositories/book_repository.dart';
@@ -10,6 +12,7 @@ import '../api/api_failures.dart';
 import '../api/extra_query_interceptor.dart';
 import '../mappers/book_mapper.dart';
 import '../mappers/mapping.dart';
+import '../mappers/recipe_mapper.dart';
 import 'current_user.dart';
 import 'saved_search.dart';
 
@@ -194,6 +197,28 @@ class TandoorBookRepository implements BookRepository {
               : a.id.compareTo(b.id),
         );
       });
+
+  @override
+  Future<ResultPage<RecipeSummary>> addedRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+  }) => guardRequest(() async {
+    final response = await _api.apiRecipeBookEntryList(
+      book: bookId,
+      page: page,
+      pageSize: pageSize,
+    );
+    final body = requireBody(response.data);
+    return ResultPage(
+      items: [
+        for (final entry in body.results)
+          requireBody(entry.recipeContent).toDomain(),
+      ],
+      totalCount: body.count,
+      hasMore: body.next != null,
+    );
+  });
 
   @override
   Future<int> recipeCount(RecipeBook book) => guardRequest(() async {

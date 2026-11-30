@@ -357,6 +357,26 @@ void main() {
     });
   });
 
+  test('lists the recipes added to a book, a page at a time', () async {
+    final (books, adapter) = repository(
+      (_) => jsonResponse(tandoorFixture('recipe_book_entry_list.json')),
+    );
+
+    final result = await books.addedRecipes(112, page: 2, pageSize: 10);
+
+    expect(apiRequests(adapter).single.uri.queryParameters, {
+      'book': '112',
+      'page': '2',
+      'page_size': '10',
+    });
+    expect(
+      [for (final recipe in result.items) recipe.name],
+      ['Carrot Cake', 'Carrot Cake'],
+    );
+    expect(result.totalCount, 2);
+    expect(result.hasMore, isFalse);
+  });
+
   group('recipeCount', () {
     test('counts the entries of a plain book', () async {
       final (books, adapter) = repository(

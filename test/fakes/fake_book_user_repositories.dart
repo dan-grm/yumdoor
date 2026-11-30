@@ -1,5 +1,7 @@
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_summary.dart';
+import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/book_repository.dart';
@@ -19,6 +21,9 @@ class FakeBookRepository implements BookRepository {
 
   /// Recipes a dynamic book's saved search adds to its entries, by book id.
   final Map<int, int> savedSearchCounts = {};
+
+  /// The recipes [entries] refers to, by recipe id; what [addedRecipes] returns.
+  final Map<int, RecipeSummary> summaries = {};
 
   /// The user that creates books.
   UserRef user = const UserRef(id: 1, name: 'Anna');
@@ -93,6 +98,25 @@ class FakeBookRepository implements BookRepository {
       for (final book in list)
         if (entries[book.id]?.contains(recipeId) ?? false) book,
     ];
+  }
+
+  @override
+  Future<ResultPage<RecipeSummary>> addedRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+  }) async {
+    _check();
+    _book(bookId);
+    final all = [for (final id in entries[bookId] ?? <int>{}) summaries[id]!];
+    final start = (page - 1) * pageSize;
+    if (page > 1 && start >= all.length) throw const NotFoundFailure();
+    final end = (start + pageSize).clamp(0, all.length);
+    return ResultPage(
+      items: all.sublist(start.clamp(0, all.length), end),
+      totalCount: all.length,
+      hasMore: end < all.length,
+    );
   }
 
   @override

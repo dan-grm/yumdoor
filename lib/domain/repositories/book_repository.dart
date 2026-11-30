@@ -1,5 +1,7 @@
 import '../../core/failures.dart';
 import '../models/recipe_book.dart';
+import '../models/recipe_summary.dart';
+import '../models/result_page.dart';
 import '../models/saved_filter.dart';
 import '../models/user_ref.dart';
 
@@ -46,6 +48,16 @@ abstract interface class BookRepository {
   /// Books whose saved search finds it but that don't hold it as an entry
   /// aren't included.
   Future<List<RecipeBook>> booksContaining(int recipeId);
+
+  /// The recipes added to the book [bookId], one page at a time, in the order
+  /// they were added (oldest first). What a dynamic book's saved search finds
+  /// isn't included. Fails with a [NotFoundFailure] for a page past the end;
+  /// ask for the next page only while [ResultPage.hasMore].
+  Future<ResultPage<RecipeSummary>> addedRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+  });
 
   /// How many recipes [book] holds: its entries, plus for a dynamic book
   /// what its saved search finds, each recipe once. Only recipes the user

@@ -148,3 +148,133 @@ final class BookRecipeCountFamily extends $Family
   @override
   String toString() => r'bookRecipeCountProvider';
 }
+
+/// The recipes of [book], one page at a time: first the ones added to it, in
+/// the order they were added, then, for a dynamic book, those its saved
+/// search finds (by name) that weren't added.
+///
+/// A page is [searchPageSize] recipes or a little more; where the saved
+/// search finds recipes that were added too, those are left out.
+
+@ProviderFor(BookRecipes)
+final bookRecipesProvider = BookRecipesFamily._();
+
+/// The recipes of [book], one page at a time: first the ones added to it, in
+/// the order they were added, then, for a dynamic book, those its saved
+/// search finds (by name) that weren't added.
+///
+/// A page is [searchPageSize] recipes or a little more; where the saved
+/// search finds recipes that were added too, those are left out.
+final class BookRecipesProvider
+    extends $AsyncNotifierProvider<BookRecipes, BookRecipesState> {
+  /// The recipes of [book], one page at a time: first the ones added to it, in
+  /// the order they were added, then, for a dynamic book, those its saved
+  /// search finds (by name) that weren't added.
+  ///
+  /// A page is [searchPageSize] recipes or a little more; where the saved
+  /// search finds recipes that were added too, those are left out.
+  BookRecipesProvider._({
+    required BookRecipesFamily super.from,
+    required RecipeBook super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'bookRecipesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookRecipesHash();
+
+  @override
+  String toString() {
+    return r'bookRecipesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  BookRecipes create() => BookRecipes();
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookRecipesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookRecipesHash() => r'590855374ee0144f20ddebecb995b7c7838c8644';
+
+/// The recipes of [book], one page at a time: first the ones added to it, in
+/// the order they were added, then, for a dynamic book, those its saved
+/// search finds (by name) that weren't added.
+///
+/// A page is [searchPageSize] recipes or a little more; where the saved
+/// search finds recipes that were added too, those are left out.
+
+final class BookRecipesFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          BookRecipes,
+          AsyncValue<BookRecipesState>,
+          BookRecipesState,
+          FutureOr<BookRecipesState>,
+          RecipeBook
+        > {
+  BookRecipesFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'bookRecipesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The recipes of [book], one page at a time: first the ones added to it, in
+  /// the order they were added, then, for a dynamic book, those its saved
+  /// search finds (by name) that weren't added.
+  ///
+  /// A page is [searchPageSize] recipes or a little more; where the saved
+  /// search finds recipes that were added too, those are left out.
+
+  BookRecipesProvider call(RecipeBook book) =>
+      BookRecipesProvider._(argument: book, from: this);
+
+  @override
+  String toString() => r'bookRecipesProvider';
+}
+
+/// The recipes of [book], one page at a time: first the ones added to it, in
+/// the order they were added, then, for a dynamic book, those its saved
+/// search finds (by name) that weren't added.
+///
+/// A page is [searchPageSize] recipes or a little more; where the saved
+/// search finds recipes that were added too, those are left out.
+
+abstract class _$BookRecipes extends $AsyncNotifier<BookRecipesState> {
+  late final _$args = ref.$arg as RecipeBook;
+  RecipeBook get book => _$args;
+
+  FutureOr<BookRecipesState> build(RecipeBook book);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<AsyncValue<BookRecipesState>, BookRecipesState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<BookRecipesState>, BookRecipesState>,
+              AsyncValue<BookRecipesState>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}

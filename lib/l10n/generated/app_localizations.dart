@@ -2204,6 +2204,36 @@ abstract class AppLocalizations {
   /// **'Mit \"Neues Buch\" legst du dein erstes Kochbuch an.'**
   String get booksEmptyHint;
 
+  /// On a book screen, under the name of a book of the user: who it is shared with.
+  ///
+  /// In de, this message translates to:
+  /// **'geteilt mit {names}'**
+  String bookSharedWith(String names);
+
+  /// On a book screen: the name of the saved search whose recipes the book also holds.
+  ///
+  /// In de, this message translates to:
+  /// **'Dynamisch: {name}'**
+  String bookDynamicSearch(String name);
+
+  /// Heading of a book screen when the book holds no recipes.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Rezepte in diesem Buch'**
+  String get bookEmptyTitle;
+
+  /// Hint under the empty book heading.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezepte, die zu diesem Buch hinzugefügt werden, erscheinen hier.'**
+  String get bookEmptyHint;
+
+  /// Shown when the book that was opened does not exist or is not shared with the user.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Buch gibt es nicht.'**
+  String get bookNotFound;
+
   /// Main navigation tab for the start screen (today's plan).
   ///
   /// In de, this message translates to:

@@ -7,6 +7,7 @@ import '../design/token_gallery.dart';
 import '../domain/models/calendar_day.dart';
 import '../domain/models/session.dart';
 import '../features/auth/login_screen.dart';
+import '../features/books/book_screen.dart';
 import '../features/books/books_screen.dart';
 import '../features/cook_log/cook_log_screen.dart';
 import '../features/cooking/cooking_screen.dart';
@@ -99,6 +100,15 @@ GoRouter router(Ref ref) {
             onExit: confirmEditorExit,
           ),
         ],
+      ),
+      GoRoute(
+        path: '/books/:id',
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['id']!) == null
+            ? booksPath
+            : null,
+        builder: (context, state) =>
+            BookScreen(bookId: int.parse(state.pathParameters['id']!)),
       ),
       if (kDebugMode)
         GoRoute(
