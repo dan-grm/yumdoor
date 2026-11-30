@@ -7,6 +7,7 @@ import '../design/token_gallery.dart';
 import '../domain/models/calendar_day.dart';
 import '../domain/models/session.dart';
 import '../features/auth/login_screen.dart';
+import '../features/books/books_screen.dart';
 import '../features/cook_log/cook_log_screen.dart';
 import '../features/cooking/cooking_screen.dart';
 import '../features/editor/editor_screen.dart';
@@ -113,8 +114,8 @@ GoRouter router(Ref ref) {
   return router;
 }
 
-/// The tabs of the main navigation (Start, Suchen, Planer, Einkauf) in
-/// [AppShell], each with its own navigator. Routes outside it, like the
+/// The tabs of the main navigation (Start, Suchen, Planer, Einkauf, Bücher)
+/// in [AppShell], each with its own navigator. Routes outside it, like the
 /// recipe, cover the whole screen; back from them returns to the tab they
 /// were opened from.
 StatefulShellRoute tabsRoute() => StatefulShellRoute(
@@ -154,6 +155,14 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
         GoRoute(
           path: shoppingPath,
           builder: (context, state) => const ShoppingScreen(),
+        ),
+      ],
+    ),
+    StatefulShellBranch(
+      routes: [
+        GoRoute(
+          path: booksPath,
+          builder: (context, state) => const BooksScreen(),
         ),
       ],
     ),

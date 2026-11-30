@@ -617,7 +617,7 @@ final class RecipeBooksProvider
   }
 }
 
-String _$recipeBooksHash() => r'2d799b151b49ba6c19f8746204f301125cfe4618';
+String _$recipeBooksHash() => r'5de639e5b5b784c40636e6105e00d65bb0f22972';
 
 /// The members of the space, for the created-by filter and its chip.
 
@@ -661,7 +661,7 @@ final class SpaceUsersProvider
   }
 }
 
-String _$spaceUsersHash() => r'd2a862ad6eb063268cf9da61eedb562be3ddd187';
+String _$spaceUsersHash() => r'9b819744ad57f522af8a3e029403524f94889fc3';
 
 /// The user's saved searches and those shared with them, by name. Offline,
 /// the list as last loaded.
@@ -710,4 +710,4 @@ final class SavedFiltersProvider
   }
 }
 
-String _$savedFiltersHash() => r'5f0594db82521262541dd365b4f2d7cd8965343f';
+String _$savedFiltersHash() => r'67c6b77723d8bc61fe28f4f18a111aebf3a4947f';

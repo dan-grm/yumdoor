@@ -83,6 +83,12 @@ void main() {
     expect(find.text('Einkaufsliste'), findsOneWidget);
     expect(selectedTab(tester), 3);
 
+    await tester.tap(find.text('Bücher'));
+    await tester.pumpAndSettle();
+    expect(location(router), '/books');
+    expect(find.text('Kochbücher'), findsOneWidget);
+    expect(selectedTab(tester), 4);
+
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(location(router), '/');
