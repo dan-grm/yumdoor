@@ -3494,5 +3494,42 @@
         "type": "String"
       }
     }
+  },
+  "feedTitle": "Newsfeed",
+  "@feedTitle": {
+    "description": "Title of the screen that lists everything the members of the space cooked."
+  },
+  "feedShowAll": "Alle anzeigen",
+  "@feedShowAll": {
+    "description": "Button next to the heading of the others' activity section that opens the newsfeed."
+  },
+  "feedEmpty": "Auf diesem Server wurde noch nichts gekocht.",
+  "@feedEmpty": {
+    "description": "Shown in the newsfeed when the cook log is empty."
+  },
+  "feedYou": "Du",
+  "@feedYou": {
+    "description": "Name shown for the current user's own entries in the newsfeed."
+  },
+  "feedCookedOwn": "Du hast {recipe} gekocht",
+  "@feedCookedOwn": {
+    "description": "One own entry of the newsfeed: the current user cooked a recipe.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "feedCommentMore": "Mehr",
+  "@feedCommentMore": {
+    "description": "Button that shows the whole comment of a newsfeed entry."
+  },
+  "feedCommentLess": "Weniger",
+  "@feedCommentLess": {
+    "description": "Button that shortens the comment of a newsfeed entry again."
+  },
+  "feedLoadMoreFailed": "Weitere Einträge konnten nicht geladen werden.",
+  "@feedLoadMoreFailed": {
+    "description": "Shown at the end of the newsfeed when loading the next page failed."
   }
 }

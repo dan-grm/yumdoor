@@ -12,6 +12,7 @@ import '../features/books/books_screen.dart';
 import '../features/cook_log/cook_log_screen.dart';
 import '../features/cooking/cooking_screen.dart';
 import '../features/editor/editor_screen.dart';
+import '../features/feed/feed_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/planner/planner_screen.dart';
 import '../features/recipe/recipe_screen.dart';
@@ -60,6 +61,7 @@ GoRouter router(Ref ref) {
         path: recommendationsPath,
         builder: (context, state) => const RecommendationsScreen(),
       ),
+      GoRoute(path: feedPath, builder: (context, state) => const FeedScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: loadingPath, builder: (context, state) => const Scaffold()),
       // Before '/recipe/:id', which would take "new" for an id.

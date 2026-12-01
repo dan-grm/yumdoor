@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
 import '../../design/design.dart';
-import '../../domain/models/cook_log.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
-import '../recipe/recipe_screen.dart';
+import '../cook_log/cook_log_entry.dart';
+import '../feed/feed_screen.dart';
 import 'home_providers.dart';
 
 /// "Was andere kochen" on the start screen: the last cook log entries of
@@ -48,7 +48,7 @@ class ActivitySection extends ConsumerWidget {
         children: [
           for (final (i, log) in value.indexed) ...[
             if (i > 0) SizedBox(height: t.space2),
-            _Entry(log: log, now: now),
+            CookLogEntryCard(log: log, now: now),
           ],
         ],
       ),
@@ -72,159 +72,41 @@ class ActivitySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.homeActivity,
-            style: t.titleS.copyWith(color: t.ink),
-          ),
-        ),
-        Text(
-          l10n.homeActivitySubtitle,
-          style: t.caption.copyWith(color: t.inkMuted),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.homeActivity,
+                      style: t.titleS.copyWith(color: t.ink),
+                    ),
+                  ),
+                  Text(
+                    l10n.homeActivitySubtitle,
+                    style: t.caption.copyWith(color: t.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => unawaited(context.push(feedPath)),
+              child: Text(
+                l10n.feedShowAll,
+                style: t.label.copyWith(color: t.sage),
+              ),
+            ),
+          ],
         ),
         SizedBox(height: t.space3),
         body,
       ],
     );
   }
-}
-
-/// One entry: the initial of who cooked, "Name hat Rezept gekocht",
-/// stars and relative time, and the comment.
-class _Entry extends StatelessWidget {
-  const _Entry({required this.log, required this.now});
-
-  final RecentCookLog log;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    final entry = log.entry;
-    final user = entry.createdBy;
-    final shownName = switch ((user?.name.trim(), user?.username.trim())) {
-      (final name?, _) when name.isNotEmpty => name,
-      (_, final username?) when username.isNotEmpty => username,
-      _ => l10n.homeActivityUnknownUser,
-    };
-    final rating = entry.rating;
-    final comment = entry.comment?.trim();
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(t.radiusM),
-      side: BorderSide(color: t.line),
-    );
-    return Material(
-      color: t.surface,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => unawaited(context.push(recipeLocation(log.recipe.id))),
-        customBorder: shape,
-        child: Padding(
-          padding: EdgeInsets.all(t.space3),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: t.sageSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SizedBox.square(
-                    dimension: t.sizeTouch - t.space2,
-                    child: Center(
-                      child: Text(
-                        String.fromCharCode(shownName.runes.first)
-                            .toUpperCase(),
-                        style: t.titleS.copyWith(color: t.sage),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: t.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.homeActivityCooked(shownName, log.recipe.name),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.label.copyWith(color: t.ink),
-                    ),
-                    SizedBox(height: t.space1),
-                    Row(
-                      children: [
-                        if (rating != null) ...[
-                          Semantics(
-                            label: l10n.cookLogRatingStar(rating),
-                            excludeSemantics: true,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (
-                                  var star = minCookLogRating;
-                                  star <= maxCookLogRating;
-                                  star++
-                                )
-                                  Icon(
-                                    star <= rating
-                                        ? Icons.star_rounded
-                                        : Icons.star_outline_rounded,
-                                    size: t.caption.fontSize! + t.space1,
-                                    color: star <= rating
-                                        ? t.sage
-                                        : t.controlBorder,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(width: t.space2),
-                        ],
-                        Flexible(
-                          child: Text(
-                            _ago(context, entry.createdAt, now),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.caption.copyWith(color: t.inkMuted),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (comment != null && comment.isNotEmpty) ...[
-                      SizedBox(height: t.space1),
-                      Text(
-                        comment,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.body.copyWith(color: t.ink),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// How long before [now] [date] was, in the largest fitting unit.
-String _ago(BuildContext context, DateTime date, DateTime now) {
-  final l10n = context.l10n;
-  final diff = now.difference(date);
-  if (diff.inMinutes < 1) return l10n.homeActivityJustNow;
-  if (diff.inHours < 1) return l10n.homeActivityMinutesAgo(diff.inMinutes);
-  if (diff.inDays < 1) return l10n.homeActivityHoursAgo(diff.inHours);
-  if (diff.inDays < 7) return l10n.homeActivityDaysAgo(diff.inDays);
-  if (diff.inDays < 60) return l10n.homeActivityWeeksAgo(diff.inDays ~/ 7);
-  return l10n.homeActivityMonthsAgo(diff.inDays ~/ 30);
 }
 
 /// Boxes where the entries will be, while they load.

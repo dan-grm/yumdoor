@@ -77,6 +77,10 @@ void main() {
     routes: [
       tabsRoute(),
       GoRoute(
+        path: '/feed',
+        builder: (context, state) => const Scaffold(body: Text('feed')),
+      ),
+      GoRoute(
         path: '/recipe/:id',
         builder: (context, state) =>
             Scaffold(body: Text('recipe ${state.uri}')),
@@ -159,6 +163,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('recipe /recipe/10'), findsOneWidget);
+  });
+
+  testWidgets('"Alle anzeigen" opens the newsfeed', (tester) async {
+    cooked(1, 10, 'Linsensuppe', _anna, const Duration(hours: 1));
+    await pumpHome(tester);
+    await scrollToEnd(tester);
+
+    await tester.tap(find.text('Alle anzeigen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('feed'), findsOneWidget);
   });
 
   testWidgets('pull to refresh loads the newest entries', (tester) async {
