@@ -42,7 +42,7 @@ class BookScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final books = ref.watch(booksProvider);
+    final books = watchBooks(ref);
     final book = books.value?.books.where((b) => b.id == bookId).firstOrNull;
     return UpScope(
       onUp: () => context.go(booksPath),
@@ -172,8 +172,9 @@ class _Recipes extends ConsumerWidget {
       (final a, final b) => a ?? b,
     };
     final fromCache = cachedAt != null;
-    // Offline, only stored recipes open; until they are known, all do.
-    final stored = fromCache || ref.watch(isOfflineProvider)
+    // Offline, only stored recipes open; until they are known, all do. After
+    // a mere timeout the server may answer, so all of them try.
+    final stored = ref.watch(isOfflineProvider)
         ? ref.watch(storedRecipeIdsProvider).value
         : null;
 
@@ -221,7 +222,9 @@ class _Recipes extends ConsumerWidget {
                     ),
                     SizedBox(height: t.space3),
                     _Header(book: book),
-                    if (cachedAt != null && !recipes.isLoading) ...[
+                    // Also while reloading: what is shown is still the
+                    // cached book.
+                    if (cachedAt != null) ...[
                       SizedBox(height: t.space2),
                       OfflineAsOf(
                         cachedAt: cachedAt,

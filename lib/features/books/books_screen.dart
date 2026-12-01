@@ -29,7 +29,7 @@ class BooksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final books = ref.watch(booksProvider);
+    final books = watchBooks(ref);
 
     Future<void> refresh() async {
       ref.invalidate(booksProvider);
@@ -104,10 +104,9 @@ class BooksScreen extends ConsumerWidget {
                             fromCache: books.value?.cachedAt != null,
                           ),
                         ),
-                        if (books case AsyncData(
-                          value: RecipeBookList(:final cachedAt?),
-                          isLoading: false,
-                        ))
+                        // Also while reloading: the list is still the cached
+                        // one.
+                        if (books.value case RecipeBookList(:final cachedAt?))
                           SliverPadding(
                             padding: EdgeInsets.only(top: t.space2),
                             sliver: SliverToBoxAdapter(

@@ -184,8 +184,11 @@ class _BookSheetState extends ConsumerState<BookSheet> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final offline = ref.watch(isOfflineProvider);
-    final books = ref.watch(booksProvider).whenData((list) => list.books);
+    final loaded = ref.watch(booksProvider);
+    // Books from the offline cache are read-only, also after a timeout.
+    final offline =
+        ref.watch(isOfflineProvider) || loaded.value?.cachedAt != null;
+    final books = loaded.whenData((list) => list.books);
     final containing = _containing;
 
     final Widget list;

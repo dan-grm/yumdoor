@@ -40,15 +40,23 @@ class CachingBookRepository implements BookRepository {
   /// Stops storing: the session ended, and logout clears the cache.
   void close() => _closed = true;
 
+  /// For each book and kind of page, when the read of the first page stored
+  /// in this session started. A later page is stored only after it: one
+  /// read before it, or next to a first page from an earlier session, may
+  /// not follow the stored first page.
+  final _firstPageRead = <String, int>{};
+
   /// Reads [remote]; stores what it returns with [store] (in the
-  /// background, after the writes before it) and, offline, answers from
-  /// [cached] if it has something.
+  /// background, after the writes before it, unless [skip] says not to) and,
+  /// offline, answers from [cached] if it has something. Both get when the
+  /// read started.
   Future<T> _read<T>(
     String key,
     Future<T> Function() remote,
-    Future<void> Function(T value) store,
-    Future<T?> Function() cached,
-  ) async {
+    Future<void> Function(T value, int start) store,
+    Future<T?> Function() cached, {
+    bool Function(int start)? skip,
+  }) async {
     final start = ++_clock;
     final T value;
     try {
@@ -65,8 +73,9 @@ class CachingBookRepository implements BookRepository {
     if (!_closed) {
       _writes = _writes.then((_) async {
         if (_closed || (_storedRead[key] ?? -1) > start) return;
+        if (skip?.call(start) ?? false) return;
         try {
-          await store(value);
+          await store(value, start);
           _storedRead[key] = start;
         } on Object {
           // Ignored, as above.
@@ -80,7 +89,7 @@ class CachingBookRepository implements BookRepository {
   Future<RecipeBookList> books() => _read(
     'books',
     _remote.books,
-    (list) => _cache.putBooks(list.books, epoch: _epoch),
+    (list, _) => _cache.putBooks(list.books, epoch: _epoch),
     _cache.books,
   );
 
@@ -88,7 +97,7 @@ class CachingBookRepository implements BookRepository {
   Future<int> recipeCount(RecipeBook book) => _read(
     'count ${book.id}',
     () => _remote.recipeCount(book),
-    (count) => _cache.putCount(book.id, count, epoch: _epoch),
+    (count, _) => _cache.putCount(book.id, count, epoch: _epoch),
     () => _cache.count(book.id),
   );
 
@@ -130,20 +139,27 @@ class CachingBookRepository implements BookRepository {
     int page,
     int pageSize,
     Future<ResultPage<RecipeSummary>> Function() remote,
-  ) => _read(
+  ) {
     // One key per book and kind: a first page replaces the later ones.
-    'page $bookId ${kind.name}',
-    remote,
-    (result) => _cache.putPage(
-      bookId,
-      kind,
-      result,
-      page: page,
-      pageSize: pageSize,
-      epoch: _epoch,
-    ),
-    () => _cache.page(bookId, kind, page: page, pageSize: pageSize),
-  );
+    final key = 'page $bookId ${kind.name} $pageSize';
+    return _read(
+      key,
+      remote,
+      (result, start) async {
+        await _cache.putPage(
+          bookId,
+          kind,
+          result,
+          page: page,
+          pageSize: pageSize,
+          epoch: _epoch,
+        );
+        if (page == 1) _firstPageRead[key] = start;
+      },
+      () => _cache.page(bookId, kind, page: page, pageSize: pageSize),
+      skip: (start) => page > 1 && !((_firstPageRead[key] ?? start) < start),
+    );
+  }
 
   @override
   Future<RecipeBook> create({

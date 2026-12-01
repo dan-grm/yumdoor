@@ -254,7 +254,7 @@ final class BookRecipesProvider
   }
 }
 
-String _$bookRecipesHash() => r'95ae511266cc86dd177ea580465a928f1dea58ff';
+String _$bookRecipesHash() => r'a3f42c0660c22d66685f0f5699a36ec3940abdb7';
 
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved

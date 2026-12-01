@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/offline.dart';
@@ -26,6 +27,21 @@ Future<RecipeBookList> books(Ref ref) async {
   );
   if (books.cachedAt != null) reloadWhenOnline(ref);
   return books;
+}
+
+/// Watches the books like `ref.watch(booksProvider)`, and reads the recipe
+/// counts again once the books come from the server after the offline
+/// cache: a count may come from the cache too (also after a mere timeout),
+/// and nothing else says so. Counts not shown are read again when shown.
+AsyncValue<RecipeBookList> watchBooks(WidgetRef ref) {
+  ref.listen(booksProvider, (previous, next) {
+    if (previous?.value?.cachedAt != null &&
+        next.hasValue &&
+        next.value!.cachedAt == null) {
+      ref.invalidate(bookRecipeCountProvider);
+    }
+  });
+  return ref.watch(booksProvider);
 }
 
 /// The ids of the recipes stored for offline use, to tell which recipes of
@@ -131,7 +147,13 @@ class BookRecipes extends _$BookRecipes {
     }
     if (!ref.mounted || !identical(paging, _paging)) return;
     if (failure is CancelledFailure) return;
-    state = AsyncData(paging.state(failure));
+    final next = paging.state(failure);
+    // The first page from the offline cache: load the book again once the
+    // server answers, as for one built from the cache.
+    if (current.cachedAt == null && next.cachedAt != null) {
+      reloadWhenOnline(ref);
+    }
+    state = AsyncData(next);
   }
 }
 

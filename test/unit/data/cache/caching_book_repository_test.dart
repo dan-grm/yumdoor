@@ -391,6 +391,21 @@ void main() {
       );
     });
 
+    test(
+      'stores a later page only after a first page read before it',
+      () async {
+        // Page 1 came from an earlier session's cache, page 2 from the server.
+        await repository.addedRecipes(_plain.id, page: 2, pageSize: 1);
+        await pumpEventQueue();
+        expect(await db.select(db.cachedBookPages).get(), isEmpty);
+
+        await repository.addedRecipes(_plain.id, pageSize: 1);
+        await repository.addedRecipes(_plain.id, page: 2, pageSize: 1);
+        await pumpEventQueue();
+        expect(await db.select(db.cachedBookPages).get(), hasLength(2));
+      },
+    );
+
     test('other failures are not covered up', () async {
       await repository.books();
       await pumpEventQueue();
