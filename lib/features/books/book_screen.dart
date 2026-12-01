@@ -50,6 +50,15 @@ class BookScreen extends ConsumerWidget {
         body: SafeArea(
           bottom: false,
           child: switch (books) {
+            // Not in the books as last loaded: it may be new.
+            AsyncValue(:final value?)
+                when book == null && value.cachedAt != null =>
+              _Frame(
+                child: FailureView(
+                  error: const OfflineFailure(),
+                  onRetry: () => ref.invalidate(booksProvider),
+                ),
+              ),
             AsyncValue(value: _?) when book == null => _Frame(
               child: Center(
                 child: Text(

@@ -365,6 +365,15 @@ void main() {
       expect(find.text('Apfelkuchen'), findsOneWidget);
     });
 
+    testWidgets('a book not stored says the server is unreachable', (
+      tester,
+    ) async {
+      await pumpOffline(tester, 99);
+
+      expect(find.textContaining('nicht erreichbar'), findsOneWidget);
+      expect(find.text('Dieses Buch gibt es nicht.'), findsNothing);
+    });
+
     testWidgets('shows the stored part of a dynamic book', (tester) async {
       // What its saved search finds was never stored.
       addEntries(4, {7: 'Zucchinipfanne'});

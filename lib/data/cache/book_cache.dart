@@ -33,7 +33,9 @@ class BookCache {
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now;
 
-  /// With 25 recipes a page, the first 100 recipes of each kind.
+  /// With 25 recipes a page, the first 100 recipes added to a book. Pages of
+  /// what a saved search finds can hold more (the recipe search reads those
+  /// 100 at a time).
   static const defaultMaxPages = 4;
 
   final CacheDatabase _db;

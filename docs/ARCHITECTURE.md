@@ -221,12 +221,18 @@ shows the origin and explains the constraint.
   `cached_value`) and, per book opened, the first 4 pages of its recipes (`cached_book_page`, `RecipeSummary` JSON by
   book, kind, page and page size): those added to it (`addedRecipes`) and, for a dynamic book, those its saved search
   finds (`foundRecipes`, which the book screen reads instead of the universal search so it can be cached the same
-  way). A first page drops the later pages of the same book and kind; a new list of books drops the pages and counts
-  of books no longer in it. Offline, the same reads answer from it with `RecipeBookList.cachedAt` /
-  `ResultPage.cachedAt`; the books tab and the book screen say "Offline · Stand vom …", stay read-only (also after a
-  mere timeout, `OfflineDisabled.fromCache`) and read again once the server answers (`reloadWhenOnline`). On a book
-  shown offline, recipes that aren't in the recipe cache (`OfflineCache.recipeIds`) say "Nicht offline gespeichert"
-  and don't open. Book changes are only made online; the screens read the books again after each.
+  way; the search reads those 100 at a time, so their pages can be larger). A later page is stored only after a first
+  page read before it in the same session, and a first page drops the later pages of the same book and kind; a new
+  list of books drops the pages and counts of books no longer in it. Offline, the same reads answer from it with
+  `RecipeBookList.cachedAt` / `ResultPage.cachedAt` (counts: `BookRecipeCount.cachedAt`); the books tab and the book
+  screen say "Offline · Stand vom …" and stay read-only (also after a mere timeout, `OfflineDisabled.fromCache`).
+  They read again once the app counts as online (`reloadWhenOnline`); the list of books also after 15 s when only a
+  request timed out, the book and the counts not (that would take the user back to the first page, or send every
+  count again, every few seconds while the server is slow): pull to refresh reads them. A dynamic book whose found
+  recipes weren't stored shows its stored added recipes with a retry below. On a book shown offline, recipes that
+  aren't in the recipe cache (`OfflineCache.recipeIds`) say "Nicht offline gespeichert" and don't open; a book not in
+  the stored list says the server can't be reached. Book changes are only made online; the screens read the books
+  again after each.
 - The caching repositories note `CacheDatabase.clears` when their session starts and store nothing once logout
   cleared the cache, so a request that ends late (or starts before the session's repositories are gone) can't bring
   back the previous user's recipes, saved searches, plans, list or books. A list shown from the cache is read-only even when

@@ -43,7 +43,8 @@ Future<int> bookRecipeCount(Ref ref, RecipeBook book) async {
     ref.watch(bookRepositoryProvider).recipeCount(book),
   );
   // The count as last read: read again once the server answers.
-  if (count.cachedAt != null) reloadWhenOnline(ref);
+  // Not after a mere timeout: every tile would ask again every few seconds.
+  if (count.cachedAt != null) reloadWhenOnline(ref, retryAfterTimeout: false);
   return count.count;
 }
 
@@ -102,11 +103,16 @@ class BookRecipes extends _$BookRecipes {
       // recipes, but not what its saved search found): show that, with the
       // rest failing like a next page.
       if (!paging.hasItems) rethrow;
-      reloadWhenOnline(ref);
+      reloadWhenOnline(ref, retryAfterTimeout: false);
       return paging.state(failure);
     }
     final state = paging.state();
-    if (state.cachedAt != null) reloadWhenOnline(ref);
+    // Not after a mere timeout, which would take the user back to the first
+    // page every few seconds while the server is slow: the book says it is
+    // offline, and pull to refresh reads it again.
+    if (state.cachedAt != null) {
+      reloadWhenOnline(ref, retryAfterTimeout: false);
+    }
     return state;
   }
 
