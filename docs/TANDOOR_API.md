@@ -377,9 +377,11 @@ steps and ingredients) plus `internal: true`.
   page may repeat entries already shown (dropped by the id) but never skips one. Entries are sorted by
   `created_at` within each feed page only, so an entry logged later with an old date appears on the page of when it
   was logged, at the bottom. Own entries are included. One call reads at most 8 pages (a log of mostly private
-  recipes) and leaves the rest to the cursor; a recipe the server failed to send is asked for again later.
+  recipes) and leaves the rest to the cursor; a recipe the server failed to send is asked for once more
+  before its entries are left out.
 - **History** (`CookLogRepository.history`): `GET /api/cook-log/?recipe=<id>` with `page_size=200`, all pages, sorted
-  by `created_at` on the client.
+  by `created_at` on the client. With more than one page it reads from the last back to page 1, so a deletion
+  meanwhile can only repeat an entry (dropped by id), not skip one.
 - **Editing** (checked on 2.6.15): `PATCH /api/cook-log/<id>/` changes only the fields sent. `servings`, `rating`
   and `comment` are cleared with an explicit `null` (the generated `PatchedCookLog` leaves `null` out, so Yumdoor
   sends JSON through Dio); `comment: ""` is stored as `""`. `created_at` is settable on create and PATCH, with no

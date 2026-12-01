@@ -94,6 +94,7 @@ void main() {
     expect(
       CookLogEdit(
         servings: null,
+        rating: null,
         comment: ' ',
         cookedAt: DateTime.parse('2026-11-01T19:30:00+01:00'),
       ).toApiJson(),

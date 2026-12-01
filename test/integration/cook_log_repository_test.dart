@@ -237,7 +237,7 @@ void main() {
     final earlier = DateTime.utc(2024, 12, 24, 17);
     final cleared = await anna.cookLogs.update(
       entry.id,
-      CookLogEdit(servings: 4, cookedAt: earlier),
+      CookLogEdit(servings: 4, rating: null, comment: null, cookedAt: earlier),
     );
     expect(cleared.rating, isNull);
     expect(cleared.comment, isNull);
@@ -260,7 +260,12 @@ void main() {
       await expectLater(
         anna.cookLogs.update(
           entry.id,
-          CookLogEdit(servings: 1, rating: 1, cookedAt: entry.createdAt),
+          CookLogEdit(
+            servings: 1,
+            comment: null,
+            rating: 1,
+            cookedAt: entry.createdAt,
+          ),
         ),
         throwsA(isA<UnauthorizedFailure>()),
       );
@@ -272,7 +277,12 @@ void main() {
         await expectLater(
           admin.cookLogs.update(
             entry.id,
-            CookLogEdit(servings: 1, rating: 1, cookedAt: entry.createdAt),
+            CookLogEdit(
+              servings: 1,
+              comment: null,
+              rating: 1,
+              cookedAt: entry.createdAt,
+            ),
           ),
           throwsA(isA<UnauthorizedFailure>()),
         );

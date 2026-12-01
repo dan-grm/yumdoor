@@ -79,6 +79,7 @@ void main() {
     test('no rating, no servings or a blank comment clears them', () {
       final edit = CookLogEdit(
         servings: null,
+        rating: null,
         comment: ' ',
         cookedAt: cookedAt,
       );
@@ -91,12 +92,22 @@ void main() {
     test('rejects ratings outside 1 to 5 and servings below 1', () {
       for (final rating in [0, 6]) {
         expect(
-          () => CookLogEdit(servings: 1, rating: rating, cookedAt: cookedAt),
+          () => CookLogEdit(
+            servings: 1,
+            comment: null,
+            rating: rating,
+            cookedAt: cookedAt,
+          ),
           throwsArgumentError,
         );
       }
       expect(
-        () => CookLogEdit(servings: 0, cookedAt: cookedAt),
+        () => CookLogEdit(
+          servings: 0,
+          rating: null,
+          comment: null,
+          cookedAt: cookedAt,
+        ),
         throwsArgumentError,
       );
     });

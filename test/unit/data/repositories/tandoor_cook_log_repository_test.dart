@@ -202,6 +202,7 @@ void main() {
             33,
             CookLogEdit(
               servings: 3,
+              rating: null,
               comment: '  ',
               cookedAt: DateTime.utc(2026, 11, 1, 18, 30),
             ),
@@ -255,7 +256,12 @@ void main() {
       await expectLater(
         repository.update(
           33,
-          CookLogEdit(servings: 1, cookedAt: DateTime.utc(2026, 11)),
+          CookLogEdit(
+            servings: 1,
+            rating: null,
+            comment: null,
+            cookedAt: DateTime.utc(2026, 11),
+          ),
         ),
         throwsA(isA<UnauthorizedFailure>()),
       );
@@ -272,7 +278,12 @@ void main() {
       expect(
         TandoorCookLogRepository(client(adapter), dio(adapter)).update(
           34,
-          CookLogEdit(servings: 1, cookedAt: DateTime.utc(2026, 11)),
+          CookLogEdit(
+            servings: 1,
+            rating: null,
+            comment: null,
+            cookedAt: DateTime.utc(2026, 11),
+          ),
         ),
         throwsA(isA<NotFoundFailure>()),
       );
@@ -920,6 +931,25 @@ void main() {
       expect(recipeRequests(adapter), hasLength(2));
     });
 
+    test('asks once more before leaving an entry out', () async {
+      var failures = 1;
+      final log = entries(3);
+      final server = logServer(log);
+      final adapter = FakeHttpAdapter((request) {
+        if (request.uri.path.endsWith('/api/recipe/51/') && failures-- > 0) {
+          return jsonResponse('Bad Gateway', status: 502);
+        }
+        return server.respond(request);
+      });
+
+      final page = await TandoorCookLogRepository(
+        client(adapter),
+        dio(adapter),
+      ).feed();
+
+      expect(ids(page), [3, 2, 1]);
+    });
+
     test('rejects a page size outside 1 to 200', () {
       final adapter = logServer([]);
       for (final size in [0, 201]) {
@@ -989,29 +1019,35 @@ void main() {
         {for (final e in history) e.createdBy?.name},
         {'User 2', 'User 3'},
       );
-      expect(adapter.requests, hasLength(2));
+      // Page 1 for the count, then from the end.
+      expect(adapter.requests, hasLength(3));
     });
 
-    test('counts an entry once when pages shift', () async {
+    test('reads from the end and copes with deletions', () async {
+      // Page 1 counted 401 entries, three pages; since then entries were
+      // deleted, so page 3 is gone and page 2 moved towards page 1.
       final adapter = FakeHttpAdapter((request) {
         final page = int.parse(request.uri.queryParameters['page']!);
+        Map<String, Object?> body(List<Map<String, Object?>> results) => {
+          'count': 401,
+          'next': page < 3 ? 'next' : null,
+          'previous': null,
+          'results': results,
+        };
         return switch (page) {
-          1 => jsonResponse({
-            'count': 2,
-            'next': 'next',
-            'previous': null,
-            'results': [entry(1, 2, '2026-11-01T19:00:00Z')],
-          }),
-          // Meanwhile another one was logged and the first moved here.
-          _ => jsonResponse({
-            'count': 2,
-            'next': null,
-            'previous': null,
-            'results': [
+          3 => jsonResponse({'detail': 'Invalid page.'}, status: 404),
+          2 => jsonResponse(
+            body([
+              entry(2, 3, '2026-11-02T19:00:00Z'),
+              entry(3, 2, '2026-11-03T19:00:00Z'),
+            ]),
+          ),
+          _ => jsonResponse(
+            body([
               entry(1, 2, '2026-11-01T19:00:00Z'),
               entry(2, 3, '2026-11-02T19:00:00Z'),
-            ],
-          }),
+            ]),
+          ),
         };
       });
 
@@ -1020,7 +1056,11 @@ void main() {
         dio(adapter),
       ).history(7);
 
-      expect([for (final e in history) e.id], [2, 1]);
+      expect([for (final e in history) e.id], [3, 2, 1]);
+      expect(
+        [for (final r in adapter.requests) r.uri.queryParameters['page']],
+        ['1', '3', '2', '1'],
+      );
     });
 
     test('is empty for a recipe never cooked', () async {

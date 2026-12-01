@@ -110,15 +110,15 @@ class NewCookLog {
       'comment: $comment, cookedAt: $cookedAt)';
 }
 
-/// The new values of an existing entry. Every field is replaced: a `null`
-/// [servings] or [rating] or a blank [comment] clears it.
+/// The new values of an existing entry. Every field is replaced, so each is
+/// required: a `null` [servings] or [rating] or a blank [comment] clears it.
 class CookLogEdit {
   /// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
   /// [minCookLogRating]..[maxCookLogRating].
   factory CookLogEdit({
     required int? servings,
-    int? rating,
-    String? comment,
+    required int? rating,
+    required String? comment,
     required DateTime cookedAt,
   }) {
     final text = _checked(servings, rating, comment);

@@ -119,25 +119,34 @@ class TandoorCookLogRepository implements CookLogRepository {
     }
   }
 
-  /// Reads `?recipe=` from page 1, following `next`. A deletion meanwhile
-  /// moves entries to an earlier page, so one may be missed; one read twice
-  /// counts once.
+  /// Reads `?recipe=` by `count`, from the last page back to page 1, as a
+  /// deletion meanwhile moves entries towards page 1 and not past what is
+  /// still to be read. An entry read twice counts once. Most recipes fit on
+  /// page 1.
   @override
   Future<List<CookLog>> history(int recipeId) => guardRequest(() async {
+    final first = await _page(1, pageSize: _historyPageSize, recipe: recipeId);
     final entries = <int, CookLog>{};
-    for (var number = 1; ; number++) {
-      final page = await _pageIfAny(
-        number,
-        pageSize: _historyPageSize,
-        recipe: recipeId,
-      );
-      // Gone: entries were deleted since the page before.
-      if (page == null) break;
+    void add(api.PaginatedCookLogList page) {
       for (final result in page.results) {
         final entry = result.toDomain();
         entries[entry.id] = entry;
       }
-      if (page.next == null) break;
+    }
+
+    if (first.next == null) {
+      add(first);
+    } else {
+      final lastPage = (first.count / _historyPageSize).ceil();
+      for (var number = lastPage; number >= 1; number--) {
+        final page = await _pageIfAny(
+          number,
+          pageSize: _historyPageSize,
+          recipe: recipeId,
+        );
+        // Gone: entries were deleted since the count.
+        if (page != null) add(page);
+      }
     }
     return entries.values.toList()..sort(_newestFirst);
   });
@@ -173,7 +182,7 @@ class TandoorCookLogRepository implements CookLogRepository {
       // This call's, even if a refresh starts a new one meanwhile.
       final recipes = _feedRecipes;
       // Recipes the server failed to send: asked for again with the next
-      // page, or the next call.
+      // page and before returning.
       final failed = <int>{};
       final entries = <CookLog>[];
       var shown = 0;
@@ -206,6 +215,9 @@ class TandoorCookLogRepository implements CookLogRepository {
           ..forEach(recipes.remove)
           ..clear();
       }
+      // The cursor moves past every entry read, so their recipes are asked
+      // for once more; one the server still fails to send is left out.
+      await _loadRecipes({for (final e in entries) e.recipeId}, recipes);
       final items = [
         for (final entry in entries..sort(_newestFirst))
           if (recipes[entry.recipeId] case final recipe?)
@@ -245,15 +257,17 @@ class TandoorCookLogRepository implements CookLogRepository {
       if (lastPage - number >= _maxPages) break;
       final entries = number == 1 ? first : await page(number);
       final before = latest;
+      var own = false;
       for (final entry in entries.results) {
         final createdAt = entry.createdAt;
         if (entry.createdBy?.id != userId || createdAt == null) continue;
+        own = true;
         if (latest == null || createdAt.isAfter(latest)) latest = createdAt;
       }
-      // A page with the user's entries that brought nothing newer: older
-      // pages rarely do. One more is read, as an entry logged later may
-      // carry an older date than the ones before it.
-      if (before != null && latest == before) break;
+      // Done at a second page with the user's entries that brought nothing
+      // newer: an entry logged later may carry an older date than those
+      // before it, but older pages rarely beat two.
+      if (own && before != null && latest == before) break;
     }
     return latest;
   });
