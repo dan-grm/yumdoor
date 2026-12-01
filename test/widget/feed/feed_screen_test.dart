@@ -190,6 +190,22 @@ void main() {
     expect(find.text('Anna hat Linsensuppe gekocht'), findsOneWidget);
   });
 
+  testWidgets('a failed refresh keeps the entries and says so', (tester) async {
+    cooked(1, 'Linsensuppe', _anna, const Duration(hours: 3));
+    await pumpFeed(tester);
+
+    cookLogs.failure = const ServerFailure();
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Anna hat Linsensuppe gekocht'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
   testWidgets('a long comment is plain text and can be expanded', (
     tester,
   ) async {

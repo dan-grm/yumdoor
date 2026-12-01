@@ -213,7 +213,11 @@ class _ExpandableCommentState extends State<_ExpandableComment> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
-          text: TextSpan(text: widget.text, style: style),
+          text: TextSpan(
+            text: widget.text,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          locale: Localizations.maybeLocaleOf(context),
           maxLines: _collapsedCommentLines,
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),

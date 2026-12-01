@@ -16,8 +16,9 @@ final class FeedState {
     this.moreError,
   });
 
-  /// The current user, whose entries are labelled "Du".
-  final int userId;
+  /// The current user, whose entries are labelled "Du"; `null` if that
+  /// couldn't be found out, then entries show the names.
+  final int? userId;
 
   /// Newest first.
   final List<RecentCookLog> items;
@@ -53,9 +54,13 @@ class Feed extends _$Feed {
     ref.listen(isOfflineProvider, (was, offline) {
       if (was == true && !offline) ref.invalidateSelf();
     });
-    final userId = await ref.watch(userRepositoryProvider).currentUserId();
+    // Only labels entries, so the feed shows without it.
+    final userId = ref
+        .watch(userRepositoryProvider)
+        .currentUserId()
+        .then<int?>((id) => id, onError: (Object _) => null);
     final (items, next) = await _read(null);
-    return FeedState(userId: userId, items: items, next: next);
+    return FeedState(userId: await userId, items: items, next: next);
   }
 
   /// Reads pages from [cursor] on until one has entries or there are no
@@ -80,11 +85,17 @@ class Feed extends _$Feed {
   Future<void> loadMore() async {
     final current = state.value;
     final cursor = current?.next;
-    if (current == null || current.loadingMore || cursor == null) return;
-    state = AsyncData(current.copyWith(loadingMore: true));
+    if (current == null ||
+        current.loadingMore ||
+        cursor == null ||
+        state.isLoading) {
+      return;
+    }
+    final started = current.copyWith(loadingMore: true);
+    state = AsyncData(started);
     try {
       final (items, next) = await _read(cursor);
-      if (!ref.mounted) return;
+      if (_superseded(started)) return;
       state = AsyncData(
         current.copyWith(
           items: [...current.items, ...items],
@@ -93,10 +104,15 @@ class Feed extends _$Feed {
         ),
       );
     } on Object catch (error) {
-      if (!ref.mounted) return;
+      if (_superseded(started)) return;
       state = AsyncData(current.copyWith(moreError: error));
     }
   }
+
+  /// Whether the feed was reloaded since [started], which makes what a
+  /// page brings stale.
+  bool _superseded(FeedState started) =>
+      !ref.mounted || state.isLoading || !identical(state.value, started);
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;

@@ -33,8 +33,13 @@ class FeedScreen extends ConsumerWidget {
       ref.invalidate(feedProvider);
       try {
         await ref.read(feedProvider.future);
-      } on Object {
-        // The screen shows the failure.
+      } on Object catch (error) {
+        // The old entries stay, so the screen itself shows nothing.
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(failureMessage(context, error))),
+          );
+        }
       }
     }
 
@@ -179,7 +184,8 @@ class _Entries extends ConsumerWidget {
             log: log,
             now: now,
             detailed: true,
-            own: log.entry.createdBy?.id == state.userId,
+            own:
+                state.userId != null && log.entry.createdBy?.id == state.userId,
           );
         },
       ),
