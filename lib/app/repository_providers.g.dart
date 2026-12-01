@@ -342,7 +342,7 @@ final class ShoppingItemsProvider
   }
 }
 
-String _$shoppingItemsHash() => r'd7ab7adae26160360024a3c97c5873d60425cca5';
+String _$shoppingItemsHash() => r'32c307a0784517ae6af2359dfc1bc95248d04ebf';
 
 /// The foods as ingredients, for the recipe editor and the search: without
 /// the shopping items group and its children.
