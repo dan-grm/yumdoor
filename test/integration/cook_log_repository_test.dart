@@ -201,7 +201,7 @@ void main() {
         .firstWhere((e) => e.value.containsAll(['Anna', 'Ben']))
         .key;
 
-    final history = await anna.cookLogs.history(recipe);
+    final history = (await anna.cookLogs.history(recipe)).entries;
 
     expect(history.every((e) => e.recipeId == recipe), isTrue);
     expect({
@@ -243,7 +243,7 @@ void main() {
     expect(cleared.comment, isNull);
     expect(cleared.createdAt, earlier);
 
-    final history = await ben.cookLogs.history(id);
+    final history = (await ben.cookLogs.history(id)).entries;
     final saved = history.firstWhere((e) => e.id == entry.id);
     expect(saved.createdAt, earlier);
     expect(saved.rating, isNull);
@@ -289,7 +289,7 @@ void main() {
       } finally {
         admin.close();
       }
-      final history = await ben.cookLogs.history(id);
+      final history = (await ben.cookLogs.history(id)).entries;
       expect(history.firstWhere((e) => e.id == entry.id).rating, 3);
     } finally {
       await ben.cookLogs.delete(entry.id);

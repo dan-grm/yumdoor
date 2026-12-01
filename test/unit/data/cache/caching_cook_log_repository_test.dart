@@ -1,0 +1,313 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/data/cache/cache_database.dart';
+import 'package:yumdoor/data/cache/caching_cook_log_repository.dart';
+import 'package:yumdoor/data/cache/cook_log_cache.dart';
+import 'package:yumdoor/data/cache/recipe_cache.dart';
+import 'package:yumdoor/domain/models/cook_log.dart';
+import 'package:yumdoor/domain/models/recipe_summary.dart';
+import 'package:yumdoor/domain/models/user_ref.dart';
+
+import '../../../fakes/fake_book_user_repositories.dart';
+import '../../../fakes/fake_cook_log_repository.dart';
+import '../../../fixtures/recipes.dart';
+
+const _anna = UserRef(id: 2, name: 'Anna', username: 'anna');
+
+final _soup = RecipeSummary(
+  id: 7,
+  name: 'Ofenkarotten mit Feta',
+  image: Uri.parse('https://tandoor.example.com/media/7.jpg'),
+  servings: 2,
+  updatedAt: DateTime.utc(2026, 11, 2, 8, 15),
+);
+
+final _rated = CookLog(
+  id: 3,
+  recipeId: 7,
+  servings: 2,
+  rating: 4,
+  comment: 'Mit Thymian',
+  createdBy: _anna,
+  createdAt: DateTime.utc(2026, 11, 17, 18, 30),
+);
+
+final _plain = CookLog(
+  id: 2,
+  recipeId: 7,
+  createdAt: DateTime.utc(2026, 11, 10, 12),
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late CacheDatabase db;
+  late CookLogCache cache;
+  late RecipeCache recipes;
+  late DateTime now;
+
+  setUp(() {
+    db = CacheDatabase(NativeDatabase.memory());
+    now = DateTime(2026, 11, 18, 12);
+    cache = CookLogCache(db, clock: () => now);
+    recipes = RecipeCache(db);
+  });
+
+  tearDown(() => db.close());
+
+  group('CookLogCache', () {
+    test('stores the feed with all fields and reads it back', () async {
+      final items = [
+        RecentCookLog(entry: _rated, recipe: _soup),
+        RecentCookLog(entry: _plain, recipe: _soup),
+      ];
+      await cache.putFeed(items, epoch: cache.epoch);
+
+      final stored = await cache.feed();
+      expect(stored?.items, items);
+      expect(stored?.cachedAt, now);
+      expect(stored?.next, isNull);
+    });
+
+    test('has no feed before one was read', () async {
+      expect(await cache.feed(), isNull);
+    });
+
+    test('reads a history back only while its recipe is stored', () async {
+      await cache.putHistory(7, [_rated, _plain], epoch: cache.epoch);
+      expect(await cache.history(7), isNull);
+
+      await recipes.put(ofenkarotten);
+      final stored = await cache.history(7);
+      expect(stored?.entries, [_rated, _plain]);
+      expect(stored?.cachedAt, now);
+    });
+
+    test('drops the histories of recipes no longer stored', () async {
+      await recipes.put(ofenkarotten);
+      await cache.putHistory(7, [_rated], epoch: cache.epoch);
+      // Recipe 8 isn't stored (yet): kept until the next write.
+      await cache.putHistory(8, const [], epoch: cache.epoch);
+      expect(await db.select(db.cachedCookHistories).get(), hasLength(2));
+
+      await recipes.remove(7);
+      await cache.putHistory(9, const [], epoch: cache.epoch);
+      expect(
+        [
+          for (final row in await db.select(db.cachedCookHistories).get())
+            row.recipeId,
+        ],
+        [9],
+      );
+    });
+
+    test('applies edited and deleted entries to feed and history', () async {
+      await recipes.put(ofenkarotten);
+      await cache.putFeed([
+        RecentCookLog(entry: _rated, recipe: _soup),
+        RecentCookLog(entry: _plain, recipe: _soup),
+      ], epoch: cache.epoch);
+      await cache.putHistory(7, [_rated, _plain], epoch: cache.epoch);
+
+      // Moved back in time behind the other entry.
+      final edited = _rated.copyWith(
+        rating: 5,
+        createdAt: DateTime.utc(2026, 11, 1),
+      );
+      now = DateTime(2026, 11, 19);
+      await cache.putEntry(edited, epoch: cache.epoch);
+
+      expect((await cache.feed())?.items.map((i) => i.entry), [_plain, edited]);
+      expect((await cache.feed())?.cachedAt, DateTime(2026, 11, 18, 12));
+      expect((await cache.history(7))?.entries, [_plain, edited]);
+
+      await cache.removeEntry(_plain.id, epoch: cache.epoch);
+      expect((await cache.feed())?.items.map((i) => i.entry), [edited]);
+      expect((await cache.history(7))?.entries, [edited]);
+    });
+
+    test('adds a new entry to its recipe\'s history', () async {
+      await recipes.put(ofenkarotten);
+      await cache.putHistory(7, [_plain], epoch: cache.epoch);
+
+      await cache.putEntry(_rated, epoch: cache.epoch);
+
+      expect((await cache.history(7))?.entries, [_rated, _plain]);
+    });
+
+    test('stores the current user', () async {
+      expect(await cache.userId(), isNull);
+      await cache.putUserId(4, epoch: cache.epoch);
+      expect(await cache.userId(), 4);
+    });
+
+    test('stores nothing read before the cache was cleared', () async {
+      await recipes.put(ofenkarotten);
+      final epoch = cache.epoch;
+      await recipes.clear();
+
+      await cache.putFeed([
+        RecentCookLog(entry: _rated, recipe: _soup),
+      ], epoch: epoch);
+      await recipes.put(ofenkarotten);
+      await cache.putHistory(7, [_rated], epoch: epoch);
+      await cache.putUserId(4, epoch: epoch);
+
+      expect(await cache.feed(), isNull);
+      expect(await cache.history(7), isNull);
+      expect(await cache.userId(), isNull);
+    });
+
+    test('logout clears what was stored', () async {
+      await recipes.put(ofenkarotten);
+      await cache.putFeed([
+        RecentCookLog(entry: _rated, recipe: _soup),
+      ], epoch: cache.epoch);
+      await cache.putHistory(7, [_rated], epoch: cache.epoch);
+      await cache.putUserId(4, epoch: cache.epoch);
+
+      await recipes.clear();
+
+      expect(await cache.feed(), isNull);
+      expect(await db.select(db.cachedCookHistories).get(), isEmpty);
+      expect(await cache.userId(), isNull);
+    });
+  });
+
+  group('CachingCookLogRepository', () {
+    late FakeCookLogRepository remote;
+    late CachingCookLogRepository repository;
+
+    setUp(() async {
+      remote = FakeCookLogRepository()
+        ..recipes[7] = _soup
+        ..entries.addAll([_plain, _rated])
+        ..feedPageSize = 1;
+      repository = CachingCookLogRepository(remote, cache);
+      await recipes.put(ofenkarotten);
+    });
+
+    test(
+      'stores the first page of the feed, offline answers with it',
+      () async {
+        final page = await repository.feed();
+        expect(page.cachedAt, isNull);
+        await pumpEventQueue();
+
+        remote.failure = const OfflineFailure();
+        final offline = await repository.feed();
+        expect(offline.items, [RecentCookLog(entry: _rated, recipe: _soup)]);
+        expect(offline.cachedAt, now);
+        expect(offline.next, isNull);
+      },
+    );
+
+    test('doesn\'t store later pages of the feed', () async {
+      final first = await repository.feed();
+      await pumpEventQueue();
+      await repository.feed(cursor: first.next);
+      await pumpEventQueue();
+
+      expect((await cache.feed())?.items.single.entry, _rated);
+
+      remote.failure = const OfflineFailure();
+      await expectLater(
+        repository.feed(cursor: first.next),
+        throwsA(isA<OfflineFailure>()),
+      );
+    });
+
+    test('offline without a stored feed, the failure stands', () async {
+      remote.failure = const OfflineFailure();
+      await expectLater(repository.feed(), throwsA(isA<OfflineFailure>()));
+    });
+
+    test('stores histories, offline answers with them', () async {
+      final history = await repository.history(7);
+      expect(history.cachedAt, isNull);
+      await pumpEventQueue();
+
+      remote.failure = const OfflineFailure();
+      final offline = await repository.history(7);
+      expect(offline.entries, [_rated, _plain]);
+      expect(offline.cachedAt, now);
+      // Never read.
+      await expectLater(repository.history(8), throwsA(isA<OfflineFailure>()));
+    });
+
+    test(
+      'a failure other than offline isn\'t answered from the cache',
+      () async {
+        await repository.history(7);
+        await pumpEventQueue();
+
+        remote.failure = const ServerFailure();
+        await expectLater(repository.history(7), throwsA(isA<ServerFailure>()));
+      },
+    );
+
+    test('applies edits and deletions the server accepted', () async {
+      await repository.history(7);
+      await repository.feed();
+      await pumpEventQueue();
+
+      await repository.update(
+        _rated.id,
+        CookLogEdit(
+          servings: 2,
+          rating: 1,
+          comment: null,
+          cookedAt: _rated.createdAt,
+        ),
+      );
+      await repository.delete(_plain.id);
+      await pumpEventQueue();
+
+      final edited = _rated.copyWith(rating: 1, comment: null);
+      expect((await cache.history(7))?.entries, [edited]);
+      expect((await cache.feed())?.items.single.entry, edited);
+    });
+
+    test('stores nothing once closed (logout)', () async {
+      repository.close();
+      await repository.history(7);
+      await repository.feed();
+      await pumpEventQueue();
+
+      expect(await cache.feed(), isNull);
+      expect(await cache.history(7), isNull);
+    });
+
+    test('stores nothing read before logout cleared the cache', () async {
+      final read = repository.history(7);
+      await recipes.clear();
+      await recipes.put(ofenkarotten);
+      await read;
+      await pumpEventQueue();
+
+      expect(await cache.history(7), isNull);
+    });
+  });
+
+  group('CachingUserRepository', () {
+    test('stores the current user, offline answers with it', () async {
+      final remote = FakeUserRepository(const [], 4);
+      final users = CachingUserRepository(remote, cache);
+
+      expect(await users.currentUserId(), 4);
+      await pumpEventQueue();
+
+      remote.failure = const OfflineFailure();
+      expect(await users.currentUserId(), 4);
+    });
+
+    test('offline without a stored user, the failure stands', () async {
+      final remote = FakeUserRepository()..failure = const OfflineFailure();
+      final users = CachingUserRepository(remote, cache);
+
+      await expectLater(users.currentUserId(), throwsA(isA<OfflineFailure>()));
+    });
+  });
+}

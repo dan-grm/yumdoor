@@ -65,9 +65,18 @@ class FakeCookLogRepository implements CookLogRepository {
   /// The cursors [feed] was called with, in order.
   final feedCalls = <CookLogFeedCursor?>[];
 
+  /// What an offline cache answers with when [failure] is an
+  /// [OfflineFailure]: the feed's first page and recipes' histories.
+  CookLogFeedPage? storedFeed;
+  final storedHistories = <int, CookLogHistory>{};
+
   @override
   Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) async {
     feedCalls.add(cursor);
+    if (failure case final OfflineFailure failure) {
+      if (cursor == null) return storedFeed ?? (throw failure);
+      throw failure;
+    }
     if (cursor != null && laterPagesFailure != null) throw laterPagesFailure!;
     final all = await recent(limit: entries.length);
     final size = feedPageSize;
@@ -82,12 +91,17 @@ class FakeCookLogRepository implements CookLogRepository {
   }
 
   @override
-  Future<List<CookLog>> history(int recipeId) async {
+  Future<CookLogHistory> history(int recipeId) async {
+    if (failure case final OfflineFailure failure) {
+      return storedHistories[recipeId] ?? (throw failure);
+    }
     if (failure case final failure?) throw failure;
-    return [
-      for (final entry in entries)
-        if (entry.recipeId == recipeId) entry,
-    ]..sort(_newestFirst);
+    return CookLogHistory(
+      entries: [
+        for (final entry in entries)
+          if (entry.recipeId == recipeId) entry,
+      ]..sort(_newestFirst),
+    );
   }
 
   @override

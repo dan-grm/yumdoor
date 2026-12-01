@@ -177,10 +177,25 @@ final class CookLogFeedCursor {
 
 /// One page of the space's cook log feed, newest first.
 final class CookLogFeedPage {
-  const CookLogFeedPage({required this.items, this.next});
+  const CookLogFeedPage({required this.items, this.next, this.cachedAt});
 
   final List<RecentCookLog> items;
 
   /// Passed to the next call to load more; `null` at the oldest entry.
   final CookLogFeedCursor? next;
+
+  /// When the page was read from the server, if it comes from the offline
+  /// cache; `null` for a page the server just sent.
+  final DateTime? cachedAt;
+}
+
+/// Every entry of a recipe's cook log, newest first.
+final class CookLogHistory {
+  const CookLogHistory({required this.entries, this.cachedAt});
+
+  final List<CookLog> entries;
+
+  /// When it was read from the server, if it comes from the offline cache;
+  /// `null` for one the server just sent.
+  final DateTime? cachedAt;
 }

@@ -2416,6 +2416,260 @@ class CachedBookPagesCompanion extends UpdateCompanion<CachedBookPageRow> {
   }
 }
 
+class $CachedCookHistoriesTable extends CachedCookHistories
+    with TableInfo<$CachedCookHistoriesTable, CachedCookHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedCookHistoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<int> recipeId = GeneratedColumn<int>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storedAtMeta = const VerificationMeta(
+    'storedAt',
+  );
+  @override
+  late final GeneratedColumn<int> storedAt = GeneratedColumn<int>(
+    'stored_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [recipeId, json, storedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_cook_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedCookHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('stored_at')) {
+      context.handle(
+        _storedAtMeta,
+        storedAt.isAcceptableOrUnknown(data['stored_at']!, _storedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recipeId};
+  @override
+  CachedCookHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedCookHistoryRow(
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      storedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stored_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedCookHistoriesTable createAlias(String alias) {
+    return $CachedCookHistoriesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedCookHistoryRow extends DataClass
+    implements Insertable<CachedCookHistoryRow> {
+  final int recipeId;
+  final String json;
+
+  /// When it was read from the server, in milliseconds since the epoch.
+  final int storedAt;
+  const CachedCookHistoryRow({
+    required this.recipeId,
+    required this.json,
+    required this.storedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['recipe_id'] = Variable<int>(recipeId);
+    map['json'] = Variable<String>(json);
+    map['stored_at'] = Variable<int>(storedAt);
+    return map;
+  }
+
+  CachedCookHistoriesCompanion toCompanion(bool nullToAbsent) {
+    return CachedCookHistoriesCompanion(
+      recipeId: Value(recipeId),
+      json: Value(json),
+      storedAt: Value(storedAt),
+    );
+  }
+
+  factory CachedCookHistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedCookHistoryRow(
+      recipeId: serializer.fromJson<int>(json['recipeId']),
+      json: serializer.fromJson<String>(json['json']),
+      storedAt: serializer.fromJson<int>(json['storedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recipeId': serializer.toJson<int>(recipeId),
+      'json': serializer.toJson<String>(json),
+      'storedAt': serializer.toJson<int>(storedAt),
+    };
+  }
+
+  CachedCookHistoryRow copyWith({int? recipeId, String? json, int? storedAt}) =>
+      CachedCookHistoryRow(
+        recipeId: recipeId ?? this.recipeId,
+        json: json ?? this.json,
+        storedAt: storedAt ?? this.storedAt,
+      );
+  CachedCookHistoryRow copyWithCompanion(CachedCookHistoriesCompanion data) {
+    return CachedCookHistoryRow(
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      json: data.json.present ? data.json.value : this.json,
+      storedAt: data.storedAt.present ? data.storedAt.value : this.storedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedCookHistoryRow(')
+          ..write('recipeId: $recipeId, ')
+          ..write('json: $json, ')
+          ..write('storedAt: $storedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(recipeId, json, storedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedCookHistoryRow &&
+          other.recipeId == this.recipeId &&
+          other.json == this.json &&
+          other.storedAt == this.storedAt);
+}
+
+class CachedCookHistoriesCompanion
+    extends UpdateCompanion<CachedCookHistoryRow> {
+  final Value<int> recipeId;
+  final Value<String> json;
+  final Value<int> storedAt;
+  const CachedCookHistoriesCompanion({
+    this.recipeId = const Value.absent(),
+    this.json = const Value.absent(),
+    this.storedAt = const Value.absent(),
+  });
+  CachedCookHistoriesCompanion.insert({
+    this.recipeId = const Value.absent(),
+    required String json,
+    required int storedAt,
+  }) : json = Value(json),
+       storedAt = Value(storedAt);
+  static Insertable<CachedCookHistoryRow> custom({
+    Expression<int>? recipeId,
+    Expression<String>? json,
+    Expression<int>? storedAt,
+  }) {
+    return RawValuesInsertable({
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (json != null) 'json': json,
+      if (storedAt != null) 'stored_at': storedAt,
+    });
+  }
+
+  CachedCookHistoriesCompanion copyWith({
+    Value<int>? recipeId,
+    Value<String>? json,
+    Value<int>? storedAt,
+  }) {
+    return CachedCookHistoriesCompanion(
+      recipeId: recipeId ?? this.recipeId,
+      json: json ?? this.json,
+      storedAt: storedAt ?? this.storedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<int>(recipeId.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (storedAt.present) {
+      map['stored_at'] = Variable<int>(storedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedCookHistoriesCompanion(')
+          ..write('recipeId: $recipeId, ')
+          ..write('json: $json, ')
+          ..write('storedAt: $storedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CachedValuesTable extends CachedValues
     with TableInfo<$CachedValuesTable, CachedValueRow> {
   @override
@@ -3509,6 +3763,8 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
   late final $CachedBookPagesTable cachedBookPages = $CachedBookPagesTable(
     this,
   );
+  late final $CachedCookHistoriesTable cachedCookHistories =
+      $CachedCookHistoriesTable(this);
   late final $CachedValuesTable cachedValues = $CachedValuesTable(this);
   late final $EditorDraftsTable editorDrafts = $EditorDraftsTable(this);
   late final $PendingShoppingChecksTable pendingShoppingChecks =
@@ -3525,6 +3781,7 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
     cachedShoppingEntries,
     cachedBooks,
     cachedBookPages,
+    cachedCookHistories,
     cachedValues,
     editorDrafts,
     pendingShoppingChecks,
@@ -4998,6 +5255,189 @@ typedef $$CachedBookPagesTableProcessedTableManager =
       CachedBookPageRow,
       PrefetchHooks Function()
     >;
+typedef $$CachedCookHistoriesTableCreateCompanionBuilder =
+    CachedCookHistoriesCompanion Function({
+      Value<int> recipeId,
+      required String json,
+      required int storedAt,
+    });
+typedef $$CachedCookHistoriesTableUpdateCompanionBuilder =
+    CachedCookHistoriesCompanion Function({
+      Value<int> recipeId,
+      Value<String> json,
+      Value<int> storedAt,
+    });
+
+class $$CachedCookHistoriesTableFilterComposer
+    extends Composer<_$CacheDatabase, $CachedCookHistoriesTable> {
+  $$CachedCookHistoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get recipeId => $composableBuilder(
+    column: $table.recipeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedCookHistoriesTableOrderingComposer
+    extends Composer<_$CacheDatabase, $CachedCookHistoriesTable> {
+  $$CachedCookHistoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get recipeId => $composableBuilder(
+    column: $table.recipeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedCookHistoriesTableAnnotationComposer
+    extends Composer<_$CacheDatabase, $CachedCookHistoriesTable> {
+  $$CachedCookHistoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get recipeId =>
+      $composableBuilder(column: $table.recipeId, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<int> get storedAt =>
+      $composableBuilder(column: $table.storedAt, builder: (column) => column);
+}
+
+class $$CachedCookHistoriesTableTableManager
+    extends
+        RootTableManager<
+          _$CacheDatabase,
+          $CachedCookHistoriesTable,
+          CachedCookHistoryRow,
+          $$CachedCookHistoriesTableFilterComposer,
+          $$CachedCookHistoriesTableOrderingComposer,
+          $$CachedCookHistoriesTableAnnotationComposer,
+          $$CachedCookHistoriesTableCreateCompanionBuilder,
+          $$CachedCookHistoriesTableUpdateCompanionBuilder,
+          (
+            CachedCookHistoryRow,
+            BaseReferences<
+              _$CacheDatabase,
+              $CachedCookHistoriesTable,
+              CachedCookHistoryRow
+            >,
+          ),
+          CachedCookHistoryRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedCookHistoriesTableTableManager(
+    _$CacheDatabase db,
+    $CachedCookHistoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedCookHistoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedCookHistoriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CachedCookHistoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> recipeId = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<int> storedAt = const Value.absent(),
+              }) => CachedCookHistoriesCompanion(
+                recipeId: recipeId,
+                json: json,
+                storedAt: storedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> recipeId = const Value.absent(),
+                required String json,
+                required int storedAt,
+              }) => CachedCookHistoriesCompanion.insert(
+                recipeId: recipeId,
+                json: json,
+                storedAt: storedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedCookHistoriesTable, CachedCookHistoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$CacheDatabase,
+                    $CachedCookHistoriesTable,
+                    CachedCookHistoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedCookHistoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CacheDatabase,
+      $CachedCookHistoriesTable,
+      CachedCookHistoryRow,
+      $$CachedCookHistoriesTableFilterComposer,
+      $$CachedCookHistoriesTableOrderingComposer,
+      $$CachedCookHistoriesTableAnnotationComposer,
+      $$CachedCookHistoriesTableCreateCompanionBuilder,
+      $$CachedCookHistoriesTableUpdateCompanionBuilder,
+      (
+        CachedCookHistoryRow,
+        BaseReferences<
+          _$CacheDatabase,
+          $CachedCookHistoriesTable,
+          CachedCookHistoryRow
+        >,
+      ),
+      CachedCookHistoryRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CachedValuesTableCreateCompanionBuilder =
     CachedValuesCompanion Function({
       required String key,
@@ -5645,6 +6085,8 @@ class $CacheDatabaseManager {
       $$CachedBooksTableTableManager(_db, _db.cachedBooks);
   $$CachedBookPagesTableTableManager get cachedBookPages =>
       $$CachedBookPagesTableTableManager(_db, _db.cachedBookPages);
+  $$CachedCookHistoriesTableTableManager get cachedCookHistories =>
+      $$CachedCookHistoriesTableTableManager(_db, _db.cachedCookHistories);
   $$CachedValuesTableTableManager get cachedValues =>
       $$CachedValuesTableTableManager(_db, _db.cachedValues);
   $$EditorDraftsTableTableManager get editorDrafts =>

@@ -125,7 +125,7 @@ class TandoorCookLogRepository implements CookLogRepository {
   /// logged meanwhile. An entry read twice counts once. Most recipes fit on
   /// page 1.
   @override
-  Future<List<CookLog>> history(int recipeId) => guardRequest(() async {
+  Future<CookLogHistory> history(int recipeId) => guardRequest(() async {
     final first = await _page(1, pageSize: _historyPageSize, recipe: recipeId);
     final entries = <int, CookLog>{};
     void add(api.PaginatedCookLogList page) {
@@ -151,7 +151,7 @@ class TandoorCookLogRepository implements CookLogRepository {
         if (await page(number) case final older?) add(older);
       }
     }
-    return entries.values.toList()..sort(_newestFirst);
+    return CookLogHistory(entries: entries.values.toList()..sort(_newestFirst));
   });
 
   /// The recipes of the feed's entries, from its first page on (`null`:

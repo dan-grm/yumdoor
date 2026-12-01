@@ -1006,10 +1006,10 @@ void main() {
         });
       });
 
-      final history = await TandoorCookLogRepository(
+      final history = (await TandoorCookLogRepository(
         client(adapter),
         dio(adapter),
-      ).history(7);
+      ).history(7)).entries;
 
       expect(history, hasLength(202));
       expect(history.first.id, 201);
@@ -1051,10 +1051,10 @@ void main() {
         };
       });
 
-      final history = await TandoorCookLogRepository(
+      final history = (await TandoorCookLogRepository(
         client(adapter),
         dio(adapter),
-      ).history(7);
+      ).history(7)).entries;
 
       expect([for (final e in history) e.id], [3, 2, 1]);
       expect(
@@ -1075,10 +1075,10 @@ void main() {
         });
       });
 
-      final history = await TandoorCookLogRepository(
+      final history = (await TandoorCookLogRepository(
         client(adapter),
         dio(adapter),
-      ).history(7);
+      ).history(7)).entries;
 
       expect([for (final e in history) e.id], [3, 2, 1]);
     });
@@ -1094,10 +1094,10 @@ void main() {
       );
 
       expect(
-        await TandoorCookLogRepository(
+        (await TandoorCookLogRepository(
           client(adapter),
           dio(adapter),
-        ).history(7),
+        ).history(7)).entries,
         isEmpty,
       );
     });

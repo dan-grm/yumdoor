@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/api/tandoor_dio.dart';
 import '../data/cache/book_cache.dart';
 import '../data/cache/cache_database.dart';
+import '../data/cache/cook_log_cache.dart';
 import '../data/cache/draft_cache.dart';
 import '../data/cache/meal_plan_cache.dart';
 import '../data/cache/recipe_cache.dart';
@@ -79,6 +80,7 @@ TandoorRepositories _tandoorRepositories(Ref ref) {
     mealPlanCache: MealPlanCache(ref.watch(_cacheDatabaseProvider)),
     shoppingCache: ShoppingCache(ref.watch(_cacheDatabaseProvider)),
     bookCache: BookCache(ref.watch(_cacheDatabaseProvider)),
+    cookLogCache: CookLogCache(ref.watch(_cacheDatabaseProvider)),
   );
   ref.onDispose(repositories.close);
   return repositories;
