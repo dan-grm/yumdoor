@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
+import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
@@ -38,9 +39,14 @@ class CookLogScreen extends ConsumerWidget {
     required this.recipeId,
     this.servings,
     this.editId,
+    this.pickDate = false,
   });
 
   final int recipeId;
+
+  /// Whether a new entry offers a date, for logging an earlier day. Off for
+  /// "Fertig gekocht" from cooking mode, which is cooked today.
+  final bool pickDate;
 
   /// The entry to edit; `null` logs a new one.
   final int? editId;
@@ -90,6 +96,7 @@ class CookLogScreen extends ConsumerWidget {
             AsyncData(:final value) => _CookLogView(
               recipe: value,
               servings: servings ?? math.max(value.servings, 1),
+              pickDate: pickDate,
             ),
             AsyncError(:final error) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,11 +166,13 @@ Widget _editView(
   );
 }
 
-/// Where [CookLogScreen] is for [recipeId], cooked for [servings].
-String cookLogLocation(int recipeId, int servings) => Uri(
-  path: '/recipe/$recipeId/cooked',
-  queryParameters: {'servings': '$servings'},
-).toString();
+/// Where [CookLogScreen] is for [recipeId], cooked for [servings]. With
+/// [pickDate] it offers a date, for an earlier day.
+String cookLogLocation(int recipeId, int servings, {bool pickDate = false}) =>
+    Uri(
+      path: '/recipe/$recipeId/cooked',
+      queryParameters: {'servings': '$servings', if (pickDate) 'pickDate': '1'},
+    ).toString();
 
 /// Back to the recipe below, or to it if this screen was opened directly.
 void _leave(BuildContext context, int recipeId) =>
@@ -189,9 +198,13 @@ class _CookLogView extends ConsumerStatefulWidget {
     required this.recipe,
     required this.servings,
     this.entry,
+    this.pickDate = false,
   });
 
   final Recipe recipe;
+
+  /// Whether a new entry offers a date.
+  final bool pickDate;
 
   /// The servings to start with.
   final int servings;
@@ -207,7 +220,8 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
   final _comment = TextEditingController();
   int? _rating;
   late int? _servings = widget.entry == null ? widget.servings : null;
-  late DateTime _cookedAt = widget.entry?.createdAt ?? DateTime.now();
+  late DateTime _cookedAt =
+      widget.entry?.createdAt ?? ref.read(clockProvider)();
   var _saving = false;
   Failure? _failure;
 
@@ -231,7 +245,7 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
 
   Future<void> _pickDate() async {
     final local = _cookedAt.toLocal();
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     final picked = await showDatePicker(
       context: context,
       initialDate: local,
@@ -239,17 +253,22 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
       lastDate: now.isAfter(local) ? now : local,
     );
     if (picked == null || !mounted) return;
-    // Only the day changes; the time stays.
     if (DateUtils.isSameDay(picked, local)) return;
     setState(
-      () => _cookedAt = DateTime(
-        picked.year,
-        picked.month,
-        picked.day,
-        local.hour,
-        local.minute,
-        local.second,
-      ),
+      () => _cookedAt = _editing
+          // Only the day changes; the time stays.
+          ? DateTime(
+              picked.year,
+              picked.month,
+              picked.day,
+              local.hour,
+              local.minute,
+              local.second,
+            )
+          // A new entry: now for today, noon for an earlier day.
+          : DateUtils.isSameDay(picked, now)
+          ? now
+          : DateTime(picked.year, picked.month, picked.day, 12),
     );
   }
 
@@ -293,6 +312,10 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
             servings: widget.servings,
             rating: _rating,
             comment: _comment.text,
+            // Today is left to the server's clock.
+            cookedAt: DateUtils.isSameDay(_cookedAt, ref.read(clockProvider)())
+                ? null
+                : _cookedAt,
           ),
         );
       }
@@ -366,9 +389,10 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
                         comment: _comment,
                         enabled: !_saving,
                       ),
-                      if (_editing) ...[
+                      if (_editing || widget.pickDate) ...[
                         SizedBox(height: t.space3),
                         _EditFields(
+                          showServings: _editing,
                           servings: _shownServings,
                           date: LocaleFormat.of(context)
                               .date(_cookedAt.toLocal()),
@@ -646,6 +670,7 @@ class _Note extends StatelessWidget {
 /// Servings and date of an entry being edited.
 class _EditFields extends StatelessWidget {
   const _EditFields({
+    required this.showServings,
     required this.servings,
     required this.date,
     required this.enabled,
@@ -653,6 +678,7 @@ class _EditFields extends StatelessWidget {
     required this.onDate,
   });
 
+  final bool showServings;
   final int servings;
   final String date;
   final bool enabled;
@@ -673,31 +699,32 @@ class _EditFields extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: t.space5, vertical: t.space2),
         child: Column(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.cookLogServings,
-                    style: t.label.copyWith(color: t.ink),
+            if (showServings)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.cookLogServings,
+                      style: t.label.copyWith(color: t.ink),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.cookLogServingsLess,
-                  onPressed: enabled && servings > 1
-                      ? () => onServings(-1)
-                      : null,
-                  icon: const Icon(Icons.remove_rounded),
-                  color: t.sage,
-                ),
-                Text('$servings', style: t.titleS.copyWith(color: t.ink)),
-                IconButton(
-                  tooltip: l10n.cookLogServingsMore,
-                  onPressed: enabled ? () => onServings(1) : null,
-                  icon: const Icon(Icons.add_rounded),
-                  color: t.sage,
-                ),
-              ],
-            ),
+                  IconButton(
+                    tooltip: l10n.cookLogServingsLess,
+                    onPressed: enabled && servings > 1
+                        ? () => onServings(-1)
+                        : null,
+                    icon: const Icon(Icons.remove_rounded),
+                    color: t.sage,
+                  ),
+                  Text('$servings', style: t.titleS.copyWith(color: t.ink)),
+                  IconButton(
+                    tooltip: l10n.cookLogServingsMore,
+                    onPressed: enabled ? () => onServings(1) : null,
+                    icon: const Icon(Icons.add_rounded),
+                    color: t.sage,
+                  ),
+                ],
+              ),
             Row(
               children: [
                 Expanded(

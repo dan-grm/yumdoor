@@ -3595,7 +3595,7 @@
   },
   "cookLogDate": "Gekocht am",
   "@cookLogDate": {
-    "description": "Label of the date button when editing a cook log entry."
+    "description": "Label of the date button on the cook log screen (editing, or logging an earlier day)."
   },
   "cookLogEditGone": "Diesen Eintrag gibt es nicht mehr.",
   "@cookLogEditGone": {

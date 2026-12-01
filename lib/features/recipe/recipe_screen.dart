@@ -243,7 +243,11 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                             SizedBox(height: t.space4),
                             _WriteActions(
                               onCooked: () => context.push(
-                                cookLogLocation(recipe.id, _servings),
+                                cookLogLocation(
+                                  recipe.id,
+                                  _servings,
+                                  pickDate: true,
+                                ),
                               ),
                               onPlan: () => showPlanSheet(
                                 context,
