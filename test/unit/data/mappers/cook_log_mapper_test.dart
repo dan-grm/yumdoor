@@ -77,5 +77,33 @@ void main() {
       'recipe': 7,
       'servings': 4,
     });
+    // Logged later: the time it was cooked, in UTC.
+    expect(
+      json(
+        NewCookLog(
+          recipeId: 7,
+          servings: 4,
+          cookedAt: DateTime.parse('2026-11-01T19:30:00+01:00'),
+        ),
+      ),
+      {'recipe': 7, 'servings': 4, 'created_at': '2026-11-01T18:30:00.000Z'},
+    );
+  });
+
+  test('an edit sends every field, null to clear, the time in UTC', () {
+    expect(
+      CookLogEdit(
+        servings: null,
+        rating: null,
+        comment: ' ',
+        cookedAt: DateTime.parse('2026-11-01T19:30:00+01:00'),
+      ).toApiJson(),
+      {
+        'servings': null,
+        'rating': null,
+        'comment': null,
+        'created_at': '2026-11-01T18:30:00.000Z',
+      },
+    );
   });
 }

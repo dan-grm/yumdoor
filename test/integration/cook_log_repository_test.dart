@@ -2,8 +2,10 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tandoor_api/tandoor_api.dart' as api;
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
+import 'package:yumdoor/data/repositories/tandoor_cook_log_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
 import 'package:yumdoor/domain/models/cook_log.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
@@ -139,6 +141,156 @@ void main() {
       expect(newest.entry.rating, 4);
       expect(newest.entry.comment, 'Gut');
       expect(newest.recipe.name, 'Apfelkuchen vom Blech');
+    } finally {
+      await ben.cookLogs.delete(entry.id);
+    }
+  });
+
+  test('the feed pages through everyone\'s entries', () async {
+    // Small pages, so the seed's entries take several.
+    final dio = createTandoorDio(tandoor.baseUrl, token: tandoor.token('anna'));
+    addTearDown(dio.close);
+    final repository = TandoorCookLogRepository(
+      api.TandoorApi(dio: dio, interceptors: const []).getApiApi(),
+      dio,
+      feedPageSize: 5,
+    );
+    final items = <RecentCookLog>[];
+    CookLogFeedCursor? cursor;
+    var pages = 0;
+    do {
+      final page = await repository.feed(cursor: cursor);
+      // Each page is newest first.
+      for (var i = 1; i < page.items.length; i++) {
+        final (newer, older) = (page.items[i - 1].entry, page.items[i].entry);
+        expect(newer.createdAt.isBefore(older.createdAt), isFalse);
+      }
+      items.addAll(page.items);
+      cursor = page.next;
+      pages++;
+    } while (cursor != null && pages < 100);
+    expect(cursor, isNull);
+    expect(pages, greaterThan(1));
+
+    // The seed's 32 entries by Anna and Ben (hers included), each once.
+    expect(items.length, greaterThanOrEqualTo(32));
+    expect({for (final i in items) i.entry.id}, hasLength(items.length));
+    final authors = {for (final i in items) i.entry.createdBy?.name};
+    expect(authors, containsAll(['Anna', 'Ben']));
+    for (final item in items) {
+      expect(item.recipe.id, item.entry.recipeId);
+      expect(item.recipe.name, isNotEmpty);
+    }
+    // Everything recent shows is in the feed.
+    final recent = await anna.cookLogs.recent(limit: 100);
+    expect({
+      for (final i in items) i.entry.id,
+    }, containsAll([for (final r in recent) r.entry.id]));
+    // With the default page size, the first page has at least 20.
+    expect((await anna.cookLogs.feed()).items.length, greaterThanOrEqualTo(20));
+  });
+
+  test('history has everyone\'s entries of a recipe, newest first', () async {
+    // The seed logs several cookings of each recipe; find one both cooked.
+    final recent = await anna.cookLogs.recent(limit: 100);
+    final byRecipe = <int, Set<String?>>{};
+    for (final r in recent) {
+      (byRecipe[r.recipe.id] ??= {}).add(r.entry.createdBy?.name);
+    }
+    final recipe = byRecipe.entries
+        .firstWhere((e) => e.value.containsAll(['Anna', 'Ben']))
+        .key;
+
+    final history = await anna.cookLogs.history(recipe);
+
+    expect(history.every((e) => e.recipeId == recipe), isTrue);
+    expect({
+      for (final e in history) e.createdBy?.name,
+    }, containsAll(['Anna', 'Ben']));
+    for (var i = 1; i < history.length; i++) {
+      expect(history[i - 1].createdAt.isBefore(history[i].createdAt), isFalse);
+    }
+  });
+
+  test('Anna edits and backdates her own entry', () async {
+    final id = await recipeId('Apfelkuchen vom Blech');
+    final cookedAt = DateTime.utc(2025, 3, 14, 18, 30);
+    final entry = await anna.cookLogs.create(
+      NewCookLog(recipeId: id, servings: 2, cookedAt: cookedAt),
+    );
+    created.add(entry.id);
+    expect(entry.createdAt, cookedAt);
+
+    final rated = await anna.cookLogs.update(
+      entry.id,
+      CookLogEdit(
+        servings: 4,
+        rating: 2,
+        comment: 'Zu süß',
+        cookedAt: cookedAt,
+      ),
+    );
+    expect(rated.servings, 4);
+    expect(rated.rating, 2);
+    expect(rated.comment, 'Zu süß');
+
+    final earlier = DateTime.utc(2024, 12, 24, 17);
+    final cleared = await anna.cookLogs.update(
+      entry.id,
+      CookLogEdit(servings: 4, rating: null, comment: null, cookedAt: earlier),
+    );
+    expect(cleared.rating, isNull);
+    expect(cleared.comment, isNull);
+    expect(cleared.createdAt, earlier);
+
+    final history = await ben.cookLogs.history(id);
+    final saved = history.firstWhere((e) => e.id == entry.id);
+    expect(saved.createdAt, earlier);
+    expect(saved.rating, isNull);
+    // Backdated, so behind newer entries although its id is the highest.
+    expect(history.last.createdAt.isAfter(earlier), isFalse);
+  });
+
+  test('editing someone else\'s entry fails', () async {
+    final id = await recipeId('Apfelkuchen vom Blech');
+    final entry = await ben.cookLogs.create(
+      NewCookLog(recipeId: id, servings: 1, rating: 3),
+    );
+    try {
+      await expectLater(
+        anna.cookLogs.update(
+          entry.id,
+          CookLogEdit(
+            servings: 1,
+            comment: null,
+            rating: 1,
+            cookedAt: entry.createdAt,
+          ),
+        ),
+        throwsA(isA<UnauthorizedFailure>()),
+      );
+      // The server lets an admin; Yumdoor doesn't.
+      final admin = TandoorRepositories(
+        TandoorConnection(tandoor.baseUrl, tandoor.token('admin')),
+      );
+      try {
+        await expectLater(
+          admin.cookLogs.update(
+            entry.id,
+            CookLogEdit(
+              servings: 1,
+              comment: null,
+              rating: 1,
+              cookedAt: entry.createdAt,
+            ),
+          ),
+          throwsA(isA<UnauthorizedFailure>()),
+        );
+      } finally {
+        admin.close();
+      }
+      final history = await ben.cookLogs.history(id);
+      expect(history.firstWhere((e) => e.id == entry.id).rating, 3);
     } finally {
       await ben.cookLogs.delete(entry.id);
     }

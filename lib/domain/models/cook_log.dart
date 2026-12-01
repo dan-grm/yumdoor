@@ -40,37 +40,56 @@ abstract class RecentCookLog with _$RecentCookLog {
   }) = _RecentCookLog;
 }
 
-/// A cook log entry to create, for the current user and the current time.
+/// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
+/// [minCookLogRating]..[maxCookLogRating]; returns [comment] trimmed, `null`
+/// if blank.
+String? _checked(int? servings, int? rating, String? comment) {
+  if (servings != null && servings < 1) {
+    throw ArgumentError.value(servings, 'servings', 'must be at least 1');
+  }
+  if (rating != null &&
+      (rating < minCookLogRating || rating > maxCookLogRating)) {
+    throw ArgumentError.value(
+      rating,
+      'rating',
+      'must be $minCookLogRating to $maxCookLogRating',
+    );
+  }
+  final text = comment?.trim() ?? '';
+  return text.isEmpty ? null : text;
+}
+
+/// A cook log entry to create, for the current user.
 class NewCookLog {
   /// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
   /// [minCookLogRating]..[maxCookLogRating]. A blank [comment] counts as none.
+  /// Without [cookedAt], the server uses the current time.
   factory NewCookLog({
     required int recipeId,
     required int servings,
     int? rating,
     String? comment,
+    DateTime? cookedAt,
   }) {
-    if (servings < 1) {
-      throw ArgumentError.value(servings, 'servings', 'must be at least 1');
-    }
-    if (rating != null &&
-        (rating < minCookLogRating || rating > maxCookLogRating)) {
-      throw ArgumentError.value(
-        rating,
-        'rating',
-        'must be $minCookLogRating to $maxCookLogRating',
-      );
-    }
-    final text = comment?.trim() ?? '';
-    return NewCookLog._(recipeId, servings, rating, text.isEmpty ? null : text);
+    final text = _checked(servings, rating, comment);
+    return NewCookLog._(recipeId, servings, rating, text, cookedAt);
   }
 
-  const NewCookLog._(this.recipeId, this.servings, this.rating, this.comment);
+  const NewCookLog._(
+    this.recipeId,
+    this.servings,
+    this.rating,
+    this.comment,
+    this.cookedAt,
+  );
 
   final int recipeId;
   final int servings;
   final int? rating;
   final String? comment;
+
+  /// When it was cooked, for an entry logged later; `null` for now.
+  final DateTime? cookedAt;
 
   @override
   bool operator ==(Object other) =>
@@ -78,13 +97,90 @@ class NewCookLog {
       other.recipeId == recipeId &&
       other.servings == servings &&
       other.rating == rating &&
-      other.comment == comment;
+      other.comment == comment &&
+      other.cookedAt == cookedAt;
 
   @override
-  int get hashCode => Object.hash(recipeId, servings, rating, comment);
+  int get hashCode =>
+      Object.hash(recipeId, servings, rating, comment, cookedAt);
 
   @override
   String toString() =>
       'NewCookLog(recipeId: $recipeId, servings: $servings, rating: $rating, '
-      'comment: $comment)';
+      'comment: $comment, cookedAt: $cookedAt)';
+}
+
+/// The new values of an existing entry. Every field is replaced, so each is
+/// required: a `null` [servings] or [rating] or a blank [comment] clears it.
+class CookLogEdit {
+  /// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
+  /// [minCookLogRating]..[maxCookLogRating].
+  factory CookLogEdit({
+    required int? servings,
+    required int? rating,
+    required String? comment,
+    required DateTime cookedAt,
+  }) {
+    final text = _checked(servings, rating, comment);
+    return CookLogEdit._(servings, rating, text, cookedAt);
+  }
+
+  const CookLogEdit._(this.servings, this.rating, this.comment, this.cookedAt);
+
+  final int? servings;
+  final int? rating;
+  final String? comment;
+
+  /// When it was cooked: the entry's `createdAt`.
+  final DateTime cookedAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CookLogEdit &&
+      other.servings == servings &&
+      other.rating == rating &&
+      other.comment == comment &&
+      other.cookedAt == cookedAt;
+
+  @override
+  int get hashCode => Object.hash(servings, rating, comment, cookedAt);
+
+  @override
+  String toString() =>
+      'CookLogEdit(servings: $servings, rating: $rating, comment: $comment, '
+      'cookedAt: $cookedAt)';
+}
+
+/// Where [CookLogFeedPage.next] goes on. Opaque: only the repository that
+/// made it reads it.
+final class CookLogFeedCursor {
+  const CookLogFeedCursor({required this.page, this.beforeId});
+
+  /// The server page to read next.
+  final int page;
+
+  /// Entries from this id on were shown already; `null` if none was.
+  final int? beforeId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CookLogFeedCursor &&
+      other.page == page &&
+      other.beforeId == beforeId;
+
+  @override
+  int get hashCode => Object.hash(page, beforeId);
+
+  @override
+  String toString() => 'CookLogFeedCursor(page: $page, beforeId: $beforeId)';
+}
+
+/// One page of the space's cook log feed, newest first.
+final class CookLogFeedPage {
+  const CookLogFeedPage({required this.items, this.next});
+
+  final List<RecentCookLog> items;
+
+  /// Passed to the next call to load more; `null` at the oldest entry.
+  final CookLogFeedCursor? next;
 }

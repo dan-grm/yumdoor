@@ -13,6 +13,10 @@ class FakeCookLogRepository implements CookLogRepository {
 
   /// When new entries are created.
   DateTime now;
+
+  /// When set, [update] and [delete] refuse entries by anyone else, as the
+  /// real repository does.
+  int? currentUserId;
   final entries = <CookLog>[];
 
   /// The recipes [recent] knows, by id; entries of others are left out.
@@ -32,33 +36,63 @@ class FakeCookLogRepository implements CookLogRepository {
       servings: entry.servings,
       rating: entry.rating,
       comment: entry.comment,
-      createdAt: now,
+      createdAt: entry.cookedAt ?? now,
     );
     entries.add(log);
     return log;
   }
 
   @override
+  Future<CookLog> update(int id, CookLogEdit edit) async {
+    if (failure case final failure?) throw failure;
+    final index = entries.indexWhere((e) => e.id == id);
+    if (index < 0) throw const NotFoundFailure();
+    _requireOwn(entries[index]);
+    return entries[index] = entries[index].copyWith(
+      servings: edit.servings,
+      rating: edit.rating,
+      comment: edit.comment,
+      createdAt: edit.cookedAt,
+    );
+  }
+
+  /// Everything on one page.
+  @override
+  Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) async =>
+      CookLogFeedPage(items: await recent(limit: entries.length));
+
+  @override
+  Future<List<CookLog>> history(int recipeId) async {
+    if (failure case final failure?) throw failure;
+    return [
+      for (final entry in entries)
+        if (entry.recipeId == recipeId) entry,
+    ]..sort(_newestFirst);
+  }
+
+  @override
   Future<void> delete(int id) async {
     if (failure case final failure?) throw failure;
-    final before = entries.length;
-    entries.removeWhere((e) => e.id == id);
-    if (entries.length == before) throw const NotFoundFailure();
+    final index = entries.indexWhere((e) => e.id == id);
+    if (index < 0) throw const NotFoundFailure();
+    _requireOwn(entries[index]);
+    entries.removeAt(index);
+  }
+
+  void _requireOwn(CookLog entry) {
+    if (currentUserId case final user?
+        when entry.createdBy != null && entry.createdBy?.id != user) {
+      throw const UnauthorizedFailure();
+    }
   }
 
   @override
   Future<List<RecentCookLog>> recent({int limit = 20, DateTime? since}) async {
     if (failure case final failure?) throw failure;
-    final sorted =
-        [
-          for (final entry in entries)
-            if (since == null || !entry.createdAt.isBefore(since)) entry,
-        ]..sort(
-          (a, b) => switch (b.createdAt.compareTo(a.createdAt)) {
-            0 => b.id.compareTo(a.id),
-            final order => order,
-          },
-        );
+    final sorted = [
+      for (final entry in entries)
+        if (since == null || !entry.createdAt.isBefore(since)) entry,
+    ]..sort(_newestFirst);
     return [
       for (final entry in sorted)
         if (recipes[entry.recipeId] case final recipe?)
@@ -79,3 +113,9 @@ class FakeCookLogRepository implements CookLogRepository {
         );
   }
 }
+
+int _newestFirst(CookLog a, CookLog b) =>
+    switch (b.createdAt.compareTo(a.createdAt)) {
+      0 => b.id.compareTo(a.id),
+      final order => order,
+    };
