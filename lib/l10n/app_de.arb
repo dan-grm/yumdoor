@@ -3545,10 +3545,13 @@
       }
     }
   },
-  "cookHistoryAverage": "Ø {average}",
-  "@cookHistoryAverage": {
-    "description": "Average rating of a recipe's cook history, e.g. Ø 4,3.",
+  "cookHistoryCountAverage": "{count}× gekocht · Ø {average}",
+  "@cookHistoryCountAverage": {
+    "description": "Number of times a recipe was cooked and the average of its ratings, e.g. 3× gekocht · Ø 4,3.",
     "placeholders": {
+      "count": {
+        "type": "int"
+      },
       "average": {
         "type": "String"
       }

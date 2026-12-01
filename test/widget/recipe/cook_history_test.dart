@@ -223,6 +223,15 @@ void main() {
     expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
   });
 
+  testWidgets('the full history of a missing recipe explains itself', (
+    tester,
+  ) async {
+    await pump(tester, location: '/recipe/99/history');
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Nochmal versuchen'), findsOneWidget);
+  });
+
   testWidgets('long German comments fit at 390 px', (tester) async {
     cooked(
       1,

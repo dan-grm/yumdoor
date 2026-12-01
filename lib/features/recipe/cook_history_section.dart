@@ -174,7 +174,10 @@ class CookHistorySummary extends StatelessWidget {
     final count = l10n.cookHistoryCount(history.entries.length);
     final text = average == null
         ? count
-        : '$count · ${l10n.cookHistoryAverage(LocaleFormat.of(context).amount((average * 10).round() / 10))}';
+        : l10n.cookHistoryCountAverage(
+            history.entries.length,
+            LocaleFormat.of(context).amount((average * 10).round() / 10),
+          );
     return Text(text, style: t.label.copyWith(color: t.inkMuted));
   }
 }

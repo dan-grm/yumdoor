@@ -3722,11 +3722,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1× gekocht} other{{count}× gekocht}}'**
   String cookHistoryCount(int count);
 
-  /// Average rating of a recipe's cook history, e.g. Ø 4,3.
+  /// Number of times a recipe was cooked and the average of its ratings, e.g. 3× gekocht · Ø 4,3.
   ///
   /// In de, this message translates to:
-  /// **'Ø {average}'**
-  String cookHistoryAverage(String average);
+  /// **'{count}× gekocht · Ø {average}'**
+  String cookHistoryCountAverage(int count, String average);
 
   /// Shown in the cook history of a recipe nobody has cooked yet.
   ///

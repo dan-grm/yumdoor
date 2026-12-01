@@ -25,7 +25,8 @@ class CookHistoryScreen extends ConsumerWidget {
     final t = context.tokens;
     final l10n = context.l10n;
     final history = ref.watch(recipeCookHistoryProvider(recipeId));
-    final recipe = ref.watch(recipeProvider(recipeId)).value;
+    final recipeAsync = ref.watch(recipeProvider(recipeId));
+    final recipe = recipeAsync.value;
     final now = ref.watch(clockProvider)();
 
     Future<void> refresh() async {
@@ -71,6 +72,14 @@ class CookHistoryScreen extends ConsumerWidget {
         FailureView(
           error: error,
           onRetry: () => ref.invalidate(recipeCookHistoryProvider(recipeId)),
+        ),
+      ]),
+      // The history is there but not the recipe it is shown for.
+      _ when recipeAsync.hasError && recipe == null => scrollable([
+        FailureView(
+          error: recipeAsync.error!,
+          notFoundMessage: l10n.recipeNotFound,
+          onRetry: () => ref.invalidate(recipeProvider(recipeId)),
         ),
       ]),
       _ => Padding(

@@ -2485,8 +2485,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String cookHistoryAverage(String average) {
-    return 'Ø $average';
+  String cookHistoryCountAverage(int count, String average) {
+    return '$count× gekocht · Ø $average';
   }
 
   @override
