@@ -1063,6 +1063,26 @@ void main() {
       );
     });
 
+    test('reads entries logged after the count', () async {
+      // Page 1 counted 400 entries, two full pages; one was logged since.
+      final adapter = FakeHttpAdapter((request) {
+        final page = int.parse(request.uri.queryParameters['page']!);
+        return jsonResponse({
+          'count': 400,
+          'next': page < 3 ? 'next' : null,
+          'previous': null,
+          'results': [entry(page, 2, '2026-11-0${page}T19:00:00Z')],
+        });
+      });
+
+      final history = await TandoorCookLogRepository(
+        client(adapter),
+        dio(adapter),
+      ).history(7);
+
+      expect([for (final e in history) e.id], [3, 2, 1]);
+    });
+
     test('is empty for a recipe never cooked', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse({

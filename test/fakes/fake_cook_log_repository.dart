@@ -13,6 +13,10 @@ class FakeCookLogRepository implements CookLogRepository {
 
   /// When new entries are created.
   DateTime now;
+
+  /// When set, [update] and [delete] refuse entries by anyone else, as the
+  /// real repository does.
+  int? currentUserId;
   final entries = <CookLog>[];
 
   /// The recipes [recent] knows, by id; entries of others are left out.
@@ -43,6 +47,7 @@ class FakeCookLogRepository implements CookLogRepository {
     if (failure case final failure?) throw failure;
     final index = entries.indexWhere((e) => e.id == id);
     if (index < 0) throw const NotFoundFailure();
+    _requireOwn(entries[index]);
     return entries[index] = entries[index].copyWith(
       servings: edit.servings,
       rating: edit.rating,
@@ -68,9 +73,17 @@ class FakeCookLogRepository implements CookLogRepository {
   @override
   Future<void> delete(int id) async {
     if (failure case final failure?) throw failure;
-    final before = entries.length;
-    entries.removeWhere((e) => e.id == id);
-    if (entries.length == before) throw const NotFoundFailure();
+    final index = entries.indexWhere((e) => e.id == id);
+    if (index < 0) throw const NotFoundFailure();
+    _requireOwn(entries[index]);
+    entries.removeAt(index);
+  }
+
+  void _requireOwn(CookLog entry) {
+    if (currentUserId case final user?
+        when entry.createdBy != null && entry.createdBy?.id != user) {
+      throw const UnauthorizedFailure();
+    }
   }
 
   @override

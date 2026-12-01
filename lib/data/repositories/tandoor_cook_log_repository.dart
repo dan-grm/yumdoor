@@ -121,7 +121,8 @@ class TandoorCookLogRepository implements CookLogRepository {
 
   /// Reads `?recipe=` by `count`, from the last page back to page 1, as a
   /// deletion meanwhile moves entries towards page 1 and not past what is
-  /// still to be read. An entry read twice counts once. Most recipes fit on
+  /// still to be read; the pages after the counted last one hold entries
+  /// logged meanwhile. An entry read twice counts once. Most recipes fit on
   /// page 1.
   @override
   Future<List<CookLog>> history(int recipeId) => guardRequest(() async {
@@ -137,15 +138,17 @@ class TandoorCookLogRepository implements CookLogRepository {
     if (first.next == null) {
       add(first);
     } else {
+      Future<api.PaginatedCookLogList?> page(int number) =>
+          _pageIfAny(number, pageSize: _historyPageSize, recipe: recipeId);
       final lastPage = (first.count / _historyPageSize).ceil();
-      for (var number = lastPage; number >= 1; number--) {
-        final page = await _pageIfAny(
-          number,
-          pageSize: _historyPageSize,
-          recipe: recipeId,
-        );
+      for (var number = lastPage; ; number++) {
+        final newer = await page(number);
+        if (newer != null) add(newer);
+        if (newer?.next == null) break;
+      }
+      for (var number = lastPage - 1; number >= 1; number--) {
         // Gone: entries were deleted since the count.
-        if (page != null) add(page);
+        if (await page(number) case final older?) add(older);
       }
     }
     return entries.values.toList()..sort(_newestFirst);
@@ -216,13 +219,19 @@ class TandoorCookLogRepository implements CookLogRepository {
           ..clear();
       }
       // The cursor moves past every entry read, so their recipes are asked
-      // for once more; one the server still fails to send is left out.
-      await _loadRecipes({for (final e in entries) e.recipeId}, recipes);
+      // for once more; one the server still fails to send is left out here
+      // and asked for again on the next call.
+      await _loadRecipes(
+        {for (final e in entries) e.recipeId},
+        recipes,
+        failed: failed,
+      );
       final items = [
         for (final entry in entries..sort(_newestFirst))
           if (recipes[entry.recipeId] case final recipe?)
             RecentCookLog(entry: entry, recipe: recipe),
       ];
+      failed.forEach(recipes.remove);
       return CookLogFeedPage(
         items: items,
         next: number >= 1

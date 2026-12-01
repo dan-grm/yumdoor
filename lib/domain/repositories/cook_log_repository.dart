@@ -30,7 +30,9 @@ abstract interface class CookLogRepository {
   /// page, then the page [CookLogFeedPage.next] points to. Entries are
   /// paged by when they were logged and sorted by `createdAt` within a page,
   /// so an entry logged later with an older date shows on the page of when
-  /// it was logged. Entries left out as in [recent]. Online only.
+  /// it was logged. Entries left out as in [recent]. A page may be empty
+  /// while [CookLogFeedPage.next] is set (many entries left out in a row):
+  /// load on until it is `null`. Online only.
   Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor});
 
   /// Every entry of the recipe, by everyone, newest first. Online only.

@@ -377,11 +377,12 @@ steps and ingredients) plus `internal: true`.
   page may repeat entries already shown (dropped by the id) but never skips one. Entries are sorted by
   `created_at` within each feed page only, so an entry logged later with an old date appears on the page of when it
   was logged, at the bottom. Own entries are included. One call reads at most 8 pages (a log of mostly private
-  recipes) and leaves the rest to the cursor; a recipe the server failed to send is asked for once more
-  before its entries are left out.
+  recipes) and leaves the rest to the cursor, so a page can be empty with a cursor. A recipe the server failed to
+  send is asked for once more before its entries are left out, and again on the next call.
 - **History** (`CookLogRepository.history`): `GET /api/cook-log/?recipe=<id>` with `page_size=200`, all pages, sorted
-  by `created_at` on the client. With more than one page it reads from the last back to page 1, so a deletion
-  meanwhile can only repeat an entry (dropped by id), not skip one.
+  by `created_at` on the client. With more than one page it reads from the counted last page (and any after
+  it, entries logged meanwhile) back to page 1, so a deletion meanwhile can only repeat an entry (dropped by id),
+  not skip one.
 - **Editing** (checked on 2.6.15): `PATCH /api/cook-log/<id>/` changes only the fields sent. `servings`, `rating`
   and `comment` are cleared with an explicit `null` (the generated `PatchedCookLog` leaves `null` out, so Yumdoor
   sends JSON through Dio); `comment: ""` is stored as `""`. `created_at` is settable on create and PATCH, with no
@@ -394,8 +395,9 @@ steps and ingredients) plus `internal: true`.
 - **`last_cooked` on recipes is always `null`** in 2.6.15, in the list and the detail: the queryset annotates
   `lastcooked` (`managers.py:60`), but `RecipeSerializer` reads `last_cooked`. The `cookedon_*` filters and the
   `lastcooked` sort order work. Yumdoor reads the recipe's cook log instead (`GET /api/cook-log/?recipe=<id>`,
-  newest pages first, at most 300 entries back) and takes the caller's newest `created_at`, reading one page past
-  the first with their entries, since a backdated entry can sit on a newer page; search results have no
+  newest pages first, at most 300 entries back) and takes the caller's newest `created_at`. It stops at a page with
+  their entries that has nothing newer than the pages before, not at the first, since a backdated entry can sit
+  on a newer page; search results have no
   last-cooked date. `rating` on recipes works (the caller's own average).
 - There is no "current user" endpoint. `GET /api/user-preference/` returns only the caller's own preferences
   (`views/api.py:795`), each with the `user`, for every user.
