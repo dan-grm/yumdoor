@@ -1,3 +1,4 @@
+import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
@@ -25,6 +26,17 @@ class FakeBookRepository implements BookRepository {
   /// The recipes [entries] refers to, by recipe id; what [addedRecipes] returns.
   final Map<int, RecipeSummary> summaries = {};
 
+  /// What the saved search of a dynamic book finds, by book id, in order;
+  /// what [foundRecipes] returns.
+  final Map<int, List<RecipeSummary>> found = {};
+
+  /// Set to make only [foundRecipes] throw.
+  Failure? foundFailure;
+
+  /// Set to answer reads as the offline cache would: as last read at this
+  /// time.
+  DateTime? cachedAt;
+
   /// The user that creates books.
   UserRef user = const UserRef(id: 1, name: 'Anna');
 
@@ -38,9 +50,9 @@ class FakeBookRepository implements BookRepository {
   );
 
   @override
-  Future<List<RecipeBook>> books() async {
+  Future<RecipeBookList> books() async {
     _check();
-    return [...list];
+    return RecipeBookList(books: [...list], cachedAt: cachedAt);
   }
 
   @override
@@ -108,7 +120,31 @@ class FakeBookRepository implements BookRepository {
   }) async {
     _check();
     _book(bookId);
-    final all = [for (final id in entries[bookId] ?? <int>{}) summaries[id]!];
+    return _page(
+      [for (final id in entries[bookId] ?? <int>{}) summaries[id]!],
+      page,
+      pageSize,
+    );
+  }
+
+  @override
+  Future<ResultPage<RecipeSummary>> foundRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+    CancelSignal? cancel,
+  }) async {
+    _check();
+    if (foundFailure case final failure?) throw failure;
+    final book = _book(bookId);
+    return _page(book.isDynamic ? found[bookId] ?? [] : [], page, pageSize);
+  }
+
+  ResultPage<RecipeSummary> _page(
+    List<RecipeSummary> all,
+    int page,
+    int pageSize,
+  ) {
     final start = (page - 1) * pageSize;
     if (page > 1 && start >= all.length) throw const NotFoundFailure();
     final end = (start + pageSize).clamp(0, all.length);
@@ -116,14 +152,19 @@ class FakeBookRepository implements BookRepository {
       items: all.sublist(start.clamp(0, all.length), end),
       totalCount: all.length,
       hasMore: end < all.length,
+      cachedAt: cachedAt,
     );
   }
 
   @override
-  Future<int> recipeCount(RecipeBook book) async {
+  Future<BookRecipeCount> recipeCount(RecipeBook book) async {
     _check();
-    return (entries[book.id]?.length ?? 0) +
-        (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0);
+    return (
+      count:
+          (entries[book.id]?.length ?? 0) +
+          (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0),
+      cachedAt: cachedAt,
+    );
   }
 }
 

@@ -181,10 +181,17 @@ Future<List<Unit>> unitSuggestions(Ref ref, String query) {
       .autocomplete(query, limit: _suggestionLimit, cancel: cancel);
 }
 
-/// The user's recipe books, for the book filter and its chips.
+/// The user's recipe books, for the book filter and its chips; offline, as
+/// last read, if they were.
 @Riverpod(retry: _noRetry)
-Future<List<RecipeBook>> recipeBooks(Ref ref) =>
-    reloadOnline(ref, ref.watch(bookRepositoryProvider).books());
+Future<List<RecipeBook>> recipeBooks(Ref ref) async {
+  final list = await reloadOnline(
+    ref,
+    ref.watch(bookRepositoryProvider).books(),
+  );
+  if (list.cachedAt != null) reloadWhenOnline(ref);
+  return list.books;
+}
 
 /// The members of the space, for the created-by filter and its chip.
 @Riverpod(retry: _noRetry)

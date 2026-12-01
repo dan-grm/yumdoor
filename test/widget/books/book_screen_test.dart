@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
@@ -13,6 +15,8 @@ import 'package:yumdoor/features/books/books_screen.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
+import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_offline_cache.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../fonts.dart';
 import '../golden.dart';
@@ -75,11 +79,21 @@ void main() {
     int id, {
     ThemeData? theme,
     String? location,
+    FakeConnectivityService? connectivity,
+    FakeOfflineCache? offlineCache,
   }) => pumpRoutes(
     tester,
     location: location ?? bookLocation(id),
     theme: theme,
-    overrides: appOverrides(books: books, recipes: recipes),
+    overrides: [
+      ...appOverrides(
+        books: books,
+        recipes: recipes,
+        connectivity: connectivity,
+        offlineCache: offlineCache,
+      ),
+      clockProvider.overrideWithValue(() => DateTime(2026, 11, 18, 12)),
+    ],
     routes: [
       tabsRoute(),
       GoRoute(
@@ -131,7 +145,7 @@ void main() {
     tester,
   ) async {
     addEntries(4, {7: 'Zucchinipfanne', 2: 'Apfelkuchen'});
-    recipes.savedSearches[4] = {2, 3};
+    books.found[4] = [_summary(2, 'Apfelkuchen'), _summary(3, 'Bohneneintopf')];
     books.savedSearchCounts[4] = 1;
 
     await pumpBook(tester, 4);
@@ -274,10 +288,160 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('offline', () {
+    final cachedAt = DateTime(2026, 11, 17, 19, 30);
+
+    Future<GoRouter> pumpOffline(
+      WidgetTester tester,
+      int id, {
+      ThemeData? theme,
+    }) {
+      books.cachedAt = cachedAt;
+      return pumpBook(
+        tester,
+        id,
+        theme: theme,
+        connectivity: FakeConnectivityService(isOnline: false),
+        offlineCache: FakeOfflineCache(recipes: {7}),
+      );
+    }
+
+    testWidgets('shows the book as last loaded, read-only', (tester) async {
+      addEntries(1, {7: 'Zucchinipfanne', 5: 'Linsensuppe'});
+
+      await pumpOffline(tester, 1);
+
+      expect(find.text('Offline · Stand vom 17. Nov., 19:30'), findsOneWidget);
+      expect(find.text('2 Rezepte'), findsOneWidget);
+      expect(find.text('Zucchinipfanne'), findsOneWidget);
+      final edit = tester.widget<RoundIconButton>(
+        find.widgetWithIcon(RoundIconButton, Icons.edit_outlined),
+      );
+      expect(edit.onPressed, isNull);
+      final menus = tester.widgetList<PopupMenuButton<Object?>>(
+        find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      );
+      expect(menus, hasLength(2));
+      expect(menus.every((menu) => !menu.enabled), isTrue);
+    });
+
+    testWidgets('opens the recipes stored for offline use', (tester) async {
+      addEntries(1, {7: 'Zucchinipfanne'});
+      final router = await pumpOffline(tester, 1);
+
+      await tester.tap(find.text('Zucchinipfanne'));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.toString(), '/recipe/7');
+    });
+
+    testWidgets('says which recipes are not stored', (tester) async {
+      addEntries(1, {7: 'Zucchinipfanne', 5: 'Linsensuppe'});
+      final router = await pumpOffline(tester, 1);
+
+      expect(find.text('Nicht offline gespeichert'), findsOneWidget);
+      await tester.tap(find.text('Linsensuppe'));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.toString(), '/books/1');
+      expect(
+        find.text(
+          'Dieses Rezept ist nicht offline gespeichert. Sobald du wieder '
+          'verbunden bist, kannst du es öffnen.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a dynamic book shows what its saved search found', (
+      tester,
+    ) async {
+      addEntries(4, {7: 'Zucchinipfanne'});
+      books.found[4] = [_summary(2, 'Apfelkuchen')];
+
+      await pumpOffline(tester, 4);
+
+      expect(find.text('Zucchinipfanne'), findsOneWidget);
+      expect(find.text('Apfelkuchen'), findsOneWidget);
+    });
+
+    testWidgets('a book not stored says the server is unreachable', (
+      tester,
+    ) async {
+      await pumpOffline(tester, 99);
+
+      expect(find.textContaining('nicht erreichbar'), findsOneWidget);
+      expect(find.text('Dieses Buch gibt es nicht.'), findsNothing);
+    });
+
+    testWidgets('shows the stored part of a dynamic book', (tester) async {
+      // What its saved search finds was never stored.
+      addEntries(4, {7: 'Zucchinipfanne'});
+      books.foundFailure = const OfflineFailure();
+
+      await pumpOffline(tester, 4);
+
+      expect(find.text('Zucchinipfanne'), findsOneWidget);
+      expect(find.text('Nochmal versuchen'), findsOneWidget);
+    });
+
+    testWidgets('loads the book from the server once back online', (
+      tester,
+    ) async {
+      addEntries(1, {7: 'Zucchinipfanne'});
+      final connectivity = FakeConnectivityService(isOnline: false);
+      books.cachedAt = cachedAt;
+      await pumpBook(tester, 1, connectivity: connectivity);
+
+      books.cachedAt = null;
+      addEntries(1, {5: 'Linsensuppe'});
+      connectivity.isOnline = true;
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Offline · Stand vom'), findsNothing);
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Nicht offline gespeichert'), findsNothing);
+    });
+
+    testWidgets('a book never opened says the server is unreachable', (
+      tester,
+    ) async {
+      books.failure = const OfflineFailure();
+
+      await pumpBook(
+        tester,
+        1,
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+
+      expect(find.textContaining('nicht erreichbar'), findsOneWidget);
+    });
+  });
+
   group('goldens', skip: goldenSkip, () {
+    testWidgets('book offline in light', tags: goldenTags, (tester) async {
+      addEntries(1, {7: 'Zucchinipfanne', 5: 'Linsensuppe'});
+      books.cachedAt = DateTime(2026, 11, 17, 19, 30);
+
+      await pumpBook(
+        tester,
+        1,
+        connectivity: FakeConnectivityService(isOnline: false),
+        offlineCache: FakeOfflineCache(recipes: {7}),
+      );
+
+      await expectLater(
+        find.byType(BookScreen),
+        matchesGoldenFile('../goldens/book_offline_light.png'),
+      );
+    });
+
     testWidgets('dynamic book in light', tags: goldenTags, (tester) async {
       addEntries(4, {7: 'Zucchinipfanne', 2: 'Apfelkuchen'});
-      recipes.savedSearches[4] = {2, 3};
+      books.found[4] = [
+        _summary(2, 'Apfelkuchen'),
+        const RecipeSummary(id: 3, name: 'Bohneneintopf'),
+      ];
       books.savedSearchCounts[4] = 1;
 
       await pumpBook(tester, 4);

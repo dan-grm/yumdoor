@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/domain/repositories/book_repository.dart';
 import 'package:yumdoor/features/books/books_screen.dart';
 import 'package:yumdoor/features/shell/app_shell.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
+import '../../fakes/fake_connectivity_service.dart';
 import '../fonts.dart';
 import '../golden.dart';
 import '../harness.dart';
@@ -47,12 +51,16 @@ void main() {
     ThemeData? theme,
     Size size = phoneSize,
     String location = '/books',
+    FakeConnectivityService? connectivity,
   }) => pumpRoutes(
     tester,
     location: location,
     theme: theme,
     size: size,
-    overrides: appOverrides(books: books),
+    overrides: [
+      ...appOverrides(books: books, connectivity: connectivity),
+      clockProvider.overrideWithValue(() => DateTime(2026, 11, 18, 12)),
+    ],
     routes: [tabsRoute()],
   );
 
@@ -167,7 +175,77 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('offline', () {
+    final cachedAt = DateTime(2026, 11, 17, 19, 30);
+
+    PillButton newBook(WidgetTester tester) => tester.widget<PillButton>(
+      find.widgetWithText(PillButton, 'Neues Buch'),
+    );
+
+    testWidgets('shows the books as last loaded and says when', (tester) async {
+      await pumpBooks(
+        tester,
+        repository()..cachedAt = cachedAt,
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+
+      expect(find.text('Offline · Stand vom 17. Nov., 19:30'), findsOneWidget);
+      expect(find.text('Schnell unter der Woche'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      expect(newBook(tester).onPressed, isNull);
+    });
+
+    testWidgets('loads the books from the server once back online', (
+      tester,
+    ) async {
+      final books = repository()..cachedAt = cachedAt;
+      final connectivity = FakeConnectivityService(isOnline: false);
+      await pumpBooks(tester, books, connectivity: connectivity);
+
+      books
+        ..cachedAt = null
+        ..list.add(
+          const RecipeBook(id: 5, name: 'Grillen', owner: _anna, own: true),
+        );
+      connectivity.isOnline = true;
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Offline · Stand vom'), findsNothing);
+      expect(find.text('Grillen'), findsOneWidget);
+      expect(newBook(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('books from the cache after a timeout are read-only', (
+      tester,
+    ) async {
+      // The request timed out: the app doesn't count as offline.
+      final books = repository()..cachedAt = cachedAt;
+      await pumpBooks(tester, books);
+
+      expect(find.text('Offline · Stand vom 17. Nov., 19:30'), findsOneWidget);
+      expect(newBook(tester).onPressed, isNull);
+
+      books.cachedAt = null;
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Offline · Stand vom'), findsNothing);
+    });
+  });
+
   group('goldens', skip: goldenSkip, () {
+    testWidgets('books offline in light', tags: goldenTags, (tester) async {
+      await pumpBooks(
+        tester,
+        repository()..cachedAt = DateTime(2026, 11, 17, 19, 30),
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+
+      await expectLater(
+        find.byType(AppShell),
+        matchesGoldenFile('../goldens/books_offline_light.png'),
+      );
+    });
+
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('books in $name', tags: goldenTags, (tester) async {
         await pumpBooks(tester, repository(), theme: theme);
@@ -186,5 +264,6 @@ class _CountFailingRepository extends FakeBookRepository {
   _CountFailingRepository(super.list);
 
   @override
-  Future<int> recipeCount(RecipeBook book) async => throw const ServerFailure();
+  Future<BookRecipeCount> recipeCount(RecipeBook book) async =>
+      throw const ServerFailure();
 }

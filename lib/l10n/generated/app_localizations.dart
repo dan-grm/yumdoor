@@ -353,7 +353,7 @@ abstract class AppLocalizations {
   /// Banner at the top of every screen while the server can't be reached.
   ///
   /// In de, this message translates to:
-  /// **'Du bist offline. Du siehst geöffnete Rezepte, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.'**
+  /// **'Du bist offline. Du siehst geöffnete Rezepte und Bücher, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.'**
   String get offlineBanner;
 
   /// Tooltip and caption explaining why actions that change data are disabled while offline.
@@ -3481,6 +3481,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Aus Buch entfernen'**
   String get bookRemoveRecipe;
+
+  /// Under a recipe of a book shown offline, instead of its time and rating: the recipe isn't stored on the device, so it can't be opened offline.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht offline gespeichert'**
+  String get bookRecipeNotStored;
+
+  /// Snackbar when the user taps a recipe of a book offline that isn't stored on the device.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Rezept ist nicht offline gespeichert. Sobald du wieder verbunden bist, kannst du es öffnen.'**
+  String get bookRecipeNotStoredHint;
 
   /// Menu entry (disabled) for a recipe that a dynamic book holds only because its saved search finds it.
   ///

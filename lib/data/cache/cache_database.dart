@@ -100,6 +100,56 @@ class CachedShoppingEntries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// The recipe books as last listed, one row per book, as JSON written by
+/// `BookCache` (the domain `RecipeBook` has no JSON of its own). When they
+/// were read is in [CachedValues].
+@DataClassName('CachedBookRow')
+class CachedBooks extends Table {
+  @override
+  String get tableName => 'cached_book';
+
+  IntColumn get id => integer()();
+
+  /// The position in the list.
+  IntColumn get position => integer()();
+  TextColumn get json => text()();
+
+  /// How many recipes the book holds, as last counted; `null` if it wasn't.
+  IntColumn get recipeCount => integer().nullable()();
+
+  /// When [recipeCount] was read, in milliseconds since the epoch.
+  IntColumn get recipeCountAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Pages of the recipes of the books the user opened, as JSON of a list of
+/// the domain `RecipeSummary` model.
+@DataClassName('CachedBookPageRow')
+class CachedBookPages extends Table {
+  @override
+  String get tableName => 'cached_book_page';
+
+  IntColumn get bookId => integer()();
+
+  /// `added` for the recipes added to the book, `found` for those its saved
+  /// search finds.
+  TextColumn get kind => text()();
+  IntColumn get page => integer()();
+  IntColumn get pageSize => integer()();
+  TextColumn get json => text()();
+  IntColumn get totalCount => integer()();
+  BoolColumn get hasMore => boolean()();
+
+  /// When the page was read from the server, in milliseconds since the
+  /// epoch.
+  IntColumn get storedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, kind, page, pageSize};
+}
+
 /// Single values stored for offline use, as JSON by key.
 @DataClassName('CachedValueRow')
 class CachedValues extends Table {
@@ -186,6 +236,8 @@ const newRecipeDraftId = 0;
     CachedSavedFilters,
     CachedMealPlans,
     CachedShoppingEntries,
+    CachedBooks,
+    CachedBookPages,
     CachedValues,
     EditorDrafts,
     PendingShoppingChecks,
@@ -220,11 +272,11 @@ class CacheDatabase extends _$CacheDatabase {
   );
 
   /// Bump this whenever a cached domain model (`Recipe`, `MealPlan`,
-  /// `ShoppingEntry`, `Supermarket` and the models in them) or a table
-  /// changes; opening the database then drops all rows but the drafts and
-  /// the pending check-offs.
+  /// `ShoppingEntry`, `Supermarket`, `RecipeBook`, `RecipeSummary` and the
+  /// models in them) or a table changes; opening the database then drops all
+  /// rows but the drafts and the pending check-offs.
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// The first [schemaVersion] with [PendingShoppingChecks].
   static const firstQueueVersion = 5;

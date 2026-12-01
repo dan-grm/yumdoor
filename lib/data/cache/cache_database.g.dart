@@ -1528,6 +1528,894 @@ class CachedShoppingEntriesCompanion
   }
 }
 
+class $CachedBooksTable extends CachedBooks
+    with TableInfo<$CachedBooksTable, CachedBookRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedBooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recipeCountMeta = const VerificationMeta(
+    'recipeCount',
+  );
+  @override
+  late final GeneratedColumn<int> recipeCount = GeneratedColumn<int>(
+    'recipe_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recipeCountAtMeta = const VerificationMeta(
+    'recipeCountAt',
+  );
+  @override
+  late final GeneratedColumn<int> recipeCountAt = GeneratedColumn<int>(
+    'recipe_count_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    position,
+    json,
+    recipeCount,
+    recipeCountAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_book';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedBookRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('recipe_count')) {
+      context.handle(
+        _recipeCountMeta,
+        recipeCount.isAcceptableOrUnknown(
+          data['recipe_count']!,
+          _recipeCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recipe_count_at')) {
+      context.handle(
+        _recipeCountAtMeta,
+        recipeCountAt.isAcceptableOrUnknown(
+          data['recipe_count_at']!,
+          _recipeCountAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedBookRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedBookRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      recipeCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_count'],
+      ),
+      recipeCountAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_count_at'],
+      ),
+    );
+  }
+
+  @override
+  $CachedBooksTable createAlias(String alias) {
+    return $CachedBooksTable(attachedDatabase, alias);
+  }
+}
+
+class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
+  final int id;
+
+  /// The position in the list.
+  final int position;
+  final String json;
+
+  /// How many recipes the book holds, as last counted; `null` if it wasn't.
+  final int? recipeCount;
+
+  /// When [recipeCount] was read, in milliseconds since the epoch.
+  final int? recipeCountAt;
+  const CachedBookRow({
+    required this.id,
+    required this.position,
+    required this.json,
+    this.recipeCount,
+    this.recipeCountAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['position'] = Variable<int>(position);
+    map['json'] = Variable<String>(json);
+    if (!nullToAbsent || recipeCount != null) {
+      map['recipe_count'] = Variable<int>(recipeCount);
+    }
+    if (!nullToAbsent || recipeCountAt != null) {
+      map['recipe_count_at'] = Variable<int>(recipeCountAt);
+    }
+    return map;
+  }
+
+  CachedBooksCompanion toCompanion(bool nullToAbsent) {
+    return CachedBooksCompanion(
+      id: Value(id),
+      position: Value(position),
+      json: Value(json),
+      recipeCount: recipeCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recipeCount),
+      recipeCountAt: recipeCountAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recipeCountAt),
+    );
+  }
+
+  factory CachedBookRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedBookRow(
+      id: serializer.fromJson<int>(json['id']),
+      position: serializer.fromJson<int>(json['position']),
+      json: serializer.fromJson<String>(json['json']),
+      recipeCount: serializer.fromJson<int?>(json['recipeCount']),
+      recipeCountAt: serializer.fromJson<int?>(json['recipeCountAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'position': serializer.toJson<int>(position),
+      'json': serializer.toJson<String>(json),
+      'recipeCount': serializer.toJson<int?>(recipeCount),
+      'recipeCountAt': serializer.toJson<int?>(recipeCountAt),
+    };
+  }
+
+  CachedBookRow copyWith({
+    int? id,
+    int? position,
+    String? json,
+    Value<int?> recipeCount = const Value.absent(),
+    Value<int?> recipeCountAt = const Value.absent(),
+  }) => CachedBookRow(
+    id: id ?? this.id,
+    position: position ?? this.position,
+    json: json ?? this.json,
+    recipeCount: recipeCount.present ? recipeCount.value : this.recipeCount,
+    recipeCountAt: recipeCountAt.present
+        ? recipeCountAt.value
+        : this.recipeCountAt,
+  );
+  CachedBookRow copyWithCompanion(CachedBooksCompanion data) {
+    return CachedBookRow(
+      id: data.id.present ? data.id.value : this.id,
+      position: data.position.present ? data.position.value : this.position,
+      json: data.json.present ? data.json.value : this.json,
+      recipeCount: data.recipeCount.present
+          ? data.recipeCount.value
+          : this.recipeCount,
+      recipeCountAt: data.recipeCountAt.present
+          ? data.recipeCountAt.value
+          : this.recipeCountAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedBookRow(')
+          ..write('id: $id, ')
+          ..write('position: $position, ')
+          ..write('json: $json, ')
+          ..write('recipeCount: $recipeCount, ')
+          ..write('recipeCountAt: $recipeCountAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, position, json, recipeCount, recipeCountAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedBookRow &&
+          other.id == this.id &&
+          other.position == this.position &&
+          other.json == this.json &&
+          other.recipeCount == this.recipeCount &&
+          other.recipeCountAt == this.recipeCountAt);
+}
+
+class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
+  final Value<int> id;
+  final Value<int> position;
+  final Value<String> json;
+  final Value<int?> recipeCount;
+  final Value<int?> recipeCountAt;
+  const CachedBooksCompanion({
+    this.id = const Value.absent(),
+    this.position = const Value.absent(),
+    this.json = const Value.absent(),
+    this.recipeCount = const Value.absent(),
+    this.recipeCountAt = const Value.absent(),
+  });
+  CachedBooksCompanion.insert({
+    this.id = const Value.absent(),
+    required int position,
+    required String json,
+    this.recipeCount = const Value.absent(),
+    this.recipeCountAt = const Value.absent(),
+  }) : position = Value(position),
+       json = Value(json);
+  static Insertable<CachedBookRow> custom({
+    Expression<int>? id,
+    Expression<int>? position,
+    Expression<String>? json,
+    Expression<int>? recipeCount,
+    Expression<int>? recipeCountAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (position != null) 'position': position,
+      if (json != null) 'json': json,
+      if (recipeCount != null) 'recipe_count': recipeCount,
+      if (recipeCountAt != null) 'recipe_count_at': recipeCountAt,
+    });
+  }
+
+  CachedBooksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? position,
+    Value<String>? json,
+    Value<int?>? recipeCount,
+    Value<int?>? recipeCountAt,
+  }) {
+    return CachedBooksCompanion(
+      id: id ?? this.id,
+      position: position ?? this.position,
+      json: json ?? this.json,
+      recipeCount: recipeCount ?? this.recipeCount,
+      recipeCountAt: recipeCountAt ?? this.recipeCountAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (recipeCount.present) {
+      map['recipe_count'] = Variable<int>(recipeCount.value);
+    }
+    if (recipeCountAt.present) {
+      map['recipe_count_at'] = Variable<int>(recipeCountAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedBooksCompanion(')
+          ..write('id: $id, ')
+          ..write('position: $position, ')
+          ..write('json: $json, ')
+          ..write('recipeCount: $recipeCount, ')
+          ..write('recipeCountAt: $recipeCountAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedBookPagesTable extends CachedBookPages
+    with TableInfo<$CachedBookPagesTable, CachedBookPageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedBookPagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<int> bookId = GeneratedColumn<int>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pageMeta = const VerificationMeta('page');
+  @override
+  late final GeneratedColumn<int> page = GeneratedColumn<int>(
+    'page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pageSizeMeta = const VerificationMeta(
+    'pageSize',
+  );
+  @override
+  late final GeneratedColumn<int> pageSize = GeneratedColumn<int>(
+    'page_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalCountMeta = const VerificationMeta(
+    'totalCount',
+  );
+  @override
+  late final GeneratedColumn<int> totalCount = GeneratedColumn<int>(
+    'total_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hasMoreMeta = const VerificationMeta(
+    'hasMore',
+  );
+  @override
+  late final GeneratedColumn<bool> hasMore = GeneratedColumn<bool>(
+    'has_more',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_more" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _storedAtMeta = const VerificationMeta(
+    'storedAt',
+  );
+  @override
+  late final GeneratedColumn<int> storedAt = GeneratedColumn<int>(
+    'stored_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    kind,
+    page,
+    pageSize,
+    json,
+    totalCount,
+    hasMore,
+    storedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_book_page';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedBookPageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('page')) {
+      context.handle(
+        _pageMeta,
+        page.isAcceptableOrUnknown(data['page']!, _pageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageMeta);
+    }
+    if (data.containsKey('page_size')) {
+      context.handle(
+        _pageSizeMeta,
+        pageSize.isAcceptableOrUnknown(data['page_size']!, _pageSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageSizeMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('total_count')) {
+      context.handle(
+        _totalCountMeta,
+        totalCount.isAcceptableOrUnknown(data['total_count']!, _totalCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalCountMeta);
+    }
+    if (data.containsKey('has_more')) {
+      context.handle(
+        _hasMoreMeta,
+        hasMore.isAcceptableOrUnknown(data['has_more']!, _hasMoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hasMoreMeta);
+    }
+    if (data.containsKey('stored_at')) {
+      context.handle(
+        _storedAtMeta,
+        storedAt.isAcceptableOrUnknown(data['stored_at']!, _storedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, kind, page, pageSize};
+  @override
+  CachedBookPageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedBookPageRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}book_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      page: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page'],
+      )!,
+      pageSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_size'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      totalCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_count'],
+      )!,
+      hasMore: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_more'],
+      )!,
+      storedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stored_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedBookPagesTable createAlias(String alias) {
+    return $CachedBookPagesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedBookPageRow extends DataClass
+    implements Insertable<CachedBookPageRow> {
+  final int bookId;
+
+  /// `added` for the recipes added to the book, `found` for those its saved
+  /// search finds.
+  final String kind;
+  final int page;
+  final int pageSize;
+  final String json;
+  final int totalCount;
+  final bool hasMore;
+
+  /// When the page was read from the server, in milliseconds since the
+  /// epoch.
+  final int storedAt;
+  const CachedBookPageRow({
+    required this.bookId,
+    required this.kind,
+    required this.page,
+    required this.pageSize,
+    required this.json,
+    required this.totalCount,
+    required this.hasMore,
+    required this.storedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<int>(bookId);
+    map['kind'] = Variable<String>(kind);
+    map['page'] = Variable<int>(page);
+    map['page_size'] = Variable<int>(pageSize);
+    map['json'] = Variable<String>(json);
+    map['total_count'] = Variable<int>(totalCount);
+    map['has_more'] = Variable<bool>(hasMore);
+    map['stored_at'] = Variable<int>(storedAt);
+    return map;
+  }
+
+  CachedBookPagesCompanion toCompanion(bool nullToAbsent) {
+    return CachedBookPagesCompanion(
+      bookId: Value(bookId),
+      kind: Value(kind),
+      page: Value(page),
+      pageSize: Value(pageSize),
+      json: Value(json),
+      totalCount: Value(totalCount),
+      hasMore: Value(hasMore),
+      storedAt: Value(storedAt),
+    );
+  }
+
+  factory CachedBookPageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedBookPageRow(
+      bookId: serializer.fromJson<int>(json['bookId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      page: serializer.fromJson<int>(json['page']),
+      pageSize: serializer.fromJson<int>(json['pageSize']),
+      json: serializer.fromJson<String>(json['json']),
+      totalCount: serializer.fromJson<int>(json['totalCount']),
+      hasMore: serializer.fromJson<bool>(json['hasMore']),
+      storedAt: serializer.fromJson<int>(json['storedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<int>(bookId),
+      'kind': serializer.toJson<String>(kind),
+      'page': serializer.toJson<int>(page),
+      'pageSize': serializer.toJson<int>(pageSize),
+      'json': serializer.toJson<String>(json),
+      'totalCount': serializer.toJson<int>(totalCount),
+      'hasMore': serializer.toJson<bool>(hasMore),
+      'storedAt': serializer.toJson<int>(storedAt),
+    };
+  }
+
+  CachedBookPageRow copyWith({
+    int? bookId,
+    String? kind,
+    int? page,
+    int? pageSize,
+    String? json,
+    int? totalCount,
+    bool? hasMore,
+    int? storedAt,
+  }) => CachedBookPageRow(
+    bookId: bookId ?? this.bookId,
+    kind: kind ?? this.kind,
+    page: page ?? this.page,
+    pageSize: pageSize ?? this.pageSize,
+    json: json ?? this.json,
+    totalCount: totalCount ?? this.totalCount,
+    hasMore: hasMore ?? this.hasMore,
+    storedAt: storedAt ?? this.storedAt,
+  );
+  CachedBookPageRow copyWithCompanion(CachedBookPagesCompanion data) {
+    return CachedBookPageRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      page: data.page.present ? data.page.value : this.page,
+      pageSize: data.pageSize.present ? data.pageSize.value : this.pageSize,
+      json: data.json.present ? data.json.value : this.json,
+      totalCount: data.totalCount.present
+          ? data.totalCount.value
+          : this.totalCount,
+      hasMore: data.hasMore.present ? data.hasMore.value : this.hasMore,
+      storedAt: data.storedAt.present ? data.storedAt.value : this.storedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedBookPageRow(')
+          ..write('bookId: $bookId, ')
+          ..write('kind: $kind, ')
+          ..write('page: $page, ')
+          ..write('pageSize: $pageSize, ')
+          ..write('json: $json, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('hasMore: $hasMore, ')
+          ..write('storedAt: $storedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    kind,
+    page,
+    pageSize,
+    json,
+    totalCount,
+    hasMore,
+    storedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedBookPageRow &&
+          other.bookId == this.bookId &&
+          other.kind == this.kind &&
+          other.page == this.page &&
+          other.pageSize == this.pageSize &&
+          other.json == this.json &&
+          other.totalCount == this.totalCount &&
+          other.hasMore == this.hasMore &&
+          other.storedAt == this.storedAt);
+}
+
+class CachedBookPagesCompanion extends UpdateCompanion<CachedBookPageRow> {
+  final Value<int> bookId;
+  final Value<String> kind;
+  final Value<int> page;
+  final Value<int> pageSize;
+  final Value<String> json;
+  final Value<int> totalCount;
+  final Value<bool> hasMore;
+  final Value<int> storedAt;
+  final Value<int> rowid;
+  const CachedBookPagesCompanion({
+    this.bookId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.page = const Value.absent(),
+    this.pageSize = const Value.absent(),
+    this.json = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.hasMore = const Value.absent(),
+    this.storedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedBookPagesCompanion.insert({
+    required int bookId,
+    required String kind,
+    required int page,
+    required int pageSize,
+    required String json,
+    required int totalCount,
+    required bool hasMore,
+    required int storedAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       kind = Value(kind),
+       page = Value(page),
+       pageSize = Value(pageSize),
+       json = Value(json),
+       totalCount = Value(totalCount),
+       hasMore = Value(hasMore),
+       storedAt = Value(storedAt);
+  static Insertable<CachedBookPageRow> custom({
+    Expression<int>? bookId,
+    Expression<String>? kind,
+    Expression<int>? page,
+    Expression<int>? pageSize,
+    Expression<String>? json,
+    Expression<int>? totalCount,
+    Expression<bool>? hasMore,
+    Expression<int>? storedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (kind != null) 'kind': kind,
+      if (page != null) 'page': page,
+      if (pageSize != null) 'page_size': pageSize,
+      if (json != null) 'json': json,
+      if (totalCount != null) 'total_count': totalCount,
+      if (hasMore != null) 'has_more': hasMore,
+      if (storedAt != null) 'stored_at': storedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedBookPagesCompanion copyWith({
+    Value<int>? bookId,
+    Value<String>? kind,
+    Value<int>? page,
+    Value<int>? pageSize,
+    Value<String>? json,
+    Value<int>? totalCount,
+    Value<bool>? hasMore,
+    Value<int>? storedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedBookPagesCompanion(
+      bookId: bookId ?? this.bookId,
+      kind: kind ?? this.kind,
+      page: page ?? this.page,
+      pageSize: pageSize ?? this.pageSize,
+      json: json ?? this.json,
+      totalCount: totalCount ?? this.totalCount,
+      hasMore: hasMore ?? this.hasMore,
+      storedAt: storedAt ?? this.storedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<int>(bookId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (page.present) {
+      map['page'] = Variable<int>(page.value);
+    }
+    if (pageSize.present) {
+      map['page_size'] = Variable<int>(pageSize.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (totalCount.present) {
+      map['total_count'] = Variable<int>(totalCount.value);
+    }
+    if (hasMore.present) {
+      map['has_more'] = Variable<bool>(hasMore.value);
+    }
+    if (storedAt.present) {
+      map['stored_at'] = Variable<int>(storedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedBookPagesCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('kind: $kind, ')
+          ..write('page: $page, ')
+          ..write('pageSize: $pageSize, ')
+          ..write('json: $json, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('hasMore: $hasMore, ')
+          ..write('storedAt: $storedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CachedValuesTable extends CachedValues
     with TableInfo<$CachedValuesTable, CachedValueRow> {
   @override
@@ -2617,6 +3505,10 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
   );
   late final $CachedShoppingEntriesTable cachedShoppingEntries =
       $CachedShoppingEntriesTable(this);
+  late final $CachedBooksTable cachedBooks = $CachedBooksTable(this);
+  late final $CachedBookPagesTable cachedBookPages = $CachedBookPagesTable(
+    this,
+  );
   late final $CachedValuesTable cachedValues = $CachedValuesTable(this);
   late final $EditorDraftsTable editorDrafts = $EditorDraftsTable(this);
   late final $PendingShoppingChecksTable pendingShoppingChecks =
@@ -2631,6 +3523,8 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
     cachedSavedFilters,
     cachedMealPlans,
     cachedShoppingEntries,
+    cachedBooks,
+    cachedBookPages,
     cachedValues,
     editorDrafts,
     pendingShoppingChecks,
@@ -3619,6 +4513,491 @@ typedef $$CachedShoppingEntriesTableProcessedTableManager =
       CachedShoppingEntryRow,
       PrefetchHooks Function()
     >;
+typedef $$CachedBooksTableCreateCompanionBuilder =
+    CachedBooksCompanion Function({
+      Value<int> id,
+      required int position,
+      required String json,
+      Value<int?> recipeCount,
+      Value<int?> recipeCountAt,
+    });
+typedef $$CachedBooksTableUpdateCompanionBuilder =
+    CachedBooksCompanion Function({
+      Value<int> id,
+      Value<int> position,
+      Value<String> json,
+      Value<int?> recipeCount,
+      Value<int?> recipeCountAt,
+    });
+
+class $$CachedBooksTableFilterComposer
+    extends Composer<_$CacheDatabase, $CachedBooksTable> {
+  $$CachedBooksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recipeCount => $composableBuilder(
+    column: $table.recipeCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedBooksTableOrderingComposer
+    extends Composer<_$CacheDatabase, $CachedBooksTable> {
+  $$CachedBooksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recipeCount => $composableBuilder(
+    column: $table.recipeCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedBooksTableAnnotationComposer
+    extends Composer<_$CacheDatabase, $CachedBooksTable> {
+  $$CachedBooksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<int> get recipeCount => $composableBuilder(
+    column: $table.recipeCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CachedBooksTableTableManager
+    extends
+        RootTableManager<
+          _$CacheDatabase,
+          $CachedBooksTable,
+          CachedBookRow,
+          $$CachedBooksTableFilterComposer,
+          $$CachedBooksTableOrderingComposer,
+          $$CachedBooksTableAnnotationComposer,
+          $$CachedBooksTableCreateCompanionBuilder,
+          $$CachedBooksTableUpdateCompanionBuilder,
+          (
+            CachedBookRow,
+            BaseReferences<_$CacheDatabase, $CachedBooksTable, CachedBookRow>,
+          ),
+          CachedBookRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedBooksTableTableManager(_$CacheDatabase db, $CachedBooksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedBooksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedBooksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedBooksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<int?> recipeCount = const Value.absent(),
+                Value<int?> recipeCountAt = const Value.absent(),
+              }) => CachedBooksCompanion(
+                id: id,
+                position: position,
+                json: json,
+                recipeCount: recipeCount,
+                recipeCountAt: recipeCountAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int position,
+                required String json,
+                Value<int?> recipeCount = const Value.absent(),
+                Value<int?> recipeCountAt = const Value.absent(),
+              }) => CachedBooksCompanion.insert(
+                id: id,
+                position: position,
+                json: json,
+                recipeCount: recipeCount,
+                recipeCountAt: recipeCountAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedBooksTable, CachedBookRow>(table),
+                  BaseReferences<
+                    _$CacheDatabase,
+                    $CachedBooksTable,
+                    CachedBookRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedBooksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CacheDatabase,
+      $CachedBooksTable,
+      CachedBookRow,
+      $$CachedBooksTableFilterComposer,
+      $$CachedBooksTableOrderingComposer,
+      $$CachedBooksTableAnnotationComposer,
+      $$CachedBooksTableCreateCompanionBuilder,
+      $$CachedBooksTableUpdateCompanionBuilder,
+      (
+        CachedBookRow,
+        BaseReferences<_$CacheDatabase, $CachedBooksTable, CachedBookRow>,
+      ),
+      CachedBookRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedBookPagesTableCreateCompanionBuilder =
+    CachedBookPagesCompanion Function({
+      required int bookId,
+      required String kind,
+      required int page,
+      required int pageSize,
+      required String json,
+      required int totalCount,
+      required bool hasMore,
+      required int storedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedBookPagesTableUpdateCompanionBuilder =
+    CachedBookPagesCompanion Function({
+      Value<int> bookId,
+      Value<String> kind,
+      Value<int> page,
+      Value<int> pageSize,
+      Value<String> json,
+      Value<int> totalCount,
+      Value<bool> hasMore,
+      Value<int> storedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedBookPagesTableFilterComposer
+    extends Composer<_$CacheDatabase, $CachedBookPagesTable> {
+  $$CachedBookPagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pageSize => $composableBuilder(
+    column: $table.pageSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasMore => $composableBuilder(
+    column: $table.hasMore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedBookPagesTableOrderingComposer
+    extends Composer<_$CacheDatabase, $CachedBookPagesTable> {
+  $$CachedBookPagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pageSize => $composableBuilder(
+    column: $table.pageSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasMore => $composableBuilder(
+    column: $table.hasMore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedBookPagesTableAnnotationComposer
+    extends Composer<_$CacheDatabase, $CachedBookPagesTable> {
+  $$CachedBookPagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get page =>
+      $composableBuilder(column: $table.page, builder: (column) => column);
+
+  GeneratedColumn<int> get pageSize =>
+      $composableBuilder(column: $table.pageSize, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasMore =>
+      $composableBuilder(column: $table.hasMore, builder: (column) => column);
+
+  GeneratedColumn<int> get storedAt =>
+      $composableBuilder(column: $table.storedAt, builder: (column) => column);
+}
+
+class $$CachedBookPagesTableTableManager
+    extends
+        RootTableManager<
+          _$CacheDatabase,
+          $CachedBookPagesTable,
+          CachedBookPageRow,
+          $$CachedBookPagesTableFilterComposer,
+          $$CachedBookPagesTableOrderingComposer,
+          $$CachedBookPagesTableAnnotationComposer,
+          $$CachedBookPagesTableCreateCompanionBuilder,
+          $$CachedBookPagesTableUpdateCompanionBuilder,
+          (
+            CachedBookPageRow,
+            BaseReferences<
+              _$CacheDatabase,
+              $CachedBookPagesTable,
+              CachedBookPageRow
+            >,
+          ),
+          CachedBookPageRow,
+          PrefetchHooks Function()
+        > {
+  $$CachedBookPagesTableTableManager(
+    _$CacheDatabase db,
+    $CachedBookPagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedBookPagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedBookPagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedBookPagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> bookId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> page = const Value.absent(),
+                Value<int> pageSize = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<int> totalCount = const Value.absent(),
+                Value<bool> hasMore = const Value.absent(),
+                Value<int> storedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedBookPagesCompanion(
+                bookId: bookId,
+                kind: kind,
+                page: page,
+                pageSize: pageSize,
+                json: json,
+                totalCount: totalCount,
+                hasMore: hasMore,
+                storedAt: storedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int bookId,
+                required String kind,
+                required int page,
+                required int pageSize,
+                required String json,
+                required int totalCount,
+                required bool hasMore,
+                required int storedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedBookPagesCompanion.insert(
+                bookId: bookId,
+                kind: kind,
+                page: page,
+                pageSize: pageSize,
+                json: json,
+                totalCount: totalCount,
+                hasMore: hasMore,
+                storedAt: storedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedBookPagesTable, CachedBookPageRow>(table),
+                  BaseReferences<
+                    _$CacheDatabase,
+                    $CachedBookPagesTable,
+                    CachedBookPageRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedBookPagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CacheDatabase,
+      $CachedBookPagesTable,
+      CachedBookPageRow,
+      $$CachedBookPagesTableFilterComposer,
+      $$CachedBookPagesTableOrderingComposer,
+      $$CachedBookPagesTableAnnotationComposer,
+      $$CachedBookPagesTableCreateCompanionBuilder,
+      $$CachedBookPagesTableUpdateCompanionBuilder,
+      (
+        CachedBookPageRow,
+        BaseReferences<
+          _$CacheDatabase,
+          $CachedBookPagesTable,
+          CachedBookPageRow
+        >,
+      ),
+      CachedBookPageRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CachedValuesTableCreateCompanionBuilder =
     CachedValuesCompanion Function({
       required String key,
@@ -4262,6 +5641,10 @@ class $CacheDatabaseManager {
       $$CachedMealPlansTableTableManager(_db, _db.cachedMealPlans);
   $$CachedShoppingEntriesTableTableManager get cachedShoppingEntries =>
       $$CachedShoppingEntriesTableTableManager(_db, _db.cachedShoppingEntries);
+  $$CachedBooksTableTableManager get cachedBooks =>
+      $$CachedBooksTableTableManager(_db, _db.cachedBooks);
+  $$CachedBookPagesTableTableManager get cachedBookPages =>
+      $$CachedBookPagesTableTableManager(_db, _db.cachedBookPages);
   $$CachedValuesTableTableManager get cachedValues =>
       $$CachedValuesTableTableManager(_db, _db.cachedValues);
   $$EditorDraftsTableTableManager get editorDrafts =>

@@ -2,7 +2,9 @@ import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:tandoor_api/tandoor_api.dart' as api;
 
+import '../../core/cancellation.dart';
 import '../../domain/models/recipe_book.dart';
+import '../../domain/models/recipe_query.dart';
 import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/models/saved_filter.dart';
@@ -29,15 +31,29 @@ const _entryPageSize = 100;
 /// send `filter: null`, and its `CustomFilter` needs a name and search where
 /// Tandoor only needs the id.
 class TandoorBookRepository implements BookRepository {
-  TandoorBookRepository(this._api, this._dio, {CurrentUser? currentUser})
-    : _currentUser = currentUser ?? CurrentUser(_api);
+  TandoorBookRepository(
+    this._api,
+    this._dio, {
+    required this.searchRecipes,
+    CurrentUser? currentUser,
+  }) : _currentUser = currentUser ?? CurrentUser(_api);
 
   final api.ApiApi _api;
   final Dio _dio;
   final CurrentUser _currentUser;
 
+  /// The recipe search (`RecipeRepository.search`), which finds what a
+  /// book's saved search finds ([RecipeQuery.savedSearchOfBook]).
+  final Future<ResultPage<RecipeSummary>> Function(
+    RecipeQuery query, {
+    int page,
+    int pageSize,
+    CancelSignal? cancel,
+  })
+  searchRecipes;
+
   @override
-  Future<List<RecipeBook>> books() => guardRequest(() async {
+  Future<RecipeBookList> books() => guardRequest(() async {
     final userId = _currentUser.id();
     final books = <api.RecipeBook>[];
     for (var page = 1; ; page++) {
@@ -50,7 +66,9 @@ class TandoorBookRepository implements BookRepository {
       if (body.next == null) break;
     }
     final id = await userId;
-    return [for (final book in books) book.toDomain(userId: id)];
+    return RecipeBookList(
+      books: [for (final book in books) book.toDomain(userId: id)],
+    );
   });
 
   @override
@@ -221,16 +239,33 @@ class TandoorBookRepository implements BookRepository {
   });
 
   @override
-  Future<int> recipeCount(RecipeBook book) => guardRequest(() async {
-    // Counted with recipe searches, not the entry list: they leave out the
-    // recipes the user can't see, as the book's recipes do.
-    if (!book.isDynamic) return _count(booksOr: book.id);
-    final [entries, onlyFound] = await Future.wait([
-      _count(booksOr: book.id),
-      _onlyFoundBySavedSearch(book.id),
-    ]);
-    return entries + onlyFound;
-  });
+  Future<ResultPage<RecipeSummary>> foundRecipes(
+    int bookId, {
+    int page = 1,
+    int pageSize = 25,
+    CancelSignal? cancel,
+  }) => searchRecipes(
+    // Without text, ordered by name (RecipeQuery.effectiveSort).
+    RecipeQuery(savedSearchOfBook: bookId),
+    page: page,
+    pageSize: pageSize,
+    cancel: cancel,
+  );
+
+  @override
+  Future<BookRecipeCount> recipeCount(RecipeBook book) =>
+      guardRequest(() async {
+        // Counted with recipe searches, not the entry list: they leave out
+        // the recipes the user can't see, as the book's recipes do.
+        if (!book.isDynamic) {
+          return (count: await _count(booksOr: book.id), cachedAt: null);
+        }
+        final [entries, onlyFound] = await Future.wait([
+          _count(booksOr: book.id),
+          _onlyFoundBySavedSearch(book.id),
+        ]);
+        return (count: entries + onlyFound, cachedAt: null);
+      });
 
   /// How many recipes the saved search of the book [bookId] finds that
   /// weren't added to it.

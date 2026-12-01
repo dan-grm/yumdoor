@@ -575,12 +575,14 @@ final class UnitSuggestionsFamily extends $Family
   String toString() => r'unitSuggestionsProvider';
 }
 
-/// The user's recipe books, for the book filter and its chips.
+/// The user's recipe books, for the book filter and its chips; offline, as
+/// last read, if they were.
 
 @ProviderFor(recipeBooks)
 final recipeBooksProvider = RecipeBooksProvider._();
 
-/// The user's recipe books, for the book filter and its chips.
+/// The user's recipe books, for the book filter and its chips; offline, as
+/// last read, if they were.
 
 final class RecipeBooksProvider
     extends
@@ -590,7 +592,8 @@ final class RecipeBooksProvider
           FutureOr<List<RecipeBook>>
         >
     with $FutureModifier<List<RecipeBook>>, $FutureProvider<List<RecipeBook>> {
-  /// The user's recipe books, for the book filter and its chips.
+  /// The user's recipe books, for the book filter and its chips; offline, as
+  /// last read, if they were.
   RecipeBooksProvider._()
     : super(
         from: null,
@@ -617,7 +620,7 @@ final class RecipeBooksProvider
   }
 }
 
-String _$recipeBooksHash() => r'5de639e5b5b784c40636e6105e00d65bb0f22972';
+String _$recipeBooksHash() => r'fa115ebf3290bf68f0aa74b1b273ff7789694b45';
 
 /// The members of the space, for the created-by filter and its chip.
 

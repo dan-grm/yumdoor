@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/offline.dart';
@@ -16,3 +18,23 @@ Future<T> reloadOnline<T>(Ref ref, Future<T> request) async {
     rethrow;
   }
 }
+
+/// Loads [ref]'s provider again once the server can be reached, for content
+/// shown from the offline cache.
+///
+/// If the app doesn't count as offline (the request timed out, or another
+/// one got an answer meanwhile), it tries again after [retryOnlineAfter],
+/// unless [retryAfterTimeout] is `false`.
+void reloadWhenOnline(Ref ref, {bool retryAfterTimeout = true}) {
+  ref.listen(isOfflineProvider, (_, offline) {
+    if (!offline) ref.invalidateSelf();
+  });
+  if (retryAfterTimeout && !ref.read(isOfflineProvider)) {
+    final timer = Timer(retryOnlineAfter, ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+}
+
+/// How long content shown from the offline cache waits before asking the
+/// server again while the app doesn't count as offline.
+const retryOnlineAfter = Duration(seconds: 15);

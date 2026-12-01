@@ -67,6 +67,15 @@ void main() {
     expect([for (final r in await cache.all()) r.id], [1, 3, 2]);
   });
 
+  test('tells which recipes are stored', () async {
+    expect(await cache.recipeIds(), isEmpty);
+
+    await cache.put(recipeNo(1));
+    await cache.put(recipeNo(2));
+
+    expect(await cache.recipeIds(), {1, 2});
+  });
+
   group('LRU cap', () {
     test('drops the least recently opened recipe beyond the cap', () async {
       for (final id in [1, 2, 3, 4]) {

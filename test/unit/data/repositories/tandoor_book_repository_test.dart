@@ -8,6 +8,8 @@ import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/mappers/book_mapper.dart';
 import 'package:yumdoor/data/repositories/tandoor_book_repository.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_query.dart';
+import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 
@@ -38,6 +40,10 @@ void main() {
     'results': results,
   };
 
+  /// The recipe searches the repository made.
+  final searches = <({RecipeQuery query, int page, int pageSize})>[];
+  setUp(searches.clear);
+
   /// Answers the current user's preferences itself; everything else from
   /// [respond].
   (TandoorBookRepository, FakeHttpAdapter) repository(
@@ -55,7 +61,17 @@ void main() {
     final dio = createTandoorDio(serverUrl, token: 'tda_test')
       ..httpClientAdapter = adapter;
     final client = api.TandoorApi(dio: dio, interceptors: const []).getApiApi();
-    return (TandoorBookRepository(client, dio), adapter);
+    return (
+      TandoorBookRepository(
+        client,
+        dio,
+        searchRecipes: (query, {page = 1, pageSize = 25, cancel}) async {
+          searches.add((query: query, page: page, pageSize: pageSize));
+          return const ResultPage(items: [], totalCount: 0, hasMore: false);
+        },
+      ),
+      adapter,
+    );
   }
 
   List<RequestOptions> apiRequests(FakeHttpAdapter adapter) => [
@@ -77,7 +93,7 @@ void main() {
       ),
     );
 
-    final result = await books.books();
+    final result = (await books.books()).books;
 
     expect(
       [for (final book in result) book.name],
@@ -377,6 +393,19 @@ void main() {
     expect(result.hasMore, isFalse);
   });
 
+  test("finds a dynamic book's recipes with its saved search", () async {
+    final (books, adapter) = repository((_) => jsonResponse(null));
+
+    await books.foundRecipes(112, page: 3, pageSize: 10);
+
+    expect(searches.single, (
+      query: const RecipeQuery(savedSearchOfBook: 112),
+      page: 3,
+      pageSize: 10,
+    ));
+    expect(apiRequests(adapter), isEmpty);
+  });
+
   group('recipeCount', () {
     test('counts the entries of a plain book', () async {
       final (books, adapter) = repository(
@@ -384,7 +413,7 @@ void main() {
       );
       final book = domainBook(0);
 
-      expect(await books.recipeCount(book), 6);
+      expect((await books.recipeCount(book)).count, 6);
 
       final request = apiRequests(adapter).single;
       expect(request.uri.path, '/tandoor/api/recipe/');
@@ -420,10 +449,10 @@ void main() {
         };
         return jsonResponse({...page([]), 'count': count});
       });
-      final book = (await books.books()).single;
+      final book = (await books.books()).books.single;
       adapter.requests.clear();
 
-      expect(await books.recipeCount(book), 2 + 3 - 1);
+      expect((await books.recipeCount(book)).count, 2 + 3 - 1);
 
       final searches = [
         for (final request in apiRequests(adapter))
@@ -452,9 +481,9 @@ void main() {
         }
         return jsonResponse({...page([]), 'count': 2});
       });
-      final book = (await books.books()).single;
+      final book = (await books.books()).books.single;
 
-      expect(await books.recipeCount(book), 2);
+      expect((await books.recipeCount(book)).count, 2);
       expect([
         for (final r in apiRequests(adapter))
           if (r.uri.path.endsWith('/api/recipe/')) r,

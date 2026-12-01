@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/app.dart';
 import 'package:yumdoor/app/app_info.dart';
+import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
@@ -215,7 +216,11 @@ void main() {
           tester,
           location: settingsPath,
           theme: theme,
-          overrides: overrides(),
+          overrides: [
+            ...overrides(),
+            // The seasonal keywords start with the current month.
+            clockProvider.overrideWithValue(() => DateTime(2026, 11, 18, 12)),
+          ],
           routes: [
             GoRoute(
               path: settingsPath,

@@ -157,7 +157,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get offlineBanner =>
-      'Du bist offline. Du siehst geöffnete Rezepte, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.';
+      'Du bist offline. Du siehst geöffnete Rezepte und Bücher, Wochenplan und Einkaufsliste, wie sie zuletzt geladen wurden.';
 
   @override
   String get offlineWriteDisabled =>
@@ -2330,6 +2330,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get bookRemoveRecipe => 'Aus Buch entfernen';
+
+  @override
+  String get bookRecipeNotStored => 'Nicht offline gespeichert';
+
+  @override
+  String get bookRecipeNotStoredHint =>
+      'Dieses Rezept ist nicht offline gespeichert. Sobald du wieder verbunden bist, kannst du es öffnen.';
 
   @override
   String get bookRemoveDynamicOnly =>

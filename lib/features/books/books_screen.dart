@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/platform_providers.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import 'book_editor_sheet.dart';
 import 'book_providers.dart';
@@ -20,7 +22,7 @@ import 'book_screen.dart';
 /// who it is from, and a mark on shared and dynamic books.
 ///
 /// The count of a tile is read when the tile is built. "Neues Buch" opens
-/// the book editor.
+/// the book editor. Offline, the books as last loaded, read-only.
 class BooksScreen extends ConsumerWidget {
   const BooksScreen({super.key});
 
@@ -42,16 +44,16 @@ class BooksScreen extends ConsumerWidget {
     final columns = isWideLayout(context) ? 3 : 2;
     final slivers = switch (books) {
       // While reloading, the list stays.
-      AsyncValue(:final value?) when value.isEmpty => [
+      AsyncValue(:final value?) when value.books.isEmpty => [
         const SliverFillRemaining(hasScrollBody: false, child: _Empty()),
       ],
       AsyncValue(:final value?) => [
         SliverPadding(
           padding: EdgeInsets.only(top: t.space4),
           sliver: SliverList.builder(
-            itemCount: (value.length / columns).ceil(),
+            itemCount: (value.books.length / columns).ceil(),
             itemBuilder: (context, row) => _BookRow(
-              books: value.skip(row * columns).take(columns).toList(),
+              books: value.books.skip(row * columns).take(columns).toList(),
               columns: columns,
             ),
           ),
@@ -96,7 +98,24 @@ class BooksScreen extends ConsumerWidget {
                     ),
                     sliver: SliverMainAxisGroup(
                       slivers: [
-                        SliverToBoxAdapter(child: _Header(books: books.value)),
+                        SliverToBoxAdapter(
+                          child: _Header(
+                            books: books.value?.books,
+                            fromCache: books.value?.cachedAt != null,
+                          ),
+                        ),
+                        // Also while reloading: the list is still the cached
+                        // one.
+                        if (books.value case RecipeBookList(:final cachedAt?))
+                          SliverPadding(
+                            padding: EdgeInsets.only(top: t.space2),
+                            sliver: SliverToBoxAdapter(
+                              child: OfflineAsOf(
+                                cachedAt: cachedAt,
+                                now: ref.watch(clockProvider)(),
+                              ),
+                            ),
+                          ),
                         ...slivers,
                       ],
                     ),
@@ -112,9 +131,12 @@ class BooksScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.books});
+  const _Header({required this.books, required this.fromCache});
 
   final List<RecipeBook>? books;
+
+  /// Whether [books] come from the offline cache, which is read-only.
+  final bool fromCache;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +169,7 @@ class _Header extends StatelessWidget {
         ),
         SizedBox(width: t.space3),
         OfflineDisabled(
+          fromCache: fromCache,
           builder: (context, enabled) => PillButton(
             label: l10n.bookSheetNew,
             icon: Icons.add_rounded,

@@ -18,5 +18,11 @@ abstract class ResultPage<T> with _$ResultPage<T> {
     /// only recipes opened before, matched less precisely than the server
     /// would.
     @Default(false) bool fromCache,
+
+    /// When the page was read from the server, if it is a page stored for
+    /// offline use that answers because the server can't be reached; `null`
+    /// for a page read just now. Unlike [fromCache], the page is as the
+    /// server sent it.
+    DateTime? cachedAt,
   }) = _ResultPage<T>;
 }

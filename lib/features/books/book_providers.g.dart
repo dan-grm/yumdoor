@@ -9,7 +9,8 @@ part of 'book_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// The books the user owns or that are shared with them, in the order
-/// Tandoor gives.
+/// Tandoor gives; offline, as last read, if they were
+/// ([RecipeBookList.cachedAt]).
 ///
 /// Failures are shown with a retry button instead of retrying on their own.
 
@@ -17,20 +18,22 @@ part of 'book_providers.dart';
 final booksProvider = BooksProvider._();
 
 /// The books the user owns or that are shared with them, in the order
-/// Tandoor gives.
+/// Tandoor gives; offline, as last read, if they were
+/// ([RecipeBookList.cachedAt]).
 ///
 /// Failures are shown with a retry button instead of retrying on their own.
 
 final class BooksProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<RecipeBook>>,
-          List<RecipeBook>,
-          FutureOr<List<RecipeBook>>
+          AsyncValue<RecipeBookList>,
+          RecipeBookList,
+          FutureOr<RecipeBookList>
         >
-    with $FutureModifier<List<RecipeBook>>, $FutureProvider<List<RecipeBook>> {
+    with $FutureModifier<RecipeBookList>, $FutureProvider<RecipeBookList> {
   /// The books the user owns or that are shared with them, in the order
-  /// Tandoor gives.
+  /// Tandoor gives; offline, as last read, if they were
+  /// ([RecipeBookList.cachedAt]).
   ///
   /// Failures are shown with a retry button instead of retrying on their own.
   BooksProvider._()
@@ -49,17 +52,59 @@ final class BooksProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<RecipeBook>> $createElement(
+  $FutureProviderElement<RecipeBookList> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<RecipeBook>> create(Ref ref) {
+  FutureOr<RecipeBookList> create(Ref ref) {
     return books(ref);
   }
 }
 
-String _$booksHash() => r'503a1f2d0d1b9971dfa71586bcd39d1d0459018b';
+String _$booksHash() => r'a7f277d267b8c44e610a54fc64b664aa9335ffb6';
+
+/// The ids of the recipes stored for offline use, to tell which recipes of
+/// a book shown from the offline cache open. Read when such a book is shown.
+
+@ProviderFor(storedRecipeIds)
+final storedRecipeIdsProvider = StoredRecipeIdsProvider._();
+
+/// The ids of the recipes stored for offline use, to tell which recipes of
+/// a book shown from the offline cache open. Read when such a book is shown.
+
+final class StoredRecipeIdsProvider
+    extends
+        $FunctionalProvider<AsyncValue<Set<int>>, Set<int>, FutureOr<Set<int>>>
+    with $FutureModifier<Set<int>>, $FutureProvider<Set<int>> {
+  /// The ids of the recipes stored for offline use, to tell which recipes of
+  /// a book shown from the offline cache open. Read when such a book is shown.
+  StoredRecipeIdsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'storedRecipeIdsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$storedRecipeIdsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<Set<int>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Set<int>> create(Ref ref) {
+    return storedRecipeIds(ref);
+  }
+}
+
+String _$storedRecipeIdsHash() => r'97a508b2731d6ca94412f16306d75ea148688661';
 
 /// How many recipes [book] holds. Read per tile, when it is built, so a
 /// long list of books doesn't start all its counts at once; kept while the
@@ -121,7 +166,7 @@ final class BookRecipeCountProvider
   }
 }
 
-String _$bookRecipeCountHash() => r'482d8a25b60b8cd43d7dd72ddb53a787a4785cc3';
+String _$bookRecipeCountHash() => r'1858014abfc8178e88722aec7b88850715c24cbe';
 
 /// How many recipes [book] holds. Read per tile, when it is built, so a
 /// long list of books doesn't start all its counts at once; kept while the
@@ -209,7 +254,7 @@ final class BookRecipesProvider
   }
 }
 
-String _$bookRecipesHash() => r'd5a4ab516be2e25cbd5221d2faf64f01b5af2e75';
+String _$bookRecipesHash() => r'45ad76def54f188b6a766a42d7f93363a5c3d502';
 
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved

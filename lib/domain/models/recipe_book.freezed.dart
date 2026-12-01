@@ -360,4 +360,283 @@ $SavedFilterCopyWith<$Res>? get savedSearch {
 }
 }
 
+/// @nodoc
+mixin _$RecipeBookList {
+
+ List<RecipeBook> get books;/// When the books were read from the server, if they come from the
+/// offline cache because it can't be reached; `null` for books read just
+/// now.
+ DateTime? get cachedAt;
+/// Create a copy of RecipeBookList
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RecipeBookListCopyWith<RecipeBookList> get copyWith => _$RecipeBookListCopyWithImpl<RecipeBookList>(this as RecipeBookList, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as RecipeBookList;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeBookList&&const DeepCollectionEquality().equals(other.books, _this.books)&&(identical(other.cachedAt, _this.cachedAt) || other.cachedAt == _this.cachedAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as RecipeBookList;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.books),_this.cachedAt);
+}
+
+@override
+String toString() {
+  final _this = this as RecipeBookList;
+  return 'RecipeBookList(books: ${_this.books}, cachedAt: ${_this.cachedAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RecipeBookListCopyWith<$Res>  {
+  factory $RecipeBookListCopyWith(RecipeBookList value, $Res Function(RecipeBookList) _then) = _$RecipeBookListCopyWithImpl;
+@useResult
+$Res call({
+ List<RecipeBook> books, DateTime? cachedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$RecipeBookListCopyWithImpl<$Res>
+    implements $RecipeBookListCopyWith<$Res> {
+  _$RecipeBookListCopyWithImpl(this._self, this._then);
+
+  final RecipeBookList _self;
+  final $Res Function(RecipeBookList) _then;
+
+/// Create a copy of RecipeBookList
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? books = null,Object? cachedAt = freezed,}) {
+  return _then(RecipeBookList(
+books: null == books ? _self.books : books // ignore: cast_nullable_to_non_nullable
+as List<RecipeBook>,cachedAt: freezed == cachedAt ? _self.cachedAt : cachedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RecipeBookList].
+extension RecipeBookListPatterns on RecipeBookList {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RecipeBookList value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RecipeBookList() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RecipeBookList value)  $default,){
+final _that = this;
+switch (_that) {
+case _RecipeBookList():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RecipeBookList value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RecipeBookList() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<RecipeBook> books,  DateTime? cachedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RecipeBookList() when $default != null:
+return $default(_that.books,_that.cachedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<RecipeBook> books,  DateTime? cachedAt)  $default,) {final _that = this;
+switch (_that) {
+case _RecipeBookList():
+return $default(_that.books,_that.cachedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<RecipeBook> books,  DateTime? cachedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _RecipeBookList() when $default != null:
+return $default(_that.books,_that.cachedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _RecipeBookList implements RecipeBookList {
+  const _RecipeBookList({required  List<RecipeBook> books, this.cachedAt}): _books = books;
+  
+
+ final  List<RecipeBook> _books;
+@override List<RecipeBook> get books {
+  if (_books is EqualUnmodifiableListView) return _books;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_books);
+}
+
+/// When the books were read from the server, if they come from the
+/// offline cache because it can't be reached; `null` for books read just
+/// now.
+@override final  DateTime? cachedAt;
+
+/// Create a copy of RecipeBookList
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RecipeBookListCopyWith<_RecipeBookList> get copyWith => __$RecipeBookListCopyWithImpl<_RecipeBookList>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeBookList&&const DeepCollectionEquality().equals(other.books, _books)&&(identical(other.cachedAt, cachedAt) || other.cachedAt == cachedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_books),cachedAt);
+}
+
+@override
+String toString() {
+    return 'RecipeBookList(books: $books, cachedAt: $cachedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RecipeBookListCopyWith<$Res> implements $RecipeBookListCopyWith<$Res> {
+  factory _$RecipeBookListCopyWith(_RecipeBookList value, $Res Function(_RecipeBookList) _then) = __$RecipeBookListCopyWithImpl;
+@override @useResult
+$Res call({
+ List<RecipeBook> books, DateTime? cachedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$RecipeBookListCopyWithImpl<$Res>
+    implements _$RecipeBookListCopyWith<$Res> {
+  __$RecipeBookListCopyWithImpl(this._self, this._then);
+
+  final _RecipeBookList _self;
+  final $Res Function(_RecipeBookList) _then;
+
+/// Create a copy of RecipeBookList
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? books = null,Object? cachedAt = freezed,}) {
+  return _then(_RecipeBookList(
+books: null == books ? _self._books : books // ignore: cast_nullable_to_non_nullable
+as List<RecipeBook>,cachedAt: freezed == cachedAt ? _self.cachedAt : cachedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
 // dart format on

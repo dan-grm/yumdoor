@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/offline.dart';
+import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
@@ -14,6 +16,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/markdown_text.dart';
+import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
@@ -28,6 +31,9 @@ String bookLocation(int id) => '/books/$id';
 /// One recipe book with its recipes: the ones added to it in the order they
 /// were added, then, for a dynamic book, what its saved search finds. Cards
 /// are the same as in search results; a tap opens the recipe.
+///
+/// Offline, the book as last loaded, read-only; recipes that aren't stored
+/// for offline use say so instead of opening.
 class BookScreen extends ConsumerWidget {
   const BookScreen({super.key, required this.bookId});
 
@@ -37,13 +43,22 @@ class BookScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final books = ref.watch(booksProvider);
-    final book = books.value?.where((b) => b.id == bookId).firstOrNull;
+    final book = books.value?.books.where((b) => b.id == bookId).firstOrNull;
     return UpScope(
       onUp: () => context.go(booksPath),
       child: Scaffold(
         body: SafeArea(
           bottom: false,
           child: switch (books) {
+            // Not in the books as last loaded: it may be new.
+            AsyncValue(:final value?)
+                when book == null && value.cachedAt != null =>
+              _Frame(
+                child: FailureView(
+                  error: const OfflineFailure(),
+                  onRetry: () => ref.invalidate(booksProvider),
+                ),
+              ),
             AsyncValue(value: _?) when book == null => _Frame(
               child: Center(
                 child: Text(
@@ -55,7 +70,10 @@ class BookScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            AsyncValue(value: _?) => _Recipes(book: book!),
+            AsyncValue(:final value?) => _Recipes(
+              book: book!,
+              booksCachedAt: value.cachedAt,
+            ),
             AsyncError(:final error) => _Frame(
               child: FailureView(
                 error: error,
@@ -114,12 +132,14 @@ class _BackButton extends StatelessWidget {
 }
 
 class _EditButton extends StatelessWidget {
-  const _EditButton({required this.book});
+  const _EditButton({required this.book, required this.fromCache});
 
   final RecipeBook book;
+  final bool fromCache;
 
   @override
   Widget build(BuildContext context) => OfflineDisabled(
+    fromCache: fromCache,
     builder: (context, enabled) => RoundIconButton(
       icon: Icons.edit_outlined,
       label: context.l10n.bookEdit,
@@ -141,19 +161,36 @@ class _EditButton extends StatelessWidget {
 }
 
 class _Recipes extends ConsumerWidget {
-  const _Recipes({required this.book});
+  const _Recipes({required this.book, required this.booksCachedAt});
 
   final RecipeBook book;
+
+  /// When the list of books [book] comes from was read, if it is shown from
+  /// the offline cache.
+  final DateTime? booksCachedAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final provider = bookRecipesProvider(book);
     final recipes = ref.watch(provider);
+    // The book or its recipes come from the offline cache: read-only, with
+    // when the oldest part was loaded.
+    final cachedAt = switch ((recipes.value?.cachedAt, booksCachedAt)) {
+      (final a?, final b?) => a.isBefore(b) ? a : b,
+      (final a, final b) => a ?? b,
+    };
+    final fromCache = cachedAt != null;
+    // Offline, only stored recipes open; until they are known, all do. After
+    // a mere timeout the server may answer, so all of them try.
+    final stored = ref.watch(isOfflineProvider)
+        ? ref.watch(storedRecipeIdsProvider).value
+        : null;
 
     Future<void> refresh() async {
       ref.invalidate(provider);
       ref.invalidate(bookRecipeCountProvider(book));
+      ref.invalidate(storedRecipeIdsProvider);
       try {
         await ref.read(provider.future);
       } on Object {
@@ -188,11 +225,21 @@ class _Recipes extends ConsumerWidget {
                         const Spacer(),
                         // Only the owner can edit a book
                         // (docs/TANDOOR_API.md#recipe-books).
-                        if (book.own) _EditButton(book: book),
+                        if (book.own)
+                          _EditButton(book: book, fromCache: fromCache),
                       ],
                     ),
                     SizedBox(height: t.space3),
                     _Header(book: book),
+                    // Also while reloading: what is shown is still the
+                    // cached book.
+                    if (cachedAt != null) ...[
+                      SizedBox(height: t.space2),
+                      OfflineAsOf(
+                        cachedAt: cachedAt,
+                        now: ref.watch(clockProvider)(),
+                      ),
+                    ],
                     SizedBox(height: t.space3),
                   ],
                 ),
@@ -219,22 +266,30 @@ class _Recipes extends ConsumerWidget {
                         );
                       }
                       final recipe = items[index];
+                      final notStored =
+                          stored != null && !stored.contains(recipe.id);
                       return Padding(
                         padding: EdgeInsets.only(bottom: t.space2),
                         child: RecipeCard(
                           title: recipe.name,
                           image: recipe.image,
-                          meta: RecipeMetaLine(
-                            time: recipe.workingTime + recipe.waitingTime,
-                            rating: recipe.rating,
-                            lastCooked: recipe.lastCooked,
-                          ),
-                          onTap: () =>
-                              unawaited(context.push('/recipe/${recipe.id}')),
+                          meta: notStored
+                              ? Text(context.l10n.bookRecipeNotStored)
+                              : RecipeMetaLine(
+                                  time: recipe.workingTime + recipe.waitingTime,
+                                  rating: recipe.rating,
+                                  lastCooked: recipe.lastCooked,
+                                ),
+                          onTap: notStored
+                              ? () => _sayNotStored(context)
+                              : () => unawaited(
+                                  context.push('/recipe/${recipe.id}'),
+                                ),
                           trailing: _RecipeMenu(
                             book: book,
                             recipe: recipe,
                             isEntry: state.entryIds.contains(recipe.id),
+                            fromCache: fromCache,
                           ),
                         ),
                       );
@@ -259,6 +314,20 @@ class _Recipes extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Says that a recipe of a book shown offline isn't stored, so it can't be
+/// opened.
+void _sayNotStored(BuildContext context) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(context.l10n.bookRecipeNotStoredHint),
+        persist: false,
+        duration: bookFailureSnackBarDuration,
+      ),
+    );
 }
 
 /// Name, description, who it is from and, for a dynamic book, its saved
@@ -415,11 +484,15 @@ class _RecipeMenu extends ConsumerWidget {
     required this.book,
     required this.recipe,
     required this.isEntry,
+    required this.fromCache,
   });
 
   final RecipeBook book;
   final RecipeSummary recipe;
   final bool isEntry;
+
+  /// Whether the book is shown from the offline cache, which is read-only.
+  final bool fromCache;
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -482,6 +555,7 @@ class _RecipeMenu extends ConsumerWidget {
         ? l10n.bookRemoveDynamicOnly
         : null;
     return OfflineDisabled(
+      fromCache: fromCache,
       builder: (context, enabled) => PopupMenuButton<_RecipeAction>(
         enabled: enabled,
         tooltip: l10n.bookRecipeMenu(recipe.name),

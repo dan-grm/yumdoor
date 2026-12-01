@@ -281,7 +281,7 @@ void main() {
       tester,
     ) async {
       addEntry(4, 7, 'Zucchinipfanne');
-      recipes.savedSearches[4] = {2};
+      books.found[4] = [_summary(2, 'Apfelkuchen')];
       await pumpBook(tester, 4);
       expect(find.text('Apfelkuchen'), findsOneWidget);
 

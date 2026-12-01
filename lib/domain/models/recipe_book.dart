@@ -40,3 +40,16 @@ abstract class RecipeBook with _$RecipeBook {
   /// Whether it holds what its [savedSearch] finds, next to its entries.
   bool get isDynamic => savedSearch != null;
 }
+
+/// The books the book repository lists.
+@freezed
+abstract class RecipeBookList with _$RecipeBookList {
+  const factory RecipeBookList({
+    required List<RecipeBook> books,
+
+    /// When the books were read from the server, if they come from the
+    /// offline cache because it can't be reached; `null` for books read just
+    /// now.
+    DateTime? cachedAt,
+  }) = _RecipeBookList;
+}

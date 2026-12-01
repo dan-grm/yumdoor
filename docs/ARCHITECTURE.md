@@ -186,7 +186,8 @@ shows the origin and explains the constraint.
 ## Offline cache
 
 - Read-only offline, except for checking shopping list entries off (below): recipes the user has opened (and, from M4, the recipes of the meal plans the planner shows), the
-  plans of the weeks the planner showed and the last loaded shopping list are stored in Drift (`lib/data/cache/`).
+  plans of the weeks the planner showed, the last loaded shopping list and the books (with the first pages of the
+  books opened) are stored in Drift (`lib/data/cache/`).
 - Stored as domain models serialized to JSON (`Recipe.fromJson`/`toJson`) in a `cached_recipe` table (id, name,
   imageUrl, updatedAt, json, lastOpenedAt), plus images as bytes in `cached_image`. Simple, and a domain model change
   only needs a bump of `CacheDatabase.schemaVersion`; any version change (up or down) drops all rows. No need to
@@ -215,9 +216,26 @@ shows the origin and explains the constraint.
   an incremental read fails, pull to refresh on a list already shown says the server can't be reached, and the first
   poll once the server answers reads the list in full. The cache
   holds only what the server has; the offline check-off queue lives in a table of its own and is shown on top of it.
+- Books (M6): `CachingBookRepository` stores the list of books (`cached_book`, one row per book as JSON written by
+  `BookCache`, since `RecipeBook` has no JSON of its own, with its last recipe count; when the list was read is in
+  `cached_value`) and, per book opened, the first 4 pages of its recipes (`cached_book_page`, `RecipeSummary` JSON by
+  book, kind, page and page size): those added to it (`addedRecipes`) and, for a dynamic book, those its saved search
+  finds (`foundRecipes`, which the book screen reads instead of the universal search so it can be cached the same
+  way; the search reads those 100 at a time, so their pages can be larger). A later page is stored only after a first
+  page read before it in the same session, and a first page drops the later pages of the same book and kind; a new
+  list of books drops the pages and counts of books no longer in it. Offline, the same reads answer from it with
+  `RecipeBookList.cachedAt` / `ResultPage.cachedAt` (counts: `BookRecipeCount.cachedAt`); the books tab and the book
+  screen say "Offline · Stand vom …" and stay read-only (also after a mere timeout, `OfflineDisabled.fromCache`).
+  They read again once the app counts as online (`reloadWhenOnline`); the list of books also after 15 s when only a
+  request timed out, the book and the counts not (that would take the user back to the first page, or send every
+  count again, every few seconds while the server is slow): pull to refresh reads them. A dynamic book whose found
+  recipes weren't stored shows its stored added recipes with a retry below. On a book shown offline, recipes that
+  aren't in the recipe cache (`OfflineCache.recipeIds`) say "Nicht offline gespeichert" and don't open; a book not in
+  the stored list says the server can't be reached. Book changes are only made online; the screens read the books
+  again after each.
 - The caching repositories note `CacheDatabase.clears` when their session starts and store nothing once logout
   cleared the cache, so a request that ends late (or starts before the session's repositories are gone) can't bring
-  back the previous user's recipes, saved searches, plans or list. A list shown from the cache is read-only even when
+  back the previous user's recipes, saved searches, plans, list or books. A list shown from the cache is read-only even when
   the app doesn't count as offline (a request that timed out).
 - `ConnectivityService` plus requests drive the `isOffline` provider (`lib/app/offline.dart`): a request that can't
   connect sets it, any answer from the server (errors included) or the network coming back clears it. When offline,
