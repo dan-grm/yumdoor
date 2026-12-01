@@ -41,7 +41,7 @@ final class FeedProvider extends $AsyncNotifierProvider<Feed, FeedState> {
   Feed create() => Feed();
 }
 
-String _$feedHash() => r'491453739385e9c63ba14798a0fd1b3fed4d02e9';
+String _$feedHash() => r'a6d401ceed1989cc76d8fbcea27278caa277d3b6';
 
 /// The space's cook log, newest first, loaded page by page; offline, the
 /// first page as last read, if it was stored ([FeedState.cachedAt]). Starts

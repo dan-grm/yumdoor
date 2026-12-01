@@ -117,21 +117,23 @@ final class PlannedRecipeFamily extends $Family
 }
 
 /// What other users of the space cooked lately, newest first, at most
-/// [homeActivityCount]. The current user's own entries are left out.
-/// Offline, taken from the feed's first page as last read, if it was stored
-/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
-/// to refresh, when the start tab is shown again and when the server can be
-/// reached again.
+/// [homeActivityCount]. The current user's own entries are left out (all
+/// are shown if the user isn't known, offline without it stored). Offline,
+/// taken from the latest entries as last read (by this or the feed), if they
+/// were stored ([OthersActivity.cachedAt]). Kept while the app runs;
+/// invalidated by pull to refresh, when the start tab is shown again and
+/// when the server can be reached again.
 
 @ProviderFor(othersActivity)
 final othersActivityProvider = OthersActivityProvider._();
 
 /// What other users of the space cooked lately, newest first, at most
-/// [homeActivityCount]. The current user's own entries are left out.
-/// Offline, taken from the feed's first page as last read, if it was stored
-/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
-/// to refresh, when the start tab is shown again and when the server can be
-/// reached again.
+/// [homeActivityCount]. The current user's own entries are left out (all
+/// are shown if the user isn't known, offline without it stored). Offline,
+/// taken from the latest entries as last read (by this or the feed), if they
+/// were stored ([OthersActivity.cachedAt]). Kept while the app runs;
+/// invalidated by pull to refresh, when the start tab is shown again and
+/// when the server can be reached again.
 
 final class OthersActivityProvider
     extends
@@ -142,11 +144,12 @@ final class OthersActivityProvider
         >
     with $FutureModifier<OthersActivity>, $FutureProvider<OthersActivity> {
   /// What other users of the space cooked lately, newest first, at most
-  /// [homeActivityCount]. The current user's own entries are left out.
-  /// Offline, taken from the feed's first page as last read, if it was stored
-  /// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
-  /// to refresh, when the start tab is shown again and when the server can be
-  /// reached again.
+  /// [homeActivityCount]. The current user's own entries are left out (all
+  /// are shown if the user isn't known, offline without it stored). Offline,
+  /// taken from the latest entries as last read (by this or the feed), if they
+  /// were stored ([OthersActivity.cachedAt]). Kept while the app runs;
+  /// invalidated by pull to refresh, when the start tab is shown again and
+  /// when the server can be reached again.
   OthersActivityProvider._()
     : super(
         from: null,
@@ -173,4 +176,4 @@ final class OthersActivityProvider
   }
 }
 
-String _$othersActivityHash() => r'd30527a2b568be6c4df1542270c5db29f106a8c0';
+String _$othersActivityHash() => r'2b4454e61d45619be7f76023bee0a993895a38aa';
