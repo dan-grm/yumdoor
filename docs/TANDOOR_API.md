@@ -371,6 +371,23 @@ steps and ingredients) plus `internal: true`.
   - **Someone else's private recipe** shows up: the cook log isn't filtered by recipe visibility, but
     `GET /api/recipe/<id>/` answers **403** to everyone but its author and the users it is shared with. Yumdoor
     leaves those entries out.
+- **Feed** (`CookLogRepository.feed`): reads pages of 25 from the end, as `recent` does, until it has 20 entries
+  it can show, and returns a cursor with the next page number and the lowest id shown. New entries get higher ids
+  and land after the pages already read; a deletion moves the later entries one place towards page 1, so the next
+  page may repeat entries already shown (dropped by the id) but never skips one. Entries are sorted by
+  `created_at` within each feed page only, so an entry logged later with an old date appears on the page of when it
+  was logged, at the bottom. Own entries are included.
+- **History** (`CookLogRepository.history`): `GET /api/cook-log/?recipe=<id>` with `page_size=200`, all pages, sorted
+  by `created_at` on the client.
+- **Editing** (checked on 2.6.15): `PATCH /api/cook-log/<id>/` changes only the fields sent. `servings`, `rating`
+  and `comment` are cleared with an explicit `null` (the generated `PatchedCookLog` leaves `null` out, so Yumdoor
+  sends JSON through Dio); `comment: ""` is stored as `""`. `created_at` is settable on create and PATCH, with no
+  range check: `1990-01-01` and `2099-01-01` are both accepted, a time without zone is read in the server's time
+  zone (Yumdoor always sends UTC), and responses carry the server's zone offset. `created_by` is read-only;
+  `recipe` can be changed (Yumdoor never sends it). Someone else's entry gets **403**, except for space admins,
+  who may edit and delete anyone's. Yumdoor lets everyone, admins included, edit and delete only their own: it
+  reads the entry first and throws `UnauthorizedFailure` itself. Changing `created_at` doesn't change the id, so
+  the entry keeps its place in the id-ordered list.
 - **`last_cooked` on recipes is always `null`** in 2.6.15, in the list and the detail: the queryset annotates
   `lastcooked` (`managers.py:60`), but `RecipeSerializer` reads `last_cooked`. The `cookedon_*` filters and the
   `lastcooked` sort order work. Yumdoor reads the recipe's cook log instead (`GET /api/cook-log/?recipe=<id>`,

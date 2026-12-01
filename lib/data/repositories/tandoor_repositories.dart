@@ -72,6 +72,7 @@ class TandoorRepositories {
     final currentUser = CurrentUser(apiClient);
     final cookLogs = TandoorCookLogRepository(
       apiClient,
+      dio,
       currentUser: currentUser,
       storedRecipe: switch (cache) {
         final cache? => (id) async => (await cache.peek(id))?.summary,

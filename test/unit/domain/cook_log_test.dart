@@ -47,5 +47,58 @@ void main() {
     test('rejects servings below 1', () {
       expect(() => NewCookLog(recipeId: 7, servings: 0), throwsArgumentError);
     });
+
+    test('keeps when an entry logged later was cooked', () {
+      final cookedAt = DateTime.utc(2026, 11, 1, 19);
+
+      expect(
+        NewCookLog(recipeId: 7, servings: 1, cookedAt: cookedAt).cookedAt,
+        cookedAt,
+      );
+      expect(NewCookLog(recipeId: 7, servings: 1).cookedAt, isNull);
+    });
+  });
+
+  group('CookLogEdit', () {
+    final cookedAt = DateTime.utc(2026, 11, 1, 19);
+
+    test('keeps the values and a trimmed comment', () {
+      final edit = CookLogEdit(
+        servings: 2,
+        rating: 3,
+        comment: ' Zu salzig. ',
+        cookedAt: cookedAt,
+      );
+
+      expect(edit.servings, 2);
+      expect(edit.rating, 3);
+      expect(edit.comment, 'Zu salzig.');
+      expect(edit.cookedAt, cookedAt);
+    });
+
+    test('no rating, no servings or a blank comment clears them', () {
+      final edit = CookLogEdit(
+        servings: null,
+        comment: ' ',
+        cookedAt: cookedAt,
+      );
+
+      expect(edit.servings, isNull);
+      expect(edit.rating, isNull);
+      expect(edit.comment, isNull);
+    });
+
+    test('rejects ratings outside 1 to 5 and servings below 1', () {
+      for (final rating in [0, 6]) {
+        expect(
+          () => CookLogEdit(servings: 1, rating: rating, cookedAt: cookedAt),
+          throwsArgumentError,
+        );
+      }
+      expect(
+        () => CookLogEdit(servings: 0, cookedAt: cookedAt),
+        throwsArgumentError,
+      );
+    });
   });
 }
