@@ -2941,6 +2941,10 @@
   "@shoppingItemsGroupName": {
     "description": "Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children)."
   },
+  "shoppingItemsGroupNameTaken": "Einkaufsartikel (Yumdoor)",
+  "@shoppingItemsGroupNameTaken": {
+    "description": "Name of the shopping items group food if a food called like shoppingItemsGroupName already exists in Tandoor."
+  },
   "shoppingItemsGroupDescription": "Dinge auf der Einkaufsliste, die keine Lebensmittel sind. Yumdoor zeigt sie nicht bei den Zutaten. Bitte diese Beschreibung nicht ändern.",
   "@shoppingItemsGroupDescription": {
     "description": "Description of the shopping items group food in Tandoor; Yumdoor appends a fixed marker it recognizes the group by."
@@ -3087,21 +3091,15 @@
   "@settingsSeasonalAdd": {
     "description": "Accessible label of the chip that adds a seasonal keyword to a month.",
     "placeholders": {
-      "month": {
-        "type": "String"
-      }
+      "month": {"type": "String"}
     }
   },
   "settingsSeasonalRemove": "{keyword} aus {month} entfernen",
   "@settingsSeasonalRemove": {
     "description": "Accessible label of a seasonal keyword chip; tapping it removes the keyword from the month.",
     "placeholders": {
-      "keyword": {
-        "type": "String"
-      },
-      "month": {
-        "type": "String"
-      }
+      "keyword": {"type": "String"},
+      "month": {"type": "String"}
     }
   },
   "settingsSeasonalCopy": "Für mehrere Monate übernehmen",
@@ -3112,9 +3110,7 @@
   "@settingsSeasonalCopyTitle": {
     "description": "Title of the sheet that picks the months to copy a month's keywords to.",
     "placeholders": {
-      "month": {
-        "type": "String"
-      }
+      "month": {"type": "String"}
     }
   },
   "settingsSeasonalCopyBody": "Ersetzt die Stichwörter der gewählten Monate.",

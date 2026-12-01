@@ -468,7 +468,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       );
       failure = ServerFailure(cause: error);
     }
-    ref.invalidate(shoppingFoodKindProvider(foodId));
+    if (mounted) ref.invalidate(shoppingFoodKindProvider(foodId));
     _show(
       messenger,
       (context) => switch ((failure, kind)) {
@@ -552,7 +552,17 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             groupText: groupText,
             category: food.category?.name,
           );
-    } on Failure catch (failure) {
+    } on Object catch (error, stack) {
+      if (error is! Failure) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'shopping',
+          ),
+        );
+      }
+      final failure = error is Failure ? error : ServerFailure(cause: error);
       _show(
         messenger,
         (context) => context.l10n.shoppingRenameFailed(
@@ -900,6 +910,7 @@ enum _RowAction { rename, onHand, delete, notFood }
 /// created, in the app's language.
 ShoppingItemsGroupText _groupText(AppLocalizations l10n) => (
   name: l10n.shoppingItemsGroupName,
+  takenName: l10n.shoppingItemsGroupNameTaken,
   description: l10n.shoppingItemsGroupDescription,
 );
 

@@ -644,16 +644,20 @@ items group** (`lib/domain/services/shopping_items.dart`). Checked on 2.6.15 as 
 - **"Artikel hinzufügen" and "Umbenennen"** use a food or shopping item whose name matches ignoring case
   (`GET /api/food/?query=`); only a new name is created and moved into the group. `query` doesn't search plural
   names, so a typed plural ("Karotten") reaches `POST /api/food/`, which returns that food ("Karotte"); a returned
-  food with another name, or one that has a parent, is left where it is. A food someone else creates with the same
-  name between the lookup and the POST would be moved into the group, too.
+  food with another name, one that has a parent, or one that a recipe has, is left where it is (the POST answers 201
+  either way, and with a fuzzy search preference `query` may not list the food). If moving fails, the new food stays
+  at the top and the item is added all the same. A food someone else creates with the same name between the lookup
+  and the POST, in no recipe yet, would be moved into the group, too.
 - **"Kein Lebensmittel"** moves the food of a row into the group, only if no recipe the user can see has it:
   `GET /api/recipe/?foods_or=<id>&page_size=1` (`count`), which includes the food's children. Recipes that are
   private to someone else don't count, so such a food could be moved. A shopping entry's nested `food` has no
   `parent`, so the row's food is read (`GET /api/food/{id}/`), and its parents up to the group.
 - **Hidden** in the recipe editor's food picker and the search's food picker and text search (each food's parents
   are read once per session to find the group). Cookable now and the similarity recommendations work on recipes'
-  ingredients, which the group's foods aren't. A food of the group picked or created by name in the recipe editor
-  (Tandoor returns the existing one) is moved back to the top, as it is an ingredient now.
+  ingredients, which the group's foods aren't. A food of the group created by name in the recipe editor's food picker
+  (Tandoor returns the existing one) is moved back to the top, as it is an ingredient now. One that comes into a
+  recipe through a typed ingredient line (the parser and the recipe write get foods by name) stays in the group and
+  so stays hidden.
 
 ## Recipe books
 

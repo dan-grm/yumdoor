@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yumdoor/core/cancellation.dart';
+import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
 
 import '../../fakes/fake_food_keyword_repositories.dart';
 
 void main() {
-  const text = (name: 'Einkaufsartikel', description: 'Keine Lebensmittel.');
+  const text = (
+    name: 'Einkaufsartikel',
+    takenName: 'Einkaufsartikel (Yumdoor)',
+    description: 'Keine Lebensmittel.',
+  );
   const marker = shoppingItemsMarker;
   const theGroup = Food(
     id: 50,
@@ -78,6 +84,40 @@ void main() {
       expect(again.id, food.id);
       expect(foods.foods.where((f) => f.name == 'Oropax'), hasLength(1));
       expect(groups(), hasLength(1));
+    });
+
+    test(
+      'a food in recipes the name search missed stays where it is',
+      () async {
+        foods = _NoSearch(const [Food(id: 9, name: 'Ei')])..inRecipes.add(9);
+
+        final food = await items().foodFor('ei', groupText: text);
+
+        expect(food.id, 9);
+        expect(foods.moves, isEmpty);
+      },
+    );
+
+    test('if moving fails, the new food is used at the top', () async {
+      foods = _FailingMove(const [karotte]);
+
+      final food = await items().foodFor('Oropax', groupText: text);
+
+      expect(food.name, 'Oropax');
+      expect(food.parentId, isNull);
+    });
+
+    test('a group deleted in Tandoor meanwhile is created anew', () async {
+      foods.foods.add(theGroup);
+      final shopping = items();
+      await shopping.group(text);
+      foods.foods.remove(theGroup);
+
+      final food = await shopping.foodFor('Oropax', groupText: text);
+
+      final created = groups().single;
+      expect(created.id, isNot(theGroup.id));
+      expect(food.parentId, created.id);
     });
 
     test('an existing group is used', () async {
@@ -163,7 +203,11 @@ void main() {
       final device = items();
       expect(await device.findGroup(), isNull);
       // Meanwhile another device, in English, creates it.
-      await items().group((name: 'Shopping items', description: 'Not food.'));
+      await items().group((
+        name: 'Shopping items',
+        takenName: 'Shopping items (Yumdoor)',
+        description: 'Not food.',
+      ));
 
       final found = await device.group(text);
 
@@ -189,6 +233,29 @@ void main() {
     const lauch = Food(id: 11, name: 'Lauch', parentId: 10);
 
     setUp(() => foods.foods.addAll([theGroup, oropax, deeper, gemuese, lauch]));
+
+    test('notices a food moved in or out with what is below it', () async {
+      const lower = Food(id: 12, name: 'Lauchringe', parentId: 11);
+      foods.foods.add(lower);
+      final shopping = items();
+      expect(await shopping.withoutShoppingItems([lower]), [lower]);
+
+      await shopping.moveToGroup(gemuese.id, groupText: text);
+      expect(await shopping.withoutShoppingItems([lower]), isEmpty);
+
+      final moved = foods.foods.firstWhere((f) => f.id == gemuese.id);
+      await shopping.asIngredient(moved);
+      expect(await shopping.withoutShoppingItems([lower]), [lower]);
+    });
+
+    test('a parent that fails for several foods hides none of them', () async {
+      final shown = await items().withoutShoppingItems([
+        const Food(id: 97, name: 'Waise 1', parentId: 98),
+        const Food(id: 99, name: 'Waise 2', parentId: 98),
+      ]);
+
+      expect(shown, hasLength(2));
+    });
 
     test('leaves out the group and what is below it', () async {
       final shown = await items().withoutShoppingItems([
@@ -293,4 +360,25 @@ void main() {
       );
     });
   });
+}
+
+/// Finds nothing by name, like a search with more matches than asked for.
+class _NoSearch extends FakeFoodRepository {
+  _NoSearch(super.foods);
+
+  @override
+  Future<List<Food>> autocomplete(
+    String query, {
+    int limit = 10,
+    CancelSignal? cancel,
+  }) async => const [];
+}
+
+/// Can't move foods.
+class _FailingMove extends FakeFoodRepository {
+  _FailingMove(super.foods);
+
+  @override
+  Future<void> move(int foodId, {required int? parentId}) async =>
+      throw const ServerFailure();
 }

@@ -2023,6 +2023,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingItemsGroupName => 'Einkaufsartikel';
 
   @override
+  String get shoppingItemsGroupNameTaken => 'Einkaufsartikel (Yumdoor)';
+
+  @override
   String get shoppingItemsGroupDescription =>
       'Dinge auf der Einkaufsliste, die keine Lebensmittel sind. Yumdoor zeigt sie nicht bei den Zutaten. Bitte diese Beschreibung nicht ändern.';
 

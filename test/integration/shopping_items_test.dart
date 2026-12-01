@@ -10,6 +10,7 @@ import 'seeded_tandoor.dart';
 
 const _groupText = (
   name: 'Einkaufsartikel',
+  takenName: 'Einkaufsartikel (Yumdoor)',
   description: 'Dinge, die keine Lebensmittel sind.',
 );
 

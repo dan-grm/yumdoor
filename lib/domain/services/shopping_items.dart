@@ -16,9 +16,13 @@ const shoppingItemsMarker = '[yumdoor:shopping-items]';
 const _maxDepth = 16;
 
 /// The name and description of the shopping items group if it has to be
-/// created, in the app's language. The description gets the
-/// [shoppingItemsMarker].
-typedef ShoppingItemsGroupText = ({String name, String description});
+/// created, in the app's language: [name], or [takenName] if a food has that
+/// name already. The description gets the [shoppingItemsMarker].
+typedef ShoppingItemsGroupText = ({
+  String name,
+  String takenName,
+  String description,
+});
 
 /// What a food on the shopping list is to Yumdoor.
 enum ShoppingFoodKind {
@@ -78,13 +82,10 @@ class ShoppingItems {
     if (parentId == null || depth == 0) return false;
     final group = _group;
     if (group != null && group.id == parentId) return true;
-    final known = _inGroup[parentId];
-    if (known != null) return known;
-    final lookup = () async {
+    final lookup = _inGroup[parentId] ??= () async {
       final parent = await _foods.fetchFood(parentId);
       return isGroup(parent) || await _isInGroup(parent.parentId, depth - 1);
     }();
-    _inGroup[parentId] = lookup;
     try {
       return await lookup;
     } on Failure {
@@ -92,6 +93,14 @@ class ShoppingItems {
       if (identical(_inGroup[parentId], lookup)) _inGroup.remove(parentId);
       return false;
     }
+  }
+
+  /// After [foodId] moved to [inGroup] or out: what was cached for the foods
+  /// below it may be wrong now.
+  void _moved(int foodId, {required bool inGroup}) {
+    _inGroup
+      ..clear()
+      ..[foodId] = Future.value(inGroup);
   }
 
   /// [foods] without the shopping items group and its children, in order.
@@ -140,7 +149,7 @@ class ShoppingItems {
   /// found none: another device may have created it meanwhile. Tandoor gets
   /// or creates foods by name, so two devices in the same language end up
   /// with the same group. If the name is taken by a food that isn't the
-  /// group, the name gets " (Yumdoor)".
+  /// group, it gets the other name of [text].
   Future<Food> group(ShoppingItemsGroupText text) {
     if (_group case final group?) return Future.value(group);
     return _ensuring ??= _ensure(text).whenComplete(() => _ensuring = null);
@@ -149,7 +158,7 @@ class ShoppingItems {
   Future<Food> _ensure(ShoppingItemsGroupText text) async {
     if (await findGroup() case final found?) return found;
     final description = '${text.description}\n\n$shoppingItemsMarker';
-    for (final name in [text.name, '${text.name} (Yumdoor)']) {
+    for (final name in [text.name, text.takenName]) {
       final food = await _foods.create(name, description: description);
       if (isGroup(food) && food.parentId == null) return _group = food;
     }
@@ -166,6 +175,9 @@ class ShoppingItems {
   ///
   /// A new food is created at the top first and then moved into the group,
   /// as Tandoor can't create it there. If that fails, it stays at the top.
+  /// Tandoor doesn't say whether it created the food, and its name search
+  /// may miss one (fuzzy, accents, more matches than asked for), so a food
+  /// some recipe has stays where it is.
   Future<Food> foodFor(
     String name, {
     required ShoppingItemsGroupText groupText,
@@ -184,11 +196,36 @@ class ShoppingItems {
       return food;
     }
     if (isGroup(food)) return food;
-    final group = await this.group(groupText);
-    if (group.id == food.id) return food;
-    await _foods.move(food.id, parentId: group.id);
-    _inGroup[food.id] = Future.value(true);
-    return food.copyWith(parentId: group.id);
+    try {
+      if (await _foods.isInRecipes(food.id)) return food;
+      final group = await _moveIntoGroup(food.id, groupText);
+      return food.copyWith(parentId: group.id);
+    } on Failure {
+      // The item still goes on the list, as a food at the top.
+      return food;
+    }
+  }
+
+  /// Moves [foodId] into the group and returns the group. A group deleted
+  /// in Tandoor since it was found is looked up or created anew.
+  Future<Food> _moveIntoGroup(
+    int foodId,
+    ShoppingItemsGroupText groupText,
+  ) async {
+    var group = await this.group(groupText);
+    if (group.id == foodId) return group;
+    try {
+      await _foods.move(foodId, parentId: group.id);
+    } on NotFoundFailure {
+      if (_group?.id != group.id) rethrow;
+      _group = null;
+      final again = await this.group(groupText);
+      if (again.id == group.id || again.id == foodId) rethrow;
+      await _foods.move(foodId, parentId: again.id);
+      group = again;
+    }
+    _moved(foodId, inGroup: true);
+    return group;
   }
 
   /// What the food [foodId] is: a shopping item, in recipes, or neither.
@@ -209,18 +246,7 @@ class ShoppingItems {
   }) async {
     final kind = await kindOf(foodId);
     if (kind != ShoppingFoodKind.unused) return kind;
-    final group = await this.group(groupText);
-    try {
-      await _foods.move(foodId, parentId: group.id);
-    } on NotFoundFailure {
-      // The group may have been deleted in Tandoor: find or create it anew.
-      if (_group?.id != group.id) rethrow;
-      _group = null;
-      final again = await this.group(groupText);
-      if (again.id == group.id) rethrow;
-      await _foods.move(foodId, parentId: again.id);
-    }
-    _inGroup[foodId] = Future.value(true);
+    await _moveIntoGroup(foodId, groupText);
     return kind;
   }
 
@@ -230,7 +256,7 @@ class ShoppingItems {
   Future<Food> asIngredient(Food food) async {
     if (isGroup(food) || !await isShoppingItem(food)) return food;
     await _foods.move(food.id, parentId: null);
-    _inGroup[food.id] = Future.value(false);
+    _moved(food.id, inGroup: false);
     return food.copyWith(parentId: null);
   }
 }

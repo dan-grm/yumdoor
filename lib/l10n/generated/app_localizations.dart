@@ -3062,6 +3062,12 @@ abstract class AppLocalizations {
   /// **'Einkaufsartikel'**
   String get shoppingItemsGroupName;
 
+  /// Name of the shopping items group food if a food called like shoppingItemsGroupName already exists in Tandoor.
+  ///
+  /// In de, this message translates to:
+  /// **'Einkaufsartikel (Yumdoor)'**
+  String get shoppingItemsGroupNameTaken;
+
   /// Description of the shopping items group food in Tandoor; Yumdoor appends a fixed marker it recognizes the group by.
   ///
   /// In de, this message translates to:
