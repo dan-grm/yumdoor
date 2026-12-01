@@ -35,6 +35,10 @@ class CachingCookLogRepository implements CookLogRepository {
   /// read that answers later is not stored over it.
   final _storedRead = <String, int>{};
 
+  /// When the last change was made: a read that started before it may not
+  /// have it, and isn't stored over it.
+  var _changed = 0;
+
   Future<void> _writes = Future.value();
 
   /// Runs [write] after the writes before it, in the background; its
@@ -75,7 +79,7 @@ class CachingCookLogRepository implements CookLogRepository {
       return stored ?? (throw const OfflineFailure());
     }
     _write(() async {
-      if ((_storedRead[key] ?? -1) > start) return;
+      if ((_storedRead[key] ?? -1) > start || _changed > start) return;
       await store(value);
       _storedRead[key] = start;
     });
@@ -86,12 +90,12 @@ class CachingCookLogRepository implements CookLogRepository {
   Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) {
     // Later pages aren't stored, and can't be read offline.
     if (cursor != null) return _remote.feed(cursor: cursor);
-    return _read(
-      'feed',
-      _remote.feed,
-      (page) => _cache.putFeed(page.items, epoch: _epoch),
-      _cache.feed,
-    );
+    return _read('feed', _remote.feed, (page) async {
+      // Many entries left out in a row: the feed reads on, and an empty
+      // page would show offline as if nothing was cooked.
+      if (page.items.isEmpty && page.next != null) return;
+      await _cache.putFeed(page.items, epoch: _epoch);
+    }, _cache.feed);
   }
 
   @override
@@ -105,6 +109,7 @@ class CachingCookLogRepository implements CookLogRepository {
   @override
   Future<CookLog> create(NewCookLog entry) async {
     final saved = await _remote.create(entry);
+    _changed = ++_clock;
     _write(() => _cache.putEntry(saved, epoch: _epoch));
     return saved;
   }
@@ -112,6 +117,7 @@ class CachingCookLogRepository implements CookLogRepository {
   @override
   Future<CookLog> update(int id, CookLogEdit edit) async {
     final saved = await _remote.update(id, edit);
+    _changed = ++_clock;
     _write(() => _cache.putEntry(saved, epoch: _epoch));
     return saved;
   }
@@ -119,6 +125,7 @@ class CachingCookLogRepository implements CookLogRepository {
   @override
   Future<void> delete(int id) async {
     await _remote.delete(id);
+    _changed = ++_clock;
     _write(() => _cache.removeEntry(id, epoch: _epoch));
   }
 
@@ -161,16 +168,14 @@ class CachingUserRepository implements UserRepository {
       }
       return stored ?? (throw const OfflineFailure());
     }
-    if (!_closed && _storedId != id) {
-      _storedId = id;
-      unawaited(_store(id));
-    }
+    if (!_closed && _storedId != id) unawaited(_store(id));
     return id;
   }
 
   Future<void> _store(int id) async {
     try {
       await _cache.putUserId(id, epoch: _epoch);
+      _storedId = id;
     } on Object {
       // The cache is a convenience.
     }

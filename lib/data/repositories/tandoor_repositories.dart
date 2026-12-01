@@ -45,9 +45,9 @@ import 'tandoor_user_repository.dart';
 ///
 /// See [createTandoorDio] for [csrfToken], [onUnauthorized] and
 /// [onReachable]. With a [cache], recipes fall back to it offline (see
-/// [CachingRecipeRepository]); so do saved searches, meal plans and the
-/// shopping list, books, the feed and cook histories with theirs. Planned recipes are stored in
-/// [cache] too.
+/// [CachingRecipeRepository]); so do saved searches, meal plans, the
+/// shopping list, books, the feed and cook histories with theirs. Planned
+/// recipes are stored in [cache] too.
 class TandoorRepositories {
   factory TandoorRepositories(
     TandoorConnection connection, {

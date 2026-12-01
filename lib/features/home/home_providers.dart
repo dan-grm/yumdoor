@@ -59,6 +59,9 @@ Future<OthersActivity> othersActivity(Ref ref) async {
   try {
     recent = await cookLogs.recent(limit: _activityWindow);
   } on OfflineFailure {
+    // After a mere timeout the failure stands: the feed would wait for the
+    // server as long again before it answers from the cache.
+    if (!ref.read(isOfflineProvider)) rethrow;
     final page = await cookLogs.feed();
     recent = page.items;
     cachedAt = page.cachedAt;

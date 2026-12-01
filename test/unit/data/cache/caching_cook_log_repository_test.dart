@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,11 +90,14 @@ void main() {
     test('drops the histories of recipes no longer stored', () async {
       await recipes.put(ofenkarotten);
       await cache.putHistory(7, [_rated], epoch: cache.epoch);
-      // Recipe 8 isn't stored (yet): kept until the next write.
+      // Recipe 8 isn't stored (yet): kept for a minute, as it may be soon.
       await cache.putHistory(8, const [], epoch: cache.epoch);
-      expect(await db.select(db.cachedCookHistories).get(), hasLength(2));
-
       await recipes.remove(7);
+      now = now.add(const Duration(seconds: 59));
+      await cache.putHistory(9, const [], epoch: cache.epoch);
+      expect(await db.select(db.cachedCookHistories).get(), hasLength(3));
+
+      now = now.add(const Duration(seconds: 2));
       await cache.putHistory(9, const [], epoch: cache.epoch);
       expect(
         [
@@ -219,6 +224,36 @@ void main() {
       );
     });
 
+    test('an empty first page with more after it isn\'t stored', () async {
+      await repository.feed();
+      await pumpEventQueue();
+      final repository2 = CachingCookLogRepository(_EmptyFirstPage(), cache);
+
+      final empty = await repository2.feed();
+      expect(empty.items, isEmpty);
+      expect(empty.next, isNotNull);
+      await pumpEventQueue();
+
+      expect((await cache.feed())?.items.single.entry, _rated);
+    });
+
+    test('a read that started before a change isn\'t stored', () async {
+      await repository.history(7);
+      await pumpEventQueue();
+      final gate = Completer<void>();
+      final slow = _SlowHistory(remote, gate.future);
+      final repository2 = CachingCookLogRepository(slow, cache);
+
+      final read = repository2.history(7);
+      await repository2.delete(_plain.id);
+      gate.complete();
+      // Still with the deleted entry, as the server read it before.
+      expect((await read).entries, hasLength(2));
+      await pumpEventQueue();
+
+      expect((await cache.history(7))?.entries, [_rated]);
+    });
+
     test('offline without a stored feed, the failure stands', () async {
       remote.failure = const OfflineFailure();
       await expectLater(repository.feed(), throwsA(isA<OfflineFailure>()));
@@ -310,4 +345,33 @@ void main() {
       await expectLater(users.currentUserId(), throwsA(isA<OfflineFailure>()));
     });
   });
+}
+
+/// [remote], with a history read that answers once [answerAfter] completes, as it
+/// was when the read started.
+class _SlowHistory extends FakeCookLogRepository {
+  _SlowHistory(this.remote, this.answerAfter);
+
+  final FakeCookLogRepository remote;
+  final Future<void> answerAfter;
+
+  @override
+  Future<CookLogHistory> history(int recipeId) async {
+    final history = await remote.history(recipeId);
+    await answerAfter;
+    return history;
+  }
+
+  @override
+  Future<void> delete(int id) => remote.delete(id);
+}
+
+/// A feed whose first page is empty, with more after it.
+class _EmptyFirstPage extends FakeCookLogRepository {
+  @override
+  Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) async =>
+      const CookLogFeedPage(
+        items: [],
+        next: CookLogFeedCursor(page: 3, beforeId: 40),
+      );
 }

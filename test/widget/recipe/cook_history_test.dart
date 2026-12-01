@@ -278,6 +278,25 @@ void main() {
     expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
   });
 
+  testWidgets('a timeout without a stored history can be retried', (
+    tester,
+  ) async {
+    fillHistory();
+    // The server didn't answer in time; the app doesn't count as offline.
+    cookLogs.failure = const OfflineFailure();
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(
+      find.text('Der Kochverlauf braucht eine Verbindung zum Server.'),
+      findsNothing,
+    );
+    cookLogs.failure = null;
+    await tester.tap(find.text('Nochmal versuchen'));
+    await tester.pumpAndSettle();
+    expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
+  });
+
   testWidgets('a failure is explained and can be retried', (tester) async {
     fillHistory();
     cookLogs.failure = const ServerFailure();

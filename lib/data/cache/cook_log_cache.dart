@@ -23,6 +23,10 @@ class CookLogCache {
   static const _feedKey = 'cookLog.feed';
   static const _userKey = 'user.id';
 
+  /// How long a history is kept although its recipe isn't stored: the
+  /// recipe is read at the same time and stored after it.
+  static const _pendingRecipe = Duration(minutes: 1);
+
   /// The number to pass to the writes for a read that starts now.
   int get epoch => _db.clears;
 
@@ -94,8 +98,9 @@ class CookLogCache {
 
   /// Stores [entries] as the cook history of the recipe [recipeId], read
   /// from the server just now. Histories are kept only for recipes in the
-  /// recipe cache: those of recipes no longer in it go. The one stored now
-  /// stays until the next write, as its recipe may still be being stored.
+  /// recipe cache: those of recipes no longer in it go, unless they were
+  /// stored in the last [_pendingRecipe] (their recipe may still be being
+  /// stored).
   Future<void> putHistory(
     int recipeId,
     List<CookLog> entries, {
@@ -113,10 +118,11 @@ class CookLogCache {
         );
     final cached = _db.selectOnly(_db.cachedRecipes)
       ..addColumns([_db.cachedRecipes.id]);
+    final recent = _now().subtract(_pendingRecipe).millisecondsSinceEpoch;
     await (_db.delete(_db.cachedCookHistories)..where(
           (r) =>
               r.recipeId.isNotInQuery(cached) &
-              r.recipeId.equals(recipeId).not(),
+              r.storedAt.isSmallerThanValue(recent),
         ))
         .go();
   });

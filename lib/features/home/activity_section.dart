@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/offline.dart';
 import '../../core/failures.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
@@ -52,11 +53,13 @@ class ActivitySection extends ConsumerWidget {
           ],
         ],
       ),
-      // Nothing stored for offline use.
-      AsyncError(error: OfflineFailure()) => Text(
-        l10n.homeActivityOffline,
-        style: t.caption.copyWith(color: t.inkMuted),
-      ),
+      // Nothing stored for offline use. After a mere timeout, the failure
+      // below offers to try again.
+      AsyncError(error: OfflineFailure()) when ref.watch(isOfflineProvider) =>
+        Text(
+          l10n.homeActivityOffline,
+          style: t.caption.copyWith(color: t.inkMuted),
+        ),
       AsyncError(:final error) => Row(
         children: [
           Expanded(

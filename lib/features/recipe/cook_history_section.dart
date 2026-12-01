@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/offline.dart';
 import '../../core/failures.dart';
 import '../../app/platform_providers.dart';
 import '../../design/design.dart';
@@ -85,11 +86,10 @@ class CookHistorySection extends ConsumerWidget {
             _Entries(history: value, recipe: recipe, now: now),
         ],
       ),
-      // Not stored for offline use.
-      AsyncError(error: OfflineFailure()) => Text(
-        l10n.cookHistoryOffline,
-        style: caption,
-      ),
+      // Not stored for offline use. After a mere timeout, the failure below
+      // offers to try again.
+      AsyncError(error: OfflineFailure()) when ref.watch(isOfflineProvider) =>
+        Text(l10n.cookHistoryOffline, style: caption),
       AsyncError(:final error) => Row(
         children: [
           Expanded(
