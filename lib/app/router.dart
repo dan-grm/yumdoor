@@ -94,6 +94,7 @@ GoRouter router(Ref ref) {
             builder: (context, state) => CookLogScreen(
               recipeId: int.parse(state.pathParameters['id']!),
               servings: _servings(state),
+              editId: int.tryParse(state.uri.queryParameters['edit'] ?? ''),
             ),
           ),
           GoRoute(

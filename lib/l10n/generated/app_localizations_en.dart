@@ -2488,4 +2488,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cookHistoryFailed => 'The cook history could not be loaded.';
+
+  @override
+  String get cookLogEditTitle => 'Edit entry';
+
+  @override
+  String get cookLogCancel => 'Cancel';
+
+  @override
+  String get cookLogEditSaved => 'Changes saved';
+
+  @override
+  String get cookLogServings => 'Servings';
+
+  @override
+  String get cookLogServingsLess => 'One serving less';
+
+  @override
+  String get cookLogServingsMore => 'One serving more';
+
+  @override
+  String get cookLogDate => 'Cooked on';
+
+  @override
+  String get cookLogEditGone => 'This entry no longer exists.';
+
+  @override
+  String get cookLogEditForbidden => 'You can only edit your own entries.';
+
+  @override
+  String get cookLogMenu => 'Entry options';
+
+  @override
+  String get cookLogMenuEdit => 'Edit';
+
+  @override
+  String get cookLogMenuDelete => 'Delete';
+
+  @override
+  String get cookLogDeleteTitle => 'Delete entry?';
+
+  @override
+  String get cookLogDeleteBody =>
+      'The entry disappears for everyone in this Tandoor space.';
+
+  @override
+  String get cookLogDeleteKeep => 'Keep';
+
+  @override
+  String get cookLogDeleteConfirm => 'Delete';
+
+  @override
+  String get cookLogDeleted => 'Entry deleted';
+
+  @override
+  String cookLogDeleteFailed(String reason) {
+    return 'Not deleted. $reason';
+  }
 }

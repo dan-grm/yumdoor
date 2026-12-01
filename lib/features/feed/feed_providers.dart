@@ -109,10 +109,46 @@ class Feed extends _$Feed {
     }
   }
 
+  /// Shows [entry], an entry of the feed that was edited, without reloading
+  /// (which would lose the pages read and the scroll position). Does nothing
+  /// if the feed isn't loaded or doesn't hold it.
+  void replaceEntry(CookLog entry) {
+    final current = state.value;
+    if (current == null || state.isLoading) return;
+    final items = [
+      for (final item in current.items)
+        if (item.entry.id == entry.id)
+          RecentCookLog(entry: entry, recipe: item.recipe)
+        else
+          item,
+    ]..sort(_newestFirst);
+    state = AsyncData(current.copyWith(items: items));
+  }
+
+  /// Takes the deleted entry [id] out of the feed without reloading it.
+  void removeEntry(int id) {
+    final current = state.value;
+    if (current == null || state.isLoading) return;
+    state = AsyncData(
+      current.copyWith(
+        items: [
+          for (final item in current.items)
+            if (item.entry.id != id) item,
+        ],
+      ),
+    );
+  }
+
   /// Whether the feed was reloaded since [started], which makes what a
   /// page brings stale.
   bool _superseded(FeedState started) =>
       !ref.mounted || state.isLoading || !identical(state.value, started);
 }
+
+int _newestFirst(RecentCookLog a, RecentCookLog b) =>
+    switch (b.entry.createdAt.compareTo(a.entry.createdAt)) {
+      0 => b.entry.id.compareTo(a.entry.id),
+      final order => order,
+    };
 
 Duration? _noRetry(int retryCount, Object error) => null;

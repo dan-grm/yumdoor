@@ -38,7 +38,7 @@ final class FeedProvider extends $AsyncNotifierProvider<Feed, FeedState> {
   Feed create() => Feed();
 }
 
-String _$feedHash() => r'31772ad9632f16f61901c733c6e970641e92544b';
+String _$feedHash() => r'79e8b34b6ee413fd4dd2d7502bea3cdfea39b27a';
 
 /// The space's cook log, newest first, loaded page by page. Starts over
 /// when the server can be reached again after being offline.

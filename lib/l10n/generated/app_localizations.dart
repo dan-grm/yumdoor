@@ -3745,6 +3745,114 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Der Kochverlauf konnte nicht geladen werden.'**
   String get cookHistoryFailed;
+
+  /// Title of the cook log screen when an existing entry is edited.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag bearbeiten'**
+  String get cookLogEditTitle;
+
+  /// Button that leaves the cook log screen without saving changes to an entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get cookLogCancel;
+
+  /// Snackbar after saving changes to a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen gespeichert'**
+  String get cookLogEditSaved;
+
+  /// Label of the servings stepper when editing a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Portionen'**
+  String get cookLogServings;
+
+  /// Tooltip of the minus button of the servings stepper.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Portion weniger'**
+  String get cookLogServingsLess;
+
+  /// Tooltip of the plus button of the servings stepper.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Portion mehr'**
+  String get cookLogServingsMore;
+
+  /// Label of the date button when editing a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Gekocht am'**
+  String get cookLogDate;
+
+  /// Shown when the cook log entry to edit was not found.
+  ///
+  /// In de, this message translates to:
+  /// **'Diesen Eintrag gibt es nicht mehr.'**
+  String get cookLogEditGone;
+
+  /// Shown when the cook log entry to edit is someone else's.
+  ///
+  /// In de, this message translates to:
+  /// **'Du kannst nur deine eigenen Einträge bearbeiten.'**
+  String get cookLogEditForbidden;
+
+  /// Tooltip of the menu button of an own cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag-Optionen'**
+  String get cookLogMenu;
+
+  /// Menu item that edits a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Bearbeiten'**
+  String get cookLogMenuEdit;
+
+  /// Menu item that deletes a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get cookLogMenuDelete;
+
+  /// Title of the dialog that confirms deleting a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag löschen?'**
+  String get cookLogDeleteTitle;
+
+  /// Body of the dialog that confirms deleting a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Eintrag verschwindet für alle in diesem Tandoor-Space.'**
+  String get cookLogDeleteBody;
+
+  /// Dialog button that cancels deleting a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Behalten'**
+  String get cookLogDeleteKeep;
+
+  /// Dialog button that deletes a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get cookLogDeleteConfirm;
+
+  /// Snackbar after deleting a cook log entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag gelöscht'**
+  String get cookLogDeleted;
+
+  /// Snackbar when deleting a cook log entry failed; the reason is one of the error messages.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gelöscht. {reason}'**
+  String cookLogDeleteFailed(String reason);
 }
 
 class _AppLocalizationsDelegate
