@@ -278,6 +278,26 @@ void main() {
     expect(cookLogs.entries.single.rating, 2);
   });
 
+  testWidgets('an entry stored for offline use isn\'t edited', (tester) async {
+    cooked(1, _me, const Duration(hours: 2), rating: 2);
+    // A request timed out: the app doesn't count as offline, the history
+    // comes from the cache.
+    cookLogs
+      ..storedHistories[7] = CookLogHistory(
+        entries: [cookLogs.entries.single],
+        cachedAt: DateTime(2026, 11, 17, 9, 30),
+      )
+      ..failure = const OfflineFailure();
+    await pump(tester, location: cookLogEditLocation(7, 1));
+
+    expect(find.text('Speichern'), findsNothing);
+    expect(find.text('Nochmal versuchen'), findsOneWidget);
+
+    cookLogs.failure = null;
+    await tap(tester, find.text('Nochmal versuchen'));
+    expect(find.text('Speichern'), findsOneWidget);
+  });
+
   testWidgets('the recipe history has the menu for own entries too', (
     tester,
   ) async {

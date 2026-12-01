@@ -237,18 +237,18 @@ shows the origin and explains the constraint.
   `cached_value`, written by `CookLogCache`, since `CookLog` has no JSON of its own; an empty first page with more
   after it isn't stored) and the cook history of each recipe read (`cached_cook_history`, by recipe). Histories are
   kept only for recipes in the recipe cache: each write drops those of recipes no longer in it, unless stored in the
-  last minute (the recipe is read at the same time and stored after it), and offline a history is read only while
-  its recipe is stored. Later feed pages, `recent` and `lastCooked` are online only. Offline, the feed and the history
+  last minute (the recipe is read at the same time and stored after it), and offline a history is read only while its
+  recipe is stored. Later feed pages, `recent` and `lastCooked` are online only. Offline, the feed and the history
   answer from it (`CookLogFeedPage.cachedAt`, `CookLogHistory.cachedAt`): the newsfeed shows the stored page without
   "load more", the recipe screen's "Gekocht" and the full history show the stored history, each with "Offline · Stand
   vom …", and they read again once the server answers (or after 15 s when only a request timed out). The start
   screen's "Was andere kochen" reads `recent` and, while the app counts as offline, the others' entries of the stored
   feed page, with the same note (after a mere timeout it shows the failure with a retry instead of waiting for the
-  feed request too). The own entries' menu is disabled on content from the cache. Edits and deletions the server
-  accepted are applied to the stored feed and histories, new entries to the stored history of their recipe (the feed
-  shows them after its next read); a read that started before such a change isn't stored. `CachingUserRepository`
-  keeps the current user's id in `cached_value`, so content shown offline still says "Du" and the start screen can
-  leave out the user's own entries.
+  feed request too). The own entries' menu is disabled on content from the cache, and the edit screen doesn't open an
+  entry from it. Edits and deletions the server accepted are applied to the stored feed and histories, new entries to
+  the stored history of their recipe (the feed shows them after its next read); a read that started before such a
+  change isn't stored. `CachingUserRepository` keeps the current user's id in `cached_value`, so content shown offline
+  still says "Du" and the start screen can leave out the user's own entries.
 - The caching repositories note `CacheDatabase.clears` when their session starts and store nothing once logout
   cleared the cache, so a request that ends late (or starts before the session's repositories are gone) can't bring
   back the previous user's recipes, saved searches, plans, list, books or cook log. A list shown from the cache is

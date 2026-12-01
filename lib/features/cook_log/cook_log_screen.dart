@@ -70,6 +70,21 @@ class CookLogScreen extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, t.space6),
           child: switch (recipe) {
             AsyncData(:final value) when editId != null => switch (history!) {
+              // Shown from the offline cache (a request timed out): it may be
+              // stale, and offline nothing is changed.
+              AsyncValue(value: CookHistory(cachedAt: _?)) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  closeButton,
+                  Expanded(
+                    child: FailureView(
+                      error: const OfflineFailure(),
+                      onRetry: () =>
+                          ref.invalidate(recipeCookHistoryProvider(recipeId)),
+                    ),
+                  ),
+                ],
+              ),
               // While it reloads after saving, the entry stays.
               AsyncValue(value: final loaded?) => _editView(
                 context,
