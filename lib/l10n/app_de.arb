@@ -3568,5 +3568,82 @@
   "cookHistoryFailed": "Der Kochverlauf konnte nicht geladen werden.",
   "@cookHistoryFailed": {
     "description": "Shown when a recipe's cook history could not be loaded."
+  },
+  "cookLogEditTitle": "Eintrag bearbeiten",
+  "@cookLogEditTitle": {
+    "description": "Title of the cook log screen when an existing entry is edited."
+  },
+  "cookLogCancel": "Abbrechen",
+  "@cookLogCancel": {
+    "description": "Button that leaves the cook log screen without saving changes to an entry."
+  },
+  "cookLogEditSaved": "Änderungen gespeichert",
+  "@cookLogEditSaved": {
+    "description": "Snackbar after saving changes to a cook log entry."
+  },
+  "cookLogServings": "Portionen",
+  "@cookLogServings": {
+    "description": "Label of the servings stepper when editing a cook log entry."
+  },
+  "cookLogServingsLess": "Eine Portion weniger",
+  "@cookLogServingsLess": {
+    "description": "Tooltip of the minus button of the servings stepper."
+  },
+  "cookLogServingsMore": "Eine Portion mehr",
+  "@cookLogServingsMore": {
+    "description": "Tooltip of the plus button of the servings stepper."
+  },
+  "cookLogDate": "Gekocht am",
+  "@cookLogDate": {
+    "description": "Label of the date button when editing a cook log entry."
+  },
+  "cookLogEditGone": "Diesen Eintrag gibt es nicht mehr.",
+  "@cookLogEditGone": {
+    "description": "Shown when the cook log entry to edit was not found."
+  },
+  "cookLogEditForbidden": "Du kannst nur deine eigenen Einträge bearbeiten.",
+  "@cookLogEditForbidden": {
+    "description": "Shown when the cook log entry to edit is someone else's."
+  },
+  "cookLogMenu": "Eintrag-Optionen",
+  "@cookLogMenu": {
+    "description": "Tooltip of the menu button of an own cook log entry."
+  },
+  "cookLogMenuEdit": "Bearbeiten",
+  "@cookLogMenuEdit": {
+    "description": "Menu item that edits a cook log entry."
+  },
+  "cookLogMenuDelete": "Löschen",
+  "@cookLogMenuDelete": {
+    "description": "Menu item that deletes a cook log entry."
+  },
+  "cookLogDeleteTitle": "Eintrag löschen?",
+  "@cookLogDeleteTitle": {
+    "description": "Title of the dialog that confirms deleting a cook log entry."
+  },
+  "cookLogDeleteBody": "Der Eintrag verschwindet für alle in diesem Tandoor-Space.",
+  "@cookLogDeleteBody": {
+    "description": "Body of the dialog that confirms deleting a cook log entry."
+  },
+  "cookLogDeleteKeep": "Behalten",
+  "@cookLogDeleteKeep": {
+    "description": "Dialog button that cancels deleting a cook log entry."
+  },
+  "cookLogDeleteConfirm": "Löschen",
+  "@cookLogDeleteConfirm": {
+    "description": "Dialog button that deletes a cook log entry."
+  },
+  "cookLogDeleted": "Eintrag gelöscht",
+  "@cookLogDeleted": {
+    "description": "Snackbar after deleting a cook log entry."
+  },
+  "cookLogDeleteFailed": "Nicht gelöscht. {reason}",
+  "@cookLogDeleteFailed": {
+    "description": "Snackbar when deleting a cook log entry failed; the reason is one of the error messages.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

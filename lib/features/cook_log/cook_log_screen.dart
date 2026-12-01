@@ -11,12 +11,14 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/cook_log.dart';
 import '../../domain/models/recipe.dart';
+import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/cook_history_providers.dart';
 import '../recipe/recipe_providers.dart';
+import 'cook_log_actions.dart';
 
 /// Outline width of the comment field (mockup 08-fertig-gekocht).
 const _fieldBorderWidth = 2.0;
@@ -27,10 +29,21 @@ const _fieldBorderWidth = 2.0;
 ///
 /// Reached from the last step of cooking mode and from the recipe screen.
 /// Saving and skipping both return to the recipe.
+///
+/// With [editId] it edits one of the current user's own entries instead
+/// (rating, comment, servings and date), found in the recipe's cook history.
 class CookLogScreen extends ConsumerWidget {
-  const CookLogScreen({super.key, required this.recipeId, this.servings});
+  const CookLogScreen({
+    super.key,
+    required this.recipeId,
+    this.servings,
+    this.editId,
+  });
 
   final int recipeId;
+
+  /// The entry to edit; `null` logs a new one.
+  final int? editId;
 
   /// The servings that were cooked; `null` means the recipe's own.
   final int? servings;
@@ -40,12 +53,40 @@ class CookLogScreen extends ConsumerWidget {
     final t = context.tokens;
     final recipe = ref.watch(recipeProvider(recipeId));
     final closeButton = _CloseButton(recipeId: recipeId);
+    final editId = this.editId;
+    final history = editId == null
+        ? null
+        : ref.watch(recipeCookHistoryProvider(recipeId));
 
     return Scaffold(
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, t.space6),
           child: switch (recipe) {
+            AsyncData(:final value) when editId != null => switch (history!) {
+              // While it reloads after saving, the entry stays.
+              AsyncValue(value: final loaded?) => _editView(
+                context,
+                value,
+                loaded,
+                editId,
+                closeButton,
+              ),
+              AsyncError(:final error) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  closeButton,
+                  Expanded(
+                    child: FailureView(
+                      error: error,
+                      onRetry: () =>
+                          ref.invalidate(recipeCookHistoryProvider(recipeId)),
+                    ),
+                  ),
+                ],
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
             AsyncData(:final value) => _CookLogView(
               recipe: value,
               servings: servings ?? math.max(value.servings, 1),
@@ -69,6 +110,53 @@ class CookLogScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Where [CookLogScreen] edits the entry [id] of [recipeId].
+String cookLogEditLocation(int recipeId, int id) => Uri(
+  path: '/recipe/$recipeId/cooked',
+  queryParameters: {'edit': '$id'},
+).toString();
+
+/// The edit view of [editId], or why it can't be edited.
+Widget _editView(
+  BuildContext context,
+  Recipe recipe,
+  CookHistory history,
+  int editId,
+  Widget closeButton,
+) {
+  final entry = history.entries.where((e) => e.id == editId).firstOrNull;
+  // Only own entries, also for admins.
+  final String? problem = switch (entry) {
+    null => context.l10n.cookLogEditGone,
+    final e when history.userId == null || e.createdBy?.id != history.userId =>
+      context.l10n.cookLogEditForbidden,
+    _ => null,
+  };
+  if (problem != null || entry == null) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        closeButton,
+        Expanded(
+          child: Center(
+            child: Text(
+              problem ?? '',
+              style: context.tokens.body.copyWith(color: context.tokens.ink),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+  return _CookLogView(
+    key: ValueKey(editId),
+    recipe: recipe,
+    servings: math.max(entry.servings ?? recipe.servings, 1),
+    entry: entry,
+  );
 }
 
 /// Where [CookLogScreen] is for [recipeId], cooked for [servings].
@@ -96,10 +184,20 @@ class _CloseButton extends StatelessWidget {
 }
 
 class _CookLogView extends ConsumerStatefulWidget {
-  const _CookLogView({required this.recipe, required this.servings});
+  const _CookLogView({
+    super.key,
+    required this.recipe,
+    required this.servings,
+    this.entry,
+  });
 
   final Recipe recipe;
+
+  /// The servings to start with.
   final int servings;
+
+  /// The entry being edited; `null` logs a new one.
+  final CookLog? entry;
 
   @override
   ConsumerState<_CookLogView> createState() => _CookLogViewState();
@@ -108,8 +206,52 @@ class _CookLogView extends ConsumerStatefulWidget {
 class _CookLogViewState extends ConsumerState<_CookLogView> {
   final _comment = TextEditingController();
   int? _rating;
+  late int? _servings = widget.entry == null ? widget.servings : null;
+  late DateTime _cookedAt = widget.entry?.createdAt ?? DateTime.now();
   var _saving = false;
   Failure? _failure;
+
+  bool get _editing => widget.entry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.entry case final entry?) {
+      _rating = entry.rating;
+      _comment.text = entry.comment ?? '';
+      _servings = entry.servings;
+    }
+  }
+
+  /// The servings shown: the entry's own, or the recipe's if it has none.
+  int get _shownServings => _servings ?? widget.servings;
+
+  void _changeServings(int by) =>
+      setState(() => _servings = math.max(_shownServings + by, 1));
+
+  Future<void> _pickDate() async {
+    final local = _cookedAt.toLocal();
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: local,
+      firstDate: DateTime(2000),
+      lastDate: now.isAfter(local) ? now : local,
+    );
+    if (picked == null || !mounted) return;
+    // Only the day changes; the time stays.
+    if (DateUtils.isSameDay(picked, local)) return;
+    setState(
+      () => _cookedAt = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        local.hour,
+        local.minute,
+        local.second,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -124,22 +266,36 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
   Future<void> _save() async {
     final recipeId = widget.recipe.id;
     final messenger = ScaffoldMessenger.of(context);
-    final saved = context.l10n.cookLogSaved;
+    final saved = _editing
+        ? context.l10n.cookLogEditSaved
+        : context.l10n.cookLogSaved;
     setState(() {
       _saving = true;
       _failure = null;
     });
+    CookLog? edited;
     try {
-      await ref
-          .read(cookLogRepositoryProvider)
-          .create(
-            NewCookLog(
-              recipeId: recipeId,
-              servings: widget.servings,
-              rating: _rating,
-              comment: _comment.text,
-            ),
-          );
+      final repository = ref.read(cookLogRepositoryProvider);
+      if (widget.entry case final entry?) {
+        edited = await repository.update(
+          entry.id,
+          CookLogEdit(
+            servings: _servings,
+            rating: _rating,
+            comment: _comment.text,
+            cookedAt: _cookedAt,
+          ),
+        );
+      } else {
+        await repository.create(
+          NewCookLog(
+            recipeId: recipeId,
+            servings: widget.servings,
+            rating: _rating,
+            comment: _comment.text,
+          ),
+        );
+      }
     } on Failure catch (failure) {
       if (mounted) {
         setState(() {
@@ -153,8 +309,12 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
     // Leaving is blocked while saving, but logging out isn't.
     if (!mounted) return;
     // The recipe screen below shows the new rating and last cooked date.
-    ref.invalidate(recipeProvider(recipeId));
-    ref.invalidate(recipeCookHistoryProvider(recipeId));
+    if (edited != null) {
+      refreshAfterCookLogChange(ref, recipeId, edited: edited);
+    } else {
+      ref.invalidate(recipeProvider(recipeId));
+      ref.invalidate(recipeCookHistoryProvider(recipeId));
+    }
     _leave(context, recipeId);
   }
 
@@ -189,10 +349,13 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _Heading(
+                        title: _editing
+                            ? l10n.cookLogEditTitle
+                            : l10n.cookLogTitle,
                         recipe: recipe.name,
                         servings: servingsLabel(
                           context,
-                          widget.servings,
+                          _shownServings,
                           recipe.servingsText,
                         ),
                       ),
@@ -203,6 +366,17 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
                         comment: _comment,
                         enabled: !_saving,
                       ),
+                      if (_editing) ...[
+                        SizedBox(height: t.space3),
+                        _EditFields(
+                          servings: _shownServings,
+                          date: LocaleFormat.of(context)
+                              .date(_cookedAt.toLocal()),
+                          enabled: !_saving,
+                          onServings: _changeServings,
+                          onDate: _pickDate,
+                        ),
+                      ],
                       SizedBox(height: t.space3),
                       _Note(
                         icon: Icons.group_outlined,
@@ -248,7 +422,7 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
                 foregroundColor: t.inkMuted,
                 textStyle: t.label,
               ),
-              child: Text(l10n.cookLogSkip),
+              child: Text(_editing ? l10n.cookLogCancel : l10n.cookLogSkip),
             ),
           ),
         ],
@@ -259,8 +433,13 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
 
 /// The check mark, "Guten Appetit!" and what was cooked.
 class _Heading extends StatelessWidget {
-  const _Heading({required this.recipe, required this.servings});
+  const _Heading({
+    required this.title,
+    required this.recipe,
+    required this.servings,
+  });
 
+  final String title;
   final String recipe;
   final String servings;
 
@@ -285,7 +464,7 @@ class _Heading extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            context.l10n.cookLogTitle,
+            title,
             style: t.titleL.copyWith(color: t.ink),
             textAlign: TextAlign.center,
           ),
@@ -460,6 +639,87 @@ class _Note extends StatelessWidget {
         SizedBox(width: t.space2),
         Expanded(child: Text(text, style: style)),
       ],
+    );
+  }
+}
+
+/// Servings and date of an entry being edited.
+class _EditFields extends StatelessWidget {
+  const _EditFields({
+    required this.servings,
+    required this.date,
+    required this.enabled,
+    required this.onServings,
+    required this.onDate,
+  });
+
+  final int servings;
+  final String date;
+  final bool enabled;
+  final ValueChanged<int> onServings;
+  final VoidCallback onDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.surface,
+        border: Border.all(color: t.line),
+        borderRadius: BorderRadius.circular(t.radiusL),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.space5, vertical: t.space2),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.cookLogServings,
+                    style: t.label.copyWith(color: t.ink),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.cookLogServingsLess,
+                  onPressed: enabled && servings > 1
+                      ? () => onServings(-1)
+                      : null,
+                  icon: const Icon(Icons.remove_rounded),
+                  color: t.sage,
+                ),
+                Text('$servings', style: t.titleS.copyWith(color: t.ink)),
+                IconButton(
+                  tooltip: l10n.cookLogServingsMore,
+                  onPressed: enabled ? () => onServings(1) : null,
+                  icon: const Icon(Icons.add_rounded),
+                  color: t.sage,
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.cookLogDate,
+                    style: t.label.copyWith(color: t.ink),
+                  ),
+                ),
+                TextButton(
+                  onPressed: enabled ? onDate : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: Size(0, t.sizeTouch),
+                    foregroundColor: t.sage,
+                    textStyle: t.label,
+                  ),
+                  child: Text(date),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

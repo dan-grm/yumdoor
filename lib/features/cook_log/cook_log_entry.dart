@@ -10,6 +10,7 @@ import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_screen.dart';
+import 'cook_log_actions.dart';
 
 /// How many lines of a comment show before "Mehr" in the detailed entry.
 const _collapsedCommentLines = 3;
@@ -37,7 +38,9 @@ class CookLogEntryCard extends StatelessWidget {
   final RecentCookLog log;
   final DateTime now;
 
-  /// It is the current user's: named "Du" instead of by name.
+  /// It is the current user's: named "Du" instead of by name, and with a menu
+  /// to edit or delete it (only for [detailed] entries, in the lists that
+  /// show one's own).
   final bool own;
   final bool detailed;
 
@@ -155,6 +158,8 @@ class CookLogEntryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (detailed && own)
+                CookLogMenu(entryId: entry.id, recipeId: log.recipe.id),
               if (detailed && !ofRecipe) ...[
                 SizedBox(width: t.space3),
                 ExcludeSemantics(

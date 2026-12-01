@@ -2499,4 +2499,62 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get cookHistoryFailed =>
       'Der Kochverlauf konnte nicht geladen werden.';
+
+  @override
+  String get cookLogEditTitle => 'Eintrag bearbeiten';
+
+  @override
+  String get cookLogCancel => 'Abbrechen';
+
+  @override
+  String get cookLogEditSaved => 'Änderungen gespeichert';
+
+  @override
+  String get cookLogServings => 'Portionen';
+
+  @override
+  String get cookLogServingsLess => 'Eine Portion weniger';
+
+  @override
+  String get cookLogServingsMore => 'Eine Portion mehr';
+
+  @override
+  String get cookLogDate => 'Gekocht am';
+
+  @override
+  String get cookLogEditGone => 'Diesen Eintrag gibt es nicht mehr.';
+
+  @override
+  String get cookLogEditForbidden =>
+      'Du kannst nur deine eigenen Einträge bearbeiten.';
+
+  @override
+  String get cookLogMenu => 'Eintrag-Optionen';
+
+  @override
+  String get cookLogMenuEdit => 'Bearbeiten';
+
+  @override
+  String get cookLogMenuDelete => 'Löschen';
+
+  @override
+  String get cookLogDeleteTitle => 'Eintrag löschen?';
+
+  @override
+  String get cookLogDeleteBody =>
+      'Der Eintrag verschwindet für alle in diesem Tandoor-Space.';
+
+  @override
+  String get cookLogDeleteKeep => 'Behalten';
+
+  @override
+  String get cookLogDeleteConfirm => 'Löschen';
+
+  @override
+  String get cookLogDeleted => 'Eintrag gelöscht';
+
+  @override
+  String cookLogDeleteFailed(String reason) {
+    return 'Nicht gelöscht. $reason';
+  }
 }
