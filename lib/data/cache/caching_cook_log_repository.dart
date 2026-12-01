@@ -144,20 +144,32 @@ class CachingCookLogRepository implements CookLogRepository {
   }
 
   /// Online only. Without [since] (the start screen's "Was andere kochen"),
-  /// what it returns is the newest entries, as the feed's first page: it is
-  /// stored as that, so the start screen has it offline although the feed
-  /// wasn't opened.
+  /// what it returns is stored for [storedRecent], unless it is empty: it
+  /// leaves out entries whose recipe couldn't be loaded, so empty may not
+  /// mean nothing was cooked.
   @override
   Future<List<RecentCookLog>> recent({int limit = 20, DateTime? since}) async {
     if (since != null) return _remote.recent(limit: limit, since: since);
     final start = ++_clock;
     final logs = await _remote.recent(limit: limit);
     _write(() async {
-      if ((_storedRead['feed'] ?? -1) > start || _changed > start) return;
-      await _cache.putFeed(logs, epoch: _epoch);
-      _storedRead['feed'] = start;
+      if (logs.isEmpty) return;
+      if ((_storedRead['recent'] ?? -1) > start || _changed > start) return;
+      await _cache.putFeed(logs, list: LatestCookLogs.recent, epoch: _epoch);
+      _storedRead['recent'] = start;
     });
     return logs;
+  }
+
+  @override
+  Future<CookLogFeedPage?> storedRecent() async {
+    try {
+      return await _cache.feed(list: LatestCookLogs.recent) ??
+          await _cache.feed();
+    } on Object {
+      // The cache is a convenience.
+      return null;
+    }
   }
 
   @override

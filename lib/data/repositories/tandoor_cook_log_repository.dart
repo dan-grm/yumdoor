@@ -241,6 +241,10 @@ class TandoorCookLogRepository implements CookLogRepository {
     },
   );
 
+  /// Nothing is stored here; see `CachingCookLogRepository`.
+  @override
+  Future<CookLogFeedPage?> storedRecent() async => null;
+
   /// Tandoor 2.6.15 always sends `last_cooked: null` on recipes
   /// (docs/TANDOOR_API.md#cook-log-ratings-comments-feed), so this reads the
   /// recipe's cook log. It lists every user's entries by id, oldest first;

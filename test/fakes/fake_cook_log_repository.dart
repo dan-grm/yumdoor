@@ -91,6 +91,9 @@ class FakeCookLogRepository implements CookLogRepository {
   }
 
   @override
+  Future<CookLogFeedPage?> storedRecent() async => storedFeed;
+
+  @override
   Future<CookLogHistory> history(int recipeId) async {
     if (failure case final OfflineFailure failure) {
       return storedHistories[recipeId] ?? (throw failure);

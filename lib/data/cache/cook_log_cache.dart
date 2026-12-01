@@ -7,9 +7,19 @@ import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/user_ref.dart';
 import 'cache_database.dart';
 
-/// The first page of the cook log feed as last read, the cook history of
-/// the recipes in the recipe cache and the current user's id, in the
-/// [CacheDatabase]. Cleared with the rest of the cache (`RecipeCache.clear`).
+/// Which list of the latest cook log entries is stored.
+enum LatestCookLogs {
+  /// The feed's first page.
+  feed,
+
+  /// The newest entries the start screen read (`CookLogRepository.recent`
+  /// without a date).
+  recent,
+}
+
+/// The first page of the cook log feed and the start screen's latest
+/// entries as last read, the cook history of the recipes in the recipe
+/// cache and the current user's id, in the [CacheDatabase]. Cleared with the rest of the cache (`RecipeCache.clear`).
 ///
 /// Every write takes the [epoch] noted before the server was asked and
 /// does nothing if the cache was cleared since.
@@ -20,7 +30,8 @@ class CookLogCache {
   final CacheDatabase _db;
   final DateTime Function() _now;
 
-  static const _feedKey = 'cookLog.feed';
+  /// The keys of the lists of latest entries, by [LatestCookLogs].
+  static String _key(LatestCookLogs list) => 'cookLog.${list.name}';
   static const _userKey = 'user.id';
 
   /// How long a history is kept although its recipe isn't stored: the
@@ -30,19 +41,25 @@ class CookLogCache {
   /// The number to pass to the writes for a read that starts now.
   int get epoch => _db.clears;
 
-  /// Stores [items] as the first page of the feed, read from the server
-  /// just now.
-  Future<void> putFeed(List<RecentCookLog> items, {required int epoch}) =>
-      _db.transaction(() async {
-        if (_db.clears != epoch) return;
-        await _putFeed(items, _now());
-      });
+  /// Stores [items], read from the server just now, as the [list].
+  Future<void> putFeed(
+    List<RecentCookLog> items, {
+    LatestCookLogs list = LatestCookLogs.feed,
+    required int epoch,
+  }) => _db.transaction(() async {
+    if (_db.clears != epoch) return;
+    await _putFeed(list, items, _now());
+  });
 
-  Future<void> _putFeed(List<RecentCookLog> items, DateTime storedAt) => _db
+  Future<void> _putFeed(
+    LatestCookLogs list,
+    List<RecentCookLog> items,
+    DateTime storedAt,
+  ) => _db
       .into(_db.cachedValues)
       .insertOnConflictUpdate(
         CachedValuesCompanion.insert(
-          key: _feedKey,
+          key: _key(list),
           json: jsonEncode({
             'storedAt': storedAt.millisecondsSinceEpoch,
             'items': [
@@ -56,20 +73,22 @@ class CookLogCache {
         ),
       );
 
-  /// The stored first page of the feed, with when it was read
-  /// ([CookLogFeedPage.cachedAt]) and no page after it; `null` if none is
-  /// stored or it can't be read.
-  Future<CookLogFeedPage?> feed() async {
-    final stored = await _storedFeed();
+  /// The stored [list], with when it was read ([CookLogFeedPage.cachedAt])
+  /// and no page after it; `null` if none is stored or it can't be read.
+  Future<CookLogFeedPage?> feed({
+    LatestCookLogs list = LatestCookLogs.feed,
+  }) async {
+    final stored = await _storedFeed(list);
     if (stored == null) return null;
     return CookLogFeedPage(items: stored.items, cachedAt: stored.storedAt);
   }
 
-  Future<({List<RecentCookLog> items, DateTime storedAt})?>
-  _storedFeed() async {
+  Future<({List<RecentCookLog> items, DateTime storedAt})?> _storedFeed(
+    LatestCookLogs list,
+  ) async {
     final row = await (_db.select(
       _db.cachedValues,
-    )..where((r) => r.key.equals(_feedKey))).getSingleOrNull();
+    )..where((r) => r.key.equals(_key(list)))).getSingleOrNull();
     if (row == null) return null;
     try {
       final json = jsonDecode(row.json) as Map<String, dynamic>;
@@ -91,7 +110,7 @@ class CookLogCache {
       // Only if a model changed without a new cache version.
       await (_db.delete(
         _db.cachedValues,
-      )..where((r) => r.key.equals(_feedKey))).go();
+      )..where((r) => r.key.equals(_key(list)))).go();
       return null;
     }
   }
@@ -206,12 +225,15 @@ class CookLogCache {
   Future<void> _changeFeed(
     List<RecentCookLog> Function(List<RecentCookLog> items) change,
   ) async {
-    final stored = await _storedFeed();
-    if (stored == null) return;
-    await _putFeed(
-      change(stored.items)..sort((a, b) => _newestFirst(a.entry, b.entry)),
-      stored.storedAt,
-    );
+    for (final list in LatestCookLogs.values) {
+      final stored = await _storedFeed(list);
+      if (stored == null) continue;
+      await _putFeed(
+        list,
+        change(stored.items)..sort((a, b) => _newestFirst(a.entry, b.entry)),
+        stored.storedAt,
+      );
+    }
   }
 
   Future<void> _changeHistories(

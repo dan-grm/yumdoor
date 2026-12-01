@@ -41,11 +41,11 @@ final class OthersActivity {
 
 /// What other users of the space cooked lately, newest first, at most
 /// [homeActivityCount]. The current user's own entries are left out (all
-/// are shown if the user isn't known, offline without it stored).
-/// Offline, taken from the feed's first page as last read, if it was stored
-/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
-/// to refresh, when the start tab is shown again and when the server can be
-/// reached again.
+/// are shown if the user isn't known, offline without it stored). Offline,
+/// taken from the latest entries as last read (by this or the feed), if they
+/// were stored ([OthersActivity.cachedAt]). Kept while the app runs;
+/// invalidated by pull to refresh, when the start tab is shown again and
+/// when the server can be reached again.
 @Riverpod(keepAlive: true, retry: _noRetry)
 Future<OthersActivity> othersActivity(Ref ref) async {
   ref.listen(isOfflineProvider, (was, offline) {
@@ -53,10 +53,18 @@ Future<OthersActivity> othersActivity(Ref ref) async {
   });
   // Only to leave out the user's own entries: offline it may be unknown
   // (not stored), and then none are left out.
-  final userId = ref
-      .watch(userRepositoryProvider)
-      .currentUserId()
-      .then<int?>((id) => id, onError: (Object _) => null);
+  final userId =
+      ref
+          .watch(userRepositoryProvider)
+          .currentUserId()
+          .then<int?>((id) => id)
+          .catchError(
+            (Object _) => null,
+            test: (error) => error is OfflineFailure,
+          )
+        // Another failure counts as handled while the entries are read; it is
+        // thrown where it is awaited.
+        ..ignore();
   final cookLogs = ref.watch(cookLogRepositoryProvider);
 
   OthersActivity others(List<RecentCookLog> recent, int? me, {DateTime? at}) =>
@@ -68,21 +76,20 @@ Future<OthersActivity> othersActivity(Ref ref) async {
         cachedAt: at,
       );
 
-  // The feed's first page, as last read when offline.
+  // The latest entries as last read, without asking the server.
   Future<OthersActivity> stored() async {
-    final page = await cookLogs.feed();
-    if (page.cachedAt != null) reloadWhenOnline(ref);
+    final page = await cookLogs.storedRecent();
+    if (page == null) throw const OfflineFailure();
+    reloadWhenOnline(ref);
     return others(page.items, await userId, at: page.cachedAt);
   }
 
-  // Offline, straight to the stored feed, without waiting for `recent` first.
   if (ref.read(isOfflineProvider)) return stored();
   final List<RecentCookLog> recent;
   try {
     recent = await cookLogs.recent(limit: _activityWindow);
   } on OfflineFailure {
-    // After a mere timeout the failure stands: the feed would wait for the
-    // server as long again before it answers from the cache.
+    // After a mere timeout the failure stands, with a retry.
     if (!ref.read(isOfflineProvider)) rethrow;
     return stored();
   }

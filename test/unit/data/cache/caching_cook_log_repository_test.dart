@@ -254,18 +254,42 @@ void main() {
       expect((await cache.history(7))?.entries, [_rated]);
     });
 
-    test('stores the newest entries read without a date as the feed', () async {
+    test('stores the newest entries read without a date', () async {
+      // Before anything else is stored, the feed's first page answers.
+      expect(await repository.storedRecent(), isNull);
+      await repository.feed();
+      await pumpEventQueue();
+      expect((await repository.storedRecent())?.items, hasLength(1));
+
       await repository.recent(limit: 30, since: DateTime.utc(2026, 11, 1));
       await pumpEventQueue();
-      expect(await cache.feed(), isNull);
+      expect((await repository.storedRecent())?.items, hasLength(1));
 
       final logs = await repository.recent(limit: 30);
       await pumpEventQueue();
+      now = DateTime(2026, 11, 19);
+      // The feed's page stays as it was.
+      await repository.feed();
+      await pumpEventQueue();
 
+      final stored = await repository.storedRecent();
+      expect(stored?.items, logs);
+      expect(stored?.items, hasLength(2));
+      expect(stored?.cachedAt, DateTime(2026, 11, 18, 12));
       remote.failure = const OfflineFailure();
-      expect((await repository.feed()).items, logs);
       // `recent` itself is online only.
       await expectLater(repository.recent(), throwsA(isA<OfflineFailure>()));
+    });
+
+    test('an empty list of the newest entries isn\'t stored', () async {
+      await repository.recent(limit: 30);
+      await pumpEventQueue();
+      remote.recipes.clear();
+
+      expect(await repository.recent(limit: 30), isEmpty);
+      await pumpEventQueue();
+
+      expect((await repository.storedRecent())?.items, hasLength(2));
     });
 
     test('an entry already deleted elsewhere goes from the cache', () async {
