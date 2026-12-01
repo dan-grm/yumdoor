@@ -166,7 +166,7 @@ final class BookRecipeCountProvider
   }
 }
 
-String _$bookRecipeCountHash() => r'4eae9ae3b2d032faea7542781c4f44ac4024ebe2';
+String _$bookRecipeCountHash() => r'1858014abfc8178e88722aec7b88850715c24cbe';
 
 /// How many recipes [book] holds. Read per tile, when it is built, so a
 /// long list of books doesn't start all its counts at once; kept while the
@@ -254,7 +254,7 @@ final class BookRecipesProvider
   }
 }
 
-String _$bookRecipesHash() => r'b3d44adccf354febef83c8872fcde38be6af8ed7';
+String _$bookRecipesHash() => r'45ad76def54f188b6a766a42d7f93363a5c3d502';
 
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved
