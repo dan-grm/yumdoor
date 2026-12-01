@@ -48,6 +48,7 @@ void main() {
         cookLogRepositoryProvider.overrideWithValue(cookLogs),
         userRepositoryProvider.overrideWithValue(FakeUserRepository()),
         connectivityServiceProvider.overrideWithValue(connectivity),
+        clockProvider.overrideWithValue(() => DateTime(2026, 11, 14, 19)),
       ],
       routes: [
         GoRoute(
@@ -62,6 +63,7 @@ void main() {
                 servings: int.tryParse(
                   state.uri.queryParameters['servings'] ?? '',
                 ),
+                pickDate: state.uri.queryParameters['pickDate'] == '1',
               ),
             ),
           ],
@@ -137,6 +139,54 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('cooking mode logs today, without a date field', (tester) async {
+    await pumpCookLog(tester);
+
+    expect(find.text('Gekocht am'), findsNothing);
+  });
+
+  testWidgets('the date is today by default', (tester) async {
+    await pumpCookLog(tester, location: '/recipe/7/cooked?pickDate=1');
+
+    expect(find.text('Gekocht am'), findsOneWidget);
+    expect(find.text('14. Nov. 2026'), findsOneWidget);
+    // No servings stepper: they are chosen on the recipe screen.
+    expect(find.byTooltip('Eine Portion mehr'), findsNothing);
+    await tap(tester, find.text('Speichern'));
+
+    // Today is left to the server's clock.
+    expect(cookLogs.entries.single.createdAt, DateTime(2026, 11, 14, 19));
+  });
+
+  testWidgets('logs yesterday at noon, shown in the history', (tester) async {
+    await pumpCookLog(tester, location: '/recipe/7/cooked?pickDate=1');
+
+    await tap(tester, find.text('14. Nov. 2026'));
+    await tap(tester, find.text('13'));
+    await tap(tester, find.text('OK'));
+    expect(find.text('13. Nov. 2026'), findsOneWidget);
+    await tap(tester, find.text('Speichern'));
+
+    expect(cookLogs.entries.single.createdAt, DateTime(2026, 11, 13, 12));
+    expect(find.byType(RecipeScreen), findsOneWidget);
+    await tester.ensureVisible(find.text('Gekocht'));
+    await tester.pumpAndSettle();
+    expect(find.text('1× gekocht'), findsOneWidget);
+    expect(find.text('gestern'), findsOneWidget);
+  });
+
+  testWidgets('future days can\'t be picked', (tester) async {
+    await pumpCookLog(tester, location: '/recipe/7/cooked?pickDate=1');
+
+    await tap(tester, find.text('14. Nov. 2026'));
+    await tap(tester, find.text('15'));
+    await tap(tester, find.text('OK'));
+
+    // The tap on tomorrow did nothing: still today.
+    expect(find.text('14. Nov. 2026'), findsOneWidget);
+    expect(find.text('15. Nov. 2026'), findsNothing);
   });
 
   testWidgets('saves without rating or comment', (tester) async {

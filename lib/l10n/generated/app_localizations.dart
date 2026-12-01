@@ -3782,7 +3782,7 @@ abstract class AppLocalizations {
   /// **'Eine Portion mehr'**
   String get cookLogServingsMore;
 
-  /// Label of the date button when editing a cook log entry.
+  /// Label of the date button on the cook log screen (editing, or logging an earlier day).
   ///
   /// In de, this message translates to:
   /// **'Gekocht am'**

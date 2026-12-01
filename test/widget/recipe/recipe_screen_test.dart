@@ -183,7 +183,10 @@ void main() {
     await tester.tap(find.text('Als gekocht eintragen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('cooked /recipe/7/cooked?servings=3'), findsOneWidget);
+    expect(
+      find.text('cooked /recipe/7/cooked?servings=3&pickDate=1'),
+      findsOneWidget,
+    );
   });
 
   /// Ofenkarotten with every food in [onHand] on hand ('Salz' is never

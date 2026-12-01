@@ -95,6 +95,7 @@ GoRouter router(Ref ref) {
               recipeId: int.parse(state.pathParameters['id']!),
               servings: _servings(state),
               editId: int.tryParse(state.uri.queryParameters['edit'] ?? ''),
+              pickDate: state.uri.queryParameters['pickDate'] == '1',
             ),
           ),
           GoRoute(
