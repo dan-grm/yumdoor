@@ -11,6 +11,7 @@ import '../../core/failures.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/repositories/shopping_check_queue.dart';
 import '../../domain/repositories/shopping_repository.dart';
+import '../../domain/services/shopping_items.dart';
 import '../../domain/services/shopping_list_groups.dart';
 
 part 'shopping_providers.g.dart';
@@ -853,6 +854,12 @@ Future<int?> shoppingMe(Ref ref) async {
     return null;
   }
 }
+
+/// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+/// actions: only a food in no recipe can become a shopping item.
+@Riverpod(retry: _noRetry)
+Future<ShoppingFoodKind> shoppingFoodKind(Ref ref, int foodId) =>
+    ref.watch(shoppingItemsProvider).kindOf(foodId);
 
 const _supermarketKey = 'shopping.supermarket';
 

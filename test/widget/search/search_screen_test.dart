@@ -10,6 +10,7 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/filter_chips.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/ingredient.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
@@ -281,6 +282,38 @@ void main() {
     // The chip, and the pill on the result that echoes it.
     expect(find.text('enthält Karotten'), findsNWidgets(2));
     expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
+  });
+
+  testWidgets('the food picker leaves out shopping items', (tester) async {
+    const shoppingItems = [
+      Food(id: 50, name: 'Einkaufsartikel', description: shoppingItemsMarker),
+      Food(id: 51, name: 'Kartoffelsack', parentId: 50),
+    ];
+    foods.foods.addAll(shoppingItems);
+    addTearDown(() => foods.foods.removeWhere(shoppingItems.contains));
+    await pumpSearch(tester);
+
+    await tapTooltip(tester, 'Zutat hinzufügen');
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      'kar',
+    );
+    await tester.pump(searchDebounce);
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(BottomSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Kartoffel')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sheet, matching: find.text('Kartoffelsack')),
+      findsNothing,
+    );
   });
 
   testWidgets('a second food narrows the search (AND)', (tester) async {

@@ -7,6 +7,7 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/domain/models/parsed_ingredient.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
@@ -251,6 +252,22 @@ void main() {
     expect(saved.food, const NamedRef(id: 7, name: 'Karottengrün'));
     // The typed line no longer describes the ingredient.
     expect(saved.originalText, isNull);
+  });
+
+  testWidgets('the food picker leaves out shopping items', (tester) async {
+    foods.foods.addAll(const [
+      Food(id: 50, name: 'Einkaufsartikel', description: shoppingItemsMarker),
+      Food(id: 51, name: 'Karottenschäler', parentId: 50),
+    ]);
+    await pumpTab(tester);
+
+    await enterLine(tester, 'etwas Grünes');
+    await tap(tester, find.text('etwas Grünes'));
+    await tap(tester, find.widgetWithText(EditorPickerField, 'Zutat'));
+    await typeInPicker(tester, 'karotte');
+
+    expect(find.text('Karottengrün'), findsOneWidget);
+    expect(find.text('Karottenschäler'), findsNothing);
   });
 
   testWidgets('a line left in the field is saved with the recipe', (

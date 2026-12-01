@@ -7,6 +7,7 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
+import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -98,7 +99,10 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(foods.created, ['Burger Patties, von Vegetarian Butcher']);
+    expect(foods.created, [
+      'Burger Patties, von Vegetarian Butcher',
+      'Einkaufsartikel',
+    ]);
     expect(units.created, isEmpty);
     expect(repository.addedItems.single.unitId, isNull);
     expect(repository.addedItems.single.foodId, 21);
@@ -115,10 +119,102 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(foods.created, ['Mehl']);
+    expect(foods.created, ['Mehl', 'Einkaufsartikel']);
     expect(units.created, isEmpty);
     expect(repository.addedItems.single.amount, 200.0);
     expect(repository.addedItems.single.unitId, 5);
+  });
+
+  Food shoppingGroup() => foods.foods.singleWhere(ShoppingItems.isGroup);
+
+  testWidgets('adding "Oropax" creates it in the shopping items group', (
+    tester,
+  ) async {
+    await pumpList(tester);
+
+    await type(tester, 'Oropax');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    final group = shoppingGroup();
+    expect(group.name, 'Einkaufsartikel');
+    expect(group.parentId, isNull);
+    final oropax = foods.foods.singleWhere((f) => f.name == 'Oropax');
+    expect(oropax.parentId, group.id);
+    expect(repository.addedItems.single.foodId, oropax.id);
+    expect(find.text('Oropax auf die Liste gesetzt'), findsOneWidget);
+
+    // Next time the same food, which the list still suggests.
+    await type(tester, 'Oro');
+    expect(find.text('Oropax'), findsOneWidget);
+    await type(tester, 'oropax');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(repository.addedItems.last.foodId, oropax.id);
+    expect(foods.foods.where((f) => f.name == 'Oropax'), hasLength(1));
+    expect(foods.foods.where(ShoppingItems.isGroup), hasLength(1));
+  });
+
+  testWidgets('"Kein Lebensmittel" moves the food into the group', (
+    tester,
+  ) async {
+    foods.foods.add(const Food(id: 5, name: 'Parmesan'));
+    await pumpList(tester);
+
+    await openActions(tester, 'Parmesan');
+    await tester.tap(find.text('Kein Lebensmittel'));
+    await tester.pumpAndSettle();
+
+    final group = shoppingGroup();
+    expect(foods.moves.single, (foodId: 5, parentId: group.id));
+    expect(
+      find.text(
+        'Parmesan ist jetzt ein Einkaufsartikel und erscheint nicht mehr bei den '
+        'Zutaten',
+      ),
+      findsOneWidget,
+    );
+    // The row stays as it is.
+    expect(find.text('Parmesan'), findsOneWidget);
+
+    // Not offered again.
+    await openActions(tester, 'Parmesan');
+    expect(find.text('Kein Lebensmittel'), findsNothing);
+  });
+
+  testWidgets('"Kein Lebensmittel" is not offered for a food in a recipe', (
+    tester,
+  ) async {
+    foods.foods.add(const Food(id: 4, name: 'Feta'));
+    foods.inRecipes.add(4);
+    await pumpList(tester);
+
+    await openActions(tester, 'Feta');
+
+    expect(find.text('Kein Lebensmittel'), findsNothing);
+    expect(
+      find.text(
+        '„Feta“ steht in Rezepten und bleibt deshalb ein Lebensmittel.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Habe ich da'), findsOneWidget);
+  });
+
+  testWidgets('a failed "Kein Lebensmittel" says why', (tester) async {
+    foods.foods.add(const Food(id: 5, name: 'Parmesan'));
+    await pumpList(tester);
+
+    await openActions(tester, 'Parmesan');
+    foods.failure = const ServerFailure();
+    await tester.tap(find.text('Kein Lebensmittel'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Parmesan bleibt ein Lebensmittel.'),
+      findsOneWidget,
+    );
+    expect(foods.moves, isEmpty);
   });
 
   testWidgets('suggests foods while typing', (tester) async {
@@ -220,6 +316,11 @@ void main() {
 
     expect(repository.renamed.single.ids, [101, 102]);
     expect(repository.renamed.single.name, 'Bio-Karotten');
+    // A name the space doesn't have becomes a shopping item.
+    expect(
+      foods.foods.singleWhere((f) => f.name == 'Bio-Karotten').parentId,
+      shoppingGroup().id,
+    );
     expect(find.text('Karotten heißt jetzt Bio-Karotten'), findsOneWidget);
     expect(find.text('Bio-Karotten'), findsOneWidget);
     expect(find.text('1,1 kg'), findsOneWidget);
@@ -585,6 +686,7 @@ void main() {
 
     await openActions(tester, 'Feta');
     expect(find.text('Habe ich da'), findsNothing);
+    expect(find.text('Kein Lebensmittel'), findsNothing);
     expect(
       find.textContaining('Offline kannst du nichts ändern'),
       findsOneWidget,

@@ -58,7 +58,7 @@ class RecipeResults {
 @riverpod
 UniversalSearch universalSearch(Ref ref) => UniversalSearch(
   recipes: ref.watch(recipeRepositoryProvider),
-  foods: ref.watch(foodRepositoryProvider),
+  foods: ref.watch(ingredientFoodsProvider),
   keywords: ref.watch(keywordRepositoryProvider),
 );
 
@@ -157,7 +157,7 @@ Future<List<Food>> foodSuggestions(Ref ref, String query) {
   final cancel = CancelSignal();
   ref.onDispose(cancel.cancel);
   return ref
-      .watch(foodRepositoryProvider)
+      .watch(ingredientFoodsProvider)
       .autocomplete(query, limit: _suggestionLimit, cancel: cancel);
 }
 
