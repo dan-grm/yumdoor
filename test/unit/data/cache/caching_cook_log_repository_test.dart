@@ -393,12 +393,17 @@ void main() {
       expect(await users.currentUserId(), 4);
     });
 
-    test('a stored user answers without asking the server', () async {
+    test('online, the server answers, not a stored user', () async {
+      // E.g. a cache restored from a backup, without a logout.
       await cache.putUserId(4, epoch: cache.epoch);
-      final remote = FakeUserRepository(const [], 5)
-        ..failure = const ServerFailure();
+      final users = CachingUserRepository(
+        FakeUserRepository(const [], 5),
+        cache,
+      );
 
-      expect(await CachingUserRepository(remote, cache).currentUserId(), 4);
+      expect(await users.currentUserId(), 5);
+      await pumpEventQueue();
+      expect(await cache.userId(), 5);
     });
 
     test('offline without a stored user, the failure stands', () async {

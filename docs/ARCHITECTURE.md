@@ -250,8 +250,8 @@ shows the origin and explains the constraint.
   an entry from it. Edits and deletions the server accepted (or a deletion of an entry already gone) are applied to
   the stored feed and histories, new entries to the stored history of their recipe (the feed shows them after its next
   read); a read that started before such a change isn't stored. `CachingUserRepository` keeps the current user's id in
-  `cached_value` and answers from it once stored (every session ends with the cache cleared, so it is this session's
-  user), so content shown offline still says "Du" and the start screen can leave out the user's own entries.
+  `cached_value` (the server is asked first, offline it answers), so content shown offline still says "Du" and the
+  start screen can leave out the user's own entries.
 - The caching repositories note `CacheDatabase.clears` when their session starts and store nothing once logout
   cleared the cache, so a request that ends late (or starts before the session's repositories are gone) can't bring
   back the previous user's recipes, saved searches, plans, list, books or cook log. A list shown from the cache is

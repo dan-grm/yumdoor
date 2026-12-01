@@ -66,7 +66,7 @@ Future<OthersActivity> othersActivity(Ref ref) async {
         cachedAt: at,
       );
 
-  // The latest entries as last read, without asking the server.
+  // The latest entries as last read, without asking the server for them.
   Future<OthersActivity> stored() async {
     final page = await cookLogs.storedRecent();
     if (page == null) throw const OfflineFailure();

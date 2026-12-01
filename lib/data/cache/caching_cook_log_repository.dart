@@ -165,6 +165,8 @@ class CachingCookLogRepository implements CookLogRepository {
   @override
   Future<CookLogFeedPage?> storedRecent() async {
     try {
+      // After what was read before.
+      await _writes;
       final recent = await _cache.feed(list: LatestCookLogs.recent);
       final feed = await _cache.feed();
       if (recent == null || feed == null) return recent ?? feed;
@@ -190,25 +192,30 @@ class CachingUserRepository implements UserRepository {
   final int _epoch;
   var _closed = false;
 
-  /// The id stored, once it is known to be.
+  /// The id stored in this session: it is read often, and stored once.
   int? _stored;
 
   /// Stops storing: the session ended, and logout clears the cache.
   void close() => _closed = true;
 
-  /// From the cache once it is stored, without asking the server (which
-  /// may take until a timeout offline): every session ends with the cache
-  /// cleared, so a stored id is this session's user's.
+  /// Asks the server first (which remembers the id for the session), so a
+  /// cache that outlived its session without a logout (e.g. restored from a
+  /// backup) can't make another user's id this one's.
   @override
   Future<int> currentUserId() async {
-    if (_stored case final id?) return id;
+    final int id;
     try {
-      if (await _cache.userId() case final id?) return _stored = id;
-    } on Object {
-      // Ask the server.
+      id = await _remote.currentUserId();
+    } on OfflineFailure {
+      int? stored;
+      try {
+        stored = await _cache.userId();
+      } on Object {
+        // Without the cache, the failure stands.
+      }
+      return stored ?? (throw const OfflineFailure());
     }
-    final id = await _remote.currentUserId();
-    if (!_closed) unawaited(_store(id));
+    if (!_closed && _stored != id) unawaited(_store(id));
     return id;
   }
 
