@@ -193,8 +193,11 @@ void main() {
     expect(find.text('gerade eben'), findsOneWidget);
   });
 
-  testWidgets('offline it is one line', (tester) async {
+  testWidgets('offline without a stored history it is one line', (
+    tester,
+  ) async {
     fillHistory();
+    cookLogs.failure = const OfflineFailure();
     connectivity.isOnline = false;
     await pump(tester);
     await scrollTo(tester, find.text('Gekocht'));
@@ -204,6 +207,94 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Alle anzeigen'), findsNothing);
+  });
+
+  testWidgets('offline it shows the stored history, read-only', (tester) async {
+    fillHistory();
+    cookLogs
+      ..storedHistories[7] = CookLogHistory(
+        entries: [
+          CookLog(
+            id: 4,
+            recipeId: 7,
+            rating: 5,
+            createdBy: _me,
+            createdAt: _now.subtract(const Duration(hours: 2)),
+          ),
+          CookLog(
+            id: 3,
+            recipeId: 7,
+            rating: 4,
+            createdBy: _anna,
+            createdAt: _now.subtract(const Duration(days: 3)),
+          ),
+        ],
+        cachedAt: DateTime(2026, 11, 17, 9, 30),
+      )
+      ..failure = const OfflineFailure();
+    connectivity.isOnline = false;
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
+    expect(find.text('2× gekocht · Ø 4,5'), findsOneWidget);
+    expect(find.text('Du hast Ofenkarotten mit Feta gekocht'), findsOneWidget);
+    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+
+    // The own entry can't be changed.
+    await scrollTo(tester, find.byTooltip('Eintrag-Optionen'));
+    await tester.tap(find.byTooltip('Eintrag-Optionen'));
+    await tester.pumpAndSettle();
+    for (final action in ['Bearbeiten', 'Löschen']) {
+      final item = find.ancestor(
+        of: find.text(action),
+        matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+      );
+      expect(tester.widget<PopupMenuItem<Object?>>(item).enabled, isFalse);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the whole stored history shows offline', (tester) async {
+    cookLogs
+      ..storedHistories[7] = CookLogHistory(
+        entries: [
+          CookLog(
+            id: 3,
+            recipeId: 7,
+            rating: 4,
+            createdBy: _anna,
+            createdAt: _now.subtract(const Duration(days: 3)),
+          ),
+        ],
+        cachedAt: DateTime(2026, 11, 17, 9, 30),
+      )
+      ..failure = const OfflineFailure();
+    connectivity.isOnline = false;
+    await pump(tester, location: '/recipe/7/history');
+
+    expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
+    expect(find.text('1× gekocht · Ø 4'), findsOneWidget);
+    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+  });
+
+  testWidgets('a timeout without a stored history can be retried', (
+    tester,
+  ) async {
+    fillHistory();
+    // The server didn't answer in time; the app doesn't count as offline.
+    cookLogs.failure = const OfflineFailure();
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(
+      find.text('Der Kochverlauf braucht eine Verbindung zum Server.'),
+      findsNothing,
+    );
+    cookLogs.failure = null;
+    await tester.tap(find.text('Nochmal versuchen'));
+    await tester.pumpAndSettle();
+    expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
   });
 
   testWidgets('a failure is explained and can be retried', (tester) async {

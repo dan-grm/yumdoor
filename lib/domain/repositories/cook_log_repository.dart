@@ -32,11 +32,21 @@ abstract interface class CookLogRepository {
   /// so an entry logged later with an older date shows on the page of when
   /// it was logged. Entries left out as in [recent]. A page may be empty
   /// while [CookLogFeedPage.next] is set (many entries left out in a row):
-  /// load on until it is `null`. Online only.
+  /// load on until it is `null`. Throws [OfflineFailure] when the server
+  /// can't be reached, except where a cache answers with the first page as
+  /// last read ([CookLogFeedPage.cachedAt]).
   Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor});
 
-  /// Every entry of the recipe, by everyone, newest first. Online only.
-  Future<List<CookLog>> history(int recipeId);
+  /// Every entry of the recipe, by everyone, newest first. Throws
+  /// [OfflineFailure] when the server can't be reached, except where a cache
+  /// answers with the history as last read ([CookLogHistory.cachedAt]).
+  Future<CookLogHistory> history(int recipeId);
+
+  /// The newest entries as last read with [recent] without a date or as the
+  /// first page of the [feed], whichever was read later, stored for offline
+  /// use ([CookLogFeedPage.cachedAt]); `null` if none is stored. Never asks
+  /// the server.
+  Future<CookLogFeedPage?> storedRecent();
 
   /// When the current user last cooked the recipe, `null` if never.
   Future<DateTime?> lastCooked(int recipeId);

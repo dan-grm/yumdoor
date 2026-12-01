@@ -150,6 +150,24 @@ class CachedBookPages extends Table {
   Set<Column<Object>> get primaryKey => {bookId, kind, page, pageSize};
 }
 
+/// The cook history of recipes in [CachedRecipes], as JSON written by
+/// `CookLogCache` (the domain `CookLog` has no JSON of its own). The first
+/// page of the cook log feed is in [CachedValues].
+@DataClassName('CachedCookHistoryRow')
+class CachedCookHistories extends Table {
+  @override
+  String get tableName => 'cached_cook_history';
+
+  IntColumn get recipeId => integer()();
+  TextColumn get json => text()();
+
+  /// When it was read from the server, in milliseconds since the epoch.
+  IntColumn get storedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {recipeId};
+}
+
 /// Single values stored for offline use, as JSON by key.
 @DataClassName('CachedValueRow')
 class CachedValues extends Table {
@@ -238,6 +256,7 @@ const newRecipeDraftId = 0;
     CachedShoppingEntries,
     CachedBooks,
     CachedBookPages,
+    CachedCookHistories,
     CachedValues,
     EditorDrafts,
     PendingShoppingChecks,
@@ -272,11 +291,11 @@ class CacheDatabase extends _$CacheDatabase {
   );
 
   /// Bump this whenever a cached domain model (`Recipe`, `MealPlan`,
-  /// `ShoppingEntry`, `Supermarket`, `RecipeBook`, `RecipeSummary` and the
-  /// models in them) or a table changes; opening the database then drops all
-  /// rows but the drafts and the pending check-offs.
+  /// `ShoppingEntry`, `Supermarket`, `RecipeBook`, `RecipeSummary`, `CookLog`
+  /// and the models in them) or a table changes; opening the database then
+  /// drops all rows but the drafts and the pending check-offs.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// The first [schemaVersion] with [PendingShoppingChecks].
   static const firstQueueVersion = 5;

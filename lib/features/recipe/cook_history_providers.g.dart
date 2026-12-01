@@ -8,14 +8,16 @@ part of 'cook_history_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The cook history of a recipe. Reloads when the server can be reached
-/// again after being offline; after logging a new entry it is invalidated.
+/// The cook history of a recipe; offline, as last read, if it was stored
+/// ([CookHistory.cachedAt]). Reloads when the server can be reached again
+/// after being offline; after logging a new entry it is invalidated.
 
 @ProviderFor(recipeCookHistory)
 final recipeCookHistoryProvider = RecipeCookHistoryFamily._();
 
-/// The cook history of a recipe. Reloads when the server can be reached
-/// again after being offline; after logging a new entry it is invalidated.
+/// The cook history of a recipe; offline, as last read, if it was stored
+/// ([CookHistory.cachedAt]). Reloads when the server can be reached again
+/// after being offline; after logging a new entry it is invalidated.
 
 final class RecipeCookHistoryProvider
     extends
@@ -25,8 +27,9 @@ final class RecipeCookHistoryProvider
           FutureOr<CookHistory>
         >
     with $FutureModifier<CookHistory>, $FutureProvider<CookHistory> {
-  /// The cook history of a recipe. Reloads when the server can be reached
-  /// again after being offline; after logging a new entry it is invalidated.
+  /// The cook history of a recipe; offline, as last read, if it was stored
+  /// ([CookHistory.cachedAt]). Reloads when the server can be reached again
+  /// after being offline; after logging a new entry it is invalidated.
   RecipeCookHistoryProvider._({
     required RecipeCookHistoryFamily super.from,
     required int super.argument,
@@ -71,10 +74,11 @@ final class RecipeCookHistoryProvider
   }
 }
 
-String _$recipeCookHistoryHash() => r'b98b65bbf639244ed66b93396e1cc1302f221d7c';
+String _$recipeCookHistoryHash() => r'232e403c7e4a8fa8f3732d20f62d4793f2454420';
 
-/// The cook history of a recipe. Reloads when the server can be reached
-/// again after being offline; after logging a new entry it is invalidated.
+/// The cook history of a recipe; offline, as last read, if it was stored
+/// ([CookHistory.cachedAt]). Reloads when the server can be reached again
+/// after being offline; after logging a new entry it is invalidated.
 
 final class RecipeCookHistoryFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<CookHistory>, int> {
@@ -87,8 +91,9 @@ final class RecipeCookHistoryFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The cook history of a recipe. Reloads when the server can be reached
-  /// again after being offline; after logging a new entry it is invalidated.
+  /// The cook history of a recipe; offline, as last read, if it was stored
+  /// ([CookHistory.cachedAt]). Reloads when the server can be reached again
+  /// after being offline; after logging a new entry it is invalidated.
 
   RecipeCookHistoryProvider call(int recipeId) =>
       RecipeCookHistoryProvider._(argument: recipeId, from: this);

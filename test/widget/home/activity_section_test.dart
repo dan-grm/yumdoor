@@ -218,8 +218,11 @@ void main() {
     expect(find.text('Anna hat Linsensuppe gekocht'), findsOneWidget);
   });
 
-  testWidgets('offline, the section is one line saying why', (tester) async {
+  testWidgets('offline without a stored feed it is one line saying why', (
+    tester,
+  ) async {
     cooked(1, 10, 'Linsensuppe', _anna, const Duration(hours: 1));
+    cookLogs.failure = const OfflineFailure();
     await pumpHome(
       tester,
       connectivity: FakeConnectivityService(isOnline: false),
@@ -230,8 +233,41 @@ void main() {
       find.text('Was andere kochen, braucht eine Verbindung zum Server.'),
       findsOneWidget,
     );
-    expect(find.text('Was andere kochen'), findsNothing);
     expect(find.textContaining('Linsensuppe'), findsNothing);
+  });
+
+  testWidgets('offline it shows others\' entries of the stored feed', (
+    tester,
+  ) async {
+    RecentCookLog log(int id, String name, UserRef by, Duration ago) =>
+        RecentCookLog(
+          entry: CookLog(
+            id: id,
+            recipeId: id,
+            createdBy: by,
+            createdAt: _now.subtract(ago),
+          ),
+          recipe: RecipeSummary(id: id, name: name, servings: 2),
+        );
+    cookLogs
+      ..failure = const OfflineFailure()
+      ..storedFeed = CookLogFeedPage(
+        items: [
+          log(1, 'Eigenes Gericht', _me, const Duration(hours: 1)),
+          log(2, 'Linsensuppe', _anna, const Duration(hours: 3)),
+        ],
+        cachedAt: DateTime(2026, 11, 17, 9, 30),
+      );
+    await pumpHome(
+      tester,
+      connectivity: FakeConnectivityService(isOnline: false),
+    );
+    await scrollToEnd(tester);
+
+    expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
+    expect(find.text('Anna hat Linsensuppe gekocht'), findsOneWidget);
+    expect(find.textContaining('Eigenes Gericht'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   group('goldens', skip: goldenSkip, () {

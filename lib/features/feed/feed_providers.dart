@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../app/offline.dart';
 import '../../app/repository_providers.dart';
 import '../../domain/models/cook_log.dart';
+import '../common/reload_online.dart';
 
 part 'feed_providers.g.dart';
 
@@ -14,6 +15,7 @@ final class FeedState {
     required this.next,
     this.loadingMore = false,
     this.moreError,
+    this.cachedAt,
   });
 
   /// The current user, whose entries are labelled "Du"; `null` if that
@@ -30,6 +32,10 @@ final class FeedState {
   /// Why the last attempt to load more failed.
   final Object? moreError;
 
+  /// When the entries were read from the server, if they are shown from the
+  /// offline cache (only the first page is stored); they are read-only then.
+  final DateTime? cachedAt;
+
   FeedState copyWith({
     List<RecentCookLog>? items,
     bool? loadingMore,
@@ -42,11 +48,13 @@ final class FeedState {
     next: clearNext ? null : (next ?? this.next),
     loadingMore: loadingMore ?? this.loadingMore,
     moreError: moreError,
+    cachedAt: cachedAt,
   );
 }
 
-/// The space's cook log, newest first, loaded page by page. Starts over
-/// when the server can be reached again after being offline.
+/// The space's cook log, newest first, loaded page by page; offline, the
+/// first page as last read, if it was stored ([FeedState.cachedAt]). Starts
+/// over when the server can be reached again after being offline.
 @Riverpod(retry: _noRetry)
 class Feed extends _$Feed {
   @override
@@ -59,22 +67,26 @@ class Feed extends _$Feed {
         .watch(userRepositoryProvider)
         .currentUserId()
         .then<int?>((id) => id, onError: (Object _) => null);
-    final (items, next) = await _read(null);
-    return FeedState(userId: await userId, items: items, next: next);
+    final page = await _read(null);
+    // Not after a mere timeout: a feed read is many requests, and pull to
+    // refresh reads it.
+    if (page.cachedAt != null) reloadWhenOnline(ref, retryAfterTimeout: false);
+    return FeedState(
+      userId: await userId,
+      items: page.items,
+      next: page.next,
+      cachedAt: page.cachedAt,
+    );
   }
 
   /// Reads pages from [cursor] on until one has entries or there are no
   /// more: a page can be empty while more follow.
-  Future<(List<RecentCookLog>, CookLogFeedCursor?)> _read(
-    CookLogFeedCursor? cursor,
-  ) async {
+  Future<CookLogFeedPage> _read(CookLogFeedCursor? cursor) async {
     final repository = ref.read(cookLogRepositoryProvider);
     var at = cursor;
     while (true) {
       final page = await repository.feed(cursor: at);
-      if (page.items.isNotEmpty || page.next == null) {
-        return (page.items, page.next);
-      }
+      if (page.items.isNotEmpty || page.next == null) return page;
       at = page.next;
     }
   }
@@ -94,7 +106,7 @@ class Feed extends _$Feed {
     final started = current.copyWith(loadingMore: true);
     state = AsyncData(started);
     try {
-      final (items, next) = await _read(cursor);
+      final CookLogFeedPage(:items, :next) = await _read(cursor);
       if (_superseded(started)) return;
       state = AsyncData(
         current.copyWith(

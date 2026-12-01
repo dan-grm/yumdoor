@@ -22,16 +22,25 @@ enum _Action { edit, delete }
 /// opens the cook log screen in edit mode, "Löschen" asks first. Offline both
 /// are disabled, with the reason.
 class CookLogMenu extends ConsumerWidget {
-  const CookLogMenu({super.key, required this.entryId, required this.recipeId});
+  const CookLogMenu({
+    super.key,
+    required this.entryId,
+    required this.recipeId,
+    this.fromCache = false,
+  });
 
   final int entryId;
   final int recipeId;
+
+  /// The entry is shown from the offline cache: the actions are disabled
+  /// even while the app doesn't count as offline (a request timed out).
+  final bool fromCache;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final offline = ref.watch(isOfflineProvider);
+    final offline = ref.watch(isOfflineProvider) || fromCache;
     return PopupMenuButton<_Action>(
       tooltip: l10n.cookLogMenu,
       icon: Icon(Icons.more_vert_rounded, color: t.inkMuted),

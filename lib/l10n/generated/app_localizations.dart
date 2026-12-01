@@ -3356,7 +3356,7 @@ abstract class AppLocalizations {
   /// **'Zuletzt hat sonst niemand gekocht.'**
   String get homeActivityEmpty;
 
-  /// Shown instead of the others' activity section while offline.
+  /// Shown instead of the others' activity section while offline when no feed is stored for offline use.
   ///
   /// In de, this message translates to:
   /// **'Was andere kochen, braucht eine Verbindung zum Server.'**
@@ -3734,7 +3734,7 @@ abstract class AppLocalizations {
   /// **'Noch nicht gekocht.'**
   String get cookHistoryNone;
 
-  /// Shown instead of a recipe's cook history while offline.
+  /// Shown instead of a recipe's cook history while offline when it isn't stored for offline use.
   ///
   /// In de, this message translates to:
   /// **'Der Kochverlauf braucht eine Verbindung zum Server.'**
