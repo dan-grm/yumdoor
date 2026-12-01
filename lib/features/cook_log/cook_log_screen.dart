@@ -70,19 +70,17 @@ class CookLogScreen extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, t.space6),
           child: switch (recipe) {
             AsyncData(:final value) when editId != null => switch (history!) {
-              // Read again after it came from the offline cache.
-              AsyncValue(value: CookHistory(cachedAt: _?), isLoading: true) =>
-                const Center(child: CircularProgressIndicator()),
               // Shown from the offline cache (a request timed out): it may be
-              // stale, and offline nothing is changed.
-              AsyncValue(value: CookHistory(cachedAt: _?), hasError: false) =>
+              // stale, and offline nothing is changed. Also while it is read
+              // again, and if that failed otherwise.
+              AsyncValue(value: CookHistory(cachedAt: _?), :final error) =>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     closeButton,
                     Expanded(
                       child: FailureView(
-                        error: const OfflineFailure(),
+                        error: error ?? const OfflineFailure(),
                         onRetry: () =>
                             ref.invalidate(recipeCookHistoryProvider(recipeId)),
                       ),

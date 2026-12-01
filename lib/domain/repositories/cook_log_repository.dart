@@ -42,10 +42,10 @@ abstract interface class CookLogRepository {
   /// answers with the history as last read ([CookLogHistory.cachedAt]).
   Future<CookLogHistory> history(int recipeId);
 
-  /// The newest entries as last read with [recent] without a date, else the
-  /// first page of the [feed] as last read, stored for offline use
-  /// ([CookLogFeedPage.cachedAt]); `null` if none is stored. Never asks the
-  /// server.
+  /// The newest entries as last read with [recent] without a date or as the
+  /// first page of the [feed], whichever was read later, stored for offline
+  /// use ([CookLogFeedPage.cachedAt]); `null` if none is stored. Never asks
+  /// the server.
   Future<CookLogFeedPage?> storedRecent();
 
   /// When the current user last cooked the recipe, `null` if never.

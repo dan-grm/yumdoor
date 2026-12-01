@@ -265,17 +265,20 @@ void main() {
       await pumpEventQueue();
       expect((await repository.storedRecent())?.items, hasLength(1));
 
+      now = DateTime(2026, 11, 18, 13);
       final logs = await repository.recent(limit: 30);
       await pumpEventQueue();
-      now = DateTime(2026, 11, 19);
-      // The feed's page stays as it was.
-      await repository.feed();
-      await pumpEventQueue();
-
       final stored = await repository.storedRecent();
       expect(stored?.items, logs);
       expect(stored?.items, hasLength(2));
-      expect(stored?.cachedAt, DateTime(2026, 11, 18, 12));
+      expect(stored?.cachedAt, now);
+      // The feed's page is a list of its own; the newer one answers.
+      expect((await cache.feed())?.items, hasLength(1));
+
+      now = DateTime(2026, 11, 19);
+      await repository.feed();
+      await pumpEventQueue();
+      expect((await repository.storedRecent())?.cachedAt, now);
       remote.failure = const OfflineFailure();
       // `recent` itself is online only.
       await expectLater(repository.recent(), throwsA(isA<OfflineFailure>()));
@@ -388,6 +391,14 @@ void main() {
 
       remote.failure = const OfflineFailure();
       expect(await users.currentUserId(), 4);
+    });
+
+    test('a stored user answers without asking the server', () async {
+      await cache.putUserId(4, epoch: cache.epoch);
+      final remote = FakeUserRepository(const [], 5)
+        ..failure = const ServerFailure();
+
+      expect(await CachingUserRepository(remote, cache).currentUserId(), 4);
     });
 
     test('offline without a stored user, the failure stands', () async {

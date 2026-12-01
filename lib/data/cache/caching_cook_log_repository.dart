@@ -161,11 +161,14 @@ class CachingCookLogRepository implements CookLogRepository {
     return logs;
   }
 
+  /// The newer of the two lists stored.
   @override
   Future<CookLogFeedPage?> storedRecent() async {
     try {
-      return await _cache.feed(list: LatestCookLogs.recent) ??
-          await _cache.feed();
+      final recent = await _cache.feed(list: LatestCookLogs.recent);
+      final feed = await _cache.feed();
+      if (recent == null || feed == null) return recent ?? feed;
+      return feed.cachedAt!.isAfter(recent.cachedAt!) ? feed : recent;
     } on Object {
       // The cache is a convenience.
       return null;
@@ -187,34 +190,32 @@ class CachingUserRepository implements UserRepository {
   final int _epoch;
   var _closed = false;
 
-  /// The id stored in this session: it is read often, and stored once.
-  int? _storedId;
+  /// The id stored, once it is known to be.
+  int? _stored;
 
   /// Stops storing: the session ended, and logout clears the cache.
   void close() => _closed = true;
 
+  /// From the cache once it is stored, without asking the server (which
+  /// may take until a timeout offline): every session ends with the cache
+  /// cleared, so a stored id is this session's user's.
   @override
   Future<int> currentUserId() async {
-    final int id;
+    if (_stored case final id?) return id;
     try {
-      id = await _remote.currentUserId();
-    } on OfflineFailure {
-      int? stored;
-      try {
-        stored = await _cache.userId();
-      } on Object {
-        // Without the cache, the failure stands.
-      }
-      return stored ?? (throw const OfflineFailure());
+      if (await _cache.userId() case final id?) return _stored = id;
+    } on Object {
+      // Ask the server.
     }
-    if (!_closed && _storedId != id) unawaited(_store(id));
+    final id = await _remote.currentUserId();
+    if (!_closed) unawaited(_store(id));
     return id;
   }
 
   Future<void> _store(int id) async {
     try {
       await _cache.putUserId(id, epoch: _epoch);
-      _storedId = id;
+      if (_cache.epoch == _epoch) _stored = id;
     } on Object {
       // The cache is a convenience.
     }

@@ -51,20 +51,10 @@ Future<OthersActivity> othersActivity(Ref ref) async {
   ref.listen(isOfflineProvider, (was, offline) {
     if (was == true && !offline) ref.invalidateSelf();
   });
-  // Only to leave out the user's own entries: offline it may be unknown
-  // (not stored), and then none are left out.
-  final userId =
-      ref
-          .watch(userRepositoryProvider)
-          .currentUserId()
-          .then<int?>((id) => id)
-          .catchError(
-            (Object _) => null,
-            test: (error) => error is OfflineFailure,
-          )
-        // Another failure counts as handled while the entries are read; it is
-        // thrown where it is awaited.
-        ..ignore();
+  final userId = ref.watch(userRepositoryProvider).currentUserId()
+    // Its failure counts as handled while the entries are read; it is thrown
+    // where it is awaited.
+    ..ignore();
   final cookLogs = ref.watch(cookLogRepositoryProvider);
 
   OthersActivity others(List<RecentCookLog> recent, int? me, {DateTime? at}) =>
@@ -81,7 +71,14 @@ Future<OthersActivity> othersActivity(Ref ref) async {
     final page = await cookLogs.storedRecent();
     if (page == null) throw const OfflineFailure();
     reloadWhenOnline(ref);
-    return others(page.items, await userId, at: page.cachedAt);
+    // Offline it may be unknown (not stored): then none are left out.
+    int? me;
+    try {
+      me = await userId;
+    } on OfflineFailure {
+      me = null;
+    }
+    return others(page.items, me, at: page.cachedAt);
   }
 
   if (ref.read(isOfflineProvider)) return stored();
