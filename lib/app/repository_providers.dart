@@ -104,8 +104,10 @@ ShoppingItems shoppingItems(Ref ref) => ShoppingItems(
   ref.watch(foodRepositoryProvider),
   // The group has the name of the language of the device that created it.
   groupNames: [
-    for (final locale in AppLocalizations.supportedLocales)
+    for (final locale in AppLocalizations.supportedLocales) ...[
       lookupAppLocalizations(locale).shoppingItemsGroupName,
+      lookupAppLocalizations(locale).shoppingItemsGroupNameTaken,
+    ],
   ],
 );
 

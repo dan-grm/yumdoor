@@ -631,8 +631,9 @@ items group** (`lib/domain/services/shopping_items.dart`). Checked on 2.6.15 as 
 - **The group is recognized by a marker in its `description`**, `[yumdoor:shopping-items]`, never by its name: it is
   created in the language of the first device that needs it ("Einkaufsartikel", "Shopping items"), with an
   explanation before the marker. Yumdoor looks it up by its names in the app's languages first, then reads every
-  food at the top of the tree (`GET /api/food/?root=0`, 200 per page) in case it was renamed. Of several groups, the
-  one with the lowest id is used; all of them and their children are hidden.
+  food at the top of the tree (`GET /api/food/?root=0`, 200 per page) in case it was renamed. Of several groups
+  found by name (or, if none is, of all), the one with the lowest id is used; all of them and their children are
+  hidden.
 - **Creating it is race-safe by name:** food names are unique per space (`f_unique_name_per_space`), and
   `POST /api/food/` returns the existing food of that name. Two devices in the same language that both find no group
   get the same food; Yumdoor reads again before creating, so another device's group in another language is found.

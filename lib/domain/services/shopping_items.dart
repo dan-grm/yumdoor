@@ -253,6 +253,8 @@ class ShoppingItems {
       await _foods.move(foodId, parentId: group.id);
     } on NotFoundFailure {
       if (_group?.id != group.id) rethrow;
+      // The food may be the one that is gone; then the group stays.
+      if (await _exists(group.id)) rethrow;
       _group = null;
       final again = await this.group(groupText);
       if (again.id == group.id || again.id == foodId) rethrow;
@@ -263,10 +265,23 @@ class ShoppingItems {
     return group;
   }
 
+  Future<bool> _exists(int foodId) async {
+    try {
+      await _foods.fetchFood(foodId);
+      return true;
+    } on NotFoundFailure {
+      return false;
+    }
+  }
+
   /// What the food [foodId] is: a shopping item, in recipes, or neither.
   Future<ShoppingFoodKind> kindOf(int foodId) async {
     final food = await _foods.fetchFood(foodId);
-    if (await isShoppingItem(food)) return ShoppingFoodKind.shoppingItem;
+    // Strict: a parent that can't be read fails, rather than calling a
+    // shopping item unused.
+    if (isGroup(food) || await _isInGroup(food.parentId, _maxDepth)) {
+      return ShoppingFoodKind.shoppingItem;
+    }
     if (await _foods.isInRecipes(foodId)) return ShoppingFoodKind.inRecipes;
     return ShoppingFoodKind.unused;
   }
