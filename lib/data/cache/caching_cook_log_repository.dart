@@ -55,13 +55,13 @@ class CachingCookLogRepository implements CookLogRepository {
     });
   }
 
-  /// Reads [remote] and stores what it returns with [store] unless a read
-  /// started later was stored already; offline, answers from [cached] if it
-  /// has something.
+  /// Reads [remote] and stores what it returns with [store] (which says
+  /// whether it stored it) unless a read started later was stored already;
+  /// offline, answers from [cached] if it has something.
   Future<T> _read<T>(
     String key,
     Future<T> Function() remote,
-    Future<void> Function(T value) store,
+    Future<bool> Function(T value) store,
     Future<T?> Function() cached,
   ) async {
     final start = ++_clock;
@@ -80,8 +80,7 @@ class CachingCookLogRepository implements CookLogRepository {
     }
     _write(() async {
       if ((_storedRead[key] ?? -1) > start || _changed > start) return;
-      await store(value);
-      _storedRead[key] = start;
+      if (await store(value)) _storedRead[key] = start;
     });
     return value;
   }
@@ -93,8 +92,9 @@ class CachingCookLogRepository implements CookLogRepository {
     return _read('feed', _remote.feed, (page) async {
       // Many entries left out in a row: the feed reads on, and an empty
       // page would show offline as if nothing was cooked.
-      if (page.items.isEmpty && page.next != null) return;
+      if (page.items.isEmpty && page.next != null) return false;
       await _cache.putFeed(page.items, epoch: _epoch);
+      return true;
     }, _cache.feed);
   }
 
@@ -102,7 +102,10 @@ class CachingCookLogRepository implements CookLogRepository {
   Future<CookLogHistory> history(int recipeId) => _read(
     'history $recipeId',
     () => _remote.history(recipeId),
-    (history) => _cache.putHistory(recipeId, history.entries, epoch: _epoch),
+    (history) async {
+      await _cache.putHistory(recipeId, history.entries, epoch: _epoch);
+      return true;
+    },
     () => _cache.history(recipeId),
   );
 
@@ -122,16 +125,40 @@ class CachingCookLogRepository implements CookLogRepository {
     return saved;
   }
 
+  /// An entry the server doesn't have (deleted elsewhere) goes from the cache
+  /// too.
   @override
   Future<void> delete(int id) async {
-    await _remote.delete(id);
+    try {
+      await _remote.delete(id);
+    } on NotFoundFailure {
+      _removed(id);
+      rethrow;
+    }
+    _removed(id);
+  }
+
+  void _removed(int id) {
     _changed = ++_clock;
     _write(() => _cache.removeEntry(id, epoch: _epoch));
   }
 
+  /// Online only. Without [since] (the start screen's "Was andere kochen"),
+  /// what it returns is the newest entries, as the feed's first page: it is
+  /// stored as that, so the start screen has it offline although the feed
+  /// wasn't opened.
   @override
-  Future<List<RecentCookLog>> recent({int limit = 20, DateTime? since}) =>
-      _remote.recent(limit: limit, since: since);
+  Future<List<RecentCookLog>> recent({int limit = 20, DateTime? since}) async {
+    if (since != null) return _remote.recent(limit: limit, since: since);
+    final start = ++_clock;
+    final logs = await _remote.recent(limit: limit);
+    _write(() async {
+      if ((_storedRead['feed'] ?? -1) > start || _changed > start) return;
+      await _cache.putFeed(logs, epoch: _epoch);
+      _storedRead['feed'] = start;
+    });
+    return logs;
+  }
 
   @override
   Future<DateTime?> lastCooked(int recipeId) => _remote.lastCooked(recipeId);

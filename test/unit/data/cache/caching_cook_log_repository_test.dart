@@ -254,6 +254,34 @@ void main() {
       expect((await cache.history(7))?.entries, [_rated]);
     });
 
+    test('stores the newest entries read without a date as the feed', () async {
+      await repository.recent(limit: 30, since: DateTime.utc(2026, 11, 1));
+      await pumpEventQueue();
+      expect(await cache.feed(), isNull);
+
+      final logs = await repository.recent(limit: 30);
+      await pumpEventQueue();
+
+      remote.failure = const OfflineFailure();
+      expect((await repository.feed()).items, logs);
+      // `recent` itself is online only.
+      await expectLater(repository.recent(), throwsA(isA<OfflineFailure>()));
+    });
+
+    test('an entry already deleted elsewhere goes from the cache', () async {
+      await repository.history(7);
+      await pumpEventQueue();
+      remote.entries.removeWhere((e) => e.id == _plain.id);
+
+      await expectLater(
+        repository.delete(_plain.id),
+        throwsA(isA<NotFoundFailure>()),
+      );
+      await pumpEventQueue();
+
+      expect((await cache.history(7))?.entries, [_rated]);
+    });
+
     test('offline without a stored feed, the failure stands', () async {
       remote.failure = const OfflineFailure();
       await expectLater(repository.feed(), throwsA(isA<OfflineFailure>()));

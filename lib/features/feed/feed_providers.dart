@@ -68,7 +68,9 @@ class Feed extends _$Feed {
         .currentUserId()
         .then<int?>((id) => id, onError: (Object _) => null);
     final page = await _read(null);
-    if (page.cachedAt != null) reloadWhenOnline(ref);
+    // Not after a mere timeout: a feed read is many requests, and pull to
+    // refresh reads it.
+    if (page.cachedAt != null) reloadWhenOnline(ref, retryAfterTimeout: false);
     return FeedState(
       userId: await userId,
       items: page.items,
