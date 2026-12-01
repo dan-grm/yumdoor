@@ -283,6 +283,62 @@ void main() {
     expect(find.text('Nochmal versuchen'), findsOneWidget);
   });
 
+  testWidgets('offline shows the stored first page, read-only', (tester) async {
+    final soup = RecipeSummary(id: 1, name: 'Linsensuppe', servings: 2);
+    final own = RecipeSummary(id: 2, name: 'Eigenes Gericht', servings: 2);
+    cookLogs
+      ..failure = const OfflineFailure()
+      ..storedFeed = CookLogFeedPage(
+        items: [
+          RecentCookLog(
+            entry: CookLog(
+              id: 1,
+              recipeId: 1,
+              createdBy: _anna,
+              createdAt: _now.subtract(const Duration(hours: 3)),
+            ),
+            recipe: soup,
+          ),
+          RecentCookLog(
+            entry: CookLog(
+              id: 2,
+              recipeId: 2,
+              createdBy: _me,
+              createdAt: _now.subtract(const Duration(hours: 4)),
+            ),
+            recipe: own,
+          ),
+        ],
+        cachedAt: DateTime(2026, 11, 17, 9, 30),
+      );
+    await pumpFeed(
+      tester,
+      connectivity: FakeConnectivityService(isOnline: false),
+    );
+
+    expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
+    expect(find.text('Anna hat Linsensuppe gekocht'), findsOneWidget);
+    expect(find.text('Du hast Eigenes Gericht gekocht'), findsOneWidget);
+    // Nothing more to load.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(cookLogs.feedCalls, [null]);
+
+    // The own entry can't be changed.
+    await tester.tap(find.byTooltip('Eintrag-Optionen'));
+    await tester.pumpAndSettle();
+    for (final action in ['Bearbeiten', 'Löschen']) {
+      final item = find.ancestor(
+        of: find.text(action),
+        matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+      );
+      expect(tester.widget<PopupMenuItem<Object?>>(item).enabled, isFalse);
+    }
+    await tester.tap(find.text('Bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('recipe'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   group('goldens', skip: goldenSkip, () {
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('newsfeed in $name', tags: goldenTags, (tester) async {

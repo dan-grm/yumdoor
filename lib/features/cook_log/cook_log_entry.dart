@@ -33,6 +33,7 @@ class CookLogEntryCard extends StatelessWidget {
     this.own = false,
     this.detailed = false,
     this.ofRecipe = false,
+    this.fromCache = false,
   });
 
   final RecentCookLog log;
@@ -47,6 +48,10 @@ class CookLogEntryCard extends StatelessWidget {
   /// The entry is shown on its own recipe's screen: it has neither the
   /// recipe's picture nor a link to the recipe.
   final bool ofRecipe;
+
+  /// The entry is shown from the offline cache: its menu's actions are
+  /// disabled even while the app doesn't count as offline.
+  final bool fromCache;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +164,11 @@ class CookLogEntryCard extends StatelessWidget {
                 ),
               ),
               if (detailed && own)
-                CookLogMenu(entryId: entry.id, recipeId: log.recipe.id),
+                CookLogMenu(
+                  entryId: entry.id,
+                  recipeId: log.recipe.id,
+                  fromCache: fromCache,
+                ),
               if (detailed && !ofRecipe) ...[
                 SizedBox(width: t.space3),
                 ExcludeSemantics(

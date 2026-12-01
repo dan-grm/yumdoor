@@ -9,6 +9,7 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/offline_as_of.dart';
 import '../common/up_scope.dart';
 import '../cook_log/cook_log_entry.dart';
 import 'feed_providers.dart';
@@ -18,7 +19,8 @@ const feedPath = '/feed';
 
 /// What everyone in the space cooked, rated and wrote, newest first. Opened
 /// with "Alle anzeigen" on the start screen. Loads more while scrolling and
-/// reloads on pull to refresh.
+/// reloads on pull to refresh. Offline it shows the first page as last read,
+/// read-only, with when that was.
 class FeedScreen extends ConsumerWidget {
   const FeedScreen({super.key});
 
@@ -48,6 +50,10 @@ class FeedScreen extends ConsumerWidget {
       AsyncValue(value: final state?) when state.items.isEmpty => _Scrollable(
         onRefresh: refresh,
         children: [
+          if (state.cachedAt case final cachedAt?) ...[
+            OfflineAsOf(cachedAt: cachedAt, now: now),
+            SizedBox(height: t.space3),
+          ],
           Text(l10n.feedEmpty, style: t.body.copyWith(color: t.inkMuted)),
         ],
       ),
@@ -162,14 +168,24 @@ class _Entries extends ConsumerWidget {
     final t = context.tokens;
     final items = state.items;
     final hasFooter = state.next != null;
+    final cachedAt = state.cachedAt;
+    // The note "Offline · Stand vom …" above the entries, if they are stored.
+    final header = cachedAt == null ? 0 : 1;
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: _padding(t),
-        itemCount: items.length + (hasFooter ? 1 : 0),
+        itemCount: header + items.length + (hasFooter ? 1 : 0),
         separatorBuilder: (_, _) => SizedBox(height: t.space2),
-        itemBuilder: (context, index) {
+        itemBuilder: (context, position) {
+          if (cachedAt != null && position == 0) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: t.space1),
+              child: OfflineAsOf(cachedAt: cachedAt, now: now),
+            );
+          }
+          final index = position - header;
           if (index == items.length) {
             // Built when the end of the list comes into view.
             return _Footer(
@@ -186,6 +202,7 @@ class _Entries extends ConsumerWidget {
             detailed: true,
             own:
                 state.userId != null && log.entry.createdBy?.id == state.userId,
+            fromCache: cachedAt != null,
           );
         },
       ),

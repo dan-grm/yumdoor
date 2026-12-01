@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/offline.dart';
+import '../../core/failures.dart';
 import '../../app/platform_providers.dart';
 import '../../design/design.dart';
 import '../../domain/models/cook_log.dart';
@@ -12,6 +12,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/offline_as_of.dart';
 import '../cook_log/cook_log_entry.dart';
 import 'cook_history_providers.dart';
 
@@ -44,12 +45,14 @@ class CookHistoryEntry extends StatelessWidget {
     detailed: true,
     ofRecipe: true,
     own: history.userId != null && entry.createdBy?.id == history.userId,
+    fromCache: history.cachedAt != null,
   );
 }
 
 /// "Gekocht" on the recipe screen: how often and how well the recipe was
-/// cooked, and the newest entries. Without entries it is one line. It needs
-/// the server, so offline it is one line saying so; a failure shows here and
+/// cooked, and the newest entries. Without entries it is one line. Offline
+/// it shows the history as last read if it was stored (with when that was),
+/// otherwise one line saying it needs the server; a failure shows here and
 /// leaves the rest of the recipe alone.
 class CookHistorySection extends ConsumerWidget {
   const CookHistorySection({super.key, required this.recipe});
@@ -60,23 +63,32 @@ class CookHistorySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final offline = ref.watch(isOfflineProvider);
-    final history = offline
-        ? null
-        : ref.watch(recipeCookHistoryProvider(recipe.id));
+    final history = ref.watch(recipeCookHistoryProvider(recipe.id));
     final caption = t.caption.copyWith(color: t.inkMuted);
+    final now = ref.watch(clockProvider)();
 
     final Widget body = switch (history) {
-      null => Text(l10n.cookHistoryOffline, style: caption),
       // While it reloads, the entries stay until the new ones are there.
-      AsyncValue(value: final value?) when value.entries.isEmpty => Text(
-        l10n.cookHistoryNone,
-        style: t.body.copyWith(color: t.inkMuted),
+      AsyncValue(value: final value?) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (value.cachedAt case final cachedAt?) ...[
+            OfflineAsOf(cachedAt: cachedAt, now: now),
+            SizedBox(height: t.space2),
+          ],
+          if (value.entries.isEmpty)
+            Text(
+              l10n.cookHistoryNone,
+              style: t.body.copyWith(color: t.inkMuted),
+            )
+          else
+            _Entries(history: value, recipe: recipe, now: now),
+        ],
       ),
-      AsyncValue(value: final value?) => _Entries(
-        history: value,
-        recipe: recipe,
-        now: ref.watch(clockProvider)(),
+      // Not stored for offline use.
+      AsyncError(error: OfflineFailure()) => Text(
+        l10n.cookHistoryOffline,
+        style: caption,
       ),
       AsyncError(:final error) => Row(
         children: [

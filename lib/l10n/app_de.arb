@@ -3200,7 +3200,7 @@
   },
   "homeActivityOffline": "Was andere kochen, braucht eine Verbindung zum Server.",
   "@homeActivityOffline": {
-    "description": "Shown instead of the others' activity section while offline."
+    "description": "Shown instead of the others' activity section while offline when no feed is stored for offline use."
   },
   "homeActivityFailed": "Das konnte nicht geladen werden.",
   "@homeActivityFailed": {
@@ -3563,7 +3563,7 @@
   },
   "cookHistoryOffline": "Der Kochverlauf braucht eine Verbindung zum Server.",
   "@cookHistoryOffline": {
-    "description": "Shown instead of a recipe's cook history while offline."
+    "description": "Shown instead of a recipe's cook history while offline when it isn't stored for offline use."
   },
   "cookHistoryFailed": "Der Kochverlauf konnte nicht geladen werden.",
   "@cookHistoryFailed": {

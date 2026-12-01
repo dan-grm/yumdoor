@@ -7,6 +7,7 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/offline_as_of.dart';
 import '../common/up_scope.dart';
 import 'cook_history_providers.dart';
 import 'cook_history_section.dart';
@@ -14,7 +15,8 @@ import 'recipe_providers.dart';
 
 /// Everything cooked of one recipe, newest first (`/recipe/:id/history`).
 /// Opened with "Alle anzeigen" on the recipe screen; reloads on pull to
-/// refresh.
+/// refresh. Offline it shows the history as last read, if it was stored,
+/// read-only.
 class CookHistoryScreen extends ConsumerWidget {
   const CookHistoryScreen({super.key, required this.recipeId});
 
@@ -54,6 +56,10 @@ class CookHistoryScreen extends ConsumerWidget {
 
     final Widget body = switch (history) {
       AsyncValue(value: final value?) when recipe != null => scrollable([
+        if (value.cachedAt case final cachedAt?) ...[
+          OfflineAsOf(cachedAt: cachedAt, now: now),
+          SizedBox(height: t.space3),
+        ],
         CookHistorySummary(history: value),
         SizedBox(height: t.space3),
         if (value.entries.isEmpty)

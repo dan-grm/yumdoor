@@ -2,8 +2,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/offline.dart';
 import '../../app/repository_providers.dart';
+import '../../core/failures.dart';
 import '../../domain/models/cook_log.dart';
 import '../../domain/models/recipe.dart';
+import '../common/reload_online.dart';
 
 part 'home_providers.g.dart';
 
@@ -25,23 +27,51 @@ const homeActivityCount = 5;
 /// of other users.
 const _activityWindow = 30;
 
+/// What "Was andere kochen" shows.
+final class OthersActivity {
+  const OthersActivity({required this.items, this.cachedAt});
+
+  /// Newest first, at most [homeActivityCount].
+  final List<RecentCookLog> items;
+
+  /// When the entries were read from the server, if they come from the
+  /// offline cache (the feed's first page as last read).
+  final DateTime? cachedAt;
+}
+
 /// What other users of the space cooked lately, newest first, at most
-/// [homeActivityCount]. The current user's own entries are left out. Kept
-/// while the app runs; invalidated by pull to refresh, when the start tab is
-/// shown again and when the server can be reached again.
+/// [homeActivityCount]. The current user's own entries are left out.
+/// Offline, taken from the feed's first page as last read, if it was stored
+/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
+/// to refresh, when the start tab is shown again and when the server can be
+/// reached again.
 @Riverpod(keepAlive: true, retry: _noRetry)
-Future<List<RecentCookLog>> othersActivity(Ref ref) async {
+Future<OthersActivity> othersActivity(Ref ref) async {
   ref.listen(isOfflineProvider, (was, offline) {
     if (was == true && !offline) ref.invalidateSelf();
   });
-  final userId = await ref.watch(userRepositoryProvider).currentUserId();
-  final recent = await ref
-      .watch(cookLogRepositoryProvider)
-      .recent(limit: _activityWindow);
-  return [
-    for (final log in recent)
-      if (log.entry.createdBy?.id != userId) log,
-  ].take(homeActivityCount).toList();
+  final userId = ref.watch(userRepositoryProvider).currentUserId()
+    // Its error counts as handled while the entries are read; awaited below.
+    ..ignore();
+  final cookLogs = ref.watch(cookLogRepositoryProvider);
+  List<RecentCookLog> recent;
+  DateTime? cachedAt;
+  try {
+    recent = await cookLogs.recent(limit: _activityWindow);
+  } on OfflineFailure {
+    final page = await cookLogs.feed();
+    recent = page.items;
+    cachedAt = page.cachedAt;
+    if (cachedAt != null) reloadWhenOnline(ref);
+  }
+  final me = await userId;
+  return OthersActivity(
+    items: [
+      for (final log in recent)
+        if (log.entry.createdBy?.id != me) log,
+    ].take(homeActivityCount).toList(),
+    cachedAt: cachedAt,
+  );
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;

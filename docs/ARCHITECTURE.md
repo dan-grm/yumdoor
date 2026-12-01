@@ -233,9 +233,22 @@ shows the origin and explains the constraint.
   aren't in the recipe cache (`OfflineCache.recipeIds`) say "Nicht offline gespeichert" and don't open; a book not in
   the stored list says the server can't be reached. Book changes are only made online; the screens read the books
   again after each.
+- Cook log (M7): `CachingCookLogRepository` stores the first page of the newsfeed (`RecentCookLog`s as JSON in
+  `cached_value`, written by `CookLogCache`, since `CookLog` has no JSON of its own) and the cook history of each
+  recipe read (`cached_cook_history`, by recipe). Histories are kept only for recipes in the recipe cache: each write
+  drops those of recipes no longer in it (except the one just written, whose recipe may still be being stored), and
+  offline a history is read only while its recipe is stored. Later feed pages, `recent` and `lastCooked` are online
+  only. Offline, the feed and the history answer from it (`CookLogFeedPage.cachedAt`, `CookLogHistory.cachedAt`):
+  the newsfeed shows the stored page without "load more", the recipe screen's "Gekocht" and the full history show
+  the stored history, each with "Offline · Stand vom …", and they read again once the server answers (or after
+  15 s when only a request timed out). The start screen's "Was andere kochen" reads `recent` online and, offline,
+  the others' entries of the stored feed page, with the same note. The own entries' menu is disabled on content from
+  the cache. Edits, deletions and new entries the server accepted are applied to what is stored; when the lists were
+  read stays. `CachingUserRepository` keeps the current user's id in `cached_value`, so content shown offline still
+  says "Du" and the start screen can leave out the user's own entries.
 - The caching repositories note `CacheDatabase.clears` when their session starts and store nothing once logout
   cleared the cache, so a request that ends late (or starts before the session's repositories are gone) can't bring
-  back the previous user's recipes, saved searches, plans, list or books. A list shown from the cache is read-only even when
+  back the previous user's recipes, saved searches, plans, list, books or cook log. A list shown from the cache is read-only even when
   the app doesn't count as offline (a request that timed out).
 - `ConnectivityService` plus requests drive the `isOffline` provider (`lib/app/offline.dart`): a request that can't
   connect sets it, any answer from the server (errors included) or the network coming back clears it. When offline,

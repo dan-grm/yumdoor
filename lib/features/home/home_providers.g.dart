@@ -117,32 +117,36 @@ final class PlannedRecipeFamily extends $Family
 }
 
 /// What other users of the space cooked lately, newest first, at most
-/// [homeActivityCount]. The current user's own entries are left out. Kept
-/// while the app runs; invalidated by pull to refresh, when the start tab is
-/// shown again and when the server can be reached again.
+/// [homeActivityCount]. The current user's own entries are left out.
+/// Offline, taken from the feed's first page as last read, if it was stored
+/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
+/// to refresh, when the start tab is shown again and when the server can be
+/// reached again.
 
 @ProviderFor(othersActivity)
 final othersActivityProvider = OthersActivityProvider._();
 
 /// What other users of the space cooked lately, newest first, at most
-/// [homeActivityCount]. The current user's own entries are left out. Kept
-/// while the app runs; invalidated by pull to refresh, when the start tab is
-/// shown again and when the server can be reached again.
+/// [homeActivityCount]. The current user's own entries are left out.
+/// Offline, taken from the feed's first page as last read, if it was stored
+/// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
+/// to refresh, when the start tab is shown again and when the server can be
+/// reached again.
 
 final class OthersActivityProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<RecentCookLog>>,
-          List<RecentCookLog>,
-          FutureOr<List<RecentCookLog>>
+          AsyncValue<OthersActivity>,
+          OthersActivity,
+          FutureOr<OthersActivity>
         >
-    with
-        $FutureModifier<List<RecentCookLog>>,
-        $FutureProvider<List<RecentCookLog>> {
+    with $FutureModifier<OthersActivity>, $FutureProvider<OthersActivity> {
   /// What other users of the space cooked lately, newest first, at most
-  /// [homeActivityCount]. The current user's own entries are left out. Kept
-  /// while the app runs; invalidated by pull to refresh, when the start tab is
-  /// shown again and when the server can be reached again.
+  /// [homeActivityCount]. The current user's own entries are left out.
+  /// Offline, taken from the feed's first page as last read, if it was stored
+  /// ([OthersActivity.cachedAt]). Kept while the app runs; invalidated by pull
+  /// to refresh, when the start tab is shown again and when the server can be
+  /// reached again.
   OthersActivityProvider._()
     : super(
         from: null,
@@ -159,14 +163,14 @@ final class OthersActivityProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<RecentCookLog>> $createElement(
+  $FutureProviderElement<OthersActivity> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<RecentCookLog>> create(Ref ref) {
+  FutureOr<OthersActivity> create(Ref ref) {
     return othersActivity(ref);
   }
 }
 
-String _$othersActivityHash() => r'd6575152cfc8e27f82b2c3caaa1f4e49aea2280f';
+String _$othersActivityHash() => r'd30527a2b568be6c4df1542270c5db29f106a8c0';
