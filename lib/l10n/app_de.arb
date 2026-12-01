@@ -3531,5 +3531,42 @@
   "feedLoadMoreFailed": "Weitere Einträge konnten nicht geladen werden.",
   "@feedLoadMoreFailed": {
     "description": "Shown at the end of the newsfeed when loading the next page failed."
+  },
+  "cookHistoryTitle": "Gekocht",
+  "@cookHistoryTitle": {
+    "description": "Heading of the cook history on the recipe screen and title of the screen listing all entries."
+  },
+  "cookHistoryCount": "{count, plural, =1{1× gekocht} other{{count}× gekocht}}",
+  "@cookHistoryCount": {
+    "description": "Number of times a recipe was cooked, in the summary of its cook history.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookHistoryCountAverage": "{count}× gekocht · Ø {average}",
+  "@cookHistoryCountAverage": {
+    "description": "Number of times a recipe was cooked and the average of its ratings, e.g. 3× gekocht · Ø 4,3.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "cookHistoryNone": "Noch nicht gekocht.",
+  "@cookHistoryNone": {
+    "description": "Shown in the cook history of a recipe nobody has cooked yet."
+  },
+  "cookHistoryOffline": "Der Kochverlauf braucht eine Verbindung zum Server.",
+  "@cookHistoryOffline": {
+    "description": "Shown instead of a recipe's cook history while offline."
+  },
+  "cookHistoryFailed": "Der Kochverlauf konnte nicht geladen werden.",
+  "@cookHistoryFailed": {
+    "description": "Shown when a recipe's cook history could not be loaded."
   }
 }

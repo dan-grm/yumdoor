@@ -3709,6 +3709,42 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weitere Einträge konnten nicht geladen werden.'**
   String get feedLoadMoreFailed;
+
+  /// Heading of the cook history on the recipe screen and title of the screen listing all entries.
+  ///
+  /// In de, this message translates to:
+  /// **'Gekocht'**
+  String get cookHistoryTitle;
+
+  /// Number of times a recipe was cooked, in the summary of its cook history.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1× gekocht} other{{count}× gekocht}}'**
+  String cookHistoryCount(int count);
+
+  /// Number of times a recipe was cooked and the average of its ratings, e.g. 3× gekocht · Ø 4,3.
+  ///
+  /// In de, this message translates to:
+  /// **'{count}× gekocht · Ø {average}'**
+  String cookHistoryCountAverage(int count, String average);
+
+  /// Shown in the cook history of a recipe nobody has cooked yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nicht gekocht.'**
+  String get cookHistoryNone;
+
+  /// Shown instead of a recipe's cook history while offline.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Kochverlauf braucht eine Verbindung zum Server.'**
+  String get cookHistoryOffline;
+
+  /// Shown when a recipe's cook history could not be loaded.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Kochverlauf konnte nicht geladen werden.'**
+  String get cookHistoryFailed;
 }
 
 class _AppLocalizationsDelegate

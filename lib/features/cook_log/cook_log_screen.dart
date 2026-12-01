@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
+import '../recipe/cook_history_providers.dart';
 import '../recipe/recipe_providers.dart';
 
 /// Outline width of the comment field (mockup 08-fertig-gekocht).
@@ -153,6 +154,7 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
     if (!mounted) return;
     // The recipe screen below shows the new rating and last cooked date.
     ref.invalidate(recipeProvider(recipeId));
+    ref.invalidate(recipeCookHistoryProvider(recipeId));
     _leave(context, recipeId);
   }
 

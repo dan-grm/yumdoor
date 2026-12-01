@@ -2459,4 +2459,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedLoadMoreFailed => 'More entries could not be loaded.';
+
+  @override
+  String get cookHistoryTitle => 'Cooked';
+
+  @override
+  String cookHistoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cooked $count times',
+      one: 'Cooked once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cookHistoryCountAverage(int count, String average) {
+    return 'Cooked $count× · Ø $average';
+  }
+
+  @override
+  String get cookHistoryNone => 'Not cooked yet.';
+
+  @override
+  String get cookHistoryOffline =>
+      'The cook history needs a connection to the server.';
+
+  @override
+  String get cookHistoryFailed => 'The cook history could not be loaded.';
 }
