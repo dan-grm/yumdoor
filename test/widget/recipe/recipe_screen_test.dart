@@ -9,7 +9,9 @@ import 'package:yumdoor/design/components/timer_chip.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 
+import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_cook_log_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../../fakes/fake_shopping_repository.dart';
 import '../../fixtures/recipes.dart';
@@ -44,6 +46,8 @@ void main() {
     overrides: [
       recipeRepositoryProvider.overrideWithValue(repository),
       shoppingRepositoryProvider.overrideWithValue(shopping),
+      cookLogRepositoryProvider.overrideWithValue(FakeCookLogRepository()),
+      userRepositoryProvider.overrideWithValue(FakeUserRepository()),
       connectivityServiceProvider.overrideWithValue(connectivity),
     ],
     routes: [

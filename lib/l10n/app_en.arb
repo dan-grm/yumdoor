@@ -1073,5 +1073,11 @@
   "feedCookedOwn": "You cooked {recipe}",
   "feedCommentMore": "More",
   "feedCommentLess": "Less",
-  "feedLoadMoreFailed": "More entries could not be loaded."
+  "feedLoadMoreFailed": "More entries could not be loaded.",
+  "cookHistoryTitle": "Cooked",
+  "cookHistoryCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
+  "cookHistoryAverage": "Ø {average}",
+  "cookHistoryNone": "Not cooked yet.",
+  "cookHistoryOffline": "The cook history needs a connection to the server.",
+  "cookHistoryFailed": "The cook history could not be loaded."
 }

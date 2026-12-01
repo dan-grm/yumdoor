@@ -20,6 +20,8 @@ import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import 'package:yumdoor/features/search/search_providers.dart';
 import 'package:yumdoor/platform/image_picker/image_picker_service.dart';
 
+import '../../fakes/fake_book_user_repositories.dart';
+import '../../fakes/fake_cook_log_repository.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_draft_store.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
@@ -71,6 +73,8 @@ void main() {
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
         keywordRepositoryProvider.overrideWithValue(keywords),
+        cookLogRepositoryProvider.overrideWithValue(FakeCookLogRepository()),
+        userRepositoryProvider.overrideWithValue(FakeUserRepository()),
         connectivityServiceProvider.overrideWithValue(connectivity),
         draftStoreProvider.overrideWithValue(drafts),
         unloadGuardProvider.overrideWithValue(unloadGuard),

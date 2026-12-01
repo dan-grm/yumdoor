@@ -31,6 +31,7 @@ class CookLogEntryCard extends StatelessWidget {
     required this.now,
     this.own = false,
     this.detailed = false,
+    this.ofRecipe = false,
   });
 
   final RecentCookLog log;
@@ -39,6 +40,10 @@ class CookLogEntryCard extends StatelessWidget {
   /// It is the current user's: named "Du" instead of by name.
   final bool own;
   final bool detailed;
+
+  /// The entry is shown on its own recipe's screen: it has neither the
+  /// recipe's picture nor a link to the recipe.
+  final bool ofRecipe;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +76,9 @@ class CookLogEntryCard extends StatelessWidget {
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => unawaited(context.push(recipeLocation(log.recipe.id))),
+        onTap: ofRecipe
+            ? null
+            : () => unawaited(context.push(recipeLocation(log.recipe.id))),
         customBorder: shape,
         child: Padding(
           padding: EdgeInsets.all(t.space3),
@@ -148,7 +155,7 @@ class CookLogEntryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (detailed) ...[
+              if (detailed && !ofRecipe) ...[
                 SizedBox(width: t.space3),
                 ExcludeSemantics(
                   child: RecipeThumbnail(

@@ -1,0 +1,256 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:yumdoor/app/platform_providers.dart';
+import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/cook_log.dart';
+import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/features/cook_log/cook_log_screen.dart';
+import 'package:yumdoor/features/recipe/cook_history_screen.dart';
+import 'package:yumdoor/features/recipe/recipe_screen.dart';
+
+import '../../fakes/app_overrides.dart';
+import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_cook_log_repository.dart';
+import '../../fakes/fake_recipe_repository.dart';
+import '../../fixtures/recipes.dart';
+import '../fonts.dart';
+import '../golden.dart';
+import '../harness.dart';
+
+const _me = UserRef(id: 1, name: 'Ich', username: 'ich');
+const _anna = UserRef(id: 2, name: 'Anna', username: 'anna');
+
+final _now = DateTime(2026, 11, 18, 16, 5);
+
+void main() {
+  setUpAll(loadBundledFonts);
+
+  late FakeCookLogRepository cookLogs;
+  late FakeConnectivityService connectivity;
+
+  setUp(() {
+    cookLogs = FakeCookLogRepository(now: _now);
+    connectivity = FakeConnectivityService();
+  });
+
+  void cooked(
+    int id,
+    UserRef by,
+    Duration ago, {
+    int? rating,
+    String? comment,
+    int recipeId = 7,
+  }) {
+    cookLogs.entries.add(
+      CookLog(
+        id: id,
+        recipeId: recipeId,
+        rating: rating,
+        servings: 2,
+        comment: comment,
+        createdBy: by,
+        createdAt: _now.subtract(ago),
+      ),
+    );
+  }
+
+  Future<GoRouter> pump(
+    WidgetTester tester, {
+    String location = '/recipe/7',
+    ThemeData? theme,
+  }) => pumpRoutes(
+    tester,
+    location: location,
+    theme: theme,
+    overrides: [
+      ...appOverrides(
+        tokenStore: loggedInTokenStore(),
+        recipes: FakeRecipeRepository([ofenkarotten]),
+        cookLogs: cookLogs,
+        connectivity: connectivity,
+      ),
+      clockProvider.overrideWithValue(() => _now),
+    ],
+    routes: [
+      GoRoute(
+        path: '/recipe/:id',
+        builder: (context, state) =>
+            RecipeScreen(recipeId: int.parse(state.pathParameters['id']!)),
+        routes: [
+          GoRoute(
+            path: 'cooked',
+            builder: (context, state) => CookLogScreen(
+              recipeId: int.parse(state.pathParameters['id']!),
+              servings: 2,
+            ),
+          ),
+          GoRoute(
+            path: 'history',
+            builder: (context, state) => CookHistoryScreen(
+              recipeId: int.parse(state.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+
+  void fillHistory() {
+    cooked(1, _anna, const Duration(days: 30), rating: 3);
+    cooked(2, _me, const Duration(days: 9), rating: 5, comment: 'Mit Thymian');
+    cooked(3, _anna, const Duration(days: 3), rating: 4);
+    cooked(4, _me, const Duration(hours: 2));
+    // Another recipe's entry isn't counted.
+    cooked(5, _anna, const Duration(hours: 1), rating: 1, recipeId: 8);
+  }
+
+  testWidgets('shows count, average and the 3 newest entries', (tester) async {
+    fillHistory();
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(find.text('Gekocht'), findsOneWidget);
+    expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
+    expect(
+      find.text('Du hast Ofenkarotten mit Feta gekocht'),
+      findsNWidgets(2),
+    );
+    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+    // The oldest of the four isn't shown.
+    expect(find.text('vor 4 Wochen'), findsNothing);
+    expect(find.text('Alle anzeigen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the average has one decimal at most', (tester) async {
+    cooked(1, _anna, const Duration(days: 3), rating: 4);
+    cooked(2, _me, const Duration(days: 2), rating: 5);
+    cooked(3, _me, const Duration(days: 1), rating: 4);
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(find.text('3× gekocht · Ø 4,3'), findsOneWidget);
+    expect(find.text('Alle anzeigen'), findsNothing);
+  });
+
+  testWidgets('without ratings only the count shows', (tester) async {
+    cooked(1, _anna, const Duration(days: 3));
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(find.text('1× gekocht'), findsOneWidget);
+  });
+
+  testWidgets('nothing cooked yet is one line', (tester) async {
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(find.text('Noch nicht gekocht.'), findsOneWidget);
+    expect(find.text('Alle anzeigen'), findsNothing);
+  });
+
+  testWidgets('"Alle anzeigen" opens the whole history', (tester) async {
+    fillHistory();
+    await pump(tester);
+    await scrollTo(tester, find.text('Alle anzeigen'));
+    await tester.tap(find.text('Alle anzeigen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
+    expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
+    expect(find.text('Mit Thymian'), findsOneWidget);
+    expect(
+      find.textContaining('hat Ofenkarotten mit Feta gekocht'),
+      findsNWidgets(2),
+    );
+    expect(
+      find.text('Du hast Ofenkarotten mit Feta gekocht'),
+      findsNWidgets(2),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the new entry after logging a cook', (tester) async {
+    cooked(1, _anna, const Duration(days: 3), rating: 4);
+    final router = await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+    expect(find.text('1× gekocht · Ø 4'), findsOneWidget);
+
+    router.push<void>('/recipe/7/cooked').ignore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Gekocht'));
+    expect(find.text('2× gekocht · Ø 4'), findsOneWidget);
+    expect(find.text('gerade eben'), findsOneWidget);
+  });
+
+  testWidgets('offline it is one line', (tester) async {
+    fillHistory();
+    connectivity.isOnline = false;
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(
+      find.text('Der Kochverlauf braucht eine Verbindung zum Server.'),
+      findsOneWidget,
+    );
+    expect(find.text('Alle anzeigen'), findsNothing);
+  });
+
+  testWidgets('a failure is explained and can be retried', (tester) async {
+    fillHistory();
+    cookLogs.failure = const ServerFailure();
+    await pump(tester);
+    await scrollTo(tester, find.text('Gekocht'));
+
+    expect(
+      find.textContaining('Der Kochverlauf konnte nicht geladen werden.'),
+      findsOneWidget,
+    );
+
+    cookLogs.failure = null;
+    await tester.tap(find.text('Nochmal versuchen'));
+    await tester.pumpAndSettle();
+    expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
+  });
+
+  testWidgets('long German comments fit at 390 px', (tester) async {
+    cooked(
+      1,
+      _anna,
+      const Duration(days: 3),
+      rating: 5,
+      comment:
+          'Außergewöhnlichkeitsbeschreibung ohne Leerzeichen '
+          'Donaudampfschifffahrtsgesellschaftskapitänsmütze und noch mehr Text '
+          'damit der Kommentar länger als drei Zeilen wird, wirklich lang.',
+    );
+    await pump(tester, location: '/recipe/7/history');
+
+    expect(tester.takeException(), isNull);
+  });
+
+  group('goldens', skip: goldenSkip, () {
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('history in $name', tags: goldenTags, (tester) async {
+        fillHistory();
+        await pump(tester, theme: theme);
+        await scrollTo(tester, find.text('Alle anzeigen'));
+
+        await expectLater(
+          find.byType(RecipeScreen),
+          matchesGoldenFile('../goldens/recipe_cook_history_$name.png'),
+        );
+      });
+    }
+  });
+}

@@ -28,6 +28,7 @@ import '../cooking/cooking_screen.dart';
 import '../editor/editor_screen.dart';
 import '../planner/plan_sheet.dart';
 import '../shell/app_shell.dart';
+import 'cook_history_section.dart';
 import 'ingredient_lines.dart';
 import 'recipe_meta.dart';
 import 'recipe_providers.dart';
@@ -301,22 +302,32 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                             ),
                           ],
                         );
+                        final Widget content;
                         if (!isWideLayout(context) ||
                             !recipe.steps.any(_Steps.hasText)) {
-                          return details;
-                        }
-                        // Wide: the steps next to the ingredients.
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: details),
-                            SizedBox(width: t.space8),
-                            Expanded(
-                              child: _Steps(
-                                steps: recipe.steps,
-                                scaling: scaling,
+                          content = details;
+                        } else {
+                          // Wide: the steps next to the ingredients.
+                          content = Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: details),
+                              SizedBox(width: t.space8),
+                              Expanded(
+                                child: _Steps(
+                                  steps: recipe.steps,
+                                  scaling: scaling,
+                                ),
                               ),
-                            ),
+                            ],
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            content,
+                            SizedBox(height: t.space6),
+                            CookHistorySection(recipe: recipe.summary),
                           ],
                         );
                       },

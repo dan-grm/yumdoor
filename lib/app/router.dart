@@ -15,6 +15,7 @@ import '../features/editor/editor_screen.dart';
 import '../features/feed/feed_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/planner/planner_screen.dart';
+import '../features/recipe/cook_history_screen.dart';
 import '../features/recipe/recipe_screen.dart';
 import '../features/recommendations/recommendations_screen.dart';
 import '../features/search/search_location.dart';
@@ -93,6 +94,12 @@ GoRouter router(Ref ref) {
             builder: (context, state) => CookLogScreen(
               recipeId: int.parse(state.pathParameters['id']!),
               servings: _servings(state),
+            ),
+          ),
+          GoRoute(
+            path: 'history',
+            builder: (context, state) => CookHistoryScreen(
+              recipeId: int.parse(state.pathParameters['id']!),
             ),
           ),
           GoRoute(

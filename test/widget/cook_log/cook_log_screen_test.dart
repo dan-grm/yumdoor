@@ -10,6 +10,7 @@ import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/cook_log/cook_log_screen.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 
+import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_cook_log_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
@@ -45,6 +46,7 @@ void main() {
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
         cookLogRepositoryProvider.overrideWithValue(cookLogs),
+        userRepositoryProvider.overrideWithValue(FakeUserRepository()),
         connectivityServiceProvider.overrideWithValue(connectivity),
       ],
       routes: [
