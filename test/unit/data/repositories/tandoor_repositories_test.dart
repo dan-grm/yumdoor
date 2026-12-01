@@ -34,6 +34,14 @@ void main() {
   api.ApiApi client(FakeHttpAdapter adapter) =>
       api.TandoorApi(dio: fakeDio(adapter), interceptors: const []).getApiApi();
 
+  TandoorFoodRepository foodRepository(FakeHttpAdapter adapter) {
+    final dio = fakeDio(adapter);
+    return TandoorFoodRepository(
+      api.TandoorApi(dio: dio, interceptors: const []).getApiApi(),
+      dio,
+    );
+  }
+
   group('createTandoorDio', () {
     test('sends the token as a bearer token under the server path', () async {
       final adapter = FakeHttpAdapter(
@@ -717,7 +725,7 @@ void main() {
       (_) => jsonResponse(tandoorFixture('food_list.json')),
     );
 
-    final foods = await TandoorFoodRepository(client(adapter))
+    final foods = await foodRepository(adapter)
         .autocomplete('Karotte', limit: 5);
 
     final query = adapter.requests.single.uri.queryParameters;
@@ -736,10 +744,89 @@ void main() {
       (_) => jsonResponse(firstResult('food_list.json')),
     );
 
-    final food = await TandoorFoodRepository(client(adapter)).fetchFood(178);
+    final food = await foodRepository(adapter).fetchFood(178);
 
     expect(adapter.requests.single.uri.path, '/tandoor/api/food/178/');
     expect(food.pluralName, 'Karotten');
+  });
+
+  group('TandoorFoodRepository and the food tree', () {
+    test('roots lists the foods without a parent, 200 a page', () async {
+      final list = tandoorFixture('food_list.json')! as Map<String, Object?>;
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse({...list, 'next': 'http://x/?page=3'}),
+      );
+
+      final page = await foodRepository(adapter).roots(page: 2);
+
+      final query = adapter.requests.single.uri.queryParameters;
+      expect(query['root'], '0');
+      expect(query['page'], '2');
+      expect(query['page_size'], '200');
+      expect(page.items.single.name, 'Karotte');
+      expect(page.hasMore, isTrue);
+    });
+
+    test('move puts a food under a parent, or at the top for null', () async {
+      final adapter = FakeHttpAdapter((_) => jsonResponse({'msg': 'moved'}));
+      final foods = foodRepository(adapter);
+
+      await foods.move(7, parentId: 3);
+      await foods.move(7, parentId: null);
+
+      expect(adapter.requests.map((r) => (r.method, r.uri.path)), [
+        ('PUT', '/tandoor/api/food/7/move/3/'),
+        ('PUT', '/tandoor/api/food/7/move/0/'),
+      ]);
+    });
+
+    test('move maps a missing food to NotFoundFailure', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse({'error': true}, status: 404),
+      );
+
+      await expectLater(
+        foodRepository(adapter).move(7, parentId: 3),
+        throwsA(isA<NotFoundFailure>()),
+      );
+    });
+
+    test('isInRecipes searches recipes with the food', () async {
+      var count = 0;
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse({
+          'count': count,
+          'next': null,
+          'previous': null,
+          'results': <Object?>[],
+        }),
+      );
+      final foods = foodRepository(adapter);
+
+      expect(await foods.isInRecipes(7), isFalse);
+      count = 2;
+      expect(await foods.isInRecipes(7), isTrue);
+
+      final query = adapter.requests.first.uri.queryParametersAll;
+      expect(adapter.requests.first.uri.path, '/tandoor/api/recipe/');
+      expect(query['foods_or'], ['7']);
+      expect(query['page_size'], ['1']);
+    });
+
+    test('create sends a description and a category by name', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse(firstResult('food_list.json'), status: 201),
+      );
+
+      await foodRepository(adapter)
+          .create('Oropax', description: 'Gruppe', category: 'Drogerie');
+
+      expect(adapter.requests.single.data, {
+        'name': 'Oropax',
+        'description': 'Gruppe',
+        'supermarket_category': {'name': 'Drogerie'},
+      });
+    });
   });
 
   test('TandoorKeywordRepository fetches a keyword by id', () async {
@@ -823,8 +910,7 @@ void main() {
     test('TandoorFoodRepository posts the trimmed name', () async {
       final adapter = created(firstResult('food_list.json'));
 
-      final food = await TandoorFoodRepository(client(adapter))
-          .create('  karotte ');
+      final food = await foodRepository(adapter).create('  karotte ');
 
       final request = adapter.requests.single;
       expect(request.method, 'POST');
@@ -866,7 +952,7 @@ void main() {
       final api = client(adapter);
 
       await expectLater(
-        TandoorFoodRepository(api).create('  '),
+        foodRepository(adapter).create('  '),
         throwsArgumentError,
       );
       await expectLater(

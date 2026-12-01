@@ -3,6 +3,7 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/mappers/mapping.dart' show requireName;
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/repositories/food_repository.dart';
 import 'package:yumdoor/domain/repositories/keyword_repository.dart';
@@ -39,17 +40,68 @@ class FakeFoodRepository implements FoodRepository {
       (throw const NotFoundFailure());
 
   @override
-  Future<Food> create(String name) async {
+  Future<Food> create(
+    String name, {
+    String? description,
+    String? category,
+  }) async {
     final trimmed = requireName(name);
     if (failure case final failure?) throw failure;
     created.add(trimmed);
+    if (category != null) categories[trimmed] = category;
     return _getOrCreate<Food>(
       foods,
       (f) => [f.name, ?f.pluralName],
       trimmed,
-      (id) => Food(id: id, name: trimmed),
+      (id) => Food(id: id, name: trimmed, description: description ?? ''),
       (f) => f.id,
     );
+  }
+
+  /// The categories passed to [create], by food name.
+  final categories = <String, String>{};
+
+  /// The ids of the foods some recipe has, for [isInRecipes].
+  final inRecipes = <int>{};
+
+  /// The [move] calls that succeeded.
+  final moves = <({int foodId, int? parentId})>[];
+
+  /// How many pages [roots] was asked for.
+  var rootReads = 0;
+
+  @override
+  Future<ResultPage<Food>> roots({
+    required int page,
+    int pageSize = 200,
+  }) async {
+    if (failure case final failure?) throw failure;
+    rootReads++;
+    final roots = foods.where((f) => f.parentId == null).toList();
+    final items = roots.skip((page - 1) * pageSize).take(pageSize).toList();
+    return ResultPage(
+      items: items,
+      totalCount: roots.length,
+      hasMore: page * pageSize < roots.length,
+    );
+  }
+
+  @override
+  Future<void> move(int foodId, {required int? parentId}) async {
+    if (failure case final failure?) throw failure;
+    final index = foods.indexWhere((f) => f.id == foodId);
+    if (index < 0 ||
+        (parentId != null && !foods.any((f) => f.id == parentId))) {
+      throw const NotFoundFailure();
+    }
+    moves.add((foodId: foodId, parentId: parentId));
+    foods[index] = foods[index].copyWith(parentId: parentId);
+  }
+
+  @override
+  Future<bool> isInRecipes(int foodId) async {
+    if (failure case final failure?) throw failure;
+    return inRecipes.contains(foodId);
   }
 
   @override

@@ -13,6 +13,7 @@ _Food _$FoodFromJson(Map<String, dynamic> json) => _Food(
   parentId: (json['parentId'] as num?)?.toInt(),
   onHand: json['onHand'] as bool? ?? false,
   ignoreShopping: json['ignoreShopping'] as bool? ?? false,
+  description: json['description'] as String? ?? '',
 );
 
 Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
@@ -22,4 +23,5 @@ Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
   'parentId': instance.parentId,
   'onHand': instance.onHand,
   'ignoreShopping': instance.ignoreShopping,
+  'description': instance.description,
 };

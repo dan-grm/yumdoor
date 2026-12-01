@@ -114,7 +114,7 @@ class TandoorRepositories {
       dio,
       images,
       recipes: cachingRecipes ?? remoteRecipes,
-      foods: TandoorFoodRepository(apiClient),
+      foods: TandoorFoodRepository(apiClient, dio),
       keywords: TandoorKeywordRepository(apiClient),
       units: TandoorUnitRepository(apiClient),
       ingredientParser: TandoorIngredientParser(apiClient),

@@ -20,6 +20,9 @@ abstract class Food with _$Food {
 
     /// Never goes on the shopping list (salt, water).
     @Default(false) bool ignoreShopping,
+
+    /// The food's description in Tandoor; empty if it has none.
+    @Default('') String description,
   }) = _Food;
 
   factory Food.fromJson(Map<String, dynamic> json) => _$FoodFromJson(json);

@@ -683,7 +683,19 @@ class _AllFoods implements FoodRepository {
   Future<Food> fetchFood(int id) => throw UnimplementedError();
 
   @override
-  Future<Food> create(String name) => throw UnimplementedError();
+  Future<Food> create(String name, {String? description, String? category}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<ResultPage<Food>> roots({required int page, int pageSize = 200}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> move(int foodId, {required int? parentId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<bool> isInRecipes(int foodId) => throw UnimplementedError();
 
   @override
   Future<Food> setOnHand(int foodId, {required bool onHand}) =>

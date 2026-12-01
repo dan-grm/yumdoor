@@ -19,7 +19,8 @@ mixin _$Food {
  int get id; String get name; String? get pluralName;/// The parent in the food tree, `null` for a root.
  int? get parentId;/// Someone in the household has it at home.
  bool get onHand;/// Never goes on the shopping list (salt, water).
- bool get ignoreShopping;
+ bool get ignoreShopping;/// The food's description in Tandoor; empty if it has none.
+ String get description;
 /// Create a copy of Food
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -33,20 +34,20 @@ $FoodCopyWith<Food> get copyWith => _$FoodCopyWithImpl<Food>(this as Food, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Food;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Food&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.pluralName, _this.pluralName) || other.pluralName == _this.pluralName)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.onHand, _this.onHand) || other.onHand == _this.onHand)&&(identical(other.ignoreShopping, _this.ignoreShopping) || other.ignoreShopping == _this.ignoreShopping));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Food&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.pluralName, _this.pluralName) || other.pluralName == _this.pluralName)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.onHand, _this.onHand) || other.onHand == _this.onHand)&&(identical(other.ignoreShopping, _this.ignoreShopping) || other.ignoreShopping == _this.ignoreShopping)&&(identical(other.description, _this.description) || other.description == _this.description));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Food;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.pluralName,_this.parentId,_this.onHand,_this.ignoreShopping);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.pluralName,_this.parentId,_this.onHand,_this.ignoreShopping,_this.description);
 }
 
 @override
 String toString() {
   final _this = this as Food;
-  return 'Food(id: ${_this.id}, name: ${_this.name}, pluralName: ${_this.pluralName}, parentId: ${_this.parentId}, onHand: ${_this.onHand}, ignoreShopping: ${_this.ignoreShopping})';
+  return 'Food(id: ${_this.id}, name: ${_this.name}, pluralName: ${_this.pluralName}, parentId: ${_this.parentId}, onHand: ${_this.onHand}, ignoreShopping: ${_this.ignoreShopping}, description: ${_this.description})';
 }
 
 
@@ -57,7 +58,7 @@ abstract mixin class $FoodCopyWith<$Res>  {
   factory $FoodCopyWith(Food value, $Res Function(Food) _then) = _$FoodCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String? pluralName, int? parentId, bool onHand, bool ignoreShopping
+ int id, String name, String? pluralName, int? parentId, bool onHand, bool ignoreShopping, String description
 });
 
 
@@ -74,7 +75,7 @@ class _$FoodCopyWithImpl<$Res>
 
 /// Create a copy of Food
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? pluralName = freezed,Object? parentId = freezed,Object? onHand = null,Object? ignoreShopping = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? pluralName = freezed,Object? parentId = freezed,Object? onHand = null,Object? ignoreShopping = null,Object? description = null,}) {
   return _then(Food(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -82,7 +83,8 @@ as String,pluralName: freezed == pluralName ? _self.pluralName : pluralName // i
 as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
 as int?,onHand: null == onHand ? _self.onHand : onHand // ignore: cast_nullable_to_non_nullable
 as bool,ignoreShopping: null == ignoreShopping ? _self.ignoreShopping : ignoreShopping // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -167,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping,  String description)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Food() when $default != null:
-return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping);case _:
+return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping,_that.description);case _:
   return orElse();
 
 }
@@ -188,10 +190,10 @@ return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping,  String description)  $default,) {final _that = this;
 switch (_that) {
 case _Food():
-return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping);case _:
+return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping,_that.description);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +210,10 @@ return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? pluralName,  int? parentId,  bool onHand,  bool ignoreShopping,  String description)?  $default,) {final _that = this;
 switch (_that) {
 case _Food() when $default != null:
-return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping);case _:
+return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand,_that.ignoreShopping,_that.description);case _:
   return null;
 
 }
@@ -223,7 +225,7 @@ return $default(_that.id,_that.name,_that.pluralName,_that.parentId,_that.onHand
 @JsonSerializable()
 
 class _Food implements Food {
-  const _Food({required this.id, required this.name, this.pluralName, this.parentId, this.onHand = false, this.ignoreShopping = false});
+  const _Food({required this.id, required this.name, this.pluralName, this.parentId, this.onHand = false, this.ignoreShopping = false, this.description = ''});
   factory _Food.fromJson(Map<String, dynamic> json) => _$FoodFromJson(json);
 
 @override final  int id;
@@ -235,6 +237,8 @@ class _Food implements Food {
 @override@JsonKey() final  bool onHand;
 /// Never goes on the shopping list (salt, water).
 @override@JsonKey() final  bool ignoreShopping;
+/// The food's description in Tandoor; empty if it has none.
+@override@JsonKey() final  String description;
 
 /// Create a copy of Food
 /// with the given fields replaced by the non-null parameter values.
@@ -249,18 +253,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Food&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.pluralName, pluralName) || other.pluralName == pluralName)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.onHand, onHand) || other.onHand == onHand)&&(identical(other.ignoreShopping, ignoreShopping) || other.ignoreShopping == ignoreShopping));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Food&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.pluralName, pluralName) || other.pluralName == pluralName)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.onHand, onHand) || other.onHand == onHand)&&(identical(other.ignoreShopping, ignoreShopping) || other.ignoreShopping == ignoreShopping)&&(identical(other.description, description) || other.description == description));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,pluralName,parentId,onHand,ignoreShopping);
+    return Object.hash(runtimeType,id,name,pluralName,parentId,onHand,ignoreShopping,description);
 }
 
 @override
 String toString() {
-    return 'Food(id: $id, name: $name, pluralName: $pluralName, parentId: $parentId, onHand: $onHand, ignoreShopping: $ignoreShopping)';
+    return 'Food(id: $id, name: $name, pluralName: $pluralName, parentId: $parentId, onHand: $onHand, ignoreShopping: $ignoreShopping, description: $description)';
 }
 
 
@@ -271,7 +275,7 @@ abstract mixin class _$FoodCopyWith<$Res> implements $FoodCopyWith<$Res> {
   factory _$FoodCopyWith(_Food value, $Res Function(_Food) _then) = __$FoodCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String? pluralName, int? parentId, bool onHand, bool ignoreShopping
+ int id, String name, String? pluralName, int? parentId, bool onHand, bool ignoreShopping, String description
 });
 
 
@@ -288,7 +292,7 @@ class __$FoodCopyWithImpl<$Res>
 
 /// Create a copy of Food
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? pluralName = freezed,Object? parentId = freezed,Object? onHand = null,Object? ignoreShopping = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? pluralName = freezed,Object? parentId = freezed,Object? onHand = null,Object? ignoreShopping = null,Object? description = null,}) {
   return _then(_Food(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -296,7 +300,8 @@ as String,pluralName: freezed == pluralName ? _self.pluralName : pluralName // i
 as String?,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
 as int?,onHand: null == onHand ? _self.onHand : onHand // ignore: cast_nullable_to_non_nullable
 as bool,ignoreShopping: null == ignoreShopping ? _self.ignoreShopping : ignoreShopping // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

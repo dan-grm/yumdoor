@@ -12,6 +12,7 @@ extension FoodMapper on api.Food {
     parentId: parent,
     onHand: foodOnhand ?? false,
     ignoreShopping: ignoreShopping ?? false,
+    description: description ?? '',
   );
 }
 
