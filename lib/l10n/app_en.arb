@@ -1065,5 +1065,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedTitle": "Newsfeed",
+  "feedShowAll": "Show all",
+  "feedEmpty": "Nothing has been cooked on this server yet.",
+  "feedYou": "You",
+  "feedCookedOwn": "You cooked {recipe}",
+  "feedCommentMore": "More",
+  "feedCommentLess": "Less",
+  "feedLoadMoreFailed": "More entries could not be loaded."
 }

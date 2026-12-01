@@ -2442,4 +2442,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String bookDeleteFailed(String reason) {
     return 'Das Buch konnte nicht gelöscht werden: $reason';
   }
+
+  @override
+  String get feedTitle => 'Newsfeed';
+
+  @override
+  String get feedShowAll => 'Alle anzeigen';
+
+  @override
+  String get feedEmpty => 'Auf diesem Server wurde noch nichts gekocht.';
+
+  @override
+  String get feedYou => 'Du';
+
+  @override
+  String feedCookedOwn(String recipe) {
+    return 'Du hast $recipe gekocht';
+  }
+
+  @override
+  String get feedCommentMore => 'Mehr';
+
+  @override
+  String get feedCommentLess => 'Weniger';
+
+  @override
+  String get feedLoadMoreFailed =>
+      'Weitere Einträge konnten nicht geladen werden.';
 }

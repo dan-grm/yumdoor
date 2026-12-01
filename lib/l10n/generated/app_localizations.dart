@@ -3661,6 +3661,54 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Das Buch konnte nicht gelöscht werden: {reason}'**
   String bookDeleteFailed(String reason);
+
+  /// Title of the screen that lists everything the members of the space cooked.
+  ///
+  /// In de, this message translates to:
+  /// **'Newsfeed'**
+  String get feedTitle;
+
+  /// Button next to the heading of the others' activity section that opens the newsfeed.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle anzeigen'**
+  String get feedShowAll;
+
+  /// Shown in the newsfeed when the cook log is empty.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf diesem Server wurde noch nichts gekocht.'**
+  String get feedEmpty;
+
+  /// Name shown for the current user's own entries in the newsfeed.
+  ///
+  /// In de, this message translates to:
+  /// **'Du'**
+  String get feedYou;
+
+  /// One own entry of the newsfeed: the current user cooked a recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast {recipe} gekocht'**
+  String feedCookedOwn(String recipe);
+
+  /// Button that shows the whole comment of a newsfeed entry.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get feedCommentMore;
+
+  /// Button that shortens the comment of a newsfeed entry again.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger'**
+  String get feedCommentLess;
+
+  /// Shown at the end of the newsfeed when loading the next page failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Einträge konnten nicht geladen werden.'**
+  String get feedLoadMoreFailed;
 }
 
 class _AppLocalizationsDelegate

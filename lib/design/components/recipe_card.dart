@@ -53,7 +53,7 @@ class RecipeCard extends StatelessWidget {
           padding: EdgeInsets.all(t.space3),
           child: Row(
             children: [
-              _Thumbnail(image: image),
+              RecipeThumbnail(image: image),
               SizedBox(width: t.space3),
               Expanded(
                 child: Column(
@@ -108,10 +108,19 @@ class RecipeCard extends StatelessWidget {
   }
 }
 
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.image});
+/// The square picture of a recipe, or a placeholder when it has none.
+class RecipeThumbnail extends StatelessWidget {
+  const RecipeThumbnail({
+    super.key,
+    required this.image,
+    this.size = _imageSize,
+  });
 
+  /// Only `http` and `https` images load; others show the placeholder.
   final Uri? image;
+
+  /// Side of the square.
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +136,7 @@ class _Thumbnail extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(t.radiusM),
       child: SizedBox.square(
-        dimension: _imageSize,
+        dimension: size,
         child: ColoredBox(
           color: t.sageSoft,
           child:

@@ -56,10 +56,30 @@ class FakeCookLogRepository implements CookLogRepository {
     );
   }
 
-  /// Everything on one page.
+  /// How many entries a [feed] page holds; `null` for everything on one page.
+  int? feedPageSize;
+
+  /// While set, [feed] pages after the first throw it.
+  Failure? laterPagesFailure;
+
+  /// The cursors [feed] was called with, in order.
+  final feedCalls = <CookLogFeedCursor?>[];
+
   @override
-  Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) async =>
-      CookLogFeedPage(items: await recent(limit: entries.length));
+  Future<CookLogFeedPage> feed({CookLogFeedCursor? cursor}) async {
+    feedCalls.add(cursor);
+    if (cursor != null && laterPagesFailure != null) throw laterPagesFailure!;
+    final all = await recent(limit: entries.length);
+    final size = feedPageSize;
+    if (size == null) return CookLogFeedPage(items: all);
+    final page = cursor?.page ?? 0;
+    return CookLogFeedPage(
+      items: all.skip(page * size).take(size).toList(),
+      next: (page + 1) * size < all.length
+          ? CookLogFeedCursor(page: page + 1)
+          : null,
+    );
+  }
 
   @override
   Future<List<CookLog>> history(int recipeId) async {
