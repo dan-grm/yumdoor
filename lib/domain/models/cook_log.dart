@@ -154,13 +154,13 @@ class CookLogEdit {
 /// Where [CookLogFeedPage.next] goes on. Opaque: only the repository that
 /// made it reads it.
 final class CookLogFeedCursor {
-  const CookLogFeedCursor({required this.page, required this.beforeId});
+  const CookLogFeedCursor({required this.page, this.beforeId});
 
   /// The server page to read next.
   final int page;
 
-  /// Entries from this id on were shown already.
-  final int beforeId;
+  /// Entries from this id on were shown already; `null` if none was.
+  final int? beforeId;
 
   @override
   bool operator ==(Object other) =>

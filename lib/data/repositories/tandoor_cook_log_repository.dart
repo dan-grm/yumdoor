@@ -24,6 +24,10 @@ const _maxPages = 3;
 /// newest.
 const _maxRecentPages = 5;
 
+/// How many pages one call of [TandoorCookLogRepository.feed] reads at most,
+/// e.g. in a log of mostly private recipes; the cursor goes on from there.
+const _maxFeedPages = 8;
+
 /// Entries per page of [TandoorCookLogRepository.history]: the server's
 /// maximum.
 const _historyPageSize = 200;
@@ -52,7 +56,9 @@ class TandoorCookLogRepository implements CookLogRepository {
     CurrentUser? currentUser,
     this.storedRecipe,
     this.feedPageSize = 25,
-  }) : _currentUser = currentUser ?? CurrentUser(_api);
+  }) : _currentUser = currentUser ?? CurrentUser(_api) {
+    RangeError.checkValueInInterval(feedPageSize, 1, 200, 'feedPageSize');
+  }
 
   final int feedPageSize;
   int get _feedMinimum => max(1, feedPageSize * 4 ~/ 5);
@@ -137,7 +143,7 @@ class TandoorCookLogRepository implements CookLogRepository {
   });
 
   /// The recipes of the feed's entries, from its first page on (`null`:
-  /// gone or not visible).
+  /// gone or not visible). A refresh starts a new one.
   var _feedRecipes = <int, RecipeSummary?>{};
 
   /// The log is ordered by id only (docs/TANDOOR_API.md#cook-log-ratings-comments-feed),
@@ -152,21 +158,31 @@ class TandoorCookLogRepository implements CookLogRepository {
     () async {
       int number;
       int? beforeId;
-      api.PaginatedCookLogList? first;
+      // Page 1 as read for the count, if it is the only one. With others, a
+      // deletion since may move an entry onto it, so it is read again.
+      api.PaginatedCookLogList? only;
       if (cursor == null) {
         _feedRecipes = {};
-        first = await _page(1, pageSize: feedPageSize);
+        final first = await _page(1, pageSize: feedPageSize);
         number = (first.count / feedPageSize).ceil();
+        if (number == 1) only = first;
       } else {
         number = cursor.page;
         beforeId = cursor.beforeId;
       }
+      // This call's, even if a refresh starts a new one meanwhile.
+      final recipes = _feedRecipes;
+      // Recipes the server failed to send: asked for again with the next
+      // page, or the next call.
+      final failed = <int>{};
       final entries = <CookLog>[];
       var shown = 0;
-      while (number >= 1 && shown < _feedMinimum) {
-        final page = number == 1 && first != null
-            ? first
-            : await _pageIfAny(number, pageSize: feedPageSize);
+      for (
+        var read = 0;
+        number >= 1 && shown < _feedMinimum && read < _maxFeedPages;
+        read++
+      ) {
+        final page = only ?? await _pageIfAny(number, pageSize: feedPageSize);
         number--;
         // Gone: entries were deleted since the count.
         if (page == null) continue;
@@ -180,17 +196,24 @@ class TandoorCookLogRepository implements CookLogRepository {
         // call that a deletion moved onto the next page.
         beforeId = added.map((e) => e.id).reduce(min);
         entries.addAll(added);
-        await _loadRecipes({for (final e in added) e.recipeId}, _feedRecipes);
-        shown += added.where((e) => _feedRecipes[e.recipeId] != null).length;
+        await _loadRecipes(
+          {for (final e in added) e.recipeId},
+          recipes,
+          failed: failed,
+        );
+        shown += added.where((e) => recipes[e.recipeId] != null).length;
+        failed
+          ..forEach(recipes.remove)
+          ..clear();
       }
       final items = [
         for (final entry in entries..sort(_newestFirst))
-          if (_feedRecipes[entry.recipeId] case final recipe?)
+          if (recipes[entry.recipeId] case final recipe?)
             RecentCookLog(entry: entry, recipe: recipe),
       ];
       return CookLogFeedPage(
         items: items,
-        next: number >= 1 && beforeId != null
+        next: number >= 1
             ? CookLogFeedCursor(page: number, beforeId: beforeId)
             : null,
       );
@@ -217,18 +240,22 @@ class TandoorCookLogRepository implements CookLogRepository {
     final first = await page(1);
     final userId = await user;
     final lastPage = (first.count / _pageSize).ceil();
+    DateTime? latest;
     for (var number = lastPage; number >= 1; number--) {
       if (lastPage - number >= _maxPages) break;
       final entries = number == 1 ? first : await page(number);
-      DateTime? latest;
+      final before = latest;
       for (final entry in entries.results) {
         final createdAt = entry.createdAt;
         if (entry.createdBy?.id != userId || createdAt == null) continue;
         if (latest == null || createdAt.isAfter(latest)) latest = createdAt;
       }
-      if (latest != null) return latest;
+      // A page with the user's entries that brought nothing newer: older
+      // pages rarely do. One more is read, as an entry logged later may
+      // carry an older date than the ones before it.
+      if (before != null && latest == before) break;
     }
-    return null;
+    return latest;
   });
 
   /// The space's cook log is ordered by id, oldest first, with no other
@@ -312,15 +339,17 @@ class TandoorCookLogRepository implements CookLogRepository {
 
   /// Loads the recipes [ids] that aren't in [recipes] yet into it, a few
   /// at a time.
+  /// The ids of those the server failed to send go to [failed].
   Future<void> _loadRecipes(
     Set<int> ids,
-    Map<int, RecipeSummary?> recipes,
-  ) async {
+    Map<int, RecipeSummary?> recipes, {
+    Set<int>? failed,
+  }) async {
     final missing = ids.where((id) => !recipes.containsKey(id)).toList();
     for (var start = 0; start < missing.length; start += _parallelRecipes) {
       await Future.wait([
         for (final id in missing.skip(start).take(_parallelRecipes))
-          _recipe(id).then((r) => recipes[id] = r),
+          _recipe(id, failed: failed).then((r) => recipes[id] = r),
       ]);
     }
   }
@@ -330,7 +359,7 @@ class TandoorCookLogRepository implements CookLogRepository {
   final _hiddenRecipes = <int, DateTime>{};
 
   /// The recipe [id], `null` if it is gone or the user can't see it.
-  Future<RecipeSummary?> _recipe(int id) async {
+  Future<RecipeSummary?> _recipe(int id, {Set<int>? failed}) async {
     if (_hiddenRecipes[id] case final since?) {
       if (DateTime.now().difference(since) < _hiddenFor) return null;
       _hiddenRecipes.remove(id);
@@ -355,6 +384,7 @@ class TandoorCookLogRepository implements CookLogRepository {
       return null;
     } on ServerFailure {
       // One recipe the server can't send doesn't hide the others.
+      failed?.add(id);
       return null;
     }
   }

@@ -318,6 +318,25 @@ void main() {
       );
     });
 
+    test('looks past an entry logged later with an older date', () async {
+      final adapter = cookLogServer([
+        [
+          for (var id = 1; id <= 99; id++) entry(id, 3, '2026-01-01T19:00:00Z'),
+          entry(100, 2, '2026-11-02T19:00:00Z'),
+        ],
+        // Logged last, cooked last year.
+        [entry(101, 2, '2025-05-01T19:00:00Z')],
+      ]);
+
+      expect(
+        await TandoorCookLogRepository(
+          client(adapter),
+          dio(adapter),
+        ).lastCooked(7),
+        DateTime.utc(2026, 11, 2, 19),
+      );
+    });
+
     test('is null if the user never cooked it', () async {
       final adapter = cookLogServer([
         [entry(1, 3, '2026-10-01T19:00:00Z')],
@@ -828,8 +847,91 @@ void main() {
       ).feed();
 
       expect(ids(page), [for (var id = 29; id >= 1; id--) id]);
-      expect(cookLogPages(adapter), ['1', '2']);
+      // Page 1 again: a deletion since the count may have moved an entry
+      // onto it.
+      expect(cookLogPages(adapter), ['1', '2', '1']);
       expect(page.next, isNull);
+    });
+
+    test('reads at most eight pages per call', () async {
+      final log = [
+        for (final entry in entries(250)) {...entry, 'recipe': 66},
+      ];
+      final adapter = logServer(log);
+      final repository = TandoorCookLogRepository(
+        client(adapter),
+        dio(adapter),
+      );
+
+      final first = await repository.feed();
+
+      expect(first.items, isEmpty);
+      expect(cookLogPages(adapter), [
+        '1',
+        '10',
+        '9',
+        '8',
+        '7',
+        '6',
+        '5',
+        '4',
+        '3',
+      ]);
+      expect(first.next, const CookLogFeedCursor(page: 2, beforeId: 51));
+
+      final second = await repository.feed(cursor: first.next);
+      expect(second.items, isEmpty);
+      expect(second.next, isNull);
+    });
+
+    test('asks again for a recipe the server failed to send', () async {
+      // 58 fails the first time.
+      var failures = 1;
+      final recipes = spaceServer([]);
+      final log = [
+        for (var id = 1; id <= 50; id++)
+          logEntry(id, 58, '2026-06-01T19:00:00Z'),
+      ];
+      final adapter = FakeHttpAdapter((request) {
+        if (request.uri.path.endsWith('/api/recipe/58/') && failures-- > 0) {
+          return jsonResponse('Bad Gateway', status: 502);
+        }
+        if (request.uri.path.endsWith('/api/cook-log/')) {
+          final page = int.parse(request.uri.queryParameters['page']!);
+          return jsonResponse({
+            'count': 50,
+            'next': page < 2 ? 'next' : null,
+            'previous': null,
+            'results': log.sublist((page - 1) * 25, page * 25),
+          });
+        }
+        return recipes.respond(request);
+      });
+      final repository = TandoorCookLogRepository(
+        client(adapter),
+        dio(adapter),
+        feedPageSize: 25,
+      );
+
+      // Its recipe fails with page 2, and loads with page 1.
+      final page = await repository.feed();
+
+      expect(ids(page), [for (var id = 50; id >= 1; id--) id]);
+      expect(recipeRequests(adapter), hasLength(2));
+    });
+
+    test('rejects a page size outside 1 to 200', () {
+      final adapter = logServer([]);
+      for (final size in [0, 201]) {
+        expect(
+          () => TandoorCookLogRepository(
+            client(adapter),
+            dio(adapter),
+            feedPageSize: size,
+          ),
+          throwsRangeError,
+        );
+      }
     });
 
     test('is empty for an empty cook log', () async {
