@@ -373,6 +373,30 @@ void main() {
           matchesGoldenFile('../goldens/feed_$name.png'),
         );
       });
+
+      testWidgets('stored newsfeed offline in $name', tags: goldenTags, (
+        tester,
+      ) async {
+        cooked(1, 'Linsensuppe', _anna, const Duration(hours: 3), rating: 4);
+        cooked(2, 'Kürbis-Risotto mit Salbei', _me, const Duration(hours: 5));
+        cooked(3, 'Pilzpfanne', _ben, const Duration(days: 2), servings: 2);
+        cookLogs
+          ..storedFeed = CookLogFeedPage(
+            items: await cookLogs.recent(limit: 10),
+            cachedAt: DateTime(2026, 11, 17, 9, 30),
+          )
+          ..failure = const OfflineFailure();
+        await pumpFeed(
+          tester,
+          theme: theme,
+          connectivity: FakeConnectivityService(isOnline: false),
+        );
+
+        await expectLater(
+          find.byType(FeedScreen),
+          matchesGoldenFile('../goldens/feed_offline_$name.png'),
+        );
+      });
     }
   });
 }
