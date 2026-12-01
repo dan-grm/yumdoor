@@ -365,6 +365,17 @@ void main() {
       expect(find.text('Apfelkuchen'), findsOneWidget);
     });
 
+    testWidgets('shows the stored part of a dynamic book', (tester) async {
+      // What its saved search finds was never stored.
+      addEntries(4, {7: 'Zucchinipfanne'});
+      books.foundFailure = const OfflineFailure();
+
+      await pumpOffline(tester, 4);
+
+      expect(find.text('Zucchinipfanne'), findsOneWidget);
+      expect(find.text('Nochmal versuchen'), findsOneWidget);
+    });
+
     testWidgets('loads the book from the server once back online', (
       tester,
     ) async {

@@ -9,6 +9,7 @@ import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/domain/repositories/book_repository.dart';
 import 'package:yumdoor/features/books/books_screen.dart';
 import 'package:yumdoor/features/shell/app_shell.dart';
 
@@ -263,5 +264,6 @@ class _CountFailingRepository extends FakeBookRepository {
   _CountFailingRepository(super.list);
 
   @override
-  Future<int> recipeCount(RecipeBook book) async => throw const ServerFailure();
+  Future<BookRecipeCount> recipeCount(RecipeBook book) async =>
+      throw const ServerFailure();
 }

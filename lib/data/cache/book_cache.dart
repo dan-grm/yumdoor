@@ -7,6 +7,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/models/user_ref.dart';
+import '../../domain/repositories/book_repository.dart';
 import '../mappers/saved_filter_mapper.dart';
 import 'cache_database.dart';
 
@@ -52,20 +53,26 @@ class BookCache {
   Future<void> putBooks(List<RecipeBook> books, {required int epoch}) =>
       _db.transaction(() async {
         if (_db.clears != epoch) return;
-        final ids = {for (final book in books) book.id};
+        // A book listed twice (it moved while the pages were read) once.
+        final ids = <int>{};
+        final listed = [
+          for (final book in books)
+            if (ids.add(book.id)) book,
+        ];
         final counts = {
           for (final row in await _db.select(_db.cachedBooks).get())
-            if (ids.contains(row.id)) row.id: row.recipeCount,
+            if (ids.contains(row.id)) row.id: row,
         };
         await _db.delete(_db.cachedBooks).go();
         await _db.batch(
           (batch) => batch.insertAll(_db.cachedBooks, [
-            for (final (position, book) in books.indexed)
+            for (final (position, book) in listed.indexed)
               CachedBooksCompanion.insert(
                 id: Value(book.id),
                 position: position,
                 json: jsonEncode(_bookToJson(book)),
-                recipeCount: Value(counts[book.id]),
+                recipeCount: Value(counts[book.id]?.recipeCount),
+                recipeCountAt: Value(counts[book.id]?.recipeCountAt),
               ),
           ]),
         );
@@ -112,16 +119,26 @@ class BookCache {
   Future<void> putCount(int bookId, int count, {required int epoch}) =>
       _db.transaction(() async {
         if (_db.clears != epoch) return;
-        await (_db.update(_db.cachedBooks)..where((r) => r.id.equals(bookId)))
-            .write(CachedBooksCompanion(recipeCount: Value(count)));
+        await (_db.update(
+          _db.cachedBooks,
+        )..where((r) => r.id.equals(bookId))).write(
+          CachedBooksCompanion(
+            recipeCount: Value(count),
+            recipeCountAt: Value(_now().millisecondsSinceEpoch),
+          ),
+        );
       });
 
-  /// The stored number of recipes of the book [bookId], or `null`.
-  Future<int?> count(int bookId) async {
-    final query = _db.selectOnly(_db.cachedBooks)
-      ..addColumns([_db.cachedBooks.recipeCount])
-      ..where(_db.cachedBooks.id.equals(bookId));
-    return (await query.getSingleOrNull())?.read(_db.cachedBooks.recipeCount);
+  /// The stored number of recipes of the book [bookId], with when it was
+  /// read, or `null`.
+  Future<BookRecipeCount?> count(int bookId) async {
+    final query = _db.select(_db.cachedBooks)
+      ..where((r) => r.id.equals(bookId));
+    final row = await query.getSingleOrNull();
+    final count = row?.recipeCount;
+    final at = row?.recipeCountAt;
+    if (count == null || at == null) return null;
+    return (count: count, cachedAt: DateTime.fromMillisecondsSinceEpoch(at));
   }
 
   /// Stores [result] as page [page] of [pageSize] recipes of the book

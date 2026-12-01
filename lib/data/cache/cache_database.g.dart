@@ -1574,8 +1574,25 @@ class $CachedBooksTable extends CachedBooks
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _recipeCountAtMeta = const VerificationMeta(
+    'recipeCountAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, position, json, recipeCount];
+  late final GeneratedColumn<int> recipeCountAt = GeneratedColumn<int>(
+    'recipe_count_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    position,
+    json,
+    recipeCount,
+    recipeCountAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1616,6 +1633,15 @@ class $CachedBooksTable extends CachedBooks
         ),
       );
     }
+    if (data.containsKey('recipe_count_at')) {
+      context.handle(
+        _recipeCountAtMeta,
+        recipeCountAt.isAcceptableOrUnknown(
+          data['recipe_count_at']!,
+          _recipeCountAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1641,6 +1667,10 @@ class $CachedBooksTable extends CachedBooks
         DriftSqlType.int,
         data['${effectivePrefix}recipe_count'],
       ),
+      recipeCountAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_count_at'],
+      ),
     );
   }
 
@@ -1659,11 +1689,15 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
 
   /// How many recipes the book holds, as last counted; `null` if it wasn't.
   final int? recipeCount;
+
+  /// When [recipeCount] was read, in milliseconds since the epoch.
+  final int? recipeCountAt;
   const CachedBookRow({
     required this.id,
     required this.position,
     required this.json,
     this.recipeCount,
+    this.recipeCountAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1673,6 +1707,9 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
     map['json'] = Variable<String>(json);
     if (!nullToAbsent || recipeCount != null) {
       map['recipe_count'] = Variable<int>(recipeCount);
+    }
+    if (!nullToAbsent || recipeCountAt != null) {
+      map['recipe_count_at'] = Variable<int>(recipeCountAt);
     }
     return map;
   }
@@ -1685,6 +1722,9 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
       recipeCount: recipeCount == null && nullToAbsent
           ? const Value.absent()
           : Value(recipeCount),
+      recipeCountAt: recipeCountAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recipeCountAt),
     );
   }
 
@@ -1698,6 +1738,7 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
       position: serializer.fromJson<int>(json['position']),
       json: serializer.fromJson<String>(json['json']),
       recipeCount: serializer.fromJson<int?>(json['recipeCount']),
+      recipeCountAt: serializer.fromJson<int?>(json['recipeCountAt']),
     );
   }
   @override
@@ -1708,6 +1749,7 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
       'position': serializer.toJson<int>(position),
       'json': serializer.toJson<String>(json),
       'recipeCount': serializer.toJson<int?>(recipeCount),
+      'recipeCountAt': serializer.toJson<int?>(recipeCountAt),
     };
   }
 
@@ -1716,11 +1758,15 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
     int? position,
     String? json,
     Value<int?> recipeCount = const Value.absent(),
+    Value<int?> recipeCountAt = const Value.absent(),
   }) => CachedBookRow(
     id: id ?? this.id,
     position: position ?? this.position,
     json: json ?? this.json,
     recipeCount: recipeCount.present ? recipeCount.value : this.recipeCount,
+    recipeCountAt: recipeCountAt.present
+        ? recipeCountAt.value
+        : this.recipeCountAt,
   );
   CachedBookRow copyWithCompanion(CachedBooksCompanion data) {
     return CachedBookRow(
@@ -1730,6 +1776,9 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
       recipeCount: data.recipeCount.present
           ? data.recipeCount.value
           : this.recipeCount,
+      recipeCountAt: data.recipeCountAt.present
+          ? data.recipeCountAt.value
+          : this.recipeCountAt,
     );
   }
 
@@ -1739,13 +1788,15 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
           ..write('id: $id, ')
           ..write('position: $position, ')
           ..write('json: $json, ')
-          ..write('recipeCount: $recipeCount')
+          ..write('recipeCount: $recipeCount, ')
+          ..write('recipeCountAt: $recipeCountAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, position, json, recipeCount);
+  int get hashCode =>
+      Object.hash(id, position, json, recipeCount, recipeCountAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1753,7 +1804,8 @@ class CachedBookRow extends DataClass implements Insertable<CachedBookRow> {
           other.id == this.id &&
           other.position == this.position &&
           other.json == this.json &&
-          other.recipeCount == this.recipeCount);
+          other.recipeCount == this.recipeCount &&
+          other.recipeCountAt == this.recipeCountAt);
 }
 
 class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
@@ -1761,17 +1813,20 @@ class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
   final Value<int> position;
   final Value<String> json;
   final Value<int?> recipeCount;
+  final Value<int?> recipeCountAt;
   const CachedBooksCompanion({
     this.id = const Value.absent(),
     this.position = const Value.absent(),
     this.json = const Value.absent(),
     this.recipeCount = const Value.absent(),
+    this.recipeCountAt = const Value.absent(),
   });
   CachedBooksCompanion.insert({
     this.id = const Value.absent(),
     required int position,
     required String json,
     this.recipeCount = const Value.absent(),
+    this.recipeCountAt = const Value.absent(),
   }) : position = Value(position),
        json = Value(json);
   static Insertable<CachedBookRow> custom({
@@ -1779,12 +1834,14 @@ class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
     Expression<int>? position,
     Expression<String>? json,
     Expression<int>? recipeCount,
+    Expression<int>? recipeCountAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (position != null) 'position': position,
       if (json != null) 'json': json,
       if (recipeCount != null) 'recipe_count': recipeCount,
+      if (recipeCountAt != null) 'recipe_count_at': recipeCountAt,
     });
   }
 
@@ -1793,12 +1850,14 @@ class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
     Value<int>? position,
     Value<String>? json,
     Value<int?>? recipeCount,
+    Value<int?>? recipeCountAt,
   }) {
     return CachedBooksCompanion(
       id: id ?? this.id,
       position: position ?? this.position,
       json: json ?? this.json,
       recipeCount: recipeCount ?? this.recipeCount,
+      recipeCountAt: recipeCountAt ?? this.recipeCountAt,
     );
   }
 
@@ -1817,6 +1876,9 @@ class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
     if (recipeCount.present) {
       map['recipe_count'] = Variable<int>(recipeCount.value);
     }
+    if (recipeCountAt.present) {
+      map['recipe_count_at'] = Variable<int>(recipeCountAt.value);
+    }
     return map;
   }
 
@@ -1826,7 +1888,8 @@ class CachedBooksCompanion extends UpdateCompanion<CachedBookRow> {
           ..write('id: $id, ')
           ..write('position: $position, ')
           ..write('json: $json, ')
-          ..write('recipeCount: $recipeCount')
+          ..write('recipeCount: $recipeCount, ')
+          ..write('recipeCountAt: $recipeCountAt')
           ..write(')'))
         .toString();
   }
@@ -4456,6 +4519,7 @@ typedef $$CachedBooksTableCreateCompanionBuilder =
       required int position,
       required String json,
       Value<int?> recipeCount,
+      Value<int?> recipeCountAt,
     });
 typedef $$CachedBooksTableUpdateCompanionBuilder =
     CachedBooksCompanion Function({
@@ -4463,6 +4527,7 @@ typedef $$CachedBooksTableUpdateCompanionBuilder =
       Value<int> position,
       Value<String> json,
       Value<int?> recipeCount,
+      Value<int?> recipeCountAt,
     });
 
 class $$CachedBooksTableFilterComposer
@@ -4491,6 +4556,11 @@ class $$CachedBooksTableFilterComposer
 
   ColumnFilters<int> get recipeCount => $composableBuilder(
     column: $table.recipeCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4523,6 +4593,11 @@ class $$CachedBooksTableOrderingComposer
     column: $table.recipeCount,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CachedBooksTableAnnotationComposer
@@ -4545,6 +4620,11 @@ class $$CachedBooksTableAnnotationComposer
 
   GeneratedColumn<int> get recipeCount => $composableBuilder(
     column: $table.recipeCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recipeCountAt => $composableBuilder(
+    column: $table.recipeCountAt,
     builder: (column) => column,
   );
 }
@@ -4584,11 +4664,13 @@ class $$CachedBooksTableTableManager
                 Value<int> position = const Value.absent(),
                 Value<String> json = const Value.absent(),
                 Value<int?> recipeCount = const Value.absent(),
+                Value<int?> recipeCountAt = const Value.absent(),
               }) => CachedBooksCompanion(
                 id: id,
                 position: position,
                 json: json,
                 recipeCount: recipeCount,
+                recipeCountAt: recipeCountAt,
               ),
           createCompanionCallback:
               ({
@@ -4596,11 +4678,13 @@ class $$CachedBooksTableTableManager
                 required int position,
                 required String json,
                 Value<int?> recipeCount = const Value.absent(),
+                Value<int?> recipeCountAt = const Value.absent(),
               }) => CachedBooksCompanion.insert(
                 id: id,
                 position: position,
                 json: json,
                 recipeCount: recipeCount,
+                recipeCountAt: recipeCountAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

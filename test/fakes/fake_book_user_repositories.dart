@@ -30,6 +30,9 @@ class FakeBookRepository implements BookRepository {
   /// what [foundRecipes] returns.
   final Map<int, List<RecipeSummary>> found = {};
 
+  /// Set to make only [foundRecipes] throw.
+  Failure? foundFailure;
+
   /// Set to answer reads as the offline cache would: as last read at this
   /// time.
   DateTime? cachedAt;
@@ -132,6 +135,7 @@ class FakeBookRepository implements BookRepository {
     CancelSignal? cancel,
   }) async {
     _check();
+    if (foundFailure case final failure?) throw failure;
     final book = _book(bookId);
     return _page(book.isDynamic ? found[bookId] ?? [] : [], page, pageSize);
   }
@@ -153,10 +157,14 @@ class FakeBookRepository implements BookRepository {
   }
 
   @override
-  Future<int> recipeCount(RecipeBook book) async {
+  Future<BookRecipeCount> recipeCount(RecipeBook book) async {
     _check();
-    return (entries[book.id]?.length ?? 0) +
-        (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0);
+    return (
+      count:
+          (entries[book.id]?.length ?? 0) +
+          (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0),
+      cachedAt: cachedAt,
+    );
   }
 }
 

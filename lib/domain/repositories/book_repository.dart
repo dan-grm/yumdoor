@@ -78,6 +78,11 @@ abstract interface class BookRepository {
   /// what its saved search finds, each recipe once. Only recipes the user
   /// can see count. Whether [book] is dynamic is taken from [book] as
   /// passed in; its saved search is read anew. Offline, the count as last
-  /// read, if it was.
-  Future<int> recipeCount(RecipeBook book);
+  /// read, if it was, with when that was (`cachedAt`, `null` for a count
+  /// read just now).
+  Future<BookRecipeCount> recipeCount(RecipeBook book);
 }
+
+/// How many recipes a book holds ([BookRepository.recipeCount]), and when
+/// that was read if it comes from the offline cache.
+typedef BookRecipeCount = ({int count, DateTime? cachedAt});

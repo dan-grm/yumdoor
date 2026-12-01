@@ -117,6 +117,9 @@ class CachedBooks extends Table {
   /// How many recipes the book holds, as last counted; `null` if it wasn't.
   IntColumn get recipeCount => integer().nullable()();
 
+  /// When [recipeCount] was read, in milliseconds since the epoch.
+  IntColumn get recipeCountAt => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

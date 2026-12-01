@@ -413,7 +413,7 @@ void main() {
       );
       final book = domainBook(0);
 
-      expect(await books.recipeCount(book), 6);
+      expect((await books.recipeCount(book)).count, 6);
 
       final request = apiRequests(adapter).single;
       expect(request.uri.path, '/tandoor/api/recipe/');
@@ -452,7 +452,7 @@ void main() {
       final book = (await books.books()).books.single;
       adapter.requests.clear();
 
-      expect(await books.recipeCount(book), 2 + 3 - 1);
+      expect((await books.recipeCount(book)).count, 2 + 3 - 1);
 
       final searches = [
         for (final request in apiRequests(adapter))
@@ -483,7 +483,7 @@ void main() {
       });
       final book = (await books.books()).books.single;
 
-      expect(await books.recipeCount(book), 2);
+      expect((await books.recipeCount(book)).count, 2);
       expect([
         for (final r in apiRequests(adapter))
           if (r.uri.path.endsWith('/api/recipe/')) r,

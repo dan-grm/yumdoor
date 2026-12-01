@@ -29,7 +29,7 @@ class BooksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final books = watchBooks(ref);
+    final books = ref.watch(booksProvider);
 
     Future<void> refresh() async {
       ref.invalidate(booksProvider);

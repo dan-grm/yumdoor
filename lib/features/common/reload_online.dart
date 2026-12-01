@@ -23,12 +23,13 @@ Future<T> reloadOnline<T>(Ref ref, Future<T> request) async {
 /// shown from the offline cache.
 ///
 /// If the app doesn't count as offline (the request timed out, or another
-/// one got an answer meanwhile), it tries again after [retryOnlineAfter].
-void reloadWhenOnline(Ref ref) {
+/// one got an answer meanwhile), it tries again after [retryOnlineAfter],
+/// unless [retryAfterTimeout] is `false`.
+void reloadWhenOnline(Ref ref, {bool retryAfterTimeout = true}) {
   ref.listen(isOfflineProvider, (_, offline) {
     if (!offline) ref.invalidateSelf();
   });
-  if (!ref.read(isOfflineProvider)) {
+  if (retryAfterTimeout && !ref.read(isOfflineProvider)) {
     final timer = Timer(retryOnlineAfter, ref.invalidateSelf);
     ref.onDispose(timer.cancel);
   }

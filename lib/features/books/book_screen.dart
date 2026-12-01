@@ -42,7 +42,7 @@ class BookScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final books = watchBooks(ref);
+    final books = ref.watch(booksProvider);
     final book = books.value?.books.where((b) => b.id == bookId).firstOrNull;
     return UpScope(
       onUp: () => context.go(booksPath),

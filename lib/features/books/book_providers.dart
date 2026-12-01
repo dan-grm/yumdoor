@@ -1,7 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../app/offline.dart';
 import '../../app/repository_providers.dart';
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
@@ -29,21 +27,6 @@ Future<RecipeBookList> books(Ref ref) async {
   return books;
 }
 
-/// Watches the books like `ref.watch(booksProvider)`, and reads the recipe
-/// counts again once the books come from the server after the offline
-/// cache: a count may come from the cache too (also after a mere timeout),
-/// and nothing else says so. Counts not shown are read again when shown.
-AsyncValue<RecipeBookList> watchBooks(WidgetRef ref) {
-  ref.listen(booksProvider, (previous, next) {
-    if (previous?.value?.cachedAt != null &&
-        next.hasValue &&
-        next.value!.cachedAt == null) {
-      ref.invalidate(bookRecipeCountProvider);
-    }
-  });
-  return ref.watch(booksProvider);
-}
-
 /// The ids of the recipes stored for offline use, to tell which recipes of
 /// a book shown from the offline cache open. Read when such a book is shown.
 @Riverpod(retry: _noRetry)
@@ -59,9 +42,9 @@ Future<int> bookRecipeCount(Ref ref, RecipeBook book) async {
     ref,
     ref.watch(bookRepositoryProvider).recipeCount(book),
   );
-  // Offline, the count as last read: read again once the server answers.
-  if (ref.read(isOfflineProvider)) reloadWhenOnline(ref);
-  return count;
+  // The count as last read: read again once the server answers.
+  if (count.cachedAt != null) reloadWhenOnline(ref);
+  return count.count;
 }
 
 /// The recipes of a book loaded so far.
@@ -112,7 +95,16 @@ class BookRecipes extends _$BookRecipes {
       ref.watch(bookRepositoryProvider),
       cancel,
     );
-    await reloadOnline(ref, paging.loadPage());
+    try {
+      await reloadOnline(ref, paging.loadPage());
+    } on OfflineFailure catch (failure) {
+      // Offline, part of the book may be stored (a dynamic book's added
+      // recipes, but not what its saved search found): show that, with the
+      // rest failing like a next page.
+      if (!paging.hasItems) rethrow;
+      reloadWhenOnline(ref);
+      return paging.state(failure);
+    }
     final state = paging.state();
     if (state.cachedAt != null) reloadWhenOnline(ref);
     return state;
@@ -150,8 +142,10 @@ class BookRecipes extends _$BookRecipes {
     final next = paging.state(failure);
     // The first page from the offline cache: load the book again once the
     // server answers, as for one built from the cache.
+    // Not after a mere timeout: that would collapse the book to its first
+    // page every few seconds.
     if (current.cachedAt == null && next.cachedAt != null) {
-      reloadWhenOnline(ref);
+      reloadWhenOnline(ref, retryAfterTimeout: false);
     }
     state = AsyncData(next);
   }
@@ -173,6 +167,8 @@ class _Paging {
   var _foundPage = 1;
   var _foundDone = false;
   DateTime? _cachedAt;
+
+  bool get hasItems => _loaded.isNotEmpty;
 
   bool get _hasMore => !_entriesDone || (_book.isDynamic && !_foundDone);
 

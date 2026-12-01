@@ -223,7 +223,7 @@ void main() {
       'Pfannkuchen',
       'Hähnchen-Curry',
     });
-    expect(await anna.books.recipeCount(created), 2);
+    expect((await anna.books.recipeCount(created)).count, 2);
 
     // But not remove.
     await expectLater(
@@ -273,7 +273,7 @@ void main() {
 
   test('counts a plain and a dynamic book', () async {
     final plain = await book(anna, ownSeed.name);
-    expect(await anna.books.recipeCount(plain), ownSeed.recipes.length);
+    expect((await anna.books.recipeCount(plain)).count, ownSeed.recipes.length);
 
     final dynamicBook = await book(anna, dynamicSeed.name);
     final filter = seedSavedFilters.singleWhere(
@@ -288,7 +288,7 @@ void main() {
     expect(found.intersection(dynamicSeed.recipes.toSet()), isNotEmpty);
     expect(dynamicSeed.recipes.toSet().difference(found), isNotEmpty);
 
-    expect(await anna.books.recipeCount(dynamicBook), expected.length);
+    expect((await anna.books.recipeCount(dynamicBook)).count, expected.length);
   });
 
   test("lists what a dynamic book's saved search finds, by name", () async {

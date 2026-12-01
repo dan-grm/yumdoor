@@ -64,6 +64,9 @@ class CachingBookRepository implements BookRepository {
     } on OfflineFailure {
       T? stored;
       try {
+        // After what was read before: a first page still being stored drops
+        // the later pages that may no longer follow it.
+        await _writes;
         stored = await cached();
       } on Object {
         // The cache is a convenience: without it, the failure stands.
@@ -94,10 +97,10 @@ class CachingBookRepository implements BookRepository {
   );
 
   @override
-  Future<int> recipeCount(RecipeBook book) => _read(
+  Future<BookRecipeCount> recipeCount(RecipeBook book) => _read(
     'count ${book.id}',
     () => _remote.recipeCount(book),
-    (count, _) => _cache.putCount(book.id, count, epoch: _epoch),
+    (count, _) => _cache.putCount(book.id, count.count, epoch: _epoch),
     () => _cache.count(book.id),
   );
 
@@ -140,10 +143,10 @@ class CachingBookRepository implements BookRepository {
     int pageSize,
     Future<ResultPage<RecipeSummary>> Function() remote,
   ) {
-    // One key per book and kind: a first page replaces the later ones.
+    // A first page replaces the later ones of the same book and kind.
     final key = 'page $bookId ${kind.name} $pageSize';
     return _read(
-      key,
+      '$key $page',
       remote,
       (result, start) async {
         await _cache.putPage(

@@ -94,6 +94,12 @@ void main() {
       expect(stored?.cachedAt, now);
     });
 
+    test('stores a book listed twice once', () async {
+      await cache.putBooks([_plain, _dynamic, _plain], epoch: cache.epoch);
+
+      expect((await cache.books())?.books, [_plain, _dynamic]);
+    });
+
     test('has no books before they were listed', () async {
       expect(await cache.books(), isNull);
     });
@@ -111,7 +117,7 @@ void main() {
 
       await cache.putBooks([_plain], epoch: cache.epoch);
 
-      expect(await cache.count(_plain.id), 3);
+      expect(await cache.count(_plain.id), (count: 3, cachedAt: now));
       expect(await cache.count(_dynamic.id), isNull);
     });
 
@@ -315,7 +321,7 @@ void main() {
 
       expect(books.cachedAt, isNull);
       expect((await cache.books())?.books, [_plain, _dynamic]);
-      expect(await cache.count(_plain.id), 2);
+      expect((await cache.count(_plain.id))?.count, 2);
       expect(
         (await cache.page(
           _plain.id,
@@ -351,7 +357,10 @@ void main() {
       final books = await repository.books();
       expect(books.books, [_plain, _dynamic]);
       expect(books.cachedAt, readAt);
-      expect(await repository.recipeCount(_plain), 2);
+      expect(await repository.recipeCount(_plain), (
+        count: 2,
+        cachedAt: readAt,
+      ));
       final second = await repository.addedRecipes(
         _plain.id,
         page: 2,

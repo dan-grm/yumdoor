@@ -253,16 +253,19 @@ class TandoorBookRepository implements BookRepository {
   );
 
   @override
-  Future<int> recipeCount(RecipeBook book) => guardRequest(() async {
-    // Counted with recipe searches, not the entry list: they leave out the
-    // recipes the user can't see, as the book's recipes do.
-    if (!book.isDynamic) return _count(booksOr: book.id);
-    final [entries, onlyFound] = await Future.wait([
-      _count(booksOr: book.id),
-      _onlyFoundBySavedSearch(book.id),
-    ]);
-    return entries + onlyFound;
-  });
+  Future<BookRecipeCount> recipeCount(RecipeBook book) =>
+      guardRequest(() async {
+        // Counted with recipe searches, not the entry list: they leave out
+        // the recipes the user can't see, as the book's recipes do.
+        if (!book.isDynamic) {
+          return (count: await _count(booksOr: book.id), cachedAt: null);
+        }
+        final [entries, onlyFound] = await Future.wait([
+          _count(booksOr: book.id),
+          _onlyFoundBySavedSearch(book.id),
+        ]);
+        return (count: entries + onlyFound, cachedAt: null);
+      });
 
   /// How many recipes the saved search of the book [bookId] finds that
   /// weren't added to it.
