@@ -15,6 +15,10 @@ const shoppingItemsMarker = '[yumdoor:shopping-items]';
 /// group.
 const _maxDepth = 16;
 
+/// How many more foods [IngredientFoods.autocomplete] asks for than it
+/// returns, so leaving out shopping items still fills the list.
+const _extraSuggestions = 5;
+
 /// The name and description of the shopping items group if it has to be
 /// created, in the app's language: [name], or [takenName] if a food has that
 /// name already. The description gets the [shoppingItemsMarker].
@@ -70,29 +74,41 @@ class ShoppingItems {
   static bool isGroup(Food food) =>
       food.description.contains(shoppingItemsMarker);
 
+  /// Whether a shopping item is in a recipe after all, by id, for the ones
+  /// [withoutShoppingItems] checked.
+  final _shoppingItemInRecipes = <int, Future<bool>>{};
+
   /// Whether [food] is the shopping items group or below it. Looks up its
-  /// parents (once per session each); a parent that can't be read counts as
-  /// no group.
+  /// parents (once per session each); if one can't be read, it counts as no
+  /// shopping item, and is looked up again next time.
   Future<bool> isShoppingItem(Food food) async {
     if (isGroup(food)) return true;
-    return _isInGroup(food.parentId, _maxDepth);
+    try {
+      return await _isInGroup(food.parentId, _maxDepth);
+    } on Failure {
+      return false;
+    }
   }
 
-  Future<bool> _isInGroup(int? parentId, int depth) async {
-    if (parentId == null || depth == 0) return false;
-    final group = _group;
-    if (group != null && group.id == parentId) return true;
-    final lookup = _inGroup[parentId] ??= () async {
+  /// Throws the [Failure] of any parent read; a failed lookup isn't kept.
+  Future<bool> _isInGroup(int? parentId, int depth) {
+    if (parentId == null || depth == 0) return Future.value(false);
+    if (_group?.id == parentId) return Future.value(true);
+    if (_inGroup[parentId] case final known?) return known;
+    final lookup = () async {
       final parent = await _foods.fetchFood(parentId);
       return isGroup(parent) || await _isInGroup(parent.parentId, depth - 1);
     }();
-    try {
-      return await lookup;
-    } on Failure {
-      // Asked again next time; meanwhile it isn't hidden.
-      if (identical(_inGroup[parentId], lookup)) _inGroup.remove(parentId);
-      return false;
-    }
+    _inGroup[parentId] = lookup;
+    unawaited(
+      lookup.then(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_inGroup[parentId], lookup)) _inGroup.remove(parentId);
+        },
+      ),
+    );
+    return lookup;
   }
 
   /// After [foodId] moved to [inGroup] or out: what was cached for the foods
@@ -101,12 +117,31 @@ class ShoppingItems {
     _inGroup
       ..clear()
       ..[foodId] = Future.value(inGroup);
+    _shoppingItemInRecipes.clear();
   }
 
   /// [foods] without the shopping items group and its children, in order.
+  /// A shopping item that a recipe has by now (typed into a recipe as a
+  /// line, which Tandoor matches by name) stays: it is an ingredient, too.
   Future<List<Food>> withoutShoppingItems(Iterable<Food> foods) async {
     final list = foods.toList();
-    final hidden = await Future.wait(list.map(isShoppingItem));
+    Future<bool> hide(Food food) async {
+      if (isGroup(food)) return true;
+      if (!await isShoppingItem(food)) return false;
+      final lookup = _shoppingItemInRecipes[food.id] ??= _foods.isInRecipes(
+        food.id,
+      );
+      try {
+        return !await lookup;
+      } on Failure {
+        if (identical(_shoppingItemInRecipes[food.id], lookup)) {
+          _shoppingItemInRecipes.remove(food.id);
+        }
+        return true;
+      }
+    }
+
+    final hidden = await Future.wait(list.map(hide));
     return [
       for (var i = 0; i < list.length; i++)
         if (!hidden[i]) list[i],
@@ -253,9 +288,15 @@ class ShoppingItems {
   /// [food] as an ingredient: a food of the shopping items group picked for
   /// a recipe is moved to the top of the food tree, so it shows up as an
   /// ingredient again. Others are returned as they are.
+  /// If moving fails, the food is returned as it is: it can go into the
+  /// recipe all the same.
   Future<Food> asIngredient(Food food) async {
     if (isGroup(food) || !await isShoppingItem(food)) return food;
-    await _foods.move(food.id, parentId: null);
+    try {
+      await _foods.move(food.id, parentId: null);
+    } on Failure {
+      return food;
+    }
     _moved(food.id, inGroup: false);
     return food.copyWith(parentId: null);
   }
@@ -277,9 +318,16 @@ class IngredientFoods implements FoodRepository {
     String query, {
     int limit = 10,
     CancelSignal? cancel,
-  }) async => _items.withoutShoppingItems(
-    await _foods.autocomplete(query, limit: limit, cancel: cancel),
-  );
+  }) async {
+    // A few more, as some may be left out.
+    final found = await _foods.autocomplete(
+      query,
+      limit: limit + _extraSuggestions,
+      cancel: cancel,
+    );
+    if (cancel?.isCancelled ?? false) throw const CancelledFailure();
+    return (await _items.withoutShoppingItems(found)).take(limit).toList();
+  }
 
   @override
   Future<Food> fetchFood(int id) => _foods.fetchFood(id);

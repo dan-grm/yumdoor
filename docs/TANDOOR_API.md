@@ -656,8 +656,8 @@ items group** (`lib/domain/services/shopping_items.dart`). Checked on 2.6.15 as 
   are read once per session to find the group). Cookable now and the similarity recommendations work on recipes'
   ingredients, which the group's foods aren't. A food of the group created by name in the recipe editor's food picker
   (Tandoor returns the existing one) is moved back to the top, as it is an ingredient now. One that comes into a
-  recipe through a typed ingredient line (the parser and the recipe write get foods by name) stays in the group and
-  so stays hidden.
+  recipe through a typed ingredient line (the parser and the recipe write get foods by name) stays in the group, but
+  isn't hidden: a shopping item that would be left out is checked with the recipe search first (once per session).
 
 ## Recipe books
 

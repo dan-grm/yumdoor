@@ -248,6 +248,22 @@ void main() {
       expect(await shopping.withoutShoppingItems([lower]), [lower]);
     });
 
+    test('a shopping item a recipe has is shown', () async {
+      foods.inRecipes.add(oropax.id);
+
+      expect(await items().withoutShoppingItems([oropax, deeper]), [oropax]);
+    });
+
+    test('a parent read that fails further up is tried again', () async {
+      final flaky = _FailingFetch([...foods.foods], failing: {theGroup.id});
+      foods = flaky;
+      final shopping = items();
+
+      expect(await shopping.withoutShoppingItems([deeper]), [deeper]);
+      flaky.failing.clear();
+      expect(await shopping.withoutShoppingItems([deeper]), isEmpty);
+    });
+
     test('a parent that fails for several foods hides none of them', () async {
       final shown = await items().withoutShoppingItems([
         const Food(id: 97, name: 'Waise 1', parentId: 98),
@@ -381,4 +397,18 @@ class _FailingMove extends FakeFoodRepository {
   @override
   Future<void> move(int foodId, {required int? parentId}) async =>
       throw const ServerFailure();
+}
+
+/// Fails to read the foods [failing].
+class _FailingFetch extends FakeFoodRepository {
+  _FailingFetch(super.foods, {required Set<int> failing})
+    : failing = {...failing};
+
+  final Set<int> failing;
+
+  @override
+  Future<Food> fetchFood(int id) async {
+    if (failing.contains(id)) throw const OfflineFailure();
+    return super.fetchFood(id);
+  }
 }
