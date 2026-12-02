@@ -43,7 +43,7 @@ RUN flutter pub get --enforce-lockfile
 COPY --chown=build . .
 # Same flags as the web build in .github/workflows/ci.yml. index.html goes
 # apart: the entrypoint writes it with the real base path at start.
-RUN flutter build web --release --no-web-resources-cdn --base-href /__BASE_PATH__/ \
+RUN flutter build web --wasm --release --no-web-resources-cdn --base-href /__BASE_PATH__/ \
     && dart run tool/finish_web_build.dart \
     && mkdir out \
     && mv build/web/index.html out/index.html \

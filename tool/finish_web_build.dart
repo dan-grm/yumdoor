@@ -1,12 +1,13 @@
 // Finishes `flutter build web` for deployment; run it right after the build.
 //
-//   flutter build web --release --no-web-resources-cdn --base-href /__BASE_PATH__/
+//   flutter build web --wasm --release --no-web-resources-cdn --base-href /__BASE_PATH__/
 //   dart run tool/finish_web_build.dart [build/web]
 //
-// - Removes renderer files the loader never requests for our build (dart2js +
-//   CanvasKit, no --wasm): the skwasm, wimp and webparagraph variants and the
-//   `.symbols` debug files. That halves the Docker image. It refuses to run on
-//   a build that uses another renderer.
+// - Removes renderer files the loader never requests for our build (dart2wasm +
+//   skwasm with a dart2js + CanvasKit fallback, see web/flutter_bootstrap.js):
+//   the wimp and webparagraph variants and the `.symbols` debug files. A build
+//   without --wasm (CI's web build until it passes --wasm too) also loses the
+//   skwasm files. It refuses to run on a build with other variants.
 // - Removes Flutter's deprecated flutter_service_worker.js; flutter_bootstrap.js
 //   registers our own web/service_worker.js instead.
 // - Stamps service_worker.js with the build (version.json plus a hash of all
@@ -57,7 +58,7 @@ FinishedBuild finishWebBuild(Directory dir) {
   if (!dir.existsSync()) {
     throw FormatException('${dir.path} does not exist; run flutter build web');
   }
-  _checkRenderers(_read(dir, 'flutter_bootstrap.js'));
+  final wasm = _checkRenderers(_read(dir, 'flutter_bootstrap.js'));
   final worker = _read(dir, serviceWorkerPath);
   for (final placeholder in _placeholders.values) {
     if (placeholder.allMatches(worker).length != 1) {
@@ -71,7 +72,7 @@ FinishedBuild finishWebBuild(Directory dir) {
   final removed = <String>[];
   for (final (path, entity) in _entries(dir)) {
     // Files in a removed directory are gone already.
-    if (_isUnused(path) && entity.existsSync()) {
+    if (_isUnused(path, wasm: wasm) && entity.existsSync()) {
       entity.deleteSync(recursive: true);
       removed.add(path);
     }
@@ -131,11 +132,14 @@ List<(String, FileSystemEntity)> _entries(Directory dir) => [
     ),
 ]..sort((a, b) => a.$1.compareTo(b.$1));
 
-bool _isUnused(String path) =>
+// Kept: canvaskit/skwasm.* (Blink), canvaskit/skwasm_heavy.* (skwasm without
+// Chromium's image codecs and break iterators, e.g. WebKit), canvaskit/canvaskit.*
+// and canvaskit/chromium/canvaskit.* (the CanvasKit fallback).
+bool _isUnused(String path, {required bool wasm}) =>
+    (!wasm && path.startsWith('canvaskit/skwasm')) ||
     path.endsWith('.symbols') ||
     path == '.last_build_id' ||
     path == 'flutter_service_worker.js' ||
-    path.startsWith('canvaskit/skwasm') ||
     path.startsWith('canvaskit/wimp.') ||
     path == 'canvaskit/webparagraph/';
 
@@ -145,10 +149,17 @@ void _deleteEmptyDirectories(Directory dir) {
   }
 }
 
-/// The loader picks skwasm/wimp only for `--wasm` builds, so pruning them is
-/// safe only for CanvasKit builds. webparagraph is picked only with
-/// `preferWebParagraph`, which web/flutter_bootstrap.js does not pass.
-void _checkRenderers(String bootstrap) {
+/// The builds the loader chooses from, in order: skwasm where the browser
+/// allows it, CanvasKit everywhere else. wimp is loaded only with `enableWimp`
+/// and webparagraph only with `preferWebParagraph`, which
+/// web/flutter_bootstrap.js does not pass.
+const _wasmBuilds = [('dart2wasm', 'skwasm'), ('dart2js', 'canvaskit')];
+
+/// Without --wasm, only the CanvasKit build is there.
+const _jsBuilds = [('dart2js', 'canvaskit')];
+
+/// Whether [bootstrap] is a --wasm build; throws for unexpected builds.
+bool _checkRenderers(String bootstrap) {
   final config = RegExp(r'_flutter\.buildConfig = (\{.*\});')
       .firstMatch(bootstrap)
       ?.group(1);
@@ -157,17 +168,19 @@ void _checkRenderers(String bootstrap) {
       'no _flutter.buildConfig in flutter_bootstrap.js',
     );
   }
-  final builds = (jsonDecode(config) as Map)['builds'] as List;
-  final renderers = {
-    for (final build in builds.cast<Map<String, dynamic>>())
-      if (build['renderer'] case final String renderer) renderer,
-  };
-  if (renderers.length != 1 || renderers.single != 'canvaskit') {
-    throw FormatException(
-      'expected a CanvasKit-only build, got renderers $renderers; '
-      'update the pruning in tool/finish_web_build.dart',
-    );
-  }
+  final builds = [
+    for (final build
+        in ((jsonDecode(config) as Map)['builds'] as List)
+            .cast<Map<String, dynamic>>())
+      (build['compileTarget'], build['renderer']),
+  ];
+  // Compared as text; the entries are short strings or null.
+  if ('$builds' == '$_wasmBuilds') return true;
+  if ('$builds' == '$_jsBuilds') return false;
+  throw FormatException(
+    'expected the builds $_wasmBuilds (flutter build web --wasm) or '
+    '$_jsBuilds, got $builds; update the pruning in tool/finish_web_build.dart',
+  );
 }
 
 String _read(Directory dir, String path) {

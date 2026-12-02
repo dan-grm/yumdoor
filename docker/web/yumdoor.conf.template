@@ -22,6 +22,15 @@ server {
     absolute_redirect off;
     root /usr/share/nginx/html;
 
+    # The WebAssembly build's JS runtime, main.dart.mjs, is loaded with
+    # import(), which needs a JavaScript type (we send nosniff); nginx's
+    # mime.types doesn't know .mjs. A types block here replaces the inherited
+    # ones, so they are included again first.
+    include /etc/nginx/mime.types;
+    types {
+        application/javascript mjs;
+    }
+
     gzip on;
     gzip_vary on;
     gzip_comp_level 5;

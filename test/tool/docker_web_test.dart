@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yumdoor/platform/web_renderer/web_renderer.dart';
 
 void main() {
   test('the web image builds with the pinned Flutter version', () {
@@ -58,6 +59,44 @@ void main() {
     );
   });
 
+  test('the web build is the WebAssembly build with its JS fallback', () {
+    // tool/finish_web_build.dart checks the build's variants; this checks that
+    // every place that builds the app asks for them (docs/ARCHITECTURE.md#renderer).
+    // TODO(#194 follow-up): add .github/workflows/ci.yml once it passes --wasm.
+    for (final path in ['docker/web/Dockerfile', 'CLAUDE.md']) {
+      expect(
+        File(path).readAsStringSync(),
+        contains('flutter build web --wasm --release'),
+        reason: path,
+      );
+    }
+  });
+
+  test('the bootstrap reads the renderer trial where the app writes it', () {
+    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
+    final web = File('lib/platform/web_renderer/web_renderer_web.dart')
+        .readAsStringSync();
+    expect(
+      bootstrap,
+      contains("const RENDERER_KEY = '${WebRenderer.storageKey}';"),
+    );
+    final pending = RegExp(r"_pendingKey = '([^']+)';")
+        .firstMatch(web)
+        ?.group(1);
+    expect(pending, isNotNull);
+    expect(bootstrap, contains("const RENDERER_PENDING_KEY = '$pending';"));
+  });
+
+  test('the security headers keep WebAssembly without eval', () {
+    final headers = File('docker/web/security-headers.conf').readAsStringSync();
+    final csp = RegExp(r'Content-Security-Policy "([^"]*)"')
+        .firstMatch(headers)
+        ?.group(1);
+    expect(csp, isNotNull);
+    expect(csp, contains("script-src 'self' 'wasm-unsafe-eval';"));
+    expect(csp, isNot(contains("'unsafe-eval'")));
+  });
+
   test('files the build generates are revalidated on every load', () {
     // flutter build web tree-shakes assets/fonts/MaterialIcons-Regular.otf to
     // the icons the app uses, so it changes with every new icon under the same
@@ -91,6 +130,8 @@ void main() {
       'assets/AssetManifest.bin',
       'assets/NOTICES',
       'main.dart.js',
+      'main.dart.mjs',
+      'main.dart.wasm',
       'flutter_bootstrap.js',
       'flutter.js',
       'version.json',
@@ -98,6 +139,8 @@ void main() {
       'service_worker.js',
       'canvaskit/canvaskit.js',
       'canvaskit/canvaskit.wasm',
+      'canvaskit/skwasm.wasm',
+      'canvaskit/skwasm_heavy.wasm',
     ];
     for (final path in generated) {
       for (final pattern in longCached) {

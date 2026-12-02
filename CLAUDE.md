@@ -55,7 +55,7 @@ flutter analyze
 dart run tool/check_imports.dart
 flutter test --exclude-tags integration           # unit + widget
 flutter test --tags integration                   # needs local Tandoor + seed
-flutter build web --release --no-web-resources-cdn --base-href /__BASE_PATH__/
+flutter build web --wasm --release --no-web-resources-cdn --base-href /__BASE_PATH__/
 dart run tool/finish_web_build.dart               # prune renderers, stamp web/service_worker.js
 docker build -f docker/web/Dockerfile -t yumdoor .   # both steps above; serve with BASE_PATH=/app/
 ```
