@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_info.dart';
 import '../../app/locale.dart';
+import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
 import '../../app/session.dart';
 import '../../app/theme_mode.dart';
@@ -13,6 +14,7 @@ import '../../design/components/buttons.dart';
 import '../../design/components/filter_chips.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../../platform/web_renderer/web_renderer.dart';
 import '../auth/logout.dart';
 import '../common/up_scope.dart';
 import 'seasonal_settings.dart';
@@ -69,6 +71,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         (_) => _showSeasonal(retry: false),
       );
     }
+  }
+
+  /// The web build that runs and, in WebKit browsers, the WebAssembly trial
+  /// (docs/ARCHITECTURE.md#renderer). Nothing in native apps.
+  List<Widget> _rendererRows(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final renderer = ref.watch(webRendererProvider);
+    final running = renderer.running;
+    if (running == null) return const [];
+    return [
+      _ValueRow(
+        label: l10n.settingsRenderer,
+        value: switch (running) {
+          WebBuild.wasm => l10n.settingsRendererWasm,
+          WebBuild.javaScript => l10n.settingsRendererJs,
+        },
+      ),
+      if (renderer.offersTrial) ...[
+        if (ref.watch(isOfflineProvider))
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: t.space2),
+            child: Text(
+              l10n.settingsRendererTrialOffline,
+              style: t.body.copyWith(color: t.inkMuted),
+            ),
+          )
+        else
+          _ChoiceRow<bool>(
+            label: l10n.settingsRendererTrial,
+            selected: renderer.trialOn,
+            onSelected: (on) {
+              if (on != renderer.trialOn) renderer.setTrial(on: on);
+            },
+            choices: [
+              (false, l10n.settingsRendererTrialOff),
+              (true, l10n.settingsRendererTrialOn),
+            ],
+          ),
+        Padding(
+          padding: EdgeInsets.only(bottom: t.space2),
+          child: Text(
+            l10n.settingsRendererTrialHint,
+            style: t.caption.copyWith(color: t.inkMuted),
+          ),
+        ),
+      ],
+    ];
   }
 
   @override
@@ -206,6 +256,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: l10n.settingsAbout,
                     children: [
                       _ValueRow(label: l10n.settingsVersion, value: appVersion),
+                      ..._rendererRows(context),
                       _ValueRow(label: l10n.settingsLicense, value: 'AGPL-3.0'),
                       _SourceRow(),
                       SizedBox(height: t.space3),

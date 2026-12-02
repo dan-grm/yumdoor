@@ -12,12 +12,15 @@ import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/auth/login_screen.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
 import 'package:yumdoor/features/settings/settings_screen.dart';
+import 'package:yumdoor/design/components/filter_chips.dart';
+import 'package:yumdoor/platform/web_renderer/web_renderer.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_link_opener.dart';
 import '../../fakes/fake_server_repository.dart';
+import '../../fakes/fake_web_renderer.dart';
 import '../../fakes/in_memory_local_store.dart';
 import '../fonts.dart';
 import '../golden.dart';
@@ -207,6 +210,111 @@ void main() {
     await openSettings(tester);
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows no renderer rows in native apps', (tester) async {
+    await openSettings(tester);
+
+    expect(find.text('Grafik'), findsNothing);
+    expect(find.text('WebAssembly ausprobieren'), findsNothing);
+  });
+
+  group('web renderer', () {
+    Future<void> openSettingsWith(
+      WidgetTester tester,
+      FakeWebRenderer renderer,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = phoneSize;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = const [Locale('de')];
+      await pumpRoutes(
+        tester,
+        location: settingsPath,
+        overrides: [
+          ...appOverrides(
+            tokenStore: loggedInTokenStore(),
+            users: users,
+            server: server,
+            connectivity: connectivity,
+            linkOpener: linkOpener,
+            webRenderer: renderer,
+          ),
+        ],
+        routes: [
+          GoRoute(
+            path: settingsPath,
+            builder: (context, state) => const SettingsScreen(),
+          ),
+        ],
+      );
+      await tester.scrollUntilVisible(
+        find.text('AGPL-3.0'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, String label) async {
+      final chip = find.widgetWithText(ChoiceFilterChip, label);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('names the running build, without a trial in Chrome', (
+      tester,
+    ) async {
+      await openSettingsWith(tester, FakeWebRenderer(running: WebBuild.wasm));
+
+      expect(find.text('Grafik'), findsOneWidget);
+      expect(find.text('WebAssembly'), findsOneWidget);
+      expect(find.text('WebAssembly ausprobieren'), findsNothing);
+    });
+
+    testWidgets('switches the WebKit trial on and off', (tester) async {
+      final renderer = FakeWebRenderer(
+        running: WebBuild.javaScript,
+        offersTrial: true,
+      );
+      await openSettingsWith(tester, renderer);
+
+      expect(find.text('JavaScript'), findsOneWidget);
+      expect(find.text('WebAssembly ausprobieren'), findsOneWidget);
+      expect(find.textContaining('lädt die App neu'), findsOneWidget);
+
+      // The selected choice does nothing; the other one switches.
+      await choose(tester, 'Standard');
+      await choose(tester, 'WebAssembly');
+      expect(renderer.switches, [true]);
+    });
+
+    testWidgets('turns the trial off from the WebAssembly build', (
+      tester,
+    ) async {
+      final renderer = FakeWebRenderer(
+        running: WebBuild.wasm,
+        offersTrial: true,
+        trialOn: true,
+      );
+      await openSettingsWith(tester, renderer);
+
+      await choose(tester, 'Standard');
+      expect(renderer.switches, [false]);
+    });
+
+    testWidgets('explains instead of switching while offline', (tester) async {
+      connectivity.isOnline = false;
+      await openSettingsWith(
+        tester,
+        FakeWebRenderer(running: WebBuild.javaScript, offersTrial: true),
+      );
+
+      expect(find.text('WebAssembly ausprobieren'), findsNothing);
+      expect(find.textContaining('nur online'), findsOneWidget);
+    });
   });
 
   group('goldens', skip: goldenSkip, () {
