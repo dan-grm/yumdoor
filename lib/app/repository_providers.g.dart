@@ -292,6 +292,107 @@ final class FoodRepositoryProvider
 
 String _$foodRepositoryHash() => r'b7e3a01c3954214011176c5b698ea9ac472f5188';
 
+/// Non-food items on the shopping list, kept in the shopping items group
+/// (docs/TANDOOR_API.md#shopping-items). One per session: it remembers the
+/// group and what it learned of the food tree.
+
+@ProviderFor(shoppingItems)
+final shoppingItemsProvider = ShoppingItemsProvider._();
+
+/// Non-food items on the shopping list, kept in the shopping items group
+/// (docs/TANDOOR_API.md#shopping-items). One per session: it remembers the
+/// group and what it learned of the food tree.
+
+final class ShoppingItemsProvider
+    extends $FunctionalProvider<ShoppingItems, ShoppingItems, ShoppingItems>
+    with $Provider<ShoppingItems> {
+  /// Non-food items on the shopping list, kept in the shopping items group
+  /// (docs/TANDOOR_API.md#shopping-items). One per session: it remembers the
+  /// group and what it learned of the food tree.
+  ShoppingItemsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'shoppingItemsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$shoppingItemsHash();
+
+  @$internal
+  @override
+  $ProviderElement<ShoppingItems> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ShoppingItems create(Ref ref) {
+    return shoppingItems(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ShoppingItems value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ShoppingItems>(value),
+    );
+  }
+}
+
+String _$shoppingItemsHash() => r'32c307a0784517ae6af2359dfc1bc95248d04ebf';
+
+/// The foods as ingredients, for the recipe editor and the search: without
+/// the shopping items group and its children.
+
+@ProviderFor(ingredientFoods)
+final ingredientFoodsProvider = IngredientFoodsProvider._();
+
+/// The foods as ingredients, for the recipe editor and the search: without
+/// the shopping items group and its children.
+
+final class IngredientFoodsProvider
+    extends $FunctionalProvider<FoodRepository, FoodRepository, FoodRepository>
+    with $Provider<FoodRepository> {
+  /// The foods as ingredients, for the recipe editor and the search: without
+  /// the shopping items group and its children.
+  IngredientFoodsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ingredientFoodsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ingredientFoodsHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodRepository create(Ref ref) {
+    return ingredientFoods(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodRepository>(value),
+    );
+  }
+}
+
+String _$ingredientFoodsHash() => r'2f30557fb2393f1706e26e740c777e69bcc974c2';
+
 @ProviderFor(keywordRepository)
 final keywordRepositoryProvider = KeywordRepositoryProvider._();
 

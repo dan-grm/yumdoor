@@ -26,7 +26,8 @@ Future<T?> showOptionSheet<T>(
 
 /// Like [showOptionSheet] for options that are loaded: [options] watches
 /// them, [retry] loads them again after an error, and [empty] says why there
-/// are none once they have loaded.
+/// are none once they have loaded. [note], if it gives a text, shows under
+/// the options, such as why one is missing.
 Future<T?> showLoadingOptionSheet<T>(
   BuildContext context, {
   required String title,
@@ -34,6 +35,7 @@ Future<T?> showLoadingOptionSheet<T>(
   required AsyncValue<List<SheetOption<T>>> Function(WidgetRef ref) options,
   void Function(WidgetRef ref)? retry,
   String Function(WidgetRef ref)? empty,
+  String? Function(WidgetRef ref)? note,
   T? selected,
 }) {
   final t = context.tokens;
@@ -52,6 +54,7 @@ Future<T?> showLoadingOptionSheet<T>(
       options: options,
       retry: retry,
       empty: empty,
+      note: note,
       selected: selected,
     ),
   );
@@ -64,6 +67,7 @@ class _OptionSheet<T> extends ConsumerWidget {
     required this.options,
     required this.retry,
     required this.empty,
+    required this.note,
     required this.selected,
   });
 
@@ -72,6 +76,7 @@ class _OptionSheet<T> extends ConsumerWidget {
   final AsyncValue<List<SheetOption<T>>> Function(WidgetRef ref) options;
   final void Function(WidgetRef ref)? retry;
   final String Function(WidgetRef ref)? empty;
+  final String? Function(WidgetRef ref)? note;
   final T? selected;
 
   @override
@@ -79,6 +84,7 @@ class _OptionSheet<T> extends ConsumerWidget {
     final t = context.tokens;
     final hint = this.hint;
     final empty = this.empty?.call(ref);
+    final note = this.note?.call(ref);
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(t.space5, 0, t.space5, t.space4),
@@ -146,6 +152,10 @@ class _OptionSheet<T> extends ConsumerWidget {
                 ),
               ],
             },
+            if (note != null) ...[
+              SizedBox(height: t.space2),
+              Text(note, style: t.caption.copyWith(color: t.inkMuted)),
+            ],
           ],
         ),
       ),

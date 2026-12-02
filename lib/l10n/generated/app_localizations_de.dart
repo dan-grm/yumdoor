@@ -2002,6 +2002,34 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get shoppingNotFood => 'Kein Lebensmittel';
+
+  @override
+  String shoppingNotFoodInRecipes(String name) {
+    return '„$name“ steht in Rezepten und bleibt deshalb ein Lebensmittel.';
+  }
+
+  @override
+  String shoppingNotFoodDone(String name) {
+    return '$name ist jetzt ein Einkaufsartikel und erscheint nicht mehr bei den Zutaten';
+  }
+
+  @override
+  String shoppingNotFoodFailed(String name, String reason) {
+    return '$name bleibt ein Lebensmittel. $reason';
+  }
+
+  @override
+  String get shoppingItemsGroupName => 'Einkaufsartikel';
+
+  @override
+  String get shoppingItemsGroupNameTaken => 'Einkaufsartikel (Yumdoor)';
+
+  @override
+  String get shoppingItemsGroupDescription =>
+      'Dinge auf der Einkaufsliste, die keine Lebensmittel sind. Yumdoor zeigt sie nicht bei den Zutaten. Bitte diese Beschreibung nicht ändern.';
+
+  @override
   String shoppingDeleted(String name) {
     return '$name gelöscht';
   }

@@ -3032,6 +3032,48 @@ abstract class AppLocalizations {
   /// **'{name} nicht als vorrätig markiert. {reason}'**
   String shoppingOnHandFailed(String name, String reason);
 
+  /// Shopping row action: moves the row's food into the shopping items group, so it no longer shows up as an ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Lebensmittel'**
+  String get shoppingNotFood;
+
+  /// Shown in a shopping row's actions instead of 'Kein Lebensmittel' when the food is an ingredient of a recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ steht in Rezepten und bleibt deshalb ein Lebensmittel.'**
+  String shoppingNotFoodInRecipes(String name);
+
+  /// Snackbar after moving a shopping row's food into the shopping items group.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist jetzt ein Einkaufsartikel und erscheint nicht mehr bei den Zutaten'**
+  String shoppingNotFoodDone(String name);
+
+  /// Snackbar when moving a food into the shopping items group failed; the reason is one of the error messages.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} bleibt ein Lebensmittel. {reason}'**
+  String shoppingNotFoodFailed(String name, String reason);
+
+  /// Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children).
+  ///
+  /// In de, this message translates to:
+  /// **'Einkaufsartikel'**
+  String get shoppingItemsGroupName;
+
+  /// Name of the shopping items group food if a food called like shoppingItemsGroupName already exists in Tandoor.
+  ///
+  /// In de, this message translates to:
+  /// **'Einkaufsartikel (Yumdoor)'**
+  String get shoppingItemsGroupNameTaken;
+
+  /// Description of the shopping items group food in Tandoor; Yumdoor appends a fixed marker it recognizes the group by.
+  ///
+  /// In de, this message translates to:
+  /// **'Dinge auf der Einkaufsliste, die keine Lebensmittel sind. Yumdoor zeigt sie nicht bei den Zutaten. Bitte diese Beschreibung nicht ändern.'**
+  String get shoppingItemsGroupDescription;
+
   /// Snackbar after deleting a shopping row, with an undo action.
   ///
   /// In de, this message translates to:

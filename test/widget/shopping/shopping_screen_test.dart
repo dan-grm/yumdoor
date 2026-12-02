@@ -7,6 +7,7 @@ import 'package:yumdoor/app/offline.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/shopping_check_queue.dart';
 import 'package:yumdoor/features/shopping/shopping_screen.dart';
@@ -15,6 +16,7 @@ import 'package:yumdoor/features/shopping/shopping_sync.dart';
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_shopping_check_queue.dart';
 import '../../fakes/fake_shopping_repository.dart';
 import '../../fakes/in_memory_local_store.dart';
@@ -46,6 +48,7 @@ void main() {
     WidgetTester tester, {
     ThemeData? theme,
     FakeConnectivityService? connectivity,
+    FakeFoodRepository? foods,
     Size size = phoneSize,
   }) => pumpRoutes(
     tester,
@@ -58,6 +61,7 @@ void main() {
         shoppingQueue: queue,
         localStore: store,
         connectivity: connectivity,
+        foods: foods,
         tokenStore: loggedInTokenStore(),
         users: FakeUserRepository(const [anna, lena], anna.id),
       ),
@@ -560,6 +564,39 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('../goldens/shopping_rename_light.png'),
+      );
+    });
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('row actions in $name', tags: goldenTags, (tester) async {
+        await pumpList(
+          tester,
+          theme: theme,
+          foods: FakeFoodRepository(const [Food(id: 5, name: 'Parmesan')]),
+        );
+        await tester.tap(find.byTooltip('Mehr zu Parmesan'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Kein Lebensmittel'), findsOneWidget);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../goldens/shopping_actions_$name.png'),
+        );
+      });
+    }
+
+    testWidgets('row actions of a food in recipes in light', tags: goldenTags, (
+      tester,
+    ) async {
+      final foods = FakeFoodRepository(const [Food(id: 4, name: 'Feta')])
+        ..inRecipes.add(4);
+      await pumpList(tester, theme: lightTheme, foods: foods);
+      await tester.tap(find.byTooltip('Mehr zu Feta'));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../goldens/shopping_actions_in_recipes_light.png'),
       );
     });
 

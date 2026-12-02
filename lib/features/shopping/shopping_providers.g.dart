@@ -294,6 +294,95 @@ final class ShoppingMeProvider
 
 String _$shoppingMeHash() => r'7e8bc0a005103fbbd1658a8cce6c7c3ab67341cf';
 
+/// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+/// actions: only a food in no recipe can become a shopping item.
+
+@ProviderFor(shoppingFoodKind)
+final shoppingFoodKindProvider = ShoppingFoodKindFamily._();
+
+/// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+/// actions: only a food in no recipe can become a shopping item.
+
+final class ShoppingFoodKindProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ShoppingFoodKind>,
+          ShoppingFoodKind,
+          FutureOr<ShoppingFoodKind>
+        >
+    with $FutureModifier<ShoppingFoodKind>, $FutureProvider<ShoppingFoodKind> {
+  /// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+  /// actions: only a food in no recipe can become a shopping item.
+  ShoppingFoodKindProvider._({
+    required ShoppingFoodKindFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'shoppingFoodKindProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$shoppingFoodKindHash();
+
+  @override
+  String toString() {
+    return r'shoppingFoodKindProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<ShoppingFoodKind> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ShoppingFoodKind> create(Ref ref) {
+    final argument = this.argument as int;
+    return shoppingFoodKind(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ShoppingFoodKindProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$shoppingFoodKindHash() => r'2c109f0d55cf926332baabf602b4c28acbf7d145';
+
+/// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+/// actions: only a food in no recipe can become a shopping item.
+
+final class ShoppingFoodKindFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ShoppingFoodKind>, int> {
+  ShoppingFoodKindFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'shoppingFoodKindProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// What the food [foodId] of a row is ([ShoppingItems.kindOf]), for its
+  /// actions: only a food in no recipe can become a shopping item.
+
+  ShoppingFoodKindProvider call(int foodId) =>
+      ShoppingFoodKindProvider._(argument: foodId, from: this);
+
+  @override
+  String toString() => r'shoppingFoodKindProvider';
+}
+
 /// The id of the supermarket whose order the list follows, remembered on
 /// this device for the server it was chosen on (as `<id> <server>`: ids of
 /// another server mean other stores); `null` for none (categories by name).

@@ -220,7 +220,8 @@ starting with the text first; the plural name is not searched (`Karotten` doesn'
 search preference** (`lookup`, or `trigram` on the model) it doesn't filter at all and only orders by trigram
 similarity (`FuzzyFilterMixin`, `cookbook/views/api.py:291`), so `query=Karotte` can return `Kartoffel`. The
 universal search keeps only foods and keywords whose name contains the text.
-`parent` is read-only; the tree is changed with `PUT /api/food/{id}/move/{parent_id}/` (`0` = root).
+`parent` is read-only (also on create); the tree is changed with `PUT /api/food/{id}/move/{parent_id}/` (`0` = root,
+see [Shopping items](#shopping-items)).
 `POST /api/food/`, `/api/keyword/`, `/api/unit/` and the nested writes in a recipe are get-or-create **by name**,
 ignoring case (foods and units also match the plural name; keywords go through `TreeManager.get_or_create`,
 `cookbook/models.py:73`, which uses `name__iexact`): if the name exists, the existing object is returned and the
@@ -596,8 +597,9 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   **not** use the ingredient parser (it creates units, see [Ingredient parser](#ingredient-parser)): the app splits
   the line itself (`lib/domain/services/shopping_line.dart`): amount at the start, then the next word as the unit
   only if the space already has a unit with that name or plural name (ignoring case; read with `GET /api/unit/`),
-  all the rest, note included, is the food name. It gets or creates that food with `POST /api/food/` and adds the
-  entry with it. No unit is created from this field. Renaming edits the whole food name, note included. What the parser
+  all the rest, note included, is the food name. It gets or creates that food with `POST /api/food/` (a new one in
+  the [shopping items group](#shopping-items)) and adds the entry with it. No unit is created from this field.
+  Renaming edits the whole food name, note included. What the parser
   would make of it on 2.6.15, and why it isn't used here:
 
   | Line | amount | unit | food | note |
@@ -619,6 +621,44 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   Group by category, order by the chosen supermarket, uncategorized last.
 - v2 also has named lists (`/api/shopping-list/`, `ShoppingListEntry.shopping_lists` many-to-many). A food can
   have default lists. Yumdoor shows all entries in M3 and adds list filtering later.
+
+## Shopping items
+
+Things on the list that aren't food ("Oropax", "Sprühenteiser") still need a `Food`: an entry has no name of its
+own. Yumdoor keeps such foods out of its ingredient contexts by putting them under one parent food, the **shopping
+items group** (`lib/domain/services/shopping_items.dart`). Checked on 2.6.15 as a normal user:
+
+- **The group is recognized by a marker in its `description`**, `[yumdoor:shopping-items]`, never by its name: it is
+  created in the language of the first device that needs it ("Einkaufsartikel", "Shopping items"), with an
+  explanation before the marker. Yumdoor looks it up by its names in the app's languages first, then reads every
+  food at the top of the tree (`GET /api/food/?root=0`, 200 per page) in case it was renamed. Of several groups
+  found by name (or, if none is, of all), the one with the lowest id is used; all of them and their children are
+  hidden.
+- **Creating it is race-safe by name:** food names are unique per space (`f_unique_name_per_space`), and
+  `POST /api/food/` returns the existing food of that name. Two devices in the same language that both find no group
+  get the same food; Yumdoor reads again before creating, so another device's group in another language is found.
+  If the name is taken by a food without the marker, Yumdoor uses "<name> (Yumdoor)".
+- **A food can't be created as a child:** `parent` is read-only, and `POST /api/food/ {name, parent}` makes a food at
+  the top. Yumdoor creates it, then moves it: `PUT /api/food/{id}/move/{parent_id}/` (no body; 200 with
+  `{"msg": …}`, not the food). Any user of the space may move foods. A missing food or parent gets 404, moving a food
+  to itself **403** (which Yumdoor would read as an expired token, so it never sends that). `0` moves to the top.
+- **"Artikel hinzufügen" and "Umbenennen"** use a food or shopping item whose name matches ignoring case
+  (`GET /api/food/?query=`); only a new name is created and moved into the group. `query` doesn't search plural
+  names, so a typed plural ("Karotten") reaches `POST /api/food/`, which returns that food ("Karotte"); a returned
+  food with another name, one that has a parent, or one that a recipe has, is left where it is (the POST answers 201
+  either way, and with a fuzzy search preference `query` may not list the food). If moving fails, the new food stays
+  at the top and the item is added all the same. A food someone else creates with the same name between the lookup
+  and the POST, in no recipe yet, would be moved into the group, too.
+- **"Kein Lebensmittel"** moves the food of a row into the group, only if no recipe the user can see has it:
+  `GET /api/recipe/?foods_or=<id>&page_size=1` (`count`), which includes the food's children. Recipes that are
+  private to someone else don't count, so such a food could be moved. A shopping entry's nested `food` has no
+  `parent`, so the row's food is read (`GET /api/food/{id}/`), and its parents up to the group.
+- **Hidden** in the recipe editor's food picker and the search's food picker and text search (each food's parents
+  are read once per session to find the group). Cookable now and the similarity recommendations work on recipes'
+  ingredients, which the group's foods aren't. A food of the group created by name in the recipe editor's food picker
+  (Tandoor returns the existing one) is moved back to the top, as it is an ingredient now. One that comes into a
+  recipe through a typed ingredient line (the parser and the recipe write get foods by name) stays in the group, but
+  isn't hidden: a shopping item that would be left out is checked with the recipe search first (once per session).
 
 ## Recipe books
 

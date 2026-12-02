@@ -53,7 +53,7 @@ final class UniversalSearchProvider
   }
 }
 
-String _$universalSearchHash() => r'a2d438cc021fe299c9d6b22cccd377e2b507a66f';
+String _$universalSearchHash() => r'0043dfc16b9c91bf5baa6f90515998f9c27c6e4d';
 
 /// Results for [query], one page at a time.
 ///
@@ -383,7 +383,7 @@ final class FoodSuggestionsProvider
   }
 }
 
-String _$foodSuggestionsHash() => r'dfe4a8f558d125f13a1ecf33f5be528e4a3411f6';
+String _$foodSuggestionsHash() => r'1cb42b51719eeb853df8a16f046f809c9d330f9a';
 
 /// Foods matching what was typed into the food picker.
 

@@ -32,6 +32,8 @@ import '../domain/repositories/shopping_check_queue.dart';
 import '../domain/repositories/shopping_repository.dart';
 import '../domain/repositories/unit_repository.dart';
 import '../domain/repositories/user_repository.dart';
+import '../domain/services/shopping_items.dart';
+import '../l10n/l10n.dart';
 import 'offline.dart';
 import 'platform_providers.dart';
 import 'session.dart';
@@ -93,6 +95,29 @@ RecipeRepository recipeRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 FoodRepository foodRepository(Ref ref) =>
     ref.watch(_tandoorRepositoriesProvider).foods;
+
+/// Non-food items on the shopping list, kept in the shopping items group
+/// (docs/TANDOOR_API.md#shopping-items). One per session: it remembers the
+/// group and what it learned of the food tree.
+@Riverpod(keepAlive: true)
+ShoppingItems shoppingItems(Ref ref) => ShoppingItems(
+  ref.watch(foodRepositoryProvider),
+  // The group has the name of the language of the device that created it.
+  groupNames: [
+    for (final locale in AppLocalizations.supportedLocales) ...[
+      lookupAppLocalizations(locale).shoppingItemsGroupName,
+      lookupAppLocalizations(locale).shoppingItemsGroupNameTaken,
+    ],
+  ],
+);
+
+/// The foods as ingredients, for the recipe editor and the search: without
+/// the shopping items group and its children.
+@Riverpod(keepAlive: true)
+FoodRepository ingredientFoods(Ref ref) => IngredientFoods(
+  ref.watch(foodRepositoryProvider),
+  ref.watch(shoppingItemsProvider),
+);
 
 @Riverpod(keepAlive: true)
 KeywordRepository keywordRepository(Ref ref) =>

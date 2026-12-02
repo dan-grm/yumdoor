@@ -52,7 +52,7 @@ Future<Food?> showFoodPicker(BuildContext context) => _showPicker(
     title: (l10n) => l10n.foodPickerTitle,
     hint: (l10n) => l10n.foodPickerHint,
     suggestions: foodSuggestionsProvider.call,
-    create: (ref, name) => ref.read(foodRepositoryProvider).create(name),
+    create: (ref, name) => ref.read(ingredientFoodsProvider).create(name),
     id: (food) => food.id,
     name: (food) => food.name,
   ),

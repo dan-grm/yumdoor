@@ -863,8 +863,10 @@ void main() {
   });
 
   group('FoodRepository.setOnHand', () {
-    TandoorFoodRepository foods(FakeHttpAdapter adapter) =>
-        TandoorFoodRepository(client(adapter).$1);
+    TandoorFoodRepository foods(FakeHttpAdapter adapter) {
+      final (apiClient, dio) = client(adapter);
+      return TandoorFoodRepository(apiClient, dio);
+    }
 
     test('patches only food_onhand', () async {
       final adapter = FakeHttpAdapter(

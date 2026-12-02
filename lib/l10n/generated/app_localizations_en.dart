@@ -1994,6 +1994,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingNotFood => 'Not food';
+
+  @override
+  String shoppingNotFoodInRecipes(String name) {
+    return '“$name” is in recipes, so it stays food.';
+  }
+
+  @override
+  String shoppingNotFoodDone(String name) {
+    return '$name is now a shopping item and no longer shows up among ingredients';
+  }
+
+  @override
+  String shoppingNotFoodFailed(String name, String reason) {
+    return '$name is still food. $reason';
+  }
+
+  @override
+  String get shoppingItemsGroupName => 'Shopping items';
+
+  @override
+  String get shoppingItemsGroupNameTaken => 'Shopping items (Yumdoor)';
+
+  @override
+  String get shoppingItemsGroupDescription =>
+      'Things on the shopping list that aren\'t food. Yumdoor doesn\'t show them among ingredients. Please don\'t change this description.';
+
+  @override
   String shoppingDeleted(String name) {
     return '$name deleted';
   }

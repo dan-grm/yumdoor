@@ -2900,6 +2900,55 @@
       }
     }
   },
+  "shoppingNotFood": "Kein Lebensmittel",
+  "@shoppingNotFood": {
+    "description": "Shopping row action: moves the row's food into the shopping items group, so it no longer shows up as an ingredient."
+  },
+  "shoppingNotFoodInRecipes": "„{name}“ steht in Rezepten und bleibt deshalb ein Lebensmittel.",
+  "@shoppingNotFoodInRecipes": {
+    "description": "Shown in a shopping row's actions instead of 'Kein Lebensmittel' when the food is an ingredient of a recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Karotten"
+      }
+    }
+  },
+  "shoppingNotFoodDone": "{name} ist jetzt ein Einkaufsartikel und erscheint nicht mehr bei den Zutaten",
+  "@shoppingNotFoodDone": {
+    "description": "Snackbar after moving a shopping row's food into the shopping items group.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Oropax"
+      }
+    }
+  },
+  "shoppingNotFoodFailed": "{name} bleibt ein Lebensmittel. {reason}",
+  "@shoppingNotFoodFailed": {
+    "description": "Snackbar when moving a food into the shopping items group failed; the reason is one of the error messages.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Oropax"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingItemsGroupName": "Einkaufsartikel",
+  "@shoppingItemsGroupName": {
+    "description": "Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children)."
+  },
+  "shoppingItemsGroupNameTaken": "Einkaufsartikel (Yumdoor)",
+  "@shoppingItemsGroupNameTaken": {
+    "description": "Name of the shopping items group food if a food called like shoppingItemsGroupName already exists in Tandoor."
+  },
+  "shoppingItemsGroupDescription": "Dinge auf der Einkaufsliste, die keine Lebensmittel sind. Yumdoor zeigt sie nicht bei den Zutaten. Bitte diese Beschreibung nicht ändern.",
+  "@shoppingItemsGroupDescription": {
+    "description": "Description of the shopping items group food in Tandoor; Yumdoor appends a fixed marker it recognizes the group by."
+  },
   "shoppingDeleted": "{name} gelöscht",
   "@shoppingDeleted": {
     "description": "Snackbar after deleting a shopping row, with an undo action.",

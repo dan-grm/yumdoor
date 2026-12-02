@@ -712,6 +712,55 @@
       }
     }
   },
+  "shoppingNotFood": "Not food",
+  "@shoppingNotFood": {
+    "description": "Shopping row action: moves the row's food into the shopping items group, so it no longer shows up as an ingredient."
+  },
+  "shoppingNotFoodInRecipes": "“{name}” is in recipes, so it stays food.",
+  "@shoppingNotFoodInRecipes": {
+    "description": "Shown in a shopping row's actions instead of 'Kein Lebensmittel' when the food is an ingredient of a recipe.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Karotten"
+      }
+    }
+  },
+  "shoppingNotFoodDone": "{name} is now a shopping item and no longer shows up among ingredients",
+  "@shoppingNotFoodDone": {
+    "description": "Snackbar after moving a shopping row's food into the shopping items group.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Oropax"
+      }
+    }
+  },
+  "shoppingNotFoodFailed": "{name} is still food. {reason}",
+  "@shoppingNotFoodFailed": {
+    "description": "Snackbar when moving a food into the shopping items group failed; the reason is one of the error messages.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Oropax"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingItemsGroupName": "Shopping items",
+  "@shoppingItemsGroupName": {
+    "description": "Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children)."
+  },
+  "shoppingItemsGroupNameTaken": "Shopping items (Yumdoor)",
+  "@shoppingItemsGroupNameTaken": {
+    "description": "Name of the shopping items group food if a food called like shoppingItemsGroupName already exists in Tandoor."
+  },
+  "shoppingItemsGroupDescription": "Things on the shopping list that aren't food. Yumdoor doesn't show them among ingredients. Please don't change this description.",
+  "@shoppingItemsGroupDescription": {
+    "description": "Description of the shopping items group food in Tandoor; Yumdoor appends a fixed marker it recognizes the group by."
+  },
   "shoppingDeleted": "{name} deleted",
   "@shoppingDeleted": {
     "description": "Snackbar after deleting a shopping row, with an undo action.",

@@ -10,9 +10,11 @@ import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
+import '../../domain/models/food.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/services/food_note.dart';
 import '../../domain/services/scaling_service.dart';
+import '../../domain/services/shopping_items.dart';
 import '../../domain/services/shopping_list_groups.dart';
 import '../../domain/services/shopping_line.dart';
 import '../../l10n/formatting.dart';
@@ -301,6 +303,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       return false;
     }
     final list = ref.read(shoppingListProvider.notifier);
+    final groupText = _groupText(context.l10n);
     Failure? failure;
     final foodId = await () async {
       try {
@@ -310,10 +313,11 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         );
         if (parsed != null) {
           // Tandoor has no note on an entry: it stays in the food's name,
-          // which is found or created (docs/TANDOOR_API.md#shopping-list).
+          // which is found or created (docs/TANDOOR_API.md#shopping-list),
+          // a new one as a shopping item.
           final food = await ref
-              .read(foodRepositoryProvider)
-              .create(parsed.food);
+              .read(shoppingItemsProvider)
+              .foodFor(parsed.food, groupText: groupText);
           failure = await list.addItem(
             food.id,
             parsed.amount,
@@ -356,7 +360,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     return true;
   }
 
-  /// The actions of [row]: rename (open rows only), on hand, or delete.
+  /// The actions of [row]: rename (open rows only), on hand, delete, and
+  /// "Kein Lebensmittel" once it is known that its food is in no recipe
+  /// (last, so the others don't move when it shows up); for a food in
+  /// recipes, the sheet says why it is missing.
   Future<void> _more(ShoppingListRow row, String name) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
@@ -364,16 +371,22 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       return;
     }
     final l10n = context.l10n;
-    final action = await showOptionSheet<_RowAction>(
+    final kind = shoppingFoodKindProvider(row.food.id);
+    final action = await showLoadingOptionSheet<_RowAction>(
       context,
       title: name,
       hint: l10n.shoppingOnHandHint,
-      options: [
+      options: (ref) => AsyncData([
         // A checked entry would get a new completion time.
         if (row.completedAt == null) (l10n.shoppingRename, _RowAction.rename),
         (l10n.shoppingOnHand, _RowAction.onHand),
         (l10n.shoppingDelete, _RowAction.delete),
-      ],
+        if (ref.watch(kind).value == ShoppingFoodKind.unused)
+          (l10n.shoppingNotFood, _RowAction.notFood),
+      ]),
+      note: (ref) => ref.watch(kind).value == ShoppingFoodKind.inRecipes
+          ? l10n.shoppingNotFoodInRecipes(name)
+          : null,
     );
     if (action == null || !mounted) return;
     // Gone offline while choosing.
@@ -385,6 +398,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     switch (action) {
       case _RowAction.rename:
         await _rename(messenger, row, name);
+      case _RowAction.notFood:
+        await _notFood(messenger, row, name);
       case _RowAction.onHand:
         final failure = await list.markOnHand(row.food.id, row.entryIds);
         _show(
@@ -426,6 +441,50 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     }
   }
 
+  /// Moves the food of [row], shown as [name], into the shopping items
+  /// group, so it no longer shows up as an ingredient. The list stays as it
+  /// is: the entries keep their food.
+  Future<void> _notFood(
+    ScaffoldMessengerState messenger,
+    ShoppingListRow row,
+    String name,
+  ) async {
+    final foodId = row.food.id;
+    Failure? failure;
+    var kind = ShoppingFoodKind.unused;
+    try {
+      kind = await ref
+          .read(shoppingItemsProvider)
+          .moveToGroup(foodId, groupText: _groupText(context.l10n));
+    } on Failure catch (error) {
+      failure = error;
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'shopping',
+        ),
+      );
+      failure = ServerFailure(cause: error);
+    }
+    if (mounted) ref.invalidate(shoppingFoodKindProvider(foodId));
+    _show(
+      messenger,
+      (context) => switch ((failure, kind)) {
+        (final failure?, _) => context.l10n.shoppingNotFoodFailed(
+          name,
+          failureMessage(context, failure),
+        ),
+        // Someone put it into a recipe meanwhile.
+        (null, ShoppingFoodKind.inRecipes) =>
+          context.l10n.shoppingNotFoodInRecipes(name),
+        (null, _) => context.l10n.shoppingNotFoodDone(name),
+      },
+      failed: failure != null || kind == ShoppingFoodKind.inRecipes,
+    );
+  }
+
   /// Asks for a new name for [row], shown as [name], and renames its
   /// entries for the household.
   ///
@@ -438,6 +497,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     String name,
   ) async {
     final food = row.food;
+    final groupText = _groupText(context.l10n);
     final newName = await askShoppingItemName(context, initial: food.name);
     if (newName == null || !mounted) return;
     final wanted = newName.toLowerCase();
@@ -481,7 +541,39 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       );
       return;
     }
-    final (:failure, :renamed) = await list.rename(entries, newName);
+    // A name the space doesn't have yet becomes a shopping item; then
+    // Tandoor finds that food by name when the entries are moved.
+    final Food target;
+    try {
+      target = await ref
+          .read(shoppingItemsProvider)
+          .foodFor(
+            newName,
+            groupText: groupText,
+            category: food.category?.name,
+          );
+    } on Object catch (error, stack) {
+      if (error is! Failure) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'shopping',
+          ),
+        );
+      }
+      final failure = error is Failure ? error : ServerFailure(cause: error);
+      _show(
+        messenger,
+        (context) => context.l10n.shoppingRenameFailed(
+          name,
+          failureMessage(context, failure),
+        ),
+        failed: true,
+      );
+      return;
+    }
+    final (:failure, :renamed) = await list.rename(entries, target.name);
     if (failure != null) {
       _show(
         messenger,
@@ -812,7 +904,15 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   }
 }
 
-enum _RowAction { rename, onHand, delete }
+enum _RowAction { rename, onHand, delete, notFood }
+
+/// The shopping items group's name and description, if it has to be
+/// created, in the app's language.
+ShoppingItemsGroupText _groupText(AppLocalizations l10n) => (
+  name: l10n.shoppingItemsGroupName,
+  takenName: l10n.shoppingItemsGroupNameTaken,
+  description: l10n.shoppingItemsGroupDescription,
+);
 
 /// Whether [row] has a check state that waits to be sent.
 bool _isPending(ShoppingListRow row, Set<int> pendingIds) =>
