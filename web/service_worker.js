@@ -9,8 +9,10 @@
 //   the server (nginx sends `no-cache` and ETags, and the worker fetches with
 //   `cache: 'no-cache'`, so a stale HTTP cache entry is never used), so a new
 //   deploy is used at once.
-// - The precache holds every file of the build except the CanvasKit variants;
-//   the page reports the variant it loaded, and that one is cached as well.
+// - The precache holds every file of the build except the two app variants
+//   (main.dart.js or main.dart.mjs + main.dart.wasm) and the renderers in
+//   canvaskit/: a browser loads only one of each. The page reports what it
+//   loaded, and that is cached as well.
 //
 // BUILD and FILES are filled in by tool/finish_web_build.dart after
 // `flutter build web`. Unstamped (e.g. `flutter run`), the worker does nothing.
@@ -31,7 +33,7 @@ const fileUrl = (path) => new URL(path, SCOPE).href;
 
 const shell = new Set((FILES ?? []).map(fileUrl));
 const precache = (FILES ?? [])
-  .filter((path) => !path.startsWith('canvaskit/'))
+  .filter((path) => !path.startsWith('canvaskit/') && !path.startsWith('main.dart.'))
   .map(fileUrl);
 
 self.addEventListener('install', (event) => {

@@ -170,11 +170,15 @@ shows the origin and explains the constraint.
   a 30-day `max-age` on fonts once left new icons blank in installed apps (#162).
 - Security headers: a CSP with `'wasm-unsafe-eval'` but no `'unsafe-eval'` and `'self'` only,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
-- `tool/finish_web_build.dart` runs after `flutter build web`: it removes renderer files our dart2js + CanvasKit
-  build never loads (skwasm, wimp, webparagraph, `.symbols`), which halves the image, and stamps the service worker.
+- `tool/finish_web_build.dart` runs after `flutter build web --wasm`: it removes renderer files the loader never
+  requests for our build (wimp, webparagraph, `.symbols`), refuses a build with other variants than the two below
+  ([Renderer](#renderer)), and stamps the service worker.
+- nginx serves `main.dart.mjs` (the WebAssembly build's JS runtime, loaded with `import()`) as JavaScript; its
+  `mime.types` doesn't know `.mjs`, and with `nosniff` the browser would refuse it.
 - Service worker: Flutter has deprecated its generated service worker, so `web/flutter_bootstrap.js` registers our
-  own `web/service_worker.js`. It precaches the app shell (every file except the CanvasKit variants; the page
-  reports the variant it loaded after the first frame) and serves it network first, fetching with
+  own `web/service_worker.js`. It precaches the app shell (every file except the app variants `main.dart.*` and the
+  renderers in `canvaskit/`, of which a browser loads one each; the page reports what it loaded after the first
+  frame, and that is cached too) and serves it network first, fetching with
   `cache: 'no-cache'` so the browser's HTTP cache can't answer with an older file; a new deploy is used as soon as
   the server is reachable. Its cache is named after the build (`version.json` plus a hash of all files); a new
   build installs a new worker, which deletes the old cache. It handles only files of the build and navigations under
@@ -182,6 +186,45 @@ shows the origin and explains the constraint.
 - Local development has the same constraint. `flutter run -d chrome` serves on its own port (8081), so dev
   requests to Tandoor's paths (`/api/`, `/api-token-auth/`, `/openapi/`, `/media/`) are proxied to the local
   Tandoor by Flutter's `web_dev_config.yaml` proxy rules (Flutter 3.35+).
+
+## Renderer
+
+The web app is built with `flutter build web --wasm`, which produces two variants, and Flutter's loader
+(`flutter.js`, configured in `web/flutter_bootstrap.js`) picks one per browser at start:
+
+| Variant | Files | Who gets it |
+|---|---|---|
+| dart2wasm + skwasm | `main.dart.mjs`, `main.dart.wasm`, `canvaskit/skwasm.*` (Chromium), `canvaskit/skwasm_heavy.*` (others, with ICU data and image decoders built in) | Browsers with WasmGC and WebGL whose engine is allowed: by default Blink only (Chrome, Edge, Android) |
+| dart2js + CanvasKit | `main.dart.js`, `canvaskit/chromium/canvaskit.*` (Chromium) or `canvaskit/canvaskit.*` | Everyone else, e.g. Safari, Firefox, browsers without WasmGC |
+
+The WebAssembly build is faster to run (Dart compiled to Wasm, a leaner renderer), which matters most for
+scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in `browser_environment.js`:
+`webkit: false`; Flutter doesn't test skwasm on Safari in CI), and every browser on iOS is WebKit.
+
+- **Trial switch for WebKit (#194):** in WebKit browsers, Settings → *Über Yumdoor* → *WebAssembly ausprobieren*
+  turns it on and off, and so do the URL parameters `?renderer=wasm` and `?renderer=default` (e.g.
+  `https://recipes.example.com/app/?renderer=wasm`; the parameter is removed from the address). While it is on,
+  `web/flutter_bootstrap.js` passes `wasmAllowList: {webkit: true}` to the loader, so Safari with WasmGC (18.2+)
+  gets skwasm too; other engines keep Flutter's default. The choice is stored in `localStorage`
+  (`yumdoor.state.renderer`, `lib/platform/web_renderer/`), so it lasts until turned off. On iOS an installed
+  home-screen app has its own storage and no address bar, hence the switch in the settings.
+- **No way to get stuck:** each opted-in start counts itself in `yumdoor.state.rendererPending`; the first frame
+  clears the count. When two starts in a row didn't draw (skwasm failing on that browser leaves the page blank;
+  Flutter's loader doesn't reject then), the next start drops the opt-in, but only online: the other variant may not
+  be in the service worker's cache. One start isn't enough, since the app may just have been closed early. The
+  switch in the settings is shown only in WebKit browsers with WasmGC and writable storage, and not offline, for the
+  same cache reason. The trial is meant to be removed again: either WebKit gets skwasm by default, or the switch goes.
+- Settings → *Über Yumdoor* → *Grafik* shows the variant that runs, so it can be checked on a phone.
+- **Single-threaded.** skwasm can render on a worker thread, but only in a cross-origin isolated page
+  (`Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy: require-corp`; Safari has no
+  `credentialless`). We don't send these headers: they would apply to every browser, also to Safari on the default
+  CanvasKit path, where they bring nothing, and multi-threaded skwasm on WebKit is even less tested than
+  single-threaded. A quick check in Chromium behind a same-origin proxy (recipe with an image from `/media/`, Drift
+  worker) showed no errors, so it is a candidate for a later step, after the WebKit trial. The loader's warning
+  about the missing isolation is turned off (`suppressMultithreadingWarning`).
+- CSP: both variants need only `'wasm-unsafe-eval'` (no `'unsafe-eval'`); the worker bootstrapper skwasm would use
+  for threads is a `blob:` URL, already allowed by `worker-src`.
+- Image decoding is unchanged: images are decoded at their original size in both variants.
 
 ## Offline cache
 

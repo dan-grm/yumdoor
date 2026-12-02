@@ -13,15 +13,25 @@ void main() {
     p.join(dir.path, path),
   )..createSync(recursive: true)).writeAsStringSync(content);
 
-  String bootstrap({String renderer = 'canvaskit'}) =>
-      '_flutter.buildConfig = {"builds":[{"compileTarget":"dart2js",'
-      '"renderer":"$renderer","mainJsPath":"main.dart.js"},{}]};\n'
+  // As flutter build web --wasm writes it.
+  const wasmBuild =
+      '{"compileTarget":"dart2wasm","renderer":"skwasm",'
+      '"mainWasmPath":"main.dart.wasm","jsSupportRuntimePath":"main.dart.mjs"}';
+  const jsBuild =
+      '{"compileTarget":"dart2js","renderer":"canvaskit",'
+      '"mainJsPath":"main.dart.js"}';
+
+  String bootstrap({List<String> builds = const [wasmBuild, jsBuild]}) =>
+      '_flutter.buildConfig = {"engineRevision":"abc","builds":[${builds.join(',')}],'
+      '"useLocalCanvasKit":true};\n'
       '_flutter.loader.load();';
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('finish_web_build_test');
     write('index.html', '<base href="/__BASE_PATH__/">');
     write('main.dart.js', 'main');
+    write('main.dart.mjs', 'main');
+    write('main.dart.wasm', 'main');
     write('flutter_bootstrap.js', bootstrap());
     write('version.json', '{"version":"0.1.0","build_number":"1"}');
     write('flutter_service_worker.js', 'deprecated');
@@ -36,7 +46,11 @@ void main() {
       'canvaskit/webparagraph/canvaskit.js',
       'canvaskit/webparagraph/canvaskit.wasm',
       'canvaskit/skwasm.js',
+      'canvaskit/skwasm.js.symbols',
+      'canvaskit/skwasm.wasm',
+      'canvaskit/skwasm_heavy.js',
       'canvaskit/skwasm_heavy.wasm',
+      'canvaskit/wimp.js',
       'canvaskit/wimp.wasm',
     ]) {
       write(file, file);
@@ -62,9 +76,15 @@ void main() {
       'canvaskit/canvaskit.wasm',
       'canvaskit/chromium/canvaskit.js',
       'canvaskit/chromium/canvaskit.wasm',
+      'canvaskit/skwasm.js',
+      'canvaskit/skwasm.wasm',
+      'canvaskit/skwasm_heavy.js',
+      'canvaskit/skwasm_heavy.wasm',
       'flutter_bootstrap.js',
       'index.html',
       'main.dart.js',
+      'main.dart.mjs',
+      'main.dart.wasm',
       serviceWorkerPath,
       'version.json',
     ]);
@@ -87,6 +107,8 @@ void main() {
     expect(result.files, isNot(contains(serviceWorkerPath)));
     expect(result.files, contains('assets/fonts/My Font.ttf'));
     expect(result.files, contains('canvaskit/chromium/canvaskit.wasm'));
+    expect(result.files, contains('canvaskit/skwasm_heavy.wasm'));
+    expect(result.files, contains('main.dart.wasm'));
   });
 
   test('a changed file changes the build', () {
@@ -105,10 +127,29 @@ void main() {
     expect(remaining(), contains('flutter_service_worker.js'));
   });
 
-  test('refuses a build with another renderer', () {
-    write('flutter_bootstrap.js', bootstrap(renderer: 'skwasm'));
+  test('without --wasm, also removes the skwasm files', () {
+    // As flutter build web writes it without --wasm.
+    write('flutter_bootstrap.js', bootstrap(builds: [jsBuild, '{}']));
 
-    expect(() => finishWebBuild(dir), throwsFormatException);
-    expect(File(p.join(dir.path, 'canvaskit/skwasm.js')).existsSync(), isTrue);
+    finishWebBuild(dir);
+
+    expect(remaining().where((path) => path.contains('skwasm')), isEmpty);
+    expect(remaining(), contains('canvaskit/chromium/canvaskit.wasm'));
   });
+
+  for (final (name, builds) in [
+    ('with skwasm only', [wasmBuild]),
+    ('with the builds in another order', [jsBuild, wasmBuild]),
+    (
+      'with another renderer',
+      [wasmBuild, jsBuild.replaceAll('canvaskit', 'html')],
+    ),
+  ]) {
+    test('refuses a build $name, without changing it', () {
+      write('flutter_bootstrap.js', bootstrap(builds: builds));
+
+      expect(() => finishWebBuild(dir), throwsFormatException);
+      expect(remaining(), contains('canvaskit/wimp.wasm'));
+    });
+  }
 }
