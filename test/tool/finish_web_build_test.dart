@@ -128,7 +128,8 @@ void main() {
   });
 
   test('without --wasm, also removes the skwasm files', () {
-    write('flutter_bootstrap.js', bootstrap(builds: [jsBuild]));
+    // As flutter build web writes it without --wasm.
+    write('flutter_bootstrap.js', bootstrap(builds: [jsBuild, '{}']));
 
     finishWebBuild(dir);
 

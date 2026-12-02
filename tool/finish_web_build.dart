@@ -172,7 +172,8 @@ bool _checkRenderers(String bootstrap) {
     for (final build
         in ((jsonDecode(config) as Map)['builds'] as List)
             .cast<Map<String, dynamic>>())
-      (build['compileTarget'], build['renderer']),
+      // A build without --wasm ends with an empty entry, `{}`.
+      if (build.isNotEmpty) (build['compileTarget'], build['renderer']),
   ];
   // Compared as text; the entries are short strings or null.
   if ('$builds' == '$_wasmBuilds') return true;
