@@ -62,7 +62,7 @@ void main() {
   test('the web build is the WebAssembly build with its JS fallback', () {
     // tool/finish_web_build.dart checks the build's variants; this checks that
     // every place that builds the app asks for them (docs/ARCHITECTURE.md#renderer).
-    // TODO(#194 follow-up): add .github/workflows/ci.yml once it passes --wasm.
+    // TODO(#195): add .github/workflows/ci.yml once it passes --wasm.
     for (final path in ['docker/web/Dockerfile', 'CLAUDE.md']) {
       expect(
         File(path).readAsStringSync(),

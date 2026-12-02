@@ -6,7 +6,7 @@
 // - Removes renderer files the loader never requests for our build (dart2wasm +
 //   skwasm with a dart2js + CanvasKit fallback, see web/flutter_bootstrap.js):
 //   the wimp and webparagraph variants and the `.symbols` debug files. A build
-//   without --wasm (CI's web build until it passes --wasm too) also loses the
+//   without --wasm (CI's web build until #195) also loses the
 //   skwasm files. It refuses to run on a build with other variants.
 // - Removes Flutter's deprecated flutter_service_worker.js; flutter_bootstrap.js
 //   registers our own web/service_worker.js instead.
