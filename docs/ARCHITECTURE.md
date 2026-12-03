@@ -194,33 +194,26 @@ The web app is built with `flutter build web --wasm`, which produces two variant
 
 | Variant | Files | Who gets it |
 |---|---|---|
-| dart2wasm + skwasm | `main.dart.mjs`, `main.dart.wasm`, `canvaskit/skwasm.*` (Chromium), `canvaskit/skwasm_heavy.*` (others, with ICU data and image decoders built in) | Browsers with WasmGC and WebGL whose engine is allowed: by default Blink only (Chrome, Edge, Android) |
+| dart2wasm + skwasm | `main.dart.mjs`, `main.dart.wasm`, `canvaskit/skwasm.*` (Chromium), `canvaskit/skwasm_heavy.*` (Blink without `ImageDecoder`, e.g. on a page that isn't a secure context; has the image decoders and ICU data built in) | Browsers with WasmGC and WebGL whose engine is allowed: by default Blink only (Chrome, Edge, Android) |
 | dart2js + CanvasKit | `main.dart.js`, `canvaskit/chromium/canvaskit.*` (Chromium) or `canvaskit/canvaskit.*` | Everyone else, e.g. Safari, Firefox, browsers without WasmGC |
 
 The WebAssembly build is faster to run (Dart compiled to Wasm, a leaner renderer), which matters most for
 scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in `browser_environment.js`:
-`webkit: false`; Flutter doesn't test skwasm on Safari in CI), and every browser on iOS is WebKit.
+`webkit: false`; Flutter doesn't test skwasm on Safari in CI), and every browser on iOS is WebKit. We keep it that way.
 
-- **Trial switch for WebKit (#194):** in WebKit browsers, Settings → *Über Yumdoor* → *WebAssembly ausprobieren*
-  turns it on and off, and so do the URL parameters `?renderer=wasm` and `?renderer=default` (e.g.
-  `https://recipes.example.com/app/?renderer=wasm`; the parameter is removed from the address). While it is on,
-  `web/flutter_bootstrap.js` passes `wasmAllowList: {webkit: true}` to the loader, so Safari with WasmGC (18.2+)
-  gets skwasm too; other engines keep Flutter's default. The choice is stored in `localStorage`
-  (`yumdoor.state.renderer`, `lib/platform/web_renderer/`), so it lasts until turned off. On iOS an installed
-  home-screen app has its own storage and no address bar, hence the switch in the settings.
-- **No way to get stuck:** each opted-in start counts itself in `yumdoor.state.rendererPending`; the first frame
-  clears the count. When two starts in a row didn't draw (skwasm failing on that browser leaves the page blank;
-  Flutter's loader doesn't reject then), the next start drops the opt-in, but only online: the other variant may not
-  be in the service worker's cache. One start isn't enough, since the app may just have been closed early. The
-  switch in the settings is shown only in WebKit browsers with WasmGC and writable storage, and not offline, for the
-  same cache reason. The trial is meant to be removed again: either WebKit gets skwasm by default, or the switch goes.
-- Settings → *Über Yumdoor* → *Grafik* shows the variant that runs, so it can be checked on a phone.
+- **Safari stays on CanvasKit, for good reason (#194, #197).** A trial that let WebKit run skwasm (a URL switch and
+  a settings switch) showed no difference on an iPhone. Safari caps pages that draw themselves
+  (`requestAnimationFrame`) at 60 fps, and at 30 fps in Low Power Mode, while native apps and native scrolling run
+  at 120 Hz. No renderer changes that, so the trial and everything around it are gone. Only a native app would
+  get past the cap; that is deferred. `web/flutter_bootstrap.js` still removes the trial's `localStorage` keys
+  (`yumdoor.state.renderer`, `yumdoor.state.rendererPending`) on every start, so devices that took part return to
+  the default; it can go once they have.
 - **Single-threaded.** skwasm can render on a worker thread, but only in a cross-origin isolated page
   (`Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy: require-corp`; Safari has no
   `credentialless`). We don't send these headers: they would apply to every browser, also to Safari on the default
   CanvasKit path, where they bring nothing, and multi-threaded skwasm on WebKit is even less tested than
   single-threaded. A quick check in Chromium behind a same-origin proxy (recipe with an image from `/media/`, Drift
-  worker) showed no errors, so it is a candidate for a later step, after the WebKit trial. The loader's warning
+  worker) showed no errors, so it is a candidate for a later step. The loader's warning
   about the missing isolation is turned off (`suppressMultithreadingWarning`).
 - CSP: both variants need only `'wasm-unsafe-eval'` (no `'unsafe-eval'`); the worker bootstrapper skwasm would use
   for threads is a `blob:` URL, already allowed by `worker-src`.

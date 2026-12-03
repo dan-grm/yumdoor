@@ -3200,54 +3200,6 @@ abstract class AppLocalizations {
   /// **'Quellcode'**
   String get settingsSource;
 
-  /// Settings row, web only: which build and renderer the browser loaded (to compare scrolling).
-  ///
-  /// In de, this message translates to:
-  /// **'Grafik'**
-  String get settingsRenderer;
-
-  /// Value of settingsRenderer: the WebAssembly build. Technical name, keep as is.
-  ///
-  /// In de, this message translates to:
-  /// **'WebAssembly'**
-  String get settingsRendererWasm;
-
-  /// Value of settingsRenderer: the JavaScript build. Technical name, keep as is.
-  ///
-  /// In de, this message translates to:
-  /// **'JavaScript'**
-  String get settingsRendererJs;
-
-  /// Settings row, only in Safari and other WebKit browsers: trial switch for the WebAssembly build.
-  ///
-  /// In de, this message translates to:
-  /// **'WebAssembly ausprobieren'**
-  String get settingsRendererTrial;
-
-  /// Choice of settingsRendererTrial: the default JavaScript build.
-  ///
-  /// In de, this message translates to:
-  /// **'Standard'**
-  String get settingsRendererTrialOff;
-
-  /// Choice of settingsRendererTrial: the WebAssembly build.
-  ///
-  /// In de, this message translates to:
-  /// **'WebAssembly'**
-  String get settingsRendererTrialOn;
-
-  /// Explains the WebAssembly trial switch under settingsRendererTrial.
-  ///
-  /// In de, this message translates to:
-  /// **'Ein Test: Mit WebAssembly scrollt Yumdoor vielleicht flüssiger. Beim Umschalten lädt die App neu. Startet sie damit nicht, nimmt sie beim nächsten Start wieder den Standard.'**
-  String get settingsRendererTrialHint;
-
-  /// Shown instead of the trial choices while offline.
-  ///
-  /// In de, this message translates to:
-  /// **'Umschalten geht nur online, weil die App dafür neu lädt.'**
-  String get settingsRendererTrialOffline;
-
   /// Heading of the explanation of how the login is stored. Same word in both languages.
   ///
   /// In de, this message translates to:

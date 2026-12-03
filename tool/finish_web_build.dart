@@ -133,7 +133,8 @@ List<(String, FileSystemEntity)> _entries(Directory dir) => [
 ]..sort((a, b) => a.$1.compareTo(b.$1));
 
 // Kept: canvaskit/skwasm.* (Blink), canvaskit/skwasm_heavy.* (skwasm without
-// Chromium's image codecs and break iterators, e.g. WebKit), canvaskit/canvaskit.*
+// Chromium's image codecs and break iterators, e.g. a Blink page without a secure
+// context, where ImageDecoder is missing), canvaskit/canvaskit.*
 // and canvaskit/chromium/canvaskit.* (the CanvasKit fallback).
 bool _isUnused(String path, {required bool wasm}) =>
     (!wasm && path.startsWith('canvaskit/skwasm')) ||

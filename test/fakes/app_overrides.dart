@@ -21,7 +21,6 @@ import 'fake_saved_filter_repository.dart';
 import 'fake_server_repository.dart';
 import 'fake_shopping_check_queue.dart';
 import 'fake_shopping_repository.dart';
-import 'fake_web_renderer.dart';
 import 'fake_unload_guard.dart';
 import 'in_memory_local_store.dart';
 import 'in_memory_token_store.dart';
@@ -63,7 +62,6 @@ List<Override> appOverrides({
   FakeLinkOpener? linkOpener,
   InMemoryLocalStore? localStore,
   Uri? webOrigin,
-  FakeWebRenderer? webRenderer,
 }) => [
   tokenStoreProvider.overrideWithValue(tokenStore ?? InMemoryTokenStore()),
   authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
@@ -110,6 +108,5 @@ List<Override> appOverrides({
   ),
   linkOpenerProvider.overrideWithValue(linkOpener ?? FakeLinkOpener()),
   localStoreProvider.overrideWithValue(localStore ?? InMemoryLocalStore()),
-  webRendererProvider.overrideWithValue(webRenderer ?? FakeWebRenderer()),
   webOriginProvider.overrideWithValue(webOrigin),
 ];
