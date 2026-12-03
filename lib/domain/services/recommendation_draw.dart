@@ -40,8 +40,9 @@ enum RecommendationKind {
 /// [seed] decides the draw. Each recipe gets its own random key from [seed]
 /// and its id (Efraimidis–Spirakis: `ln(u) / score`), and picks go by key.
 /// So the same pool and seed give the same list on every platform, whatever
-/// the order of [pool], and a recipe that drops out or changes score
-/// doesn't reshuffle the others.
+/// the order of [pool], and a recipe that drops out or changes score keeps
+/// the others in their order (only the variety cap may move a held-back
+/// recipe up).
 ///
 /// **Variety:** within each block of [window] places (1–10, 11–20, …), at
 /// most [perKind] recommendations have the same [RecommendationKind]. A pick

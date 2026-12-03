@@ -417,7 +417,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     often but not every day. Each recipe gets an Efraimidis–Spirakis key `ln(u) / score`, with `u` from a 32-bit
     hash (exact on the web too) of the recipe id and a seed from the day and `RecommendationContext.round`; picks go
     by key. The same day and round give the same list, another day or round an unrelated one, and a recipe that
-    drops out during the day (cooked, planned) doesn't reshuffle the others.
+    drops out during the day (cooked, planned) keeps the others in their order (only the cap below may move one
+    up).
   - **Variety cap:** within each block of 10 places (1–10, 11–20) at most 3 suggestions share the kind of their
     strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, other). Picks
     come from the kinds still below the cap; only when none is left is the cap relaxed. The constants are

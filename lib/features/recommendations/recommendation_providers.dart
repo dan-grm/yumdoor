@@ -30,9 +30,10 @@ RecommendationProvider recommender(Ref ref) {
 /// start screen the first [homeRecommendationCount].
 const recommendationCount = 20;
 
-/// How many suggestions the start screen shows: one block of the variety
-/// cap, so the cap holds on the start screen too.
-const homeRecommendationCount = RuleBasedRecommendationProvider.varietyWindow;
+/// How many suggestions the start screen shows: one block of the rule
+/// provider's variety cap ([RuleBasedRecommendationProvider.varietyWindow]),
+/// so the cap holds on the start screen too.
+const homeRecommendationCount = 10;
 
 /// The suggestions for [day], in the order to show them, computed once per
 /// day: the start screen and the list screen share them, and visiting either
