@@ -111,17 +111,9 @@ docker compose -f docker/tandoor/compose.yml down -v        # reset: delete data
 
 ## Bumping the Tandoor version
 
-Do it deliberately, in its own PR (`build(tandoor): bump to X.Y.Z`):
-
-1. Change `TANDOOR_VERSION` (used by CI and schema tooling) and the default image tag in
-   `docker/tandoor/compose.yml` (a test fails if they differ).
-2. `docker compose -f docker/tandoor/compose.yml up -d` and `dart run tool/fetch_schema.dart` → writes
-   `packages/tandoor_api/schema/openapi-<version>.json`; delete the old one.
-3. `dart run tool/generate_api.dart`, then fix compile errors. They should only appear in `lib/data/`.
-4. Re-run the seed, `dart run tool/record_fixtures.dart` (mapper test fixtures) and the integration tests.
-5. Re-verify `docs/TANDOOR_API.md` against the new Tandoor source (especially auth, search params, meal plan
-   and shopping behavior) and note changes in the PR.
-6. Update the version in `README.md`.
+Do it deliberately, in its own PR (`build(tandoor): bump to X.Y.Z`), with the project skill `/tandoor-bump [version]`
+(`.claude/skills/tandoor-bump/SKILL.md`). It holds the steps, the release-notes and schema-diff review, the stop
+rules and the PR format, and runs headless. Only the latest 2.x line is bumped automatically.
 
 ## Gotchas worth remembering
 
