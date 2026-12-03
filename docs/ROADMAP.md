@@ -85,6 +85,17 @@ An end-to-end slice through every layer, deployable as a PWA.
 - Newsfeed of the space's cook logs (ratings, comments), newest first, per-recipe history on the recipe screen
 - Create, edit and delete own cook log entries
 
+## M8 — Recommendation variety
+
+Suggestions change from day to day, mix reasons, learn from what the user skips, and offer variety after cooking.
+
+- #198 Daily weighted draw with a variety cap
+- #199 "Andere Vorschläge" reshuffles today's suggestions
+- #200 On-device memory and fatigue for ignored suggestions
+- #201 "Heute nicht" and "Nicht mehr vorschlagen" on suggestions
+- #202 Variety after cooking, similarity to liked recipes
+- #203 Never cooked and newly added suggestions
+
 ## Later
 
 - Native Android build, iOS via AltStore (native platform implementations, own server URL on native)

@@ -14,6 +14,7 @@ import '../models/user_ref.dart';
 import '../repositories/cook_log_repository.dart';
 import '../repositories/keyword_repository.dart';
 import '../repositories/recipe_repository.dart';
+import 'recommendation_draw.dart';
 import 'recommendation_provider.dart';
 
 /// Suggests recipes by fixed rules on the space's data, each with the reasons
@@ -34,9 +35,13 @@ import 'recommendation_provider.dart';
 /// Recipes planned this week and recipes the user cooked in the last
 /// [ownCookedWithinDays] days are left out. Each rule gives a score from 0
 /// to 1; a recipe found by several rules gets all their reasons and the
-/// score `1 - (1 - a)(1 - b)…`, so more reasons rank it higher. Equal scores
-/// are ordered by a hash of the recipe and the day: the order changes from
-/// day to day, but not between calls on the same day.
+/// score `1 - (1 - a)(1 - b)…`, so more reasons make it likelier.
+///
+/// The list is drawn from all hits of all rules ([drawRecommendations]):
+/// weighted by score, seeded with the day and [RecommendationContext.round],
+/// so it stays the same all day and changes from day to day, and with at
+/// most [varietyCap] recipes of the same kind of strongest reason per
+/// [varietyWindow] shown.
 ///
 /// The rules run at the same time, and each makes at most [parallelRequests]
 /// requests at once. A rule that fails with a [Failure] is left out (other
@@ -73,6 +78,14 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
 
   /// The lowest Jaccard index over foods and keywords that counts as similar.
   static const minSimilarity = 0.2;
+
+  /// At most this many recipes whose strongest reason is of the same
+  /// [RecommendationKind] are shown per [varietyWindow], unless nothing else
+  /// is left.
+  static const varietyCap = 3;
+
+  /// The block of places [varietyCap] counts in: places 1–10, 11–20, ….
+  static const varietyWindow = 10;
 
   /// How many candidates each search rule considers.
   static const _searchSize = 20;
@@ -143,19 +156,18 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
         (byRecipe[hit.recipe.id] ??= []).add(hit);
       }
     }
-    final merged = [for (final hits in byRecipe.values) _merge(hits)];
-    final tieBreak = {
-      for (final r in merged) r.recipe.id: _dayHash(today, r.recipe.id),
-    };
-    merged.sort((a, b) {
-      final byScore = b.score.compareTo(a.score);
-      if (byScore != 0) return byScore;
-      final byHash = tieBreak[a.recipe.id]!.compareTo(tieBreak[b.recipe.id]!);
-      return byHash != 0 ? byHash : a.recipe.id.compareTo(b.recipe.id);
-    });
+    // By recipe id, so the draw doesn't depend on which rule answered first.
+    final merged = [for (final hits in byRecipe.values) _merge(hits)]
+      ..sort((a, b) => a.recipe.id.compareTo(b.recipe.id));
     // Nothing to show and something failed: say what, rather than nothing.
     if (merged.isEmpty && failures.isNotEmpty) throw failures.first;
-    return merged.take(limit).toList();
+    return drawRecommendations(
+      merged,
+      limit: limit,
+      seed: recommendationSeed(today, context.round),
+      perKind: varietyCap,
+      window: varietyWindow,
+    );
   }
 
   /// The recipes not to suggest: planned this week, or cooked by the user
@@ -512,17 +524,4 @@ double _jaccard(Set<String> a, Set<String> b) {
   if (a.isEmpty || b.isEmpty) return 0;
   final shared = a.intersection(b).length;
   return shared / (a.length + b.length - shared);
-}
-
-/// A hash of [day] and [recipeId] that is the same on every platform and
-/// every run, to order equal scores the same way all day.
-int _dayHash(CalendarDay day, int recipeId) {
-  const modulus = 2147483647; // 2^31 - 1, so products stay exact on the web.
-  var hash = 1;
-  for (final value in [day.year, day.month, day.day, recipeId]) {
-    hash = (hash + value % modulus) % modulus;
-    hash = hash * 48271 % modulus;
-    hash = hash * 48271 % modulus;
-  }
-  return hash;
 }

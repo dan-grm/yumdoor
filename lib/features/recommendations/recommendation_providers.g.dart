@@ -63,22 +63,24 @@ final class RecommenderProvider
 
 String _$recommenderHash() => r'aac9ac73ea628f1e466a20dab90be77936b888b1';
 
-/// The suggestions for [day], best first, computed once per day: the start
-/// screen and the list screen share them, and visiting either again doesn't
-/// compute them again. Invalidate it to compute them anew (pull to refresh);
-/// it also is when the seasonal keywords change, and once the server can be
-/// reached again after a failure.
+/// The suggestions for [day], in the order to show them, computed once per
+/// day: the start screen and the list screen share them, and visiting either
+/// again doesn't compute them again. Invalidate it to compute them anew (pull
+/// to refresh; the same data gives the same list all day); it also is when
+/// the seasonal keywords change, and once the server can be reached again
+/// after a failure.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
 @ProviderFor(recommendations)
 final recommendationsProvider = RecommendationsFamily._();
 
-/// The suggestions for [day], best first, computed once per day: the start
-/// screen and the list screen share them, and visiting either again doesn't
-/// compute them again. Invalidate it to compute them anew (pull to refresh);
-/// it also is when the seasonal keywords change, and once the server can be
-/// reached again after a failure.
+/// The suggestions for [day], in the order to show them, computed once per
+/// day: the start screen and the list screen share them, and visiting either
+/// again doesn't compute them again. Invalidate it to compute them anew (pull
+/// to refresh; the same data gives the same list all day); it also is when
+/// the seasonal keywords change, and once the server can be reached again
+/// after a failure.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -92,11 +94,12 @@ final class RecommendationsProvider
     with
         $FutureModifier<List<Recommendation>>,
         $FutureProvider<List<Recommendation>> {
-  /// The suggestions for [day], best first, computed once per day: the start
-  /// screen and the list screen share them, and visiting either again doesn't
-  /// compute them again. Invalidate it to compute them anew (pull to refresh);
-  /// it also is when the seasonal keywords change, and once the server can be
-  /// reached again after a failure.
+  /// The suggestions for [day], in the order to show them, computed once per
+  /// day: the start screen and the list screen share them, and visiting either
+  /// again doesn't compute them again. Invalidate it to compute them anew (pull
+  /// to refresh; the same data gives the same list all day); it also is when
+  /// the seasonal keywords change, and once the server can be reached again
+  /// after a failure.
   ///
   /// Failures aren't retried; the screens show them with a button.
   RecommendationsProvider._({
@@ -145,11 +148,12 @@ final class RecommendationsProvider
 
 String _$recommendationsHash() => r'a0b5b2986df62da4c222fe1dd591eebe8563c5b1';
 
-/// The suggestions for [day], best first, computed once per day: the start
-/// screen and the list screen share them, and visiting either again doesn't
-/// compute them again. Invalidate it to compute them anew (pull to refresh);
-/// it also is when the seasonal keywords change, and once the server can be
-/// reached again after a failure.
+/// The suggestions for [day], in the order to show them, computed once per
+/// day: the start screen and the list screen share them, and visiting either
+/// again doesn't compute them again. Invalidate it to compute them anew (pull
+/// to refresh; the same data gives the same list all day); it also is when
+/// the seasonal keywords change, and once the server can be reached again
+/// after a failure.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -165,11 +169,12 @@ final class RecommendationsFamily extends $Family
         isAutoDispose: false,
       );
 
-  /// The suggestions for [day], best first, computed once per day: the start
-  /// screen and the list screen share them, and visiting either again doesn't
-  /// compute them again. Invalidate it to compute them anew (pull to refresh);
-  /// it also is when the seasonal keywords change, and once the server can be
-  /// reached again after a failure.
+  /// The suggestions for [day], in the order to show them, computed once per
+  /// day: the start screen and the list screen share them, and visiting either
+  /// again doesn't compute them again. Invalidate it to compute them anew (pull
+  /// to refresh; the same data gives the same list all day); it also is when
+  /// the seasonal keywords change, and once the server can be reached again
+  /// after a failure.
   ///
   /// Failures aren't retried; the screens show them with a button.
 

@@ -391,8 +391,9 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
                                           // cookedRecentlyBy(user, date), similarTo(recipe), freeText(text)
 ```
 
-- `RecommendationContext` carries the day (`CalendarDay`), the current user's id, this week's meal plans and an
-  optional free-text wish.
+- `RecommendationContext` carries the day (`CalendarDay`), the current user's id, this week's meal plans, an
+  optional free-text wish and the `round` of the day's draw (0 by default; another round gives other suggestions).
+- `recommend` returns the suggestions in the order to show them, which need not be by score.
 - `SeasonalKeywords` is the user's month (1–12) → keyword ids mapping, empty by default (nothing is hardcoded). It
   keeps ids only, so renamed keywords stay mapped; ids of deleted keywords are dropped with `retainKeywords`.
   `SeasonalKeywordStore` loads and saves it on the device.
@@ -409,9 +410,16 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking,
     the user's own recent cooking and the similarity sources; in a very active space older entries are missed.
   - Each rule scores a recipe 0–1; a recipe found by several rules gets all their reasons, strongest first, and the
-    score `1 − Π(1 − sᵢ)`. Equal scores are ordered by a hash of recipe and day, so the list is stable within a day.
-    Recipes planned this week and recipes the user cooked in the last 7 days are left out (the latter only when
-    the cook log could be read).
+    score `1 − Π(1 − sᵢ)`. Recipes planned this week and recipes the user cooked in the last 7 days are left out
+    (the latter only when the cook log could be read).
+  - **Draw** (`domain/services/recommendation_draw.dart`): all remaining hits of all rules form the pool, and the
+    list is drawn from it by weighted random draw without replacement (weight = score), so better fits come up more
+    often but not every day. The generator (Lehmer/MINSTD, exact on the web) is seeded with the day and
+    `RecommendationContext.round`: the same day and round give the same list, another day or round another one.
+  - **Variety cap:** within each block of 10 places (1–10, 11–20) at most 3 suggestions share the kind of their
+    strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, other). Picks
+    come from the kinds still below the cap; only when none is left is the cap relaxed. The constants are
+    `RuleBasedRecommendationProvider.varietyCap` and `varietyWindow`.
   - The rules run in parallel, each with at most 4 requests at once. A failing rule is left out; `recommend` throws
     only if every rule fails, or if nothing is left and one failed. Results from the offline cache count as offline.
 - "Cooked recently by household members" cannot be exact: normal users cannot list their household. The rule
@@ -419,8 +427,9 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   gekocht"), for space admins too: no narrowing to the household (decided 2026-11-26).
 - **Start screen:** "Vorschläge für dich" shows the first 10 suggestions as cards (image, name, first reason);
   "Mehr" opens `/recommendations` with all 20 and every reason. `recommendationsProvider(day)` (keepAlive, by day)
-  computes them once per day, shared by both screens; pull to refresh invalidates it. Reasons are worded from the
-  sealed type in `features/recommendations/reason_text.dart` (ratings and "not cooked since" share one line).
+  computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same
+  draw). Reasons are worded from the sealed type in `features/recommendations/reason_text.dart` (ratings and "not
+  cooked since" share one line).
   Offline the section is replaced by one line saying suggestions need the server. Without a seasonal mapping a
   dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
 - An LLM provider later implements the same interface (OpenAI-compatible endpoint, URL and key in settings) and

@@ -73,5 +73,10 @@ abstract class RecommendationContext with _$RecommendationContext {
     /// What the user feels like, in their own words; `null` if they didn't
     /// say. Providers that can't use free text ignore it.
     String? wish,
+
+    /// Which draw of the day: providers that vary their suggestions give the
+    /// same list for the same [today] and [round], and another one for
+    /// another round, e.g. when the user asks for other suggestions.
+    @Default(0) int round,
   }) = _RecommendationContext;
 }

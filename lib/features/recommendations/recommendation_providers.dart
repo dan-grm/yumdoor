@@ -33,11 +33,12 @@ const recommendationCount = 20;
 /// How many suggestions the start screen shows.
 const homeRecommendationCount = 10;
 
-/// The suggestions for [day], best first, computed once per day: the start
-/// screen and the list screen share them, and visiting either again doesn't
-/// compute them again. Invalidate it to compute them anew (pull to refresh);
-/// it also is when the seasonal keywords change, and once the server can be
-/// reached again after a failure.
+/// The suggestions for [day], in the order to show them, computed once per
+/// day: the start screen and the list screen share them, and visiting either
+/// again doesn't compute them again. Invalidate it to compute them anew (pull
+/// to refresh; the same data gives the same list all day); it also is when
+/// the seasonal keywords change, and once the server can be reached again
+/// after a failure.
 ///
 /// Failures aren't retried; the screens show them with a button.
 @Riverpod(keepAlive: true, retry: _noRetry)

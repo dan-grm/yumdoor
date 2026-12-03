@@ -141,6 +141,7 @@ void main() {
   Future<List<Recommendation>> recommend({
     List<MealPlan> mealPlans = const [],
     CalendarDay? day,
+    int round = 0,
     int limit = 10,
     int parallelRequests = 4,
   }) => provider(parallelRequests: parallelRequests).recommend(
@@ -148,6 +149,7 @@ void main() {
       today: day ?? today,
       userId: me.id,
       mealPlans: mealPlans,
+      round: round,
     ),
     limit: limit,
   );
@@ -155,6 +157,14 @@ void main() {
   Map<int, List<RecommendationReason>> reasonsOf(List<Recommendation> list) => {
     for (final r in list) r.recipe.id: r.reasons,
   };
+
+  Map<int, double> scoresOf(List<Recommendation> list) => {
+    for (final r in list) r.recipe.id: r.score,
+  };
+
+  List<int> ids(List<Recommendation> list) => [
+    for (final r in list) r.recipe.id,
+  ];
 
   setUp(() {
     recipes = FakeRecipeRepository([
@@ -217,9 +227,11 @@ void main() {
       log(recipes.recipes[9]!, me, daysAgo(120));
       log(recipes.recipes[10]!, me, daysAgo(56));
 
-      final result = await recommend();
+      final scores = scoresOf(await recommend());
 
-      expect([for (final r in result) r.recipe.id], [9, 10, appleCake.id]);
+      expect(scores.keys, unorderedEquals([9, 10, appleCake.id]));
+      expect(scores[9], greaterThan(scores[10]!));
+      expect(scores[10], greaterThan(scores[appleCake.id]!));
     });
   });
 
@@ -353,12 +365,11 @@ void main() {
       log(curry, anna, daysAgo(1));
       log(risotto, anna, daysAgo(10));
 
-      final result = await recommend();
+      final scores = scoresOf(await recommend());
 
-      expect(
-        [for (final r in result) r.recipe.id],
-        [pizza.id, curry.id, risotto.id],
-      );
+      expect(scores.keys, unorderedEquals([pizza.id, curry.id, risotto.id]));
+      expect(scores[pizza.id], greaterThan(scores[curry.id]!));
+      expect(scores[curry.id], greaterThan(scores[risotto.id]!));
     });
   });
 
@@ -419,15 +430,15 @@ void main() {
 
     final result = await recommend();
 
-    expect(result.first.recipe.id, pumpkinSoup.id);
-    expect(result.first.reasons, [
+    final both = result.firstWhere((r) => r.recipe.id == pumpkinSoup.id);
+    expect(both.reasons, [
       const RecommendationReason.inSeason(autumn),
       RecommendationReason.cookedRecentlyBy(anna, daysAgo(1)),
     ]);
     // Better than either reason alone.
     final alone = result.firstWhere((r) => r.recipe.id == pizza.id);
-    expect(result.first.score, greaterThan(0.35));
-    expect(result.first.score, greaterThan(alone.score));
+    expect(both.score, greaterThan(0.35));
+    expect(both.score, greaterThan(alone.score));
   });
 
   group('leaves out', () {
@@ -461,44 +472,146 @@ void main() {
     });
   });
 
-  test('sorts by score and keeps at most limit', () async {
-    seasonal = SeasonalKeywords({
-      11: [soup.id],
-    });
-    addRated();
-    log(appleCake, me, daysAgo(56));
-    log(pizza, anna, daysAgo(1));
-
-    final result = await recommend(limit: 3);
-
-    expect(result, hasLength(3));
-    for (var i = 1; i < result.length; i++) {
-      expect(result[i - 1].score, greaterThanOrEqualTo(result[i].score));
+  group('draws the list', () {
+    /// [inSeason] recipes with a keyword of the month (score 0.35), [rated]
+    /// highly rated ones (0.4) and [others] cooked by Anna yesterday (0.3).
+    void addPool({int inSeason = 10, int rated = 10, int others = 0}) {
+      seasonal = SeasonalKeywords({
+        11: [autumn.id],
+      });
+      for (var i = 0; i < inSeason; i++) {
+        final r = recipe(100 + i, 'Herbstrezept $i', keywords: [autumn]);
+        recipes.recipes[r.id] = r;
+      }
+      for (var i = 0; i < rated; i++) {
+        final r = recipe(
+          200 + i,
+          'Lieblingsrezept $i',
+          rating: 5,
+          lastCooked: daysAgo(30),
+        );
+        recipes.recipes[r.id] = r;
+      }
+      for (var i = 0; i < others; i++) {
+        final r = recipe(300 + i, 'Annas Rezept $i');
+        recipes.recipes[r.id] = r;
+        log(r, anna, daysAgo(1));
+      }
     }
-    recipes.searches.clear();
-    expect(await recommend(limit: 0), isEmpty);
-    expect(recipes.searches, isEmpty);
-  });
 
-  test('orders equal scores the same all day, differently by day', () async {
-    for (var id = 20; id < 30; id++) {
-      recipes.recipes[id] = recipe(id, 'Herbstrezept $id', keywords: [autumn]);
+    Map<Type, int> kinds(Iterable<Recommendation> list) {
+      final counts = <Type, int>{};
+      for (final r in list) {
+        final type = r.reasons.first.runtimeType;
+        counts[type] = (counts[type] ?? 0) + 1;
+      }
+      return counts;
     }
-    seasonal = SeasonalKeywords({
-      for (var month = 1; month <= 12; month++) month: [autumn.id],
+
+    test('the same for the same day and round', () async {
+      addPool(others: 5);
+
+      final first = await recommend();
+
+      expect(first, hasLength(10));
+      expect(ids(await recommend()), ids(first));
+      expect(ids(await recommend(round: 1)), ids(await recommend(round: 1)));
     });
-    List<int> ids(List<Recommendation> list) => [
-      for (final r in list) r.recipe.id,
-    ];
 
-    final first = ids(await recommend(limit: 20));
-    expect(ids(await recommend(limit: 20)), first);
+    test('differently on another day or round', () async {
+      addPool(others: 5);
+      final first = ids(await recommend());
 
-    final orders = {
-      for (var day = 1; day <= 10; day++)
-        ids(await recommend(day: today.addDays(day), limit: 20)).join(','),
-    };
-    expect(orders.length, greaterThan(1));
+      final days = {
+        for (var day = 1; day <= 5; day++)
+          ids(await recommend(day: today.addDays(day))).join(','),
+      };
+      final rounds = {
+        for (var round = 1; round <= 5; round++)
+          ids(await recommend(round: round)).join(','),
+      };
+
+      expect(days, isNot(contains(first.join(','))));
+      expect(days, hasLength(5));
+      expect(rounds, isNot(contains(first.join(','))));
+      expect(rounds, hasLength(5));
+    });
+
+    test('picks higher scores more often', () async {
+      // 5 stars, cooked 12 weeks ago: 0.55. Cooked by Anna 13 days ago: 0.21.
+      recipes.recipes[appleCake.id] = appleCake;
+      log(appleCake, me, daysAgo(84));
+      log(pizza, anna, daysAgo(13));
+
+      final picks = <int, int>{};
+      for (var round = 0; round < 200; round++) {
+        final [only] = await recommend(round: round, limit: 1);
+        picks[only.recipe.id] = (picks[only.recipe.id] ?? 0) + 1;
+      }
+
+      // About 0.55 / (0.55 + 0.21) = 72 % of the time, but not always.
+      expect(picks[appleCake.id], inInclusiveRange(125, 165));
+      expect(picks[pizza.id], inInclusiveRange(35, 75));
+    });
+
+    test('shows at most 3 of a kind per 10 while others are left', () async {
+      addPool(others: 10);
+
+      for (var round = 0; round < 20; round++) {
+        final result = await recommend(round: round, limit: 9);
+
+        expect(kinds(result), {
+          InSeason: 3,
+          HighlyRated: 3,
+          CookedRecentlyBy: 3,
+        });
+      }
+    });
+
+    test('relaxes the cap only when nothing else is left', () async {
+      addPool(others: 2);
+
+      for (var round = 0; round < 20; round++) {
+        final result = await recommend(round: round);
+
+        expect(result, hasLength(10));
+        // Both of the scarce kind come before any fourth of the others.
+        expect(kinds(result.take(8)), {
+          InSeason: 3,
+          HighlyRated: 3,
+          CookedRecentlyBy: 2,
+        });
+      }
+    });
+
+    test('keeps at most limit', () async {
+      addPool(others: 5);
+
+      expect(await recommend(limit: 3), hasLength(3));
+      expect(await recommend(limit: 20), hasLength(20));
+      // 25 and Kürbissuppe, which has the autumn keyword too.
+      expect(await recommend(limit: 100), hasLength(26));
+      recipes.searches.clear();
+      expect(await recommend(limit: 0), isEmpty);
+      expect(recipes.searches, isEmpty);
+    });
+
+    test('never draws excluded recipes', () async {
+      addPool(others: 5);
+      final planned = recipes.recipes[100]!;
+      final cooked = recipes.recipes[300]!;
+      log(cooked, me, daysAgo(3));
+
+      for (var round = 0; round < 10; round++) {
+        final result = ids(
+          await recommend(round: round, mealPlans: [plan(planned)], limit: 30),
+        );
+
+        expect(result, hasLength(24));
+        expect(result, isNot(contains(planned.id)));
+        expect(result, isNot(contains(cooked.id)));
+      }
+    });
   });
 
   group('a failing rule', () {

@@ -949,7 +949,10 @@ mixin _$RecommendationContext {
  int get userId;/// This week's meal plans, so planned recipes aren't suggested again.
  List<MealPlan> get mealPlans;/// What the user feels like, in their own words; `null` if they didn't
 /// say. Providers that can't use free text ignore it.
- String? get wish;
+ String? get wish;/// Which draw of the day: providers that vary their suggestions give the
+/// same list for the same [today] and [round], and another one for
+/// another round, e.g. when the user asks for other suggestions.
+ int get round;
 /// Create a copy of RecommendationContext
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -961,20 +964,20 @@ $RecommendationContextCopyWith<RecommendationContext> get copyWith => _$Recommen
 @override
 bool operator ==(Object other) {
   final _this = this as RecommendationContext;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationContext&&(identical(other.today, _this.today) || other.today == _this.today)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&const DeepCollectionEquality().equals(other.mealPlans, _this.mealPlans)&&(identical(other.wish, _this.wish) || other.wish == _this.wish));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationContext&&(identical(other.today, _this.today) || other.today == _this.today)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&const DeepCollectionEquality().equals(other.mealPlans, _this.mealPlans)&&(identical(other.wish, _this.wish) || other.wish == _this.wish)&&(identical(other.round, _this.round) || other.round == _this.round));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RecommendationContext;
-  return Object.hash(runtimeType,_this.today,_this.userId,const DeepCollectionEquality().hash(_this.mealPlans),_this.wish);
+  return Object.hash(runtimeType,_this.today,_this.userId,const DeepCollectionEquality().hash(_this.mealPlans),_this.wish,_this.round);
 }
 
 @override
 String toString() {
   final _this = this as RecommendationContext;
-  return 'RecommendationContext(today: ${_this.today}, userId: ${_this.userId}, mealPlans: ${_this.mealPlans}, wish: ${_this.wish})';
+  return 'RecommendationContext(today: ${_this.today}, userId: ${_this.userId}, mealPlans: ${_this.mealPlans}, wish: ${_this.wish}, round: ${_this.round})';
 }
 
 
@@ -985,7 +988,7 @@ abstract mixin class $RecommendationContextCopyWith<$Res>  {
   factory $RecommendationContextCopyWith(RecommendationContext value, $Res Function(RecommendationContext) _then) = _$RecommendationContextCopyWithImpl;
 @useResult
 $Res call({
- CalendarDay today, int userId, List<MealPlan> mealPlans, String? wish
+ CalendarDay today, int userId, List<MealPlan> mealPlans, String? wish, int round
 });
 
 
@@ -1002,13 +1005,14 @@ class _$RecommendationContextCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationContext
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? today = null,Object? userId = null,Object? mealPlans = null,Object? wish = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? today = null,Object? userId = null,Object? mealPlans = null,Object? wish = freezed,Object? round = null,}) {
   return _then(RecommendationContext(
 today: null == today ? _self.today : today // ignore: cast_nullable_to_non_nullable
 as CalendarDay,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as int,mealPlans: null == mealPlans ? _self.mealPlans : mealPlans // ignore: cast_nullable_to_non_nullable
 as List<MealPlan>,wish: freezed == wish ? _self.wish : wish // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,round: null == round ? _self.round : round // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -1093,10 +1097,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish,  int round)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecommendationContext() when $default != null:
-return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
+return $default(_that.today,_that.userId,_that.mealPlans,_that.wish,_that.round);case _:
   return orElse();
 
 }
@@ -1114,10 +1118,10 @@ return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish,  int round)  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationContext():
-return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
+return $default(_that.today,_that.userId,_that.mealPlans,_that.wish,_that.round);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1134,10 +1138,10 @@ return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CalendarDay today,  int userId,  List<MealPlan> mealPlans,  String? wish,  int round)?  $default,) {final _that = this;
 switch (_that) {
 case _RecommendationContext() when $default != null:
-return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
+return $default(_that.today,_that.userId,_that.mealPlans,_that.wish,_that.round);case _:
   return null;
 
 }
@@ -1149,7 +1153,7 @@ return $default(_that.today,_that.userId,_that.mealPlans,_that.wish);case _:
 
 
 class _RecommendationContext implements RecommendationContext {
-  const _RecommendationContext({required this.today, required this.userId,  List<MealPlan> mealPlans = const [], this.wish}): _mealPlans = mealPlans;
+  const _RecommendationContext({required this.today, required this.userId,  List<MealPlan> mealPlans = const [], this.wish, this.round = 0}): _mealPlans = mealPlans;
   
 
 /// The day to suggest for, on this device's calendar. Decides the season
@@ -1170,6 +1174,10 @@ class _RecommendationContext implements RecommendationContext {
 /// What the user feels like, in their own words; `null` if they didn't
 /// say. Providers that can't use free text ignore it.
 @override final  String? wish;
+/// Which draw of the day: providers that vary their suggestions give the
+/// same list for the same [today] and [round], and another one for
+/// another round, e.g. when the user asks for other suggestions.
+@override@JsonKey() final  int round;
 
 /// Create a copy of RecommendationContext
 /// with the given fields replaced by the non-null parameter values.
@@ -1181,18 +1189,18 @@ _$RecommendationContextCopyWith<_RecommendationContext> get copyWith => __$Recom
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationContext&&(identical(other.today, today) || other.today == today)&&(identical(other.userId, userId) || other.userId == userId)&&const DeepCollectionEquality().equals(other.mealPlans, _mealPlans)&&(identical(other.wish, wish) || other.wish == wish));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationContext&&(identical(other.today, today) || other.today == today)&&(identical(other.userId, userId) || other.userId == userId)&&const DeepCollectionEquality().equals(other.mealPlans, _mealPlans)&&(identical(other.wish, wish) || other.wish == wish)&&(identical(other.round, round) || other.round == round));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,today,userId,const DeepCollectionEquality().hash(_mealPlans),wish);
+    return Object.hash(runtimeType,today,userId,const DeepCollectionEquality().hash(_mealPlans),wish,round);
 }
 
 @override
 String toString() {
-    return 'RecommendationContext(today: $today, userId: $userId, mealPlans: $mealPlans, wish: $wish)';
+    return 'RecommendationContext(today: $today, userId: $userId, mealPlans: $mealPlans, wish: $wish, round: $round)';
 }
 
 
@@ -1203,7 +1211,7 @@ abstract mixin class _$RecommendationContextCopyWith<$Res> implements $Recommend
   factory _$RecommendationContextCopyWith(_RecommendationContext value, $Res Function(_RecommendationContext) _then) = __$RecommendationContextCopyWithImpl;
 @override @useResult
 $Res call({
- CalendarDay today, int userId, List<MealPlan> mealPlans, String? wish
+ CalendarDay today, int userId, List<MealPlan> mealPlans, String? wish, int round
 });
 
 
@@ -1220,13 +1228,14 @@ class __$RecommendationContextCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationContext
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? today = null,Object? userId = null,Object? mealPlans = null,Object? wish = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? today = null,Object? userId = null,Object? mealPlans = null,Object? wish = freezed,Object? round = null,}) {
   return _then(_RecommendationContext(
 today: null == today ? _self.today : today // ignore: cast_nullable_to_non_nullable
 as CalendarDay,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as int,mealPlans: null == mealPlans ? _self._mealPlans : mealPlans // ignore: cast_nullable_to_non_nullable
 as List<MealPlan>,wish: freezed == wish ? _self.wish : wish // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,round: null == round ? _self.round : round // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
