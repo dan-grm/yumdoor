@@ -18,6 +18,13 @@ void main() {
   const autumn = Keyword(id: 3, name: 'Herbst');
   const soup = Recipe(id: 1, name: 'Kürbissuppe', keywords: [autumn]);
 
+  test('the start screen shows one block of the variety cap', () {
+    expect(
+      homeRecommendationCount,
+      RuleBasedRecommendationProvider.varietyWindow,
+    );
+  });
+
   test('suggests with the rules and the current seasonal mapping', () async {
     final container = ProviderContainer(
       overrides: appOverrides(

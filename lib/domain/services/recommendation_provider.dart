@@ -7,8 +7,8 @@ abstract interface class RecommendationProvider {
   /// Identifies the provider, e.g. in settings. Stable across versions.
   String get id;
 
-  /// At most [limit] suggestions for [context], best first, at most one per
-  /// recipe. Throws a [Failure].
+  /// At most [limit] suggestions for [context], in the order to show them
+  /// (not necessarily by score), at most one per recipe. Throws a [Failure].
   Future<List<Recommendation>> recommend(
     RecommendationContext context, {
     int limit = 10,
