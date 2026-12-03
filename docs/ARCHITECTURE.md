@@ -414,8 +414,10 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     (the latter only when the cook log could be read).
   - **Draw** (`domain/services/recommendation_draw.dart`): all remaining hits of all rules form the pool, and the
     list is drawn from it by weighted random draw without replacement (weight = score), so better fits come up more
-    often but not every day. The generator (Lehmer/MINSTD, exact on the web) is seeded with the day and
-    `RecommendationContext.round`: the same day and round give the same list, another day or round another one.
+    often but not every day. Each recipe gets an Efraimidis–Spirakis key `ln(u) / score`, with `u` from a 32-bit
+    hash (exact on the web too) of the recipe id and a seed from the day and `RecommendationContext.round`; picks go
+    by key. The same day and round give the same list, another day or round an unrelated one, and a recipe that
+    drops out during the day (cooked, planned) doesn't reshuffle the others.
   - **Variety cap:** within each block of 10 places (1–10, 11–20) at most 3 suggestions share the kind of their
     strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, other). Picks
     come from the kinds still below the cap; only when none is left is the cap relaxed. The constants are

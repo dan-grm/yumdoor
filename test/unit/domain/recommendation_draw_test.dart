@@ -77,15 +77,20 @@ void main() {
   );
 
   test('counts the cap again in each block of the window', () {
+    final cooked = RecommendationReason.cookedRecentlyBy(
+      const UserRef(id: 2, name: 'Anna'),
+      DateTime(2026, 11, 20),
+    );
     final pool = [
       for (var i = 0; i < 10; i++) suggestion(i, season),
       for (var i = 10; i < 20; i++) suggestion(i, rated),
-      for (var i = 20; i < 30; i++) suggestion(i, null),
+      for (var i = 20; i < 30; i++) suggestion(i, cooked),
+      for (var i = 30; i < 40; i++) suggestion(i, null, score: 0.6),
     ];
 
     for (var seed = 0; seed < 20; seed++) {
-      final result = draw(pool, limit: 18, seed: seed);
-      for (final block in [result.take(9), result.skip(10).take(8)]) {
+      final result = draw(pool, limit: 20, seed: seed);
+      for (final block in [result.take(10), result.skip(10)]) {
         final counts = <RecommendationKind, int>{};
         for (final r in block) {
           final kind = RecommendationKind.of(r);
@@ -93,6 +98,40 @@ void main() {
         }
         expect(counts.values, everyElement(lessThanOrEqualTo(3)));
       }
+    }
+  });
+
+  test('a recipe dropping out leaves the others in order', () {
+    final pool = [for (var i = 0; i < 30; i++) suggestion(i, null)];
+    final before = ids(draw(pool, limit: 30));
+
+    final gone = before[2];
+    final after = ids(draw([...pool]..removeAt(gone), limit: 30));
+
+    expect(after, [...before]..remove(gone));
+    expect(ids(draw(pool.reversed.toList(), limit: 30)), before);
+  });
+
+  test('the first pick on close days is unrelated', () {
+    final pool = [for (var i = 0; i < 40; i++) suggestion(i, null)];
+    final day = CalendarDay(2026, 11, 1);
+    int first(int d, int round) => draw(
+      pool,
+      seed: recommendationSeed(day.addDays(d), round),
+    ).first.recipe.id;
+
+    for (var gap = 1; gap <= 7; gap++) {
+      // About 1 in 40 by chance.
+      final sameByDay = [
+        for (var d = 0; d < 80; d++)
+          if (first(d, 0) == first(d + gap, 0)) d,
+      ];
+      final sameByRound = [
+        for (var round = 0; round < 80; round++)
+          if (first(0, round) == first(0, round + gap)) round,
+      ];
+      expect(sameByDay.length, lessThan(8), reason: 'days $gap apart');
+      expect(sameByRound.length, lessThan(8), reason: 'rounds $gap apart');
     }
   });
 

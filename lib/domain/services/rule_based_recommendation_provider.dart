@@ -156,9 +156,7 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
         (byRecipe[hit.recipe.id] ??= []).add(hit);
       }
     }
-    // By recipe id, so the draw doesn't depend on which rule answered first.
-    final merged = [for (final hits in byRecipe.values) _merge(hits)]
-      ..sort((a, b) => a.recipe.id.compareTo(b.recipe.id));
+    final merged = [for (final hits in byRecipe.values) _merge(hits)];
     // Nothing to show and something failed: say what, rather than nothing.
     if (merged.isEmpty && failures.isNotEmpty) throw failures.first;
     return drawRecommendations(

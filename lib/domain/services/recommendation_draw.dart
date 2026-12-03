@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/calendar_day.dart';
 import '../models/recommendation.dart';
 
@@ -35,8 +37,11 @@ enum RecommendationKind {
 /// with a chance proportional to its [Recommendation.score], so better ones
 /// tend to come first and more often, but not always.
 ///
-/// [seed] decides the draw: the same pool and seed give the same list on
-/// every platform. The order of [pool] matters too; pass it in a fixed order.
+/// [seed] decides the draw. Each recipe gets its own random key from [seed]
+/// and its id (Efraimidis–Spirakis: `ln(u) / score`), and picks go by key.
+/// So the same pool and seed give the same list on every platform, whatever
+/// the order of [pool], and a recipe that drops out or changes score
+/// doesn't reshuffle the others.
 ///
 /// **Variety:** within each block of [window] places (1–10, 11–20, …), at
 /// most [perKind] recommendations have the same [RecommendationKind]. A pick
@@ -51,24 +56,24 @@ List<Recommendation> drawRecommendations(
 }) {
   RangeError.checkNotNegative(limit, 'limit');
   RangeError.checkValueInInterval(perKind, 1, window, 'perKind');
-  final random = _Lehmer(seed);
-  final left = [for (final r in pool) (r, RecommendationKind.of(r))];
+  // Best key first; ties (practically never) by recipe id.
+  final left =
+      [
+        for (final r in pool)
+          (r, RecommendationKind.of(r), _key(seed, r.recipe.id, r.score)),
+      ]..sort((a, b) {
+        final byKey = b.$3.compareTo(a.$3);
+        return byKey != 0 ? byKey : a.$1.recipe.id.compareTo(b.$1.recipe.id);
+      });
   final picked = <Recommendation>[];
   final shown = <RecommendationKind, int>{};
   while (picked.length < limit && left.isNotEmpty) {
     if (picked.length % window == 0) shown.clear();
-    final eligible = [
-      for (final (i, (_, kind)) in left.indexed)
-        if ((shown[kind] ?? 0) < perKind) i,
-    ];
-    final from = eligible.isEmpty
-        ? [for (var i = 0; i < left.length; i++) i]
-        : eligible;
-    final index =
-        from[_pickWeighted([
-          for (final i in from) left[i].$1.score,
-        ], random.nextDouble())];
-    final (recommendation, kind) = left.removeAt(index);
+    // The best key among the kinds below the cap is a weighted draw among
+    // them; if every kind is at the cap, the best of all.
+    var index = left.indexWhere((e) => (shown[e.$2] ?? 0) < perKind);
+    if (index < 0) index = 0;
+    final (recommendation, kind, _) = left.removeAt(index);
     picked.add(recommendation);
     shown[kind] = (shown[kind] ?? 0) + 1;
   }
@@ -80,48 +85,42 @@ List<Recommendation> drawRecommendations(
 int recommendationSeed(CalendarDay day, int round) =>
     _hash([day.year, day.month, day.day, round]);
 
-/// The index in [weights] that [u] (0 ≤ u < 1) falls on when the weights are
-/// laid end to end. Weights of 0 or less count as a tiny weight, so every
-/// candidate can still be drawn.
-int _pickWeighted(List<double> weights, double u) {
-  const floor = 1e-6;
-  final clamped = [for (final w in weights) w > floor ? w : floor];
-  final total = clamped.fold(0.0, (sum, w) => sum + w);
-  var target = u * total;
-  for (final (i, w) in clamped.indexed) {
-    if (target < w) return i;
-    target -= w;
-  }
-  return clamped.length - 1; // Rounding.
+/// The Efraimidis–Spirakis key of a recipe: `ln(u) / weight`, with `u` in
+/// (0, 1) from [seed] and [recipeId]. The recipes with the highest keys are
+/// a weighted draw without replacement. Scores of 0 or less count as a tiny
+/// weight, so every recipe can still be drawn.
+double _key(int seed, int recipeId, double score) {
+  final u = (_hash([seed, recipeId]) + 0.5) / 4294967296;
+  return math.log(u) / math.max(score, 1e-6);
 }
 
-const _modulus = 2147483647; // 2^31 - 1, so products stay exact on the web.
-const _multiplier = 48271;
-
+/// A 32-bit hash of [values], spread so that close inputs give unrelated
+/// results. Uses only operations that are exact in JavaScript numbers, so
+/// it is the same on the web as natively.
 int _hash(List<int> values) {
-  var hash = 1;
+  var hash = 0;
   for (final value in values) {
-    hash = (hash + value % _modulus) % _modulus;
-    hash = hash * _multiplier % _modulus;
-    hash = hash * _multiplier % _modulus;
+    hash = _mix((hash + 0x9e3779b9 + (value & _mask32)) & _mask32);
   }
   return hash;
 }
 
-/// The Lehmer (MINSTD) generator: small, and exact in JavaScript numbers, so
-/// it gives the same sequence on the web as natively, unlike `Random`.
-class _Lehmer {
-  _Lehmer(int seed) : _state = seed % _modulus == 0 ? 1 : seed % _modulus {
-    // Mix a little: close seeds start far apart.
-    for (var i = 0; i < 3; i++) {
-      _next();
-    }
-  }
+const _mask32 = 0xffffffff;
 
-  int _state;
+/// The `lowbias32` integer finalizer by Chris Wellons.
+int _mix(int x) {
+  x ^= x >> 16;
+  x = _mul32(x, 0x7feb352d);
+  x ^= x >> 15;
+  x = _mul32(x, 0x846ca68b);
+  x ^= x >> 16;
+  return x;
+}
 
-  int _next() => _state = _state * _multiplier % _modulus;
-
-  /// 0 (inclusive) to 1 (exclusive).
-  double nextDouble() => (_next() - 1) / (_modulus - 1);
+/// [a] × [b] modulo 2^32, for [a] and [b] below 2^32, without products above
+/// 2^53.
+int _mul32(int a, int b) {
+  final low = (a & 0xffff) * b;
+  final high = ((a >> 16) * b) & 0xffff;
+  return (low + high * 0x10000) & _mask32;
 }
