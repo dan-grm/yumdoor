@@ -11,7 +11,6 @@ import '../platform/token_store/secure_storage_token_store.dart';
 import '../platform/token_store/token_store.dart';
 import '../platform/unload_guard/unload_guard.dart';
 import '../platform/wake_lock/wake_lock_service.dart';
-import '../platform/web_renderer/web_renderer.dart';
 
 part 'platform_providers.g.dart';
 
@@ -70,6 +69,3 @@ UnloadGuard unloadGuard(Ref ref) {
   ref.onDispose(guard.dispose);
   return guard;
 }
-
-@Riverpod(keepAlive: true)
-WebRenderer webRenderer(Ref ref) => WebRenderer();

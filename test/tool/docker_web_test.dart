@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yumdoor/platform/web_renderer/web_renderer.dart';
 
 void main() {
   test('the web image builds with the pinned Flutter version', () {
@@ -72,19 +71,13 @@ void main() {
     }
   });
 
-  test('the bootstrap reads the renderer trial where the app writes it', () {
+  test('the bootstrap leaves the renderer to the loader', () {
+    // Safari stays on CanvasKit (docs/ARCHITECTURE.md#renderer, #197).
     final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
-    final web = File('lib/platform/web_renderer/web_renderer_web.dart')
-        .readAsStringSync();
-    expect(
-      bootstrap,
-      contains("const RENDERER_KEY = '${WebRenderer.storageKey}';"),
-    );
-    final pending = RegExp(r"_pendingKey = '([^']+)';")
-        .firstMatch(web)
-        ?.group(1);
-    expect(pending, isNotNull);
-    expect(bootstrap, contains("const RENDERER_PENDING_KEY = '$pending';"));
+    expect(bootstrap, isNot(contains('wasmAllowList')));
+    // The trial's leftovers are removed from devices that took part.
+    expect(bootstrap, contains("removeItem('yumdoor.state.renderer')"));
+    expect(bootstrap, contains("removeItem('yumdoor.state.rendererPending')"));
   });
 
   test('the security headers keep WebAssembly without eval', () {

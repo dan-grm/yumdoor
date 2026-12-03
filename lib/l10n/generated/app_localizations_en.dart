@@ -2091,32 +2091,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSource => 'Source code';
 
   @override
-  String get settingsRenderer => 'Graphics';
-
-  @override
-  String get settingsRendererWasm => 'WebAssembly';
-
-  @override
-  String get settingsRendererJs => 'JavaScript';
-
-  @override
-  String get settingsRendererTrial => 'Try WebAssembly';
-
-  @override
-  String get settingsRendererTrialOff => 'Default';
-
-  @override
-  String get settingsRendererTrialOn => 'WebAssembly';
-
-  @override
-  String get settingsRendererTrialHint =>
-      'A trial: with WebAssembly, Yumdoor may scroll more smoothly. Switching reloads the app. If it doesn\'t start that way, the next start goes back to the default.';
-
-  @override
-  String get settingsRendererTrialOffline =>
-      'Switching only works online, because the app reloads.';
-
-  @override
   String get settingsAuthTitle => 'Authentication';
 
   @override

@@ -3059,38 +3059,6 @@
   "@settingsSource": {
     "description": "Settings row: link to the source code."
   },
-  "settingsRenderer": "Grafik",
-  "@settingsRenderer": {
-    "description": "Settings row, web only: which build and renderer the browser loaded (to compare scrolling)."
-  },
-  "settingsRendererWasm": "WebAssembly",
-  "@settingsRendererWasm": {
-    "description": "Value of settingsRenderer: the WebAssembly build. Technical name, keep as is."
-  },
-  "settingsRendererJs": "JavaScript",
-  "@settingsRendererJs": {
-    "description": "Value of settingsRenderer: the JavaScript build. Technical name, keep as is."
-  },
-  "settingsRendererTrial": "WebAssembly ausprobieren",
-  "@settingsRendererTrial": {
-    "description": "Settings row, only in Safari and other WebKit browsers: trial switch for the WebAssembly build."
-  },
-  "settingsRendererTrialOff": "Standard",
-  "@settingsRendererTrialOff": {
-    "description": "Choice of settingsRendererTrial: the default JavaScript build."
-  },
-  "settingsRendererTrialOn": "WebAssembly",
-  "@settingsRendererTrialOn": {
-    "description": "Choice of settingsRendererTrial: the WebAssembly build."
-  },
-  "settingsRendererTrialHint": "Ein Test: Mit WebAssembly scrollt Yumdoor vielleicht flüssiger. Beim Umschalten lädt die App neu. Startet sie damit nicht, nimmt sie beim nächsten Start wieder den Standard.",
-  "@settingsRendererTrialHint": {
-    "description": "Explains the WebAssembly trial switch under settingsRendererTrial."
-  },
-  "settingsRendererTrialOffline": "Umschalten geht nur online, weil die App dafür neu lädt.",
-  "@settingsRendererTrialOffline": {
-    "description": "Shown instead of the trial choices while offline."
-  },
   "settingsAuthTitle": "Authentication",
   "@settingsAuthTitle": {
     "description": "Heading of the explanation of how the login is stored. Same word in both languages."
