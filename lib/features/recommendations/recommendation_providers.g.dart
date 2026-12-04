@@ -386,7 +386,7 @@ final class RecommendationMemoryControllerProvider
 }
 
 String _$recommendationMemoryControllerHash() =>
-    r'20923ba623d651f19f2b2c7976c8025d2d1443c4';
+    r'554ec555967c671a3c2862f75ce488ef419ef389';
 
 /// What this device remembers about the suggestions it made
 /// ([RecommendationMemory]), for the logged-in account. Kept on the device

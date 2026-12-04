@@ -17,6 +17,7 @@ import '../recipe/recipe_screen.dart';
 import 'reason_text.dart';
 import 'recommendation_providers.dart';
 import 'shown_recorder.dart';
+import 'suggestion_actions.dart';
 
 /// Where [RecommendationsScreen] is.
 const recommendationsPath = '/recommendations';
@@ -63,6 +64,10 @@ class RecommendationsScreen extends ConsumerWidget {
             child: RecipeCard(
               title: recommendation.recipe.name,
               image: recommendation.recipe.image,
+              trailing: SuggestionMenuButton(
+                recipe: recommendation.recipe,
+                day: today,
+              ),
               onTap: () => unawaited(
                 context.push(recipeLocation(recommendation.recipe.id)),
               ),

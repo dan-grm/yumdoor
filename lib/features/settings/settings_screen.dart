@@ -15,6 +15,7 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../auth/logout.dart';
 import '../common/up_scope.dart';
+import 'hidden_suggestions_settings.dart';
 import 'seasonal_settings.dart';
 import 'settings_providers.dart';
 
@@ -201,6 +202,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     key: _seasonalKey,
                     title: l10n.settingsSeasonal,
                     children: const [SeasonalSettings()],
+                  ),
+                  _Section(
+                    title: l10n.settingsHidden,
+                    children: const [HiddenSuggestionsSettings()],
                   ),
                   _Section(
                     title: l10n.settingsAbout,

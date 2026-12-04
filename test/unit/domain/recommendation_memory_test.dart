@@ -172,6 +172,46 @@ void main() {
       expect(memory.isHidden(soup, day(1)), isFalse);
       expect(memory.isEmpty, isTrue);
     });
+
+    test('keeps the name to list it, until undone', () {
+      final memory = const RecommendationMemory.empty().block(
+        soup,
+        name: 'Suppe',
+      );
+
+      expect(memory.blockedName(soup), 'Suppe');
+      expect(memory.prune(day(1000)).blockedName(soup), 'Suppe');
+      expect(RecommendationMemory.fromJson(memory.toJson()), memory);
+      expect(memory.unblock(soup).blockedName(soup), isNull);
+    });
+
+    test('blocking again without a name keeps the name', () {
+      final memory = const RecommendationMemory.empty()
+          .block(soup, name: 'Suppe')
+          .block(soup);
+
+      expect(memory.blockedName(soup), 'Suppe');
+    });
+
+    test('a bad name does not cost the block', () {
+      final read = RecommendationMemory.fromJson(
+        '{"v": 1, "recipes": {"$soup": {"blocked": true, "blockedName": 5}}}',
+      );
+
+      expect(read?.blocked, {soup});
+      expect(read?.blockedName(soup), isNull);
+    });
+
+    test('clear forgets everything', () {
+      final memory = const RecommendationMemory.empty()
+          .block(soup, name: 'Suppe')
+          .skipToday(soup + 1, day(1))
+          .recordShown(soup + 2, day(1))
+          .clear();
+
+      expect(memory.isEmpty, isTrue);
+      expect(memory.blocked, isEmpty);
+    });
   });
 
   group('pruning', () {

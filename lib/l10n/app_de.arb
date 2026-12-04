@@ -3161,6 +3161,104 @@
   "@suggestionsEmpty": {
     "description": "Recommendations screen when the list is empty."
   },
+  "suggestionActions": "Aktionen für {name}",
+  "@suggestionActions": {
+    "description": "Tooltip of the menu button on a suggestion.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Linseneintopf"
+      }
+    }
+  },
+  "suggestionSkipToday": "Heute nicht",
+  "@suggestionSkipToday": {
+    "description": "Menu item that hides a suggestion for the rest of the day."
+  },
+  "suggestionBlock": "Nicht mehr vorschlagen",
+  "@suggestionBlock": {
+    "description": "Menu item that never suggests a recipe again, until shown again in the settings."
+  },
+  "suggestionSkipped": "{name} heute ausgeblendet.",
+  "@suggestionSkipped": {
+    "description": "Snackbar after 'Heute nicht'.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Linseneintopf"
+      }
+    }
+  },
+  "suggestionBlocked": "{name} wird nicht mehr vorgeschlagen.",
+  "@suggestionBlocked": {
+    "description": "Snackbar after 'Nicht mehr vorschlagen'.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Linseneintopf"
+      }
+    }
+  },
+  "suggestionHideFailed": "Das ließ sich gerade nicht speichern.",
+  "@suggestionHideFailed": {
+    "description": "Snackbar when hiding a suggestion could not be remembered."
+  },
+  "suggestionUndo": "Rückgängig",
+  "@suggestionUndo": {
+    "description": "Snackbar action that takes back hiding a suggestion."
+  },
+  "settingsHidden": "Ausgeblendete Vorschläge",
+  "@settingsHidden": {
+    "description": "Settings section listing recipes the user never wants suggested."
+  },
+  "settingsHiddenBody": "Diese Rezepte schlagen wir dir nicht mehr vor. Das merkt sich nur dieses Gerät.",
+  "@settingsHiddenBody": {
+    "description": "Explains the hidden suggestions section."
+  },
+  "settingsHiddenEmpty": "Du hast kein Rezept ausgeblendet.",
+  "@settingsHiddenEmpty": {
+    "description": "Hidden suggestions section when the list is empty."
+  },
+  "settingsHiddenShow": "{name} wieder vorschlagen",
+  "@settingsHiddenShow": {
+    "description": "Button that shows a hidden recipe again.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Linseneintopf"
+      }
+    }
+  },
+  "settingsHiddenUnnamed": "Rezept {id}",
+  "@settingsHiddenUnnamed": {
+    "description": "Name of a hidden recipe whose name isn't known.",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "31"
+      }
+    }
+  },
+  "settingsHiddenReset": "Alles zurücksetzen",
+  "@settingsHiddenReset": {
+    "description": "Button that clears the whole suggestion memory."
+  },
+  "settingsHiddenResetTitle": "Vorschläge zurücksetzen?",
+  "@settingsHiddenResetTitle": {
+    "description": "Title of the reset confirmation."
+  },
+  "settingsHiddenResetBody": "Ausgeblendete Rezepte, übersprungene Vorschläge und Pausen sind dann vergessen.",
+  "@settingsHiddenResetBody": {
+    "description": "Body of the reset confirmation."
+  },
+  "settingsHiddenResetConfirm": "Zurücksetzen",
+  "@settingsHiddenResetConfirm": {
+    "description": "Confirms the reset."
+  },
+  "settingsHiddenResetCancel": "Abbrechen",
+  "@settingsHiddenResetCancel": {
+    "description": "Cancels the reset."
+  },
   "reasonHighlyRated": "{rating} ★",
   "@reasonHighlyRated": {
     "description": "Reason of a recommendation: the user's average rating in stars, e.g. '4,5 ★'.",
