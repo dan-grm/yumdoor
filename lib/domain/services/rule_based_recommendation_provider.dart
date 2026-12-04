@@ -43,7 +43,8 @@ import 'recommendation_provider.dart';
 ///   [_searchSize] of that page in a seeded order.
 /// - **Newly added:** added to the space in the last [newlyAddedWithinDays]
 ///   days, today included, and never cooked by the user (`createdon_gte`
-///   with `timescooked=0`), newest first.
+///   with `timescooked=0`), newest first. Such a recipe is found by the
+///   never-cooked rule too, and then keeps only this reason and score.
 ///
 /// Recipes planned this week and recipes the user cooked in the last
 /// [ownCookedWithinDays] days are left out. Each rule gives a score from 0
@@ -215,6 +216,12 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
         (byRecipe[hit.recipe.id] ??= []).add(hit);
       }
     }
+    for (final hits in byRecipe.values) {
+      // "Newly added" are never cooked too: one reason and score is enough.
+      if (hits.any((hit) => hit.reasons.any((r) => r is NewlyAdded))) {
+        hits.removeWhere((hit) => hit.reasons.every((r) => r is NeverCooked));
+      }
+    }
     final merged = _lessLikeRecentlyCooked(
       [for (final hits in byRecipe.values) _merge(hits)],
       (await recent).value,
@@ -317,20 +324,27 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     var found = first.items;
     final page = pages > 1 ? seed % pages + 1 : 1;
     if (page > 1) {
-      Future<List<RecipeSummary>> load(int page) async => page == 1
-          ? first.items
-          : (await _searchPage(
-              query,
-              page: page,
-              pageSize: _neverCookedPageSize,
-            )).items;
+      Future<List<RecipeSummary>> load(int page) async {
+        if (page == 1) return first.items;
+        try {
+          return (await _searchPage(
+            query,
+            page: page,
+            pageSize: _neverCookedPageSize,
+          )).items;
+        } on NotFoundFailure {
+          // Past the end: fewer recipes than a moment ago.
+          return first.items;
+        }
+      }
+
       found = await load(page);
       if (found.length < _searchSize) {
         found = [...await load(page - 1), ...found];
       }
     }
     final picked = seededShuffle(
-      found,
+      {for (final recipe in found) recipe.id: recipe}.values,
       seed: seed,
       idOf: (recipe) => recipe.id,
     ).take(_searchSize);

@@ -689,6 +689,20 @@ void main() {
       expect(seen.any((id) => id < 1105), isTrue);
       expect(seen.any((id) => id >= 1105), isTrue);
     });
+
+    test('falls back to the first page if the drawn one is gone', () async {
+      for (var id = 1000; id < 1250; id++) {
+        untried(id);
+      }
+      // Page 2 or 3 drawn, but by then there are fewer recipes.
+      recipes = _ShrinkingSearch(recipes.recipes.values);
+
+      for (var day = 0; day < 5; day++) {
+        final result = await recommend(day: today.addDays(day), limit: 100);
+        expect(result, hasLength(20), reason: 'day $day');
+        expect(ids(result), everyElement(greaterThanOrEqualTo(1150)));
+      }
+    });
   });
 
   group('newly added', () {
@@ -708,15 +722,10 @@ void main() {
 
       final result = await recommend();
 
+      // The never-cooked rule finds them too; "new" says that already.
       expect(reasonsOf(result), {
-        70: [
-          RecommendationReason.newlyAdded(fresh.createdAt!),
-          const RecommendationReason.neverCooked(),
-        ],
-        71: [
-          RecommendationReason.newlyAdded(daysAgo(29)),
-          const RecommendationReason.neverCooked(),
-        ],
+        70: [RecommendationReason.newlyAdded(fresh.createdAt!)],
+        71: [RecommendationReason.newlyAdded(daysAgo(29))],
         // Too old to be new; still never cooked.
         72: [const RecommendationReason.neverCooked()],
       });
@@ -743,10 +752,8 @@ void main() {
       added(70, 0);
       added(71, 15);
       added(72, 29);
-      // Without the never-cooked rule, to see the newly added scores alone.
-      recipes.failWhen = (query) => query.createdAfter == null;
-      recipes.failure = const ServerFailure(statusCode: 500);
 
+      // Not added up with the never-cooked rule, which finds them too.
       final scores = scoresOf(await recommend());
 
       expect(scores[70], closeTo(0.25, 1e-9));
@@ -1199,6 +1206,23 @@ class _ChildKeywordSearch extends FakeRecipeRepository {
       final items = byKeyword[query.anyKeywordIds.single] ?? const [];
       return ResultPage(items: items, totalCount: items.length, hasMore: false);
     }
+    return super.search(query, page: page, pageSize: pageSize, cancel: cancel);
+  }
+}
+
+/// Answers pages after the first of never-cooked searches with not found, as
+/// Tandoor does for a page past the end.
+class _ShrinkingSearch extends FakeRecipeRepository {
+  _ShrinkingSearch(super.recipes);
+
+  @override
+  Future<ResultPage<RecipeSummary>> search(
+    RecipeQuery query, {
+    int page = 1,
+    int pageSize = 25,
+    CancelSignal? cancel,
+  }) async {
+    if (query.neverCooked && page > 1) throw const NotFoundFailure();
     return super.search(query, page: page, pageSize: pageSize, cancel: cancel);
   }
 }

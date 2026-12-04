@@ -127,7 +127,7 @@ void main() {
     expect(never, isNotEmpty);
     expect(never.intersection(annaCooked), isEmpty);
     // Ben's cooking doesn't count for Anna.
-    if (onlyBen.isNotEmpty) expect(never.intersection(onlyBen), isNotEmpty);
+    expect(never, containsAll(onlyBen));
   });
 
   test(

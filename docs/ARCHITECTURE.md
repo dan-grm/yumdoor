@@ -422,14 +422,15 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     which counts only the user's own cook log). The candidates rotate per day and round: of the never-cooked recipes
     by `created_at` (no ties, so pages don't overlap), the page of 100 chosen by the draw's seed (plus the page
     before it when that is the short last page), then 20 of them in a seeded order (`seededShuffle`). One search,
-    two or three in a collection of more than 100 never-cooked recipes. Score 0.15 (`neverCookedScore`), the lowest
+    two or three in a collection of more than 100 never-cooked recipes (a page that is gone by then falls back to
+    the first). Score 0.15 (`neverCookedScore`), the lowest
     of all rules: there are usually many, so they mix in rather than take over.
   - **Newly added** ("Neu seit 12. Nov.", reason `newlyAdded(createdAt)`): recipes added in the last 30 days, today
     included (`newlyAddedWithinDays`), and never cooked by the user (`createdon_gte` with `timescooked=0`, newest 20).
     Tandoor compares the day in its own time zone, so the search asks for one day more and the dates are checked on
     the device's calendar. Score 0.25 for one added today, falling evenly towards 0.15 at 30 days
-    (`newlyAddedScore`, `newlyAddedOldestScore`): below highly rated (0.3 and up). A new recipe is also found by
-    the never-cooked rule and then gets both reasons. `RecipeSummary.createdAt` carries the date
+    (`newlyAddedScore`, `newlyAddedOldestScore`): below highly rated (0.3 and up). A new recipe the never-cooked
+    rule finds too keeps only this reason and score, so the two don't add up above highly rated. `RecipeSummary.createdAt` carries the date
     (`RecipeQuery.createdAfter` the filter; neither search links nor saved searches use it).
   - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking,
     the user's own recent cooking and which similarity sources were cooked lately or are already loaded; in a very
