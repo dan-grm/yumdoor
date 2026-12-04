@@ -183,6 +183,11 @@ abstract class _$RecommendationRound extends $Notifier<int> {
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
+/// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+/// blocked) are left out, and the list is refilled with the next ones of the
+/// draw. It is computed again when that set changes, but not when a
+/// suggestion is recorded as shown.
+///
 /// Failures aren't retried; the screens show them with a button.
 
 @ProviderFor(recommendations)
@@ -194,6 +199,11 @@ final recommendationsProvider = RecommendationsFamily._();
 /// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
+///
+/// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+/// blocked) are left out, and the list is refilled with the next ones of the
+/// draw. It is computed again when that set changes, but not when a
+/// suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -213,6 +223,11 @@ final class RecommendationsProvider
   /// to refresh; the same data gives the same list for a round); it also is when
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
+  ///
+  /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+  /// blocked) are left out, and the list is refilled with the next ones of the
+  /// draw. It is computed again when that set changes, but not when a
+  /// suggestion is recorded as shown.
   ///
   /// Failures aren't retried; the screens show them with a button.
   RecommendationsProvider._({
@@ -259,7 +274,7 @@ final class RecommendationsProvider
   }
 }
 
-String _$recommendationsHash() => r'26d2dfaf7336cb50c92fb792ae8f9a78a00c0ea5';
+String _$recommendationsHash() => r'f731a581efad12f1c130c4c8e0719ebcd10137eb';
 
 /// The suggestions for [day], in the order to show them, computed once per
 /// day and round: the start screen and the list screen share them, and visiting either
@@ -267,6 +282,11 @@ String _$recommendationsHash() => r'26d2dfaf7336cb50c92fb792ae8f9a78a00c0ea5';
 /// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
+///
+/// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+/// blocked) are left out, and the list is refilled with the next ones of the
+/// draw. It is computed again when that set changes, but not when a
+/// suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -289,6 +309,11 @@ final class RecommendationsFamily extends $Family
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
   ///
+  /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+  /// blocked) are left out, and the list is refilled with the next ones of the
+  /// draw. It is computed again when that set changes, but not when a
+  /// suggestion is recorded as shown.
+  ///
   /// Failures aren't retried; the screens show them with a button.
 
   RecommendationsProvider call(CalendarDay day) =>
@@ -296,6 +321,92 @@ final class RecommendationsFamily extends $Family
 
   @override
   String toString() => r'recommendationsProvider';
+}
+
+/// What this device remembers about the suggestions it made
+/// ([RecommendationMemory]), for the logged-in account. Kept on the device
+/// only.
+///
+/// Every change is pruned to [RecommendationMemory.retentionDays] and saved
+/// at once. Changes made before it is loaded wait for it; without a session
+/// they are dropped.
+
+@ProviderFor(RecommendationMemoryController)
+final recommendationMemoryControllerProvider =
+    RecommendationMemoryControllerProvider._();
+
+/// What this device remembers about the suggestions it made
+/// ([RecommendationMemory]), for the logged-in account. Kept on the device
+/// only.
+///
+/// Every change is pruned to [RecommendationMemory.retentionDays] and saved
+/// at once. Changes made before it is loaded wait for it; without a session
+/// they are dropped.
+final class RecommendationMemoryControllerProvider
+    extends
+        $AsyncNotifierProvider<
+          RecommendationMemoryController,
+          RecommendationMemory
+        > {
+  /// What this device remembers about the suggestions it made
+  /// ([RecommendationMemory]), for the logged-in account. Kept on the device
+  /// only.
+  ///
+  /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
+  /// at once. Changes made before it is loaded wait for it; without a session
+  /// they are dropped.
+  RecommendationMemoryControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recommendationMemoryControllerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recommendationMemoryControllerHash();
+
+  @$internal
+  @override
+  RecommendationMemoryController create() => RecommendationMemoryController();
+}
+
+String _$recommendationMemoryControllerHash() =>
+    r'c2930e127af88695c8f09055765b270d86f1a0ec';
+
+/// What this device remembers about the suggestions it made
+/// ([RecommendationMemory]), for the logged-in account. Kept on the device
+/// only.
+///
+/// Every change is pruned to [RecommendationMemory.retentionDays] and saved
+/// at once. Changes made before it is loaded wait for it; without a session
+/// they are dropped.
+
+abstract class _$RecommendationMemoryController
+    extends $AsyncNotifier<RecommendationMemory> {
+  FutureOr<RecommendationMemory> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<RecommendationMemory>, RecommendationMemory>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<RecommendationMemory>,
+                RecommendationMemory
+              >,
+              AsyncValue<RecommendationMemory>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
 }
 
 /// Whether the user dismissed the hint to set up seasonal keywords, kept on
