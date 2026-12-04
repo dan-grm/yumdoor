@@ -334,7 +334,9 @@ final class RecommendationsFamily extends $Family
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
 /// at once. Changes made before it is loaded wait for it; while it can't be
-/// loaded (no session, the user can't be read) they are dropped.
+/// loaded (no session, the user can't be read) they are dropped. Failures
+/// aren't retried on their own: it is loaded again with the suggestions, and
+/// once the server can be reached again.
 
 @ProviderFor(RecommendationMemoryController)
 final recommendationMemoryControllerProvider =
@@ -346,7 +348,9 @@ final recommendationMemoryControllerProvider =
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
 /// at once. Changes made before it is loaded wait for it; while it can't be
-/// loaded (no session, the user can't be read) they are dropped.
+/// loaded (no session, the user can't be read) they are dropped. Failures
+/// aren't retried on their own: it is loaded again with the suggestions, and
+/// once the server can be reached again.
 final class RecommendationMemoryControllerProvider
     extends
         $AsyncNotifierProvider<
@@ -359,12 +363,14 @@ final class RecommendationMemoryControllerProvider
   ///
   /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
   /// at once. Changes made before it is loaded wait for it; while it can't be
-  /// loaded (no session, the user can't be read) they are dropped.
+  /// loaded (no session, the user can't be read) they are dropped. Failures
+  /// aren't retried on their own: it is loaded again with the suggestions, and
+  /// once the server can be reached again.
   RecommendationMemoryControllerProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'recommendationMemoryControllerProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -380,7 +386,7 @@ final class RecommendationMemoryControllerProvider
 }
 
 String _$recommendationMemoryControllerHash() =>
-    r'03179cc83c0709870c62bdf8d4148d9651100f8b';
+    r'20923ba623d651f19f2b2c7976c8025d2d1443c4';
 
 /// What this device remembers about the suggestions it made
 /// ([RecommendationMemory]), for the logged-in account. Kept on the device
@@ -388,7 +394,9 @@ String _$recommendationMemoryControllerHash() =>
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
 /// at once. Changes made before it is loaded wait for it; while it can't be
-/// loaded (no session, the user can't be read) they are dropped.
+/// loaded (no session, the user can't be read) they are dropped. Failures
+/// aren't retried on their own: it is loaded again with the suggestions, and
+/// once the server can be reached again.
 
 abstract class _$RecommendationMemoryController
     extends $AsyncNotifier<RecommendationMemory> {

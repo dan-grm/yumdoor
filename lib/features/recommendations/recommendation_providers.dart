@@ -102,8 +102,15 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   ];
 }
 
-/// The recipes the memory hides on [day]; none if it can't be read.
+/// The recipes the memory hides on [day]; none if it can't be read. A
+/// memory that failed to load is loaded again first, like the suggestions.
 Future<Set<int>> _hiddenOn(Ref ref, CalendarDay day) async {
+  final memory = ref.read(recommendationMemoryControllerProvider);
+  if (memory.hasError && !memory.isLoading) {
+    ref
+      ..invalidate(recommendationMemoryStoreProvider)
+      ..invalidate(recommendationMemoryControllerProvider);
+  }
   try {
     final hidden = await ref.watch(
       recommendationMemoryControllerProvider.selectAsync(
@@ -139,8 +146,10 @@ class _RecipeIds {
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
 /// at once. Changes made before it is loaded wait for it; while it can't be
-/// loaded (no session, the user can't be read) they are dropped.
-@Riverpod(keepAlive: true)
+/// loaded (no session, the user can't be read) they are dropped. Failures
+/// aren't retried on their own: it is loaded again with the suggestions, and
+/// once the server can be reached again.
+@Riverpod(keepAlive: true, retry: _noRetry)
 class RecommendationMemoryController extends _$RecommendationMemoryController {
   @override
   Future<RecommendationMemory> build() async {

@@ -10,12 +10,18 @@ part of 'recommendation_memory_store.dart';
 // ignore_for_file: type=lint, type=warning
 /// The memory store of the logged-in account. Fails while nobody is logged
 /// in, and when the user can't be read (offline at the first start).
+///
+/// Failures aren't retried on their own; the memory loads it again
+/// (`RecommendationMemoryController`).
 
 @ProviderFor(recommendationMemoryStore)
 final recommendationMemoryStoreProvider = RecommendationMemoryStoreProvider._();
 
 /// The memory store of the logged-in account. Fails while nobody is logged
 /// in, and when the user can't be read (offline at the first start).
+///
+/// Failures aren't retried on their own; the memory loads it again
+/// (`RecommendationMemoryController`).
 
 final class RecommendationMemoryStoreProvider
     extends
@@ -29,11 +35,14 @@ final class RecommendationMemoryStoreProvider
         $FutureProvider<RecommendationMemoryStore> {
   /// The memory store of the logged-in account. Fails while nobody is logged
   /// in, and when the user can't be read (offline at the first start).
+  ///
+  /// Failures aren't retried on their own; the memory loads it again
+  /// (`RecommendationMemoryController`).
   RecommendationMemoryStoreProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'recommendationMemoryStoreProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -56,4 +65,4 @@ final class RecommendationMemoryStoreProvider
 }
 
 String _$recommendationMemoryStoreHash() =>
-    r'a59a3c9cecda84843e28591ecd2541517e2c3129';
+    r'e9de63fdcfe43032171d755171bff156d9fae5c8';

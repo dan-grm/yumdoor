@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/app/platform_providers.dart';
+import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
@@ -101,6 +102,55 @@ void main() {
       const RecommendationReason.inSeason(autumn),
     ]);
   });
+
+  test(
+    'a memory that failed to load is loaded again with the suggestions',
+    () async {
+      final today = CalendarDay(2026, 12, 4);
+      final users = FakeUserRepository(const [], 1)
+        ..failure = const ServerFailure();
+      final container = ProviderContainer(
+        overrides: [
+          ...appOverrides(
+            tokenStore: loggedInTokenStore(),
+            users: users,
+            localStore: InMemoryLocalStore(),
+          ),
+          recommenderProvider.overrideWithValue(_CountingRecommender()),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 4, 18)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(recommendationsProvider(today), (_, _) {});
+      await expectLater(
+        container.read(recommendationsProvider(today).future),
+        throwsA(isA<ServerFailure>()),
+      );
+      // Say, a suggestion was recorded as shown meanwhile.
+      container.listen(recommendationMemoryControllerProvider, (_, _) {});
+      await expectLater(
+        container.read(recommendationMemoryControllerProvider.future),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      // The retry button.
+      users.failure = null;
+      container.invalidate(recommendationsProvider(today));
+      await container.read(recommendationsProvider(today).future);
+      await container
+          .read(recommendationMemoryControllerProvider.notifier)
+          .block(1, today);
+      await Future<void>.delayed(Duration.zero);
+
+      final ids = [
+        for (final r in await container.read(
+          recommendationsProvider(today).future,
+        ))
+          r.recipe.id,
+      ];
+      expect(ids, isNot(contains(1)));
+    },
+  );
 
   group('with the memory', () {
     final today = CalendarDay(2026, 12, 4);

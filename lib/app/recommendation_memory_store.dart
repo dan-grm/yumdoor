@@ -61,7 +61,10 @@ class LocalRecommendationMemoryStore implements RecommendationMemoryStore {
 
 /// The memory store of the logged-in account. Fails while nobody is logged
 /// in, and when the user can't be read (offline at the first start).
-@riverpod
+///
+/// Failures aren't retried on their own; the memory loads it again
+/// (`RecommendationMemoryController`).
+@Riverpod(retry: _noRetry)
 Future<RecommendationMemoryStore> recommendationMemoryStore(Ref ref) async {
   final session = await ref.watch(sessionControllerProvider.future);
   if (session == null) throw StateError('Not logged in');
@@ -72,3 +75,5 @@ Future<RecommendationMemoryStore> recommendationMemoryStore(Ref ref) async {
     userId: userId,
   );
 }
+
+Duration? _noRetry(int retryCount, Object error) => null;

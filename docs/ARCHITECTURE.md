@@ -442,7 +442,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
 - **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
   and day what Yumdoor suggested: the days it was shown (a card at least half on screen for a second, on the start screen
-  or `/recommendations`, on a visible route and tab, with the app in the foreground: `ShownRecorder`; once per recipe
+  or `/recommendations`, on the current route (no dialog or sheet over it) and a visible tab, with the app in the
+  foreground: `ShownRecorder`; once per recipe
   and day), the last day it was opened (the recipe screen, from a suggestion or anywhere) or cooked (a new cook log
   entry), "Heute nicht" (that day only) and "Nicht mehr vorschlagen" (until undone; the card actions for these two
   are not there yet). A recipe shown on at least 3 different days within 14 days
@@ -454,7 +455,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     providers leave them out before the draw, so the list is refilled and the variety cap holds. It is computed
     again when that set changes, not when a suggestion is recorded as shown. `RecommendationMemoryController`
     (keepAlive) holds the memory and saves every change; if it can't be loaded (user unknown offline at the first
-    start) it tries again once online, and nothing is hidden meanwhile.
+    start) it is loaded again with the next computation of the suggestions and once online, and nothing is hidden
+    meanwhile.
   - **It stays on the device; there is no tracking.** `RecommendationMemoryStore` keeps it in the `LocalStore`
     (`recommendation-memory.<server>.<user id>`, JSON), is never sent to Tandoor or anywhere else and is kept on
     logout like the seasonal mapping. Every read and write is guarded: missing or unreadable data is an empty memory

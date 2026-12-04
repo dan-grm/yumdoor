@@ -179,8 +179,11 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
 
   @override
   Widget build(BuildContext context) {
-    // Not on a covered route or a hidden tab; checked again once it shows.
-    _active = TickerMode.valuesOf(context).enabled;
+    // Not on a covered route (a dialog or sheet too) or a hidden tab;
+    // checked again once it shows.
+    _active =
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
     if (!_active) _cancelDwell();
     _scheduleCheck();
     return widget.child;
