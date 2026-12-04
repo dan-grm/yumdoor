@@ -634,6 +634,20 @@ void main() {
       expect(ids(result), [62]);
     });
 
+    test('only fills in: another rule\'s reason and score win', () async {
+      final cookedByAnna = untried(60);
+      log(cookedByAnna, anna, daysAgo(1));
+      final alone = await recommend();
+      recipes.failWhen = (query) => query.neverCooked;
+      recipes.failure = const ServerFailure(statusCode: 500);
+      final without = await recommend();
+
+      expect(reasonsOf(alone)[60], [
+        RecommendationReason.cookedRecentlyBy(anna, daysAgo(1)),
+      ]);
+      expect(scoresOf(alone)[60], scoresOf(without)[60]);
+    });
+
     test('scores below highly rated, so it mixes in', () async {
       addRated();
       log(appleCake, me, daysAgo(56), rating: 5);

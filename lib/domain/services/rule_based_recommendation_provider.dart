@@ -43,8 +43,10 @@ import 'recommendation_provider.dart';
 ///   [_searchSize] of that page in a seeded order.
 /// - **Newly added:** added to the space in the last [newlyAddedWithinDays]
 ///   days, today included, and never cooked by the user (`createdon_gte`
-///   with `timescooked=0`), newest first. Such a recipe is found by the
-///   never-cooked rule too, and then keeps only this reason and score.
+///   with `timescooked=0`), the newest [_searchSize], without rotation.
+///
+/// A recipe found by the never-cooked rule and another one keeps only the
+/// other rule's reasons and score: never cooked only fills in.
 ///
 /// Recipes planned this week and recipes the user cooked in the last
 /// [ownCookedWithinDays] days are left out. Each rule gives a score from 0
@@ -217,8 +219,10 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       }
     }
     for (final hits in byRecipe.values) {
-      // "Newly added" are never cooked too: one reason and score is enough.
-      if (hits.any((hit) => hit.reasons.any((r) => r is NewlyAdded))) {
+      // Never cooked only fills in: found by another rule too, a recipe
+      // keeps that rule's reason and score, so being among the day's
+      // never-cooked candidates doesn't raise it.
+      if (hits.length > 1) {
         hits.removeWhere((hit) => hit.reasons.every((r) => r is NeverCooked));
       }
     }
@@ -313,8 +317,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   }
 
   /// [_searchSize] recipes the user never cooked, drawn per day and round:
-  /// from one page of them chosen by the seed (with the one before it, if
-  /// that is the short last page), in a seeded order.
+  /// from one page of them chosen by the seed (with the one before it if it
+  /// holds fewer than [_searchSize], and the first page if it fails), in a
+  /// seeded order.
   Future<List<_Hit>> _neverCooked(RecommendationContext context) async {
     // By creation, which has no ties, so the pages don't overlap.
     const query = RecipeQuery(neverCooked: true, sort: RecipeSort.newest);
@@ -332,8 +337,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
             page: page,
             pageSize: _neverCookedPageSize,
           )).items;
-        } on NotFoundFailure {
-          // Past the end: fewer recipes than a moment ago.
+        } on Failure {
+          // Past the end (fewer recipes than a moment ago) or not answered:
+          // the first page will do.
           return first.items;
         }
       }

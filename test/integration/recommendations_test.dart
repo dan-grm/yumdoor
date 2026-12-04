@@ -94,6 +94,9 @@ void main() {
   // remove cook log entries at the same time (dated now or in 2025).
   test('"never cooked" counts only the user\'s own cook log', () async {
     final today = CalendarDay.today();
+    // Before and after the search, to see entries other tests add and
+    // remove meanwhile.
+    final before = await allCookLogs();
     final page = await anna.recipes.search(
       const RecipeQuery(neverCooked: true, sort: RecipeSort.newest),
       pageSize: 100,
@@ -114,7 +117,7 @@ void main() {
           log.recipe.id,
     };
     final annaEver = {
-      for (final log in logs)
+      for (final log in [...before, ...logs])
         if (log.entry.createdBy?.username == 'anna') log.recipe.id,
     };
     final onlyBen = {
