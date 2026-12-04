@@ -522,6 +522,25 @@ void main() {
 
         expect(sources(), {fresh.id, cooked1.id, cooked2.id});
       });
+
+      test('leave out the context\'s excluded recipes', () async {
+        final [hidden, ...others] = addLiked(4);
+
+        for (var round = 0; round < 10; round++) {
+          await recommend(round: round, excluded: {hidden.id});
+
+          expect(sources(), {for (final r in others) r.id});
+        }
+      });
+
+      test('are found without the cook log', () async {
+        final liked = like(lentilBolognese);
+        cookLogs.failure = const ServerFailure(statusCode: 500);
+
+        expect(reasonsOf(await recommend()), {
+          lentilSoup.id: [RecommendationReason.similarTo(liked.summary)],
+        });
+      });
     });
 
     test('stays within the request budget', () async {
@@ -544,7 +563,7 @@ void main() {
       expect(searches, hasLength(3));
       expect(searches.where((s) => s.$1.minRating != null).map((s) => s.$2), [
         20,
-        20,
+        100,
       ]);
       expect(searches.singleWhere((s) => s.$1.anyFoodIds.isNotEmpty).$2, 50);
     });
@@ -604,18 +623,38 @@ void main() {
       });
       final before = scoresOf(await recommend());
       log(
-        recipe(10, 'Kürbisbrot', foods: [90], keywords: [autumn]),
+        recipe(
+          10,
+          'Kürbis-Kartoffelsuppe',
+          foods: [90],
+          keywords: [soup, autumn],
+        ),
         me,
         daysAgo(1),
       );
 
       final after = scoresOf(await recommend());
 
-      // Kürbissuppe has "Suppe" and "Herbst": 1 of 2 keywords shared.
+      // Kürbissuppe has the same two keywords.
       expect(
         after[pumpkinSoup.id],
         closeTo(before[pumpkinSoup.id]! * 0.3, 1e-9),
       );
+    });
+
+    test('by keywords, one shared keyword is not enough', () async {
+      seasonal = SeasonalKeywords({
+        11: [autumn.id],
+      });
+      final before = scoresOf(await recommend());
+      log(
+        recipe(10, 'Kürbisbrot', foods: [90], keywords: [autumn]),
+        me,
+        daysAgo(1),
+      );
+
+      // Kürbissuppe shares "Herbst" only (Jaccard 0.5).
+      expect(scoresOf(await recommend()), before);
     });
   });
 

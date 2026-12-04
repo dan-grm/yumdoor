@@ -407,23 +407,26 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   - **Cooked recently by others:** cook log entries of other people in the last 14 days (`CookLogRepository.recent`),
     one reason per person, labelled by name.
   - **Similar to liked** ("Weil dir „X“ geschmeckt hat", reason `similarTo`): Jaccard index ≥ 0.2 over foods and
-    keywords against up to 3 recipes the user rated ≥ 4. The sources come from one search (`rating_gte=4`, by
-    rating, 20) and are drawn per day and round with the seed of the draw below (`seededShuffle`), those the user
-    didn't cook in the last 7 days first, so they rotate. A source in the cook log is taken from there (it was
-    loaded with its foods); the others are loaded with `fetchRecipe(opened: false)`, which neither stores them in
-    the offline cache nor looks up their last-cooked date. Candidates come from `foods_or`/`keywords_or` searches
-    (50 each, by the user's rating); search results carry no ingredients, so the best by keywords are loaded the
-    same way. At most 8 recipes are loaded in all, sources first. The rule makes at most 3 searches and 8 recipe
-    requests (before it was 2 and 8): `similarTo` was "similar to recently cooked" until #202, which repeated
-    what the user just ate.
-  - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking
-    and the user's own recent cooking; in a very active space older entries are missed.
+    keywords against up to 3 recipes the user rated ≥ 4. The sources come from one search (`rating_gte=4`, the
+    newest 100: `created_at` has no ties, unlike `rating`, so the same data gives the same sources) and are drawn
+    per day and round with the seed of the draw below (`seededShuffle`), leaving out `excludedRecipeIds`, those the
+    user didn't cook in the last 7 days first, so they rotate. Users who rate nothing get no similar recipes. A
+    source in the cook log is taken from there (it was loaded with its foods); the others are loaded with
+    `fetchRecipe(opened: false)`, which neither stores them in the offline cache nor looks up their last-cooked
+    date. Candidates come from `foods_or`/`keywords_or` searches (50 each, by the user's rating); search results
+    carry no ingredients, so the best by keywords are loaded the same way. At most 8 recipes are loaded in all,
+    sources first. The rule makes at most 3 searches and 8 recipe requests (before #202, when it compared with the
+    last cooked recipes and repeated what the user just ate, 2 and 8). It runs without the cook log too.
+  - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking,
+    the user's own recent cooking and which similarity sources were cooked lately or are already loaded; in a very
+    active space older entries are missed.
   - Each rule scores a recipe 0–1; a recipe found by several rules gets all their reasons, strongest first, and the
     score `1 − Π(1 − sᵢ)`. Recipes planned this week and recipes the user cooked in the last 7 days are left out
     (the latter only when the cook log could be read).
   - **Variety after cooking:** a recipe with a Jaccard index ≥ 0.2 to one the user cooked in the last 3 days has its
     score × 0.3 (`varietyAfterCookingDays`, `varietyAfterCookingFactor`): drawn less often, not removed. Recipes
-    whose foods are unknown (search results) are compared by keywords only.
+    whose foods are unknown (search results) are compared by keywords only, and then only count as similar with
+    at least 2 shared keywords, so one generic keyword ("Hauptgericht") doesn't lower everything.
   - **Draw** (`domain/services/recommendation_draw.dart`): all remaining hits of all rules form the pool, and the
     list is drawn from it by weighted random draw without replacement (weight = score), so better fits come up more
     often but not every day. Each recipe gets an Efraimidis–Spirakis key `ln(u) / score`, with `u` from a 32-bit

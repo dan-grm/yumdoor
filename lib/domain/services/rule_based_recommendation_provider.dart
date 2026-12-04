@@ -32,7 +32,8 @@ import 'recommendation_provider.dart';
 ///   [similarSources] recipes the user rated at least [minRating] by a
 ///   Jaccard index of at least [minSimilarity]. The sources are drawn per
 ///   day and round from the user's highly rated recipes, those not cooked in
-///   the last [ownCookedWithinDays] days first, so they rotate.
+///   the last [ownCookedWithinDays] days first, so they rotate. Users who
+///   rate nothing get no similar recipes.
 ///
 /// Recipes planned this week and recipes the user cooked in the last
 /// [ownCookedWithinDays] days are left out. Each rule gives a score from 0
@@ -110,13 +111,23 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   /// "any of these foods" search matches most recipes (salt, onions).
   static const _similarSearchSize = 50;
 
+  /// How many of the user's highly rated recipes, the newest, the similarity
+  /// sources are drawn from.
+  static const _likedSearchSize = 100;
+
+  /// How many keywords two recipes must share at least to count as similar
+  /// when they are compared by keywords only: one generic keyword
+  /// ("Hauptgericht") isn't enough.
+  static const _minSharedKeywords = 2;
+
   /// How many recipes the similarity rule loads at most to compare foods:
   /// the sources not in the cook log, then the best candidates. Search
   /// results don't carry ingredients.
   static const _similarLoads = 8;
 
   /// How many cook log entries are read, and how far back, for other
-  /// people's cooking and the user's own. In a space
+  /// people's cooking, the user's own, and which similarity sources were
+  /// cooked lately or are already loaded. In a space
   /// that cooks more than this in [_recentDays] days, the oldest are missed.
   static const _recentLimit = 100;
   static const _recentDays = 42;
@@ -159,7 +170,8 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       _attempt(() => _highlyRated(today)),
       _attempt(() => _inSeason(today)),
       fromRecent((logs) => _cookedByOthers(logs, context)),
-      fromRecent((logs) => _similar(logs, context)),
+      // Works without the cook log too, just without its help.
+      _attempt(() async => _similar((await recent).value ?? const [], context)),
     ]);
     final failures = [for (final outcome in outcomes) ?outcome.failure];
     if (failures.length == outcomes.length) throw failures.first;
@@ -391,7 +403,11 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     RecommendationContext context,
   ) async {
     final liked = await _search(
-      const RecipeQuery(minRating: minRating, sort: RecipeSort.rating),
+      // By creation, which has no ties (rating has, and recipes with the
+      // same rating could move between pages), so the same data gives the
+      // same sources.
+      const RecipeQuery(minRating: minRating, sort: RecipeSort.newest),
+      pageSize: _likedSearchSize,
     );
     final picked = _pickSources(liked, logs, context);
     if (picked.isEmpty) return const [];
@@ -523,7 +539,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     final shuffled = seededShuffle(
       [
         for (final recipe in liked)
-          if ((recipe.rating ?? 0) >= minRating) recipe,
+          if ((recipe.rating ?? 0) >= minRating &&
+              !context.excludedRecipeIds.contains(recipe.id))
+            recipe,
       ],
       seed: recommendationSeed(context.today, context.round),
       idOf: (recipe) => recipe.id,
@@ -619,12 +637,13 @@ Recommendation _merge(List<_Hit> hits) {
   for (final (_, hit) in sorted) {
     miss *= 1 - hit.score;
   }
-  // A summary with foods if a rule loaded one, to compare it by them.
-  final recipe = [
-    for (final (_, hit) in sorted) hit.recipe,
-  ].firstWhere((r) => r.foods.isNotEmpty, orElse: () => sorted.first.$2.recipe);
+  // Shown as the best hit has it, with foods if a rule loaded them, to
+  // compare it by them.
+  final best = sorted.first.$2.recipe;
+  final foods = [for (final (_, hit) in sorted) hit.recipe.foods]
+      .firstWhere((f) => f.isNotEmpty, orElse: () => best.foods);
   return Recommendation(
-    recipe: recipe,
+    recipe: best.copyWith(foods: foods),
     score: (1 - miss).clamp(0.0, 1.0),
     reasons: [for (final (_, hit) in sorted) ...hit.reasons],
   );
@@ -645,10 +664,14 @@ Set<String> _features(RecipeSummary recipe) => {
 };
 
 /// How alike [a] and [b] are, 0 to 1: the Jaccard index of their foods and
-/// keywords, or of their keywords only if the foods of either are unknown
-/// (search results have none).
+/// keywords. If the foods of either are unknown (search results have none),
+/// of their keywords only, and 0 unless they share at least
+/// [RuleBasedRecommendationProvider._minSharedKeywords].
 double _similarity(RecipeSummary a, RecipeSummary b) {
   if (a.foods.isEmpty || b.foods.isEmpty) {
+    final theirs = {for (final k in b.keywords) k.id};
+    final shared = a.keywords.where((k) => theirs.contains(k.id)).length;
+    if (shared < RuleBasedRecommendationProvider._minSharedKeywords) return 0;
     return _jaccard(
       {for (final k in a.keywords) 'k${k.id}'},
       {for (final k in b.keywords) 'k${k.id}'},
