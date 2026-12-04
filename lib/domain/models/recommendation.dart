@@ -46,7 +46,7 @@ sealed class RecommendationReason with _$RecommendationReason {
     DateTime date,
   ) = CookedRecentlyBy;
 
-  /// It resembles [recipe], which the current user cooked recently.
+  /// It resembles [recipe], which the current user rated highly.
   const factory RecommendationReason.similarTo(RecipeSummary recipe) =
       SimilarTo;
 

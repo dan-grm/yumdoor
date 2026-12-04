@@ -3482,10 +3482,10 @@ abstract class AppLocalizations {
   /// **'{name} hat das {count, plural, =1{letzte Woche} other{vor {count} Wochen}} gekocht'**
   String reasonCookedByWeeks(String name, int count);
 
-  /// Reason of a recommendation: it resembles a recipe the user cooked recently.
+  /// Reason of a recommendation: it resembles a recipe the user rated highly (4 stars or more).
   ///
   /// In de, this message translates to:
-  /// **'Ähnlich wie {recipe}'**
+  /// **'Weil dir „{recipe}“ geschmeckt hat'**
   String reasonSimilarTo(String recipe);
 
   /// Heading of the section on the start screen that shows what other users cooked lately.

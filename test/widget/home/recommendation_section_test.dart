@@ -178,7 +178,10 @@ void main() {
     expect(reason('4,5 ★ · 3 Wochen nicht gekocht'), findsOneWidget);
     expect(find.text('Kürbiscurry'), findsOneWidget);
     expect(find.text('Anna hat das gestern gekocht'), findsOneWidget);
-    expect(find.text('Ähnlich wie Kürbis-Risotto'), findsOneWidget);
+    expect(
+      find.text('Weil dir „Kürbis-Risotto“ geschmeckt hat'),
+      findsOneWidget,
+    );
     expect(find.text('Weil Freitag ist'), findsOneWidget);
     // Only the first reason; the list screen has all of them.
     expect(find.text('Passt zum November'), findsNothing);

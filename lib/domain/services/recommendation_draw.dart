@@ -86,6 +86,28 @@ List<Recommendation> drawRecommendations(
 int recommendationSeed(CalendarDay day, int round) =>
     _hash([day.year, day.month, day.day, round]);
 
+/// [items] in a random order decided by [seed] and each item's [idOf], the
+/// same on every platform and run, whatever the order of [items]. Unrelated
+/// to the order [drawRecommendations] gives the same ids for the same seed.
+List<T> seededShuffle<T>(
+  Iterable<T> items, {
+  required int seed,
+  required int Function(T item) idOf,
+}) {
+  final keyed =
+      [
+        for (final item in items)
+          (item, idOf(item), _hash([seed, _shuffleSalt, idOf(item)])),
+      ]..sort((a, b) {
+        final byKey = a.$3.compareTo(b.$3);
+        return byKey != 0 ? byKey : a.$2.compareTo(b.$2);
+      });
+  return [for (final (item, _, _) in keyed) item];
+}
+
+/// Tells the keys of [seededShuffle] from those of [drawRecommendations].
+const _shuffleSalt = 0x5eed;
+
 /// The Efraimidis–Spirakis key of a recipe: `ln(u) / weight`, with `u` in
 /// (0, 1) from [seed] and [recipeId]. The recipes with the highest keys are
 /// a weighted draw without replacement. Scores of 0 or less count as a tiny

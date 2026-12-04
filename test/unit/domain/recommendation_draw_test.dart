@@ -177,4 +177,22 @@ void main() {
       throwsRangeError,
     );
   });
+
+  group('seededShuffle', () {
+    List<int> shuffle(Iterable<int> items, int seed) =>
+        seededShuffle(items, seed: seed, idOf: (id) => id);
+
+    test('keeps every item', () {
+      expect(shuffle([1, 2, 3, 4, 5], 7), unorderedEquals([1, 2, 3, 4, 5]));
+    });
+
+    test('depends on the seed, not on the order of the items', () {
+      final items = [for (var i = 1; i <= 8; i++) i];
+      expect(shuffle(items.reversed, 7), shuffle(items, 7));
+      final orders = {
+        for (var seed = 0; seed < 10; seed++) shuffle(items, seed).join(','),
+      };
+      expect(orders.length, greaterThan(5));
+    });
+  });
 }

@@ -2310,7 +2310,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String reasonSimilarTo(String recipe) {
-    return 'Ähnlich wie $recipe';
+    return 'Weil dir „$recipe“ geschmeckt hat';
   }
 
   @override

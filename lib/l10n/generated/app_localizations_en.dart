@@ -2301,7 +2301,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String reasonSimilarTo(String recipe) {
-    return 'Similar to $recipe';
+    return 'Because you liked “$recipe”';
   }
 
   @override
