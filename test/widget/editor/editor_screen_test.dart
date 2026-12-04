@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yumdoor/app/recommendation_memory_store.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/app/session.dart';
@@ -82,6 +83,11 @@ void main() {
         offlineCacheProvider.overrideWithValue(FakeOfflineCache()),
         // Nobody logged in, unless a test logs in.
         tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+        // The recipe screen below records the opening for the suggestions;
+        // without this that would start the session.
+        recommendationMemoryStoreProvider.overrideWith(
+          (ref) => Future.error(StateError('Not logged in')),
+        ),
       ],
       routes: [
         GoRoute(path: '/', redirect: (context, state) => '/search'),

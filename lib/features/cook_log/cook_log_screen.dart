@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
+import '../../domain/models/calendar_day.dart';
 import '../../domain/models/cook_log.dart';
 import '../../domain/models/recipe.dart';
 import '../../l10n/formatting.dart';
@@ -19,6 +21,7 @@ import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/cook_history_providers.dart';
 import '../recipe/recipe_providers.dart';
+import '../recommendations/recommendation_providers.dart';
 import 'cook_log_actions.dart';
 
 /// Outline width of the comment field (mockup 08-fertig-gekocht).
@@ -323,6 +326,10 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
           ),
         );
       } else {
+        final memory = ref.read(
+          recommendationMemoryControllerProvider.notifier,
+        );
+        final today = CalendarDay.of(ref.read(clockProvider)());
         await repository.create(
           NewCookLog(
             recipeId: recipeId,
@@ -335,6 +342,8 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
                 : _cookedAt,
           ),
         );
+        // Cooking it ends its pause as a suggestion.
+        unawaited(memory.recordOpened(recipeId, today));
       }
     } on Failure catch (failure) {
       if (mounted) {

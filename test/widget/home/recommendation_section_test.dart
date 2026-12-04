@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
+import 'package:yumdoor/app/recommendation_memory_store.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
+import 'package:yumdoor/domain/models/recommendation_memory.dart';
 import 'package:yumdoor/domain/models/seasonal_keywords.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/services/recommendation_provider.dart';
@@ -52,6 +55,17 @@ class _FakeRecommender implements RecommendationProvider {
     if (gate case final gate?) await gate.future;
     if (failure case final failure?) throw failure;
     return builder?.call(context) ?? result;
+  }
+}
+
+/// Counts the writes per key.
+class _CountingLocalStore extends InMemoryLocalStore {
+  final writes = <String, int>{};
+
+  @override
+  void write(String key, String value) {
+    writes[key] = (writes[key] ?? 0) + 1;
+    super.write(key, value);
   }
 }
 
@@ -376,6 +390,63 @@ void main() {
     expect(reason('4 ★'), findsOneWidget);
     expect(find.text('Anna hat das letzte Woche gekocht'), findsOneWidget);
     expect(find.text('3 Monate nicht gekocht'), findsOneWidget);
+  });
+
+  group('records suggestions as shown', () {
+    final memoryKey = LocalRecommendationMemoryStore.keyFor(testServerUrl, 1);
+    final today = CalendarDay(2026, 11, 18);
+
+    RecommendationMemory memory() =>
+        RecommendationMemory.fromJson(store.read(memoryKey) ?? '') ??
+        const RecommendationMemory.empty();
+
+    testWidgets('once per recipe and day, when on screen', (tester) async {
+      final counting = _CountingLocalStore();
+      store = counting;
+      await pumpHome(tester, seasonal: withSeason);
+
+      // The first card is on screen, the last one not yet.
+      expect(memory().shownDays(31), [today]);
+      expect(memory().shownDays(34), isEmpty);
+
+      await tester.drag(find.text('Linseneintopf'), const Offset(-1000, 0));
+      await tester.pumpAndSettle();
+      for (final id in [31, 32, 33, 34]) {
+        expect(memory().shownDays(id), [today], reason: '$id');
+      }
+      expect(counting.writes[memoryKey], 4);
+
+      // Shown again the same day: another tab and back, and the list.
+      await tester.tap(find.text('Einkauf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mehr'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RecommendationsScreen), findsOneWidget);
+      for (final id in [31, 32, 33, 34]) {
+        expect(memory().shownDays(id), [today], reason: '$id');
+      }
+      expect(counting.writes[memoryKey], 4);
+
+      // The next day counts again.
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      now = DateTime(2026, 11, 19, 8);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(memory().shownDays(31), [today, today.addDays(1)]);
+    });
+
+    testWidgets('not while offline', (tester) async {
+      await pumpHome(
+        tester,
+        seasonal: withSeason,
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+
+      expect(memory().isEmpty, isTrue);
+    });
   });
 
   group('other suggestions', () {

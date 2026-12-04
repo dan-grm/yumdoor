@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
+import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
+import '../../domain/models/calendar_day.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_step.dart';
 import '../../domain/services/scaling_service.dart';
@@ -27,6 +30,7 @@ import '../cook_log/cook_log_screen.dart';
 import '../cooking/cooking_screen.dart';
 import '../editor/editor_screen.dart';
 import '../planner/plan_sheet.dart';
+import '../recommendations/recommendation_providers.dart';
 import '../shell/app_shell.dart';
 import 'cook_history_section.dart';
 import 'ingredient_lines.dart';
@@ -103,6 +107,20 @@ class _RecipeView extends ConsumerStatefulWidget {
 
 class _RecipeViewState extends ConsumerState<_RecipeView> {
   late int _servings = widget.servings ?? math.max(widget.recipe.servings, 1);
+
+  @override
+  void initState() {
+    super.initState();
+    // Opening a recipe ends its pause as a suggestion.
+    unawaited(
+      ref
+          .read(recommendationMemoryControllerProvider.notifier)
+          .recordOpened(
+            widget.recipe.id,
+            CalendarDay.of(ref.read(clockProvider)()),
+          ),
+    );
+  }
 
   /// Whether the ingredients are being put on the shopping list.
   var _shopping = false;

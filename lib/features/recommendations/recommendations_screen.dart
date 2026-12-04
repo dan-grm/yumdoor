@@ -16,6 +16,7 @@ import '../common/up_scope.dart';
 import '../recipe/recipe_screen.dart';
 import 'reason_text.dart';
 import 'recommendation_providers.dart';
+import 'shown_recorder.dart';
 
 /// Where [RecommendationsScreen] is.
 const recommendationsPath = '/recommendations';
@@ -56,22 +57,26 @@ class RecommendationsScreen extends ConsumerWidget {
       AsyncData(:final value) => [
         for (final (i, recommendation) in value.indexed) ...[
           if (i > 0) SizedBox(height: t.space3),
-          RecipeCard(
-            title: recommendation.recipe.name,
-            image: recommendation.recipe.image,
-            onTap: () => unawaited(
-              context.push(recipeLocation(recommendation.recipe.id)),
-            ),
-            meta: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final line in reasonLines(
-                  context,
-                  recommendation.reasons,
-                  today,
-                ))
-                  ReasonText(line),
-              ],
+          ShownRecorder(
+            recipeId: recommendation.recipe.id,
+            day: today,
+            child: RecipeCard(
+              title: recommendation.recipe.name,
+              image: recommendation.recipe.image,
+              onTap: () => unawaited(
+                context.push(recipeLocation(recommendation.recipe.id)),
+              ),
+              meta: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final line in reasonLines(
+                    context,
+                    recommendation.reasons,
+                    today,
+                  ))
+                    ReasonText(line),
+                ],
+              ),
             ),
           ),
         ],
