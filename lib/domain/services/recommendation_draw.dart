@@ -18,6 +18,12 @@ enum RecommendationKind {
   /// [SimilarTo].
   similarTo,
 
+  /// [NeverCooked].
+  neverCooked,
+
+  /// [NewlyAdded].
+  newlyAdded,
+
   /// [FreeTextReason], or no reason at all.
   other;
 
@@ -28,6 +34,8 @@ enum RecommendationKind {
         InSeason() => inSeason,
         CookedRecentlyBy() => cookedRecentlyBy,
         SimilarTo() => similarTo,
+        NeverCooked() => neverCooked,
+        NewlyAdded() => newlyAdded,
         FreeTextReason() || null => other,
       };
 }

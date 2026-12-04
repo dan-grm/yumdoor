@@ -3488,6 +3488,18 @@ abstract class AppLocalizations {
   /// **'Weil dir „{recipe}“ geschmeckt hat'**
   String reasonSimilarTo(String recipe);
 
+  /// Reason of a recommendation: the user has never cooked it.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nie gekocht'**
+  String get reasonNeverCooked;
+
+  /// Reason of a recommendation: it was added to the collection lately (and the user hasn't cooked it yet); date is the day it was added without the year, e.g. '12. Nov.'.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu seit {date}'**
+  String reasonNewlyAdded(String date);
+
   /// Heading of the section on the start screen that shows what other users cooked lately.
   ///
   /// In de, this message translates to:

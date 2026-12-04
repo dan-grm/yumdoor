@@ -362,7 +362,7 @@ extension RecommendationReasonPatterns on RecommendationReason {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HighlyRated value)?  highlyRated,TResult Function( NotCookedSince value)?  notCookedSince,TResult Function( InSeason value)?  inSeason,TResult Function( CookedRecentlyBy value)?  cookedRecentlyBy,TResult Function( SimilarTo value)?  similarTo,TResult Function( FreeTextReason value)?  freeText,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HighlyRated value)?  highlyRated,TResult Function( NotCookedSince value)?  notCookedSince,TResult Function( InSeason value)?  inSeason,TResult Function( CookedRecentlyBy value)?  cookedRecentlyBy,TResult Function( SimilarTo value)?  similarTo,TResult Function( NeverCooked value)?  neverCooked,TResult Function( NewlyAdded value)?  newlyAdded,TResult Function( FreeTextReason value)?  freeText,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
@@ -370,7 +370,9 @@ return highlyRated(_that);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that);case InSeason() when inSeason != null:
 return inSeason(_that);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that);case SimilarTo() when similarTo != null:
-return similarTo(_that);case FreeTextReason() when freeText != null:
+return similarTo(_that);case NeverCooked() when neverCooked != null:
+return neverCooked(_that);case NewlyAdded() when newlyAdded != null:
+return newlyAdded(_that);case FreeTextReason() when freeText != null:
 return freeText(_that);case _:
   return orElse();
 
@@ -389,7 +391,7 @@ return freeText(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HighlyRated value)  highlyRated,required TResult Function( NotCookedSince value)  notCookedSince,required TResult Function( InSeason value)  inSeason,required TResult Function( CookedRecentlyBy value)  cookedRecentlyBy,required TResult Function( SimilarTo value)  similarTo,required TResult Function( FreeTextReason value)  freeText,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HighlyRated value)  highlyRated,required TResult Function( NotCookedSince value)  notCookedSince,required TResult Function( InSeason value)  inSeason,required TResult Function( CookedRecentlyBy value)  cookedRecentlyBy,required TResult Function( SimilarTo value)  similarTo,required TResult Function( NeverCooked value)  neverCooked,required TResult Function( NewlyAdded value)  newlyAdded,required TResult Function( FreeTextReason value)  freeText,}){
 final _that = this;
 switch (_that) {
 case HighlyRated():
@@ -397,7 +399,9 @@ return highlyRated(_that);case NotCookedSince():
 return notCookedSince(_that);case InSeason():
 return inSeason(_that);case CookedRecentlyBy():
 return cookedRecentlyBy(_that);case SimilarTo():
-return similarTo(_that);case FreeTextReason():
+return similarTo(_that);case NeverCooked():
+return neverCooked(_that);case NewlyAdded():
+return newlyAdded(_that);case FreeTextReason():
 return freeText(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -412,7 +416,7 @@ return freeText(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HighlyRated value)?  highlyRated,TResult? Function( NotCookedSince value)?  notCookedSince,TResult? Function( InSeason value)?  inSeason,TResult? Function( CookedRecentlyBy value)?  cookedRecentlyBy,TResult? Function( SimilarTo value)?  similarTo,TResult? Function( FreeTextReason value)?  freeText,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HighlyRated value)?  highlyRated,TResult? Function( NotCookedSince value)?  notCookedSince,TResult? Function( InSeason value)?  inSeason,TResult? Function( CookedRecentlyBy value)?  cookedRecentlyBy,TResult? Function( SimilarTo value)?  similarTo,TResult? Function( NeverCooked value)?  neverCooked,TResult? Function( NewlyAdded value)?  newlyAdded,TResult? Function( FreeTextReason value)?  freeText,}){
 final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
@@ -420,7 +424,9 @@ return highlyRated(_that);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that);case InSeason() when inSeason != null:
 return inSeason(_that);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that);case SimilarTo() when similarTo != null:
-return similarTo(_that);case FreeTextReason() when freeText != null:
+return similarTo(_that);case NeverCooked() when neverCooked != null:
+return neverCooked(_that);case NewlyAdded() when newlyAdded != null:
+return newlyAdded(_that);case FreeTextReason() when freeText != null:
 return freeText(_that);case _:
   return null;
 
@@ -438,14 +444,16 @@ return freeText(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double rating)?  highlyRated,TResult Function( DateTime date)?  notCookedSince,TResult Function( Keyword keyword)?  inSeason,TResult Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult Function( RecipeSummary recipe)?  similarTo,TResult Function( String text)?  freeText,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double rating)?  highlyRated,TResult Function( DateTime date)?  notCookedSince,TResult Function( Keyword keyword)?  inSeason,TResult Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult Function( RecipeSummary recipe)?  similarTo,TResult Function()?  neverCooked,TResult Function( DateTime date)?  newlyAdded,TResult Function( String text)?  freeText,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
 return highlyRated(_that.rating);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that.date);case InSeason() when inSeason != null:
 return inSeason(_that.keyword);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo() when similarTo != null:
-return similarTo(_that.recipe);case FreeTextReason() when freeText != null:
+return similarTo(_that.recipe);case NeverCooked() when neverCooked != null:
+return neverCooked();case NewlyAdded() when newlyAdded != null:
+return newlyAdded(_that.date);case FreeTextReason() when freeText != null:
 return freeText(_that.text);case _:
   return orElse();
 
@@ -464,14 +472,16 @@ return freeText(_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double rating)  highlyRated,required TResult Function( DateTime date)  notCookedSince,required TResult Function( Keyword keyword)  inSeason,required TResult Function( UserRef user,  DateTime date)  cookedRecentlyBy,required TResult Function( RecipeSummary recipe)  similarTo,required TResult Function( String text)  freeText,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double rating)  highlyRated,required TResult Function( DateTime date)  notCookedSince,required TResult Function( Keyword keyword)  inSeason,required TResult Function( UserRef user,  DateTime date)  cookedRecentlyBy,required TResult Function( RecipeSummary recipe)  similarTo,required TResult Function()  neverCooked,required TResult Function( DateTime date)  newlyAdded,required TResult Function( String text)  freeText,}) {final _that = this;
 switch (_that) {
 case HighlyRated():
 return highlyRated(_that.rating);case NotCookedSince():
 return notCookedSince(_that.date);case InSeason():
 return inSeason(_that.keyword);case CookedRecentlyBy():
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo():
-return similarTo(_that.recipe);case FreeTextReason():
+return similarTo(_that.recipe);case NeverCooked():
+return neverCooked();case NewlyAdded():
+return newlyAdded(_that.date);case FreeTextReason():
 return freeText(_that.text);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -486,14 +496,16 @@ return freeText(_that.text);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double rating)?  highlyRated,TResult? Function( DateTime date)?  notCookedSince,TResult? Function( Keyword keyword)?  inSeason,TResult? Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult? Function( RecipeSummary recipe)?  similarTo,TResult? Function( String text)?  freeText,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double rating)?  highlyRated,TResult? Function( DateTime date)?  notCookedSince,TResult? Function( Keyword keyword)?  inSeason,TResult? Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult? Function( RecipeSummary recipe)?  similarTo,TResult? Function()?  neverCooked,TResult? Function( DateTime date)?  newlyAdded,TResult? Function( String text)?  freeText,}) {final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
 return highlyRated(_that.rating);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that.date);case InSeason() when inSeason != null:
 return inSeason(_that.keyword);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo() when similarTo != null:
-return similarTo(_that.recipe);case FreeTextReason() when freeText != null:
+return similarTo(_that.recipe);case NeverCooked() when neverCooked != null:
+return neverCooked();case NewlyAdded() when newlyAdded != null:
+return newlyAdded(_that.date);case FreeTextReason() when freeText != null:
 return freeText(_that.text);case _:
   return null;
 
@@ -869,6 +881,106 @@ $RecipeSummaryCopyWith<$Res> get recipe {
     return _then(_self.copyWith(recipe: value));
   });
 }
+}
+
+/// @nodoc
+
+
+class NeverCooked implements RecommendationReason {
+  const NeverCooked();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is NeverCooked);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RecommendationReason.neverCooked()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class NewlyAdded implements RecommendationReason {
+  const NewlyAdded(this.date);
+  
+
+ final  DateTime date;
+
+/// Create a copy of RecommendationReason
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$NewlyAddedCopyWith<NewlyAdded> get copyWith => _$NewlyAddedCopyWithImpl<NewlyAdded>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is NewlyAdded&&(identical(other.date, date) || other.date == date));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,date);
+}
+
+@override
+String toString() {
+    return 'RecommendationReason.newlyAdded(date: $date)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $NewlyAddedCopyWith<$Res> implements $RecommendationReasonCopyWith<$Res> {
+  factory $NewlyAddedCopyWith(NewlyAdded value, $Res Function(NewlyAdded) _then) = _$NewlyAddedCopyWithImpl;
+@useResult
+$Res call({
+ DateTime date
+});
+
+
+
+
+}
+/// @nodoc
+class _$NewlyAddedCopyWithImpl<$Res>
+    implements $NewlyAddedCopyWith<$Res> {
+  _$NewlyAddedCopyWithImpl(this._self, this._then);
+
+  final NewlyAdded _self;
+  final $Res Function(NewlyAdded) _then;
+
+/// Create a copy of RecommendationReason
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? date = null,}) {
+  return _then(NewlyAdded(
+null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
 }
 
 /// @nodoc

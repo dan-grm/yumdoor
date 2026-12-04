@@ -45,7 +45,13 @@ class _CountingRecommender implements RecommendationProvider {
 
 void main() {
   const autumn = Keyword(id: 3, name: 'Herbst');
-  const soup = Recipe(id: 1, name: 'Kürbissuppe', keywords: [autumn]);
+  // Cooked, so only the seasonal mapping brings it up.
+  final soup = Recipe(
+    id: 1,
+    name: 'Kürbissuppe',
+    keywords: const [autumn],
+    lastCooked: DateTime(2026, 1, 10),
+  );
 
   test('the start screen shows one block of the variety cap', () {
     expect(

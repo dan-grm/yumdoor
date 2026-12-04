@@ -9,6 +9,7 @@ import '../models/recipe_query.dart';
 import '../models/recipe_sort.dart';
 import '../models/recipe_summary.dart';
 import '../models/recommendation.dart';
+import '../models/result_page.dart';
 import '../models/seasonal_keywords.dart';
 import '../models/user_ref.dart';
 import '../repositories/cook_log_repository.dart';
@@ -35,6 +36,14 @@ import 'recommendation_provider.dart';
 ///   the last [ownCookedWithinDays] days or planned this week first, so they
 ///   rotate (among the newest [_likedSearchSize] of them). Users who
 ///   rate nothing get no similar recipes.
+/// - **Never cooked:** the current user never cooked it (Tandoor's
+///   `timescooked=0`, which counts only the user's own cook log). The
+///   candidates rotate: each day and round take one page of
+///   [_neverCookedPageSize] of them, newest first, chosen by the seed, and
+///   [_searchSize] of that page in a seeded order.
+/// - **Newly added:** added to the space in the last [newlyAddedWithinDays]
+///   days, today included, and never cooked by the user (`createdon_gte`
+///   with `timescooked=0`), newest first.
 ///
 /// Recipes planned this week and recipes the user cooked in the last
 /// [ownCookedWithinDays] days are left out. Each rule gives a score from 0
@@ -105,8 +114,27 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   /// [varietyAfterCookingDays] days is multiplied by.
   static const varietyAfterCookingFactor = 0.3;
 
+  /// How far back a recipe counts as newly added, in days, today included.
+  static const newlyAddedWithinDays = 30;
+
+  /// The score of a recipe the user never cooked: below every other rule,
+  /// as there are usually many, so they mix in rather than take over.
+  static const neverCookedScore = 0.15;
+
+  /// The score of a recipe added today, falling evenly towards
+  /// [newlyAddedOldestScore] for one added [newlyAddedWithinDays] days ago:
+  /// below highly rated (0.3 and up), as a new recipe is still untried.
+  static const newlyAddedScore = 0.25;
+
+  /// See [newlyAddedScore].
+  static const newlyAddedOldestScore = 0.15;
+
   /// How many candidates each search rule considers.
   static const _searchSize = 20;
+
+  /// How many never-cooked recipes, one page of them, the never-cooked rule
+  /// draws its [_searchSize] candidates from per day and round.
+  static const _neverCookedPageSize = 100;
 
   /// How many recipes each search of the similarity rule considers. Its
   /// "any of these foods" search matches most recipes (salt, onions).
@@ -172,6 +200,8 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       _attempt(() => _inSeason(today)),
       fromRecent((logs) => _cookedByOthers(logs, context)),
       _attempt(() => _similar(recent, context)),
+      _attempt(() => _neverCooked(context)),
+      _attempt(() => _newlyAdded(today)),
     ]);
     final failures = [for (final outcome in outcomes) ?outcome.failure];
     if (failures.length == outcomes.length) throw failures.first;
@@ -262,10 +292,81 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   Future<List<RecipeSummary>> _search(
     RecipeQuery query, {
     int pageSize = _searchSize,
+  }) async => (await _searchPage(query, pageSize: pageSize)).items;
+
+  /// Like [_search], the whole page.
+  Future<ResultPage<RecipeSummary>> _searchPage(
+    RecipeQuery query, {
+    int page = 1,
+    required int pageSize,
   }) async {
-    final page = await recipes.search(query, pageSize: pageSize);
-    if (page.fromCache) throw const OfflineFailure();
-    return page.items;
+    final result = await recipes.search(query, page: page, pageSize: pageSize);
+    if (result.fromCache) throw const OfflineFailure();
+    return result;
+  }
+
+  /// [_searchSize] recipes the user never cooked, drawn per day and round:
+  /// from one page of them chosen by the seed (with the one before it, if
+  /// that is the short last page), in a seeded order.
+  Future<List<_Hit>> _neverCooked(RecommendationContext context) async {
+    // By creation, which has no ties, so the pages don't overlap.
+    const query = RecipeQuery(neverCooked: true, sort: RecipeSort.newest);
+    final seed = recommendationSeed(context.today, context.round);
+    final first = await _searchPage(query, pageSize: _neverCookedPageSize);
+    final pages = (first.totalCount / _neverCookedPageSize).ceil();
+    var found = first.items;
+    final page = pages > 1 ? seed % pages + 1 : 1;
+    if (page > 1) {
+      Future<List<RecipeSummary>> load(int page) async => page == 1
+          ? first.items
+          : (await _searchPage(
+              query,
+              page: page,
+              pageSize: _neverCookedPageSize,
+            )).items;
+      found = await load(page);
+      if (found.length < _searchSize) {
+        found = [...await load(page - 1), ...found];
+      }
+    }
+    final picked = seededShuffle(
+      found,
+      seed: seed,
+      idOf: (recipe) => recipe.id,
+    ).take(_searchSize);
+    return [
+      for (final recipe in picked)
+        _Hit(recipe, neverCookedScore, const [
+          RecommendationReason.neverCooked(),
+        ]),
+    ];
+  }
+
+  /// Added in the last [newlyAddedWithinDays] days and never cooked by the
+  /// user, newest first.
+  Future<List<_Hit>> _newlyAdded(CalendarDay today) async {
+    final found = await _search(
+      RecipeQuery(
+        // Tandoor compares the day in its own time zone, so one day more;
+        // the dates are checked on this device's calendar below.
+        createdAfter: today.addDays(-newlyAddedWithinDays).atLocalTime(),
+        neverCooked: true,
+        sort: RecipeSort.newest,
+      ),
+    );
+    return [
+      for (final recipe in found)
+        if (recipe.createdAt case final created?
+            when _daysAgo(created, today) < newlyAddedWithinDays)
+          _Hit(
+            recipe,
+            newlyAddedScore -
+                (newlyAddedScore - newlyAddedOldestScore) *
+                    _daysAgo(created, today) /
+                    newlyAddedWithinDays,
+            [RecommendationReason.newlyAdded(created)],
+          ),
+    ];
   }
 
   /// Highly rated by the user and not cooked for [notCookedForDays] days.

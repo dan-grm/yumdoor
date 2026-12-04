@@ -390,7 +390,8 @@ class Recommendation {                    // domain/models/recommendation.dart (
 }
 
 sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSince(date), inSeason(keyword),
-                                          // cookedRecentlyBy(user, date), similarTo(recipe), freeText(text)
+                                          // cookedRecentlyBy(user, date), similarTo(recipe), neverCooked(),
+                                          // newlyAdded(date), freeText(text)
 ```
 
 - `RecommendationContext` carries the day (`CalendarDay`), the current user's id, this week's meal plans, the
@@ -417,6 +418,19 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     search results carry no ingredients, so the best by keywords are loaded the same way. At most 8 recipes are
     loaded in all, sources first. The rule makes at most 3 searches and 8 recipe requests (before #202, when it compared with the
     last cooked recipes and repeated what the user just ate, 2 and 8). It runs without the cook log too.
+  - **Never cooked** ("Noch nie gekocht", reason `neverCooked`): recipes the user never cooked (`timescooked=0`,
+    which counts only the user's own cook log). The candidates rotate per day and round: of the never-cooked recipes
+    by `created_at` (no ties, so pages don't overlap), the page of 100 chosen by the draw's seed (plus the page
+    before it when that is the short last page), then 20 of them in a seeded order (`seededShuffle`). One search,
+    two or three in a collection of more than 100 never-cooked recipes. Score 0.15 (`neverCookedScore`), the lowest
+    of all rules: there are usually many, so they mix in rather than take over.
+  - **Newly added** ("Neu seit 12. Nov.", reason `newlyAdded(createdAt)`): recipes added in the last 30 days, today
+    included (`newlyAddedWithinDays`), and never cooked by the user (`createdon_gte` with `timescooked=0`, newest 20).
+    Tandoor compares the day in its own time zone, so the search asks for one day more and the dates are checked on
+    the device's calendar. Score 0.25 for one added today, falling evenly towards 0.15 at 30 days
+    (`newlyAddedScore`, `newlyAddedOldestScore`): below highly rated (0.3 and up). A new recipe is also found by
+    the never-cooked rule and then gets both reasons. `RecipeSummary.createdAt` carries the date
+    (`RecipeQuery.createdAfter` the filter; neither search links nor saved searches use it).
   - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking,
     the user's own recent cooking and which similarity sources were cooked lately or are already loaded; in a very
     active space older entries are missed.
@@ -437,7 +451,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     and list screens; the shuffle button on both raises it and is disabled offline and while loading. Pull to
     refresh reloads the data and keeps the round.
   - **Variety cap:** within each block of 10 places (1–10, 11–20) at most 3 suggestions share the kind of their
-    strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, other). Picks
+    strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, `neverCooked`,
+    `newlyAdded`, other). Picks
     come from the kinds still below the cap; only when none is left is the cap relaxed. The constants are
     `RuleBasedRecommendationProvider.varietyCap` and `varietyWindow`.
   - The rules run in parallel, each with at most 4 requests at once. A failing rule is left out; `recommend` throws

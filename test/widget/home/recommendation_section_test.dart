@@ -396,6 +396,26 @@ void main() {
     expect(find.text('3 Monate nicht gekocht'), findsOneWidget);
   });
 
+  testWidgets('words never cooked and newly added recipes', (tester) async {
+    recommender.result = [
+      Recommendation(
+        recipe: _recipe(43, 'Shakshuka'),
+        score: 0.25,
+        reasons: [RecommendationReason.newlyAdded(DateTime(2026, 11, 12, 9))],
+      ),
+      Recommendation(
+        recipe: _recipe(44, 'Ofengemüse'),
+        score: 0.15,
+        reasons: const [RecommendationReason.neverCooked()],
+      ),
+    ];
+    await pumpHome(tester, seasonal: withSeason);
+
+    expect(reason('Neu seit 12. Nov.'), findsOneWidget);
+    expect(reason('Noch nie gekocht'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('records suggestions as shown', () {
     final memoryKey = LocalRecommendationMemoryStore.keyFor(testServerUrl, 1);
     final today = CalendarDay(2026, 11, 18);

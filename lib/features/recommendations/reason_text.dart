@@ -64,6 +64,10 @@ String _text(
       ),
     },
     SimilarTo(:final recipe) => l10n.reasonSimilarTo(recipe.name),
+    NeverCooked() => l10n.reasonNeverCooked,
+    NewlyAdded(:final date) => l10n.reasonNewlyAdded(
+      DateFormat.MMMd(locale).format(date.toLocal()),
+    ),
     FreeTextReason(:final text) => text,
   };
 }
