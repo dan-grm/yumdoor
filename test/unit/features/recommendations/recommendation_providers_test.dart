@@ -25,6 +25,19 @@ void main() {
     );
   });
 
+  test('the round is per day, so it starts over on the next day', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final today = CalendarDay(2026, 11, 26);
+    final tomorrow = CalendarDay(2026, 11, 27);
+
+    container.read(recommendationRoundProvider(today).notifier).next();
+    container.read(recommendationRoundProvider(today).notifier).next();
+
+    expect(container.read(recommendationRoundProvider(today)), 2);
+    expect(container.read(recommendationRoundProvider(tomorrow)), 0);
+  });
+
   test('suggests with the rules and the current seasonal mapping', () async {
     final container = ProviderContainer(
       overrides: appOverrides(

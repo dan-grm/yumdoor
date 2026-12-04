@@ -3320,6 +3320,12 @@ abstract class AppLocalizations {
   /// **'Hinweis schließen'**
   String get homeSeasonalHintDismiss;
 
+  /// Tooltip and label of the button that shows a new mix of suggestions.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Vorschläge'**
+  String get suggestionsOther;
+
   /// Title of the screen listing all recommendations.
   ///
   /// In de, this message translates to:

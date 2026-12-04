@@ -874,6 +874,10 @@
   "homeSeasonalHint": "Tell us in the settings what is in season in which month. Then we can suggest fitting recipes.",
   "homeSeasonalHintOpen": "Set up seasons",
   "homeSeasonalHintDismiss": "Dismiss hint",
+  "suggestionsOther": "Other suggestions",
+  "@suggestionsOther": {
+    "description": "Tooltip and label of the button that shows a new mix of suggestions."
+  },
   "suggestionsTitle": "Suggestions",
   "suggestionsEmpty": "There are no suggestions today.",
   "reasonHighlyRated": "{rating} ★",

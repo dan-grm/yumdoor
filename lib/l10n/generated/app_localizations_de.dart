@@ -2171,6 +2171,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeSeasonalHintDismiss => 'Hinweis schließen';
 
   @override
+  String get suggestionsOther => 'Andere Vorschläge';
+
+  @override
   String get suggestionsTitle => 'Vorschläge';
 
   @override

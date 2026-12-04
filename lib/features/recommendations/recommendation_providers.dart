@@ -35,10 +35,22 @@ const recommendationCount = 20;
 /// so the cap holds on the start screen too.
 const homeRecommendationCount = 10;
 
+/// Which round of suggestions [day] is on: 0 until the user asks for other
+/// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+/// day (the day is the key). The start screen and the list screen share it.
+@Riverpod(keepAlive: true)
+class RecommendationRound extends _$RecommendationRound {
+  @override
+  int build(CalendarDay day) => 0;
+
+  /// Moves on to the next round, which recomputes the suggestions.
+  void next() => state++;
+}
+
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -48,6 +60,7 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   ref.listen(isOfflineProvider, (was, offline) {
     if (was == true && !offline) ref.invalidateSelf();
   });
+  final round = ref.watch(recommendationRoundProvider(day));
   final userId = await ref.watch(userRepositoryProvider).currentUserId();
   // So recipes planned this week aren't suggested. Without the plans the
   // suggestions are still worth showing.
@@ -63,7 +76,12 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   return ref
       .watch(recommenderProvider)
       .recommend(
-        RecommendationContext(today: day, userId: userId, mealPlans: plans),
+        RecommendationContext(
+          today: day,
+          userId: userId,
+          mealPlans: plans,
+          round: round,
+        ),
         limit: recommendationCount,
       );
 }
