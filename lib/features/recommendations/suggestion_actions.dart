@@ -67,29 +67,34 @@ Future<void> hideSuggestion(
   final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
   final controller = ref.read(recommendationMemoryControllerProvider.notifier);
-  final message = permanent
-      ? l10n.suggestionBlocked(recipe.name)
-      : l10n.suggestionSkipped(recipe.name);
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        persist: false,
-        duration: suggestionSnackBarDuration,
-        action: SnackBarAction(
-          label: l10n.suggestionUndo,
-          onPressed: () => unawaited(
-            permanent
-                ? controller.unblock(recipe.id, day)
-                : controller.undoSkip(recipe.id, day),
-          ),
+  final saved = permanent
+      ? await controller.block(recipe.id, day, name: recipe.name)
+      : await controller.skipToday(recipe.id, day);
+  if (!messenger.mounted) return;
+  messenger.clearSnackBars();
+  if (!saved) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.suggestionHideFailed), persist: false),
+    );
+    return;
+  }
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        permanent
+            ? l10n.suggestionBlocked(recipe.name)
+            : l10n.suggestionSkipped(recipe.name),
+      ),
+      persist: false,
+      duration: suggestionSnackBarDuration,
+      action: SnackBarAction(
+        label: l10n.suggestionUndo,
+        onPressed: () => unawaited(
+          permanent
+              ? controller.unblock(recipe.id, day)
+              : controller.undoSkip(recipe.id, day),
         ),
       ),
-    );
-  if (permanent) {
-    await controller.block(recipe.id, day, name: recipe.name);
-  } else {
-    await controller.skipToday(recipe.id, day);
-  }
+    ),
+  );
 }

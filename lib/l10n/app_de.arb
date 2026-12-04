@@ -3199,6 +3199,10 @@
       }
     }
   },
+  "suggestionHideFailed": "Das ließ sich gerade nicht speichern.",
+  "@suggestionHideFailed": {
+    "description": "Snackbar when hiding a suggestion could not be remembered."
+  },
   "suggestionUndo": "Rückgängig",
   "@suggestionUndo": {
     "description": "Snackbar action that takes back hiding a suggestion."

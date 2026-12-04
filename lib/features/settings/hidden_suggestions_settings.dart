@@ -25,7 +25,15 @@ class HiddenSuggestionsSettings extends ConsumerWidget {
     final l10n = context.l10n;
     final memory = ref.watch(recommendationMemoryControllerProvider).value;
     final today = CalendarDay.of(ref.watch(clockProvider)());
-    final blocked = [...?memory?.blocked]..sort();
+    String nameOf(int id) =>
+        memory?.blockedName(id) ?? l10n.settingsHiddenUnnamed('$id');
+    final blocked = [...?memory?.blocked]
+      ..sort((a, b) {
+        final byName = nameOf(a)
+            .toLowerCase()
+            .compareTo(nameOf(b).toLowerCase());
+        return byName != 0 ? byName : a.compareTo(b);
+      });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -44,7 +52,7 @@ class HiddenSuggestionsSettings extends ConsumerWidget {
           ),
         for (final id in blocked)
           _HiddenRow(
-            name: memory?.blockedName(id) ?? l10n.settingsHiddenUnnamed('$id'),
+            name: nameOf(id),
             onShow: () => unawaited(
               ref
                   .read(recommendationMemoryControllerProvider.notifier)
@@ -68,6 +76,9 @@ class HiddenSuggestionsSettings extends ConsumerWidget {
     CalendarDay today,
   ) async {
     final l10n = context.l10n;
+    final controller = ref.read(
+      recommendationMemoryControllerProvider.notifier,
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -90,9 +101,7 @@ class HiddenSuggestionsSettings extends ConsumerWidget {
       },
     );
     if (confirmed != true) return;
-    await ref
-        .read(recommendationMemoryControllerProvider.notifier)
-        .reset(today);
+    await controller.reset(today);
   }
 }
 

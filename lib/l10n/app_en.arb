@@ -885,6 +885,7 @@
   "suggestionBlock": "Don't suggest again",
   "suggestionSkipped": "{name} hidden for today.",
   "suggestionBlocked": "{name} won't be suggested again.",
+  "suggestionHideFailed": "That couldn't be saved right now.",
   "suggestionUndo": "Undo",
   "settingsHidden": "Hidden suggestions",
   "settingsHiddenBody": "We won't suggest these recipes any more. Only this device remembers it.",

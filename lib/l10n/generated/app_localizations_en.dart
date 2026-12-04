@@ -2192,6 +2192,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get suggestionHideFailed => 'That couldn\'t be saved right now.';
+
+  @override
   String get suggestionUndo => 'Undo';
 
   @override

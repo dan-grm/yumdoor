@@ -96,7 +96,7 @@ class RecommendationMemory {
     recipeId,
     (_recipes[recipeId] ?? const _Entry()).copyWith(
       blocked: true,
-      blockedName: name,
+      blockedName: name ?? _recipes[recipeId]?.blockedName,
     ),
   );
 
@@ -341,15 +341,15 @@ class _Entry {
     }
     final blocked = json['blocked'] ?? false;
     if (blocked is! bool) return null;
+    // Only for display, so a bad one doesn't cost the block.
     final name = json['blockedName'];
-    if (name != null && name is! String) return null;
     return _Entry(
       shown: shown.toList()..sort(),
       opened: day('opened'),
       pausedFrom: day('pausedFrom'),
       skipped: day('skipped'),
       blocked: blocked,
-      blockedName: blocked ? name as String? : null,
+      blockedName: blocked && name is String ? name : null,
     );
   }
 

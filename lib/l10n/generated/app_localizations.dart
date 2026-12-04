@@ -3368,6 +3368,12 @@ abstract class AppLocalizations {
   /// **'{name} wird nicht mehr vorgeschlagen.'**
   String suggestionBlocked(String name);
 
+  /// Snackbar when hiding a suggestion could not be remembered.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ließ sich gerade nicht speichern.'**
+  String get suggestionHideFailed;
+
   /// Snackbar action that takes back hiding a suggestion.
   ///
   /// In de, this message translates to:

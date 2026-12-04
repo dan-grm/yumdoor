@@ -185,6 +185,23 @@ void main() {
       expect(memory.unblock(soup).blockedName(soup), isNull);
     });
 
+    test('blocking again without a name keeps the name', () {
+      final memory = const RecommendationMemory.empty()
+          .block(soup, name: 'Suppe')
+          .block(soup);
+
+      expect(memory.blockedName(soup), 'Suppe');
+    });
+
+    test('a bad name does not cost the block', () {
+      final read = RecommendationMemory.fromJson(
+        '{"v": 1, "recipes": {"$soup": {"blocked": true, "blockedName": 5}}}',
+      );
+
+      expect(read?.blocked, {soup});
+      expect(read?.blockedName(soup), isNull);
+    });
+
     test('clear forgets everything', () {
       final memory = const RecommendationMemory.empty()
           .block(soup, name: 'Suppe')

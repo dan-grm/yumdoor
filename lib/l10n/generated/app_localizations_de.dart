@@ -2201,6 +2201,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get suggestionHideFailed => 'Das ließ sich gerade nicht speichern.';
+
+  @override
   String get suggestionUndo => 'Rückgängig';
 
   @override

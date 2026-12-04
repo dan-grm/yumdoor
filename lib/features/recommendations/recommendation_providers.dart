@@ -179,7 +179,7 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
       _update(day, (memory) => memory.recordOpened(recipeId, day));
 
   /// "Heute nicht": hides [recipeId] for the rest of [day].
-  Future<void> skipToday(int recipeId, CalendarDay day) =>
+  Future<bool> skipToday(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.skipToday(recipeId, day));
 
   /// Takes back [skipToday].
@@ -187,7 +187,7 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
       _update(day, (memory) => memory.undoSkip(recipeId));
 
   /// "Nicht mehr vorschlagen": hides [recipeId] until [unblock].
-  Future<void> block(int recipeId, CalendarDay day, {String? name}) =>
+  Future<bool> block(int recipeId, CalendarDay day, {String? name}) =>
       _update(day, (memory) => memory.block(recipeId, name: name));
 
   /// Takes back [block].
@@ -198,7 +198,8 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
   Future<void> reset(CalendarDay day) =>
       _update(day, (memory) => memory.clear());
 
-  Future<void> _update(
+  /// Whether the change is kept: `false` if the memory can't be loaded.
+  Future<bool> _update(
     CalendarDay day,
     RecommendationMemory Function(RecommendationMemory) change,
   ) async {
@@ -209,14 +210,15 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
       store = await ref.read(recommendationMemoryStoreProvider.future);
     } on Object {
       // Nobody is logged in, or the user can't be read: nothing to remember.
-      return;
+      return false;
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted) return false;
     final current = state.value ?? loaded;
     final updated = change(current).prune(day);
-    if (updated == current) return;
+    if (updated == current) return true;
     state = AsyncData(updated);
     store.save(updated);
+    return true;
   }
 }
 
