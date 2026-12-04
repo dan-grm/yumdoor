@@ -130,6 +130,19 @@ class RecommendationsScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            SizedBox(width: t.space3),
+                            RoundIconButton(
+                              icon: Icons.shuffle_rounded,
+                              label: l10n.suggestionsOther,
+                              onPressed: offline || suggestions.isLoading
+                                  ? null
+                                  : () => ref
+                                        .read(
+                                          recommendationRoundProvider(today)
+                                              .notifier,
+                                        )
+                                        .next(),
+                            ),
                           ],
                         ),
                         SizedBox(height: t.space5),

@@ -63,10 +63,123 @@ final class RecommenderProvider
 
 String _$recommenderHash() => r'aac9ac73ea628f1e466a20dab90be77936b888b1';
 
+/// Which round of suggestions [day] is on: 0 until the user asks for other
+/// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+/// day (the day is the key). The start screen and the list screen share it.
+
+@ProviderFor(RecommendationRound)
+final recommendationRoundProvider = RecommendationRoundFamily._();
+
+/// Which round of suggestions [day] is on: 0 until the user asks for other
+/// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+/// day (the day is the key). The start screen and the list screen share it.
+final class RecommendationRoundProvider
+    extends $NotifierProvider<RecommendationRound, int> {
+  /// Which round of suggestions [day] is on: 0 until the user asks for other
+  /// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+  /// day (the day is the key). The start screen and the list screen share it.
+  RecommendationRoundProvider._({
+    required RecommendationRoundFamily super.from,
+    required CalendarDay super.argument,
+  }) : super(
+         retry: null,
+         name: r'recommendationRoundProvider',
+         isAutoDispose: false,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$recommendationRoundHash();
+
+  @override
+  String toString() {
+    return r'recommendationRoundProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  RecommendationRound create() => RecommendationRound();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RecommendationRoundProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$recommendationRoundHash() =>
+    r'c8b434f2be5ba8126ba0f799aa1916002b9a0e0f';
+
+/// Which round of suggestions [day] is on: 0 until the user asks for other
+/// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+/// day (the day is the key). The start screen and the list screen share it.
+
+final class RecommendationRoundFamily extends $Family
+    with $ClassFamilyOverride<RecommendationRound, int, int, int, CalendarDay> {
+  RecommendationRoundFamily._()
+    : super(
+        retry: null,
+        name: r'recommendationRoundProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: false,
+      );
+
+  /// Which round of suggestions [day] is on: 0 until the user asks for other
+  /// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+  /// day (the day is the key). The start screen and the list screen share it.
+
+  RecommendationRoundProvider call(CalendarDay day) =>
+      RecommendationRoundProvider._(argument: day, from: this);
+
+  @override
+  String toString() => r'recommendationRoundProvider';
+}
+
+/// Which round of suggestions [day] is on: 0 until the user asks for other
+/// suggestions. Kept in memory, per day, so it starts over at 0 on the next
+/// day (the day is the key). The start screen and the list screen share it.
+
+abstract class _$RecommendationRound extends $Notifier<int> {
+  late final _$args = ref.$arg as CalendarDay;
+  CalendarDay get day => _$args;
+
+  int build(CalendarDay day);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -76,9 +189,9 @@ String _$recommenderHash() => r'aac9ac73ea628f1e466a20dab90be77936b888b1';
 final recommendationsProvider = RecommendationsFamily._();
 
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -95,9 +208,9 @@ final class RecommendationsProvider
         $FutureModifier<List<Recommendation>>,
         $FutureProvider<List<Recommendation>> {
   /// The suggestions for [day], in the order to show them, computed once per
-  /// day: the start screen and the list screen share them, and visiting either
+  /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
-  /// to refresh; the same data gives the same list all day); it also is when
+  /// to refresh; the same data gives the same list for a round); it also is when
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
   ///
@@ -146,12 +259,12 @@ final class RecommendationsProvider
   }
 }
 
-String _$recommendationsHash() => r'a0b5b2986df62da4c222fe1dd591eebe8563c5b1';
+String _$recommendationsHash() => r'26d2dfaf7336cb50c92fb792ae8f9a78a00c0ea5';
 
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -170,9 +283,9 @@ final class RecommendationsFamily extends $Family
       );
 
   /// The suggestions for [day], in the order to show them, computed once per
-  /// day: the start screen and the list screen share them, and visiting either
+  /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
-  /// to refresh; the same data gives the same list all day); it also is when
+  /// to refresh; the same data gives the same list for a round); it also is when
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
   ///

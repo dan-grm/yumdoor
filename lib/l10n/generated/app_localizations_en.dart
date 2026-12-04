@@ -2162,6 +2162,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSeasonalHintDismiss => 'Dismiss hint';
 
   @override
+  String get suggestionsOther => 'Other suggestions';
+
+  @override
   String get suggestionsTitle => 'Suggestions';
 
   @override

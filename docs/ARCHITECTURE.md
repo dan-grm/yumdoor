@@ -418,7 +418,9 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     hash (exact on the web too) of the recipe id and a seed from the day and `RecommendationContext.round`; picks go
     by key. The same day and round give the same list, another day or round an unrelated one, and a recipe that
     drops out during the day (cooked, planned) keeps the others in their order (only the cap below may move one
-    up).
+    up). The round is `RecommendationRound`, kept in memory per day (a new day starts at 0) and shared by the start
+    and list screens; the shuffle button on both raises it and is disabled offline and while loading. Pull to
+    refresh reloads the data and keeps the round.
   - **Variety cap:** within each block of 10 places (1–10, 11–20) at most 3 suggestions share the kind of their
     strongest reason (`similarTo`, `inSeason`, `highlyRated`/`notCookedSince`, `cookedRecentlyBy`, other). Picks
     come from the kinds still below the cap; only when none is left is the cap relaxed. The constants are

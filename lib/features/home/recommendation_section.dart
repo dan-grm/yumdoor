@@ -83,6 +83,16 @@ class RecommendationSection extends ConsumerWidget {
                 ),
               ),
               if (suggestions.hasValue)
+                RoundIconButton(
+                  icon: Icons.shuffle_rounded,
+                  label: l10n.suggestionsOther,
+                  onPressed: suggestions.isLoading
+                      ? null
+                      : () => ref
+                            .read(recommendationRoundProvider(today).notifier)
+                            .next(),
+                ),
+              if (suggestions.hasValue)
                 TextButton(
                   onPressed: () => unawaited(context.push(recommendationsPath)),
                   child: Text(

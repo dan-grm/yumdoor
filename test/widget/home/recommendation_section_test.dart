@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
@@ -35,6 +36,9 @@ class _FakeRecommender implements RecommendationProvider {
   final contexts = <RecommendationContext>[];
   final limits = <int>[];
 
+  /// Answers instead of [result] when set.
+  List<Recommendation> Function(RecommendationContext)? builder;
+
   @override
   String get id => 'fake';
 
@@ -47,7 +51,7 @@ class _FakeRecommender implements RecommendationProvider {
     limits.add(limit);
     if (gate case final gate?) await gate.future;
     if (failure case final failure?) throw failure;
-    return result;
+    return builder?.call(context) ?? result;
   }
 }
 
@@ -372,6 +376,87 @@ void main() {
     expect(reason('4 ★'), findsOneWidget);
     expect(find.text('Anna hat das letzte Woche gekocht'), findsOneWidget);
     expect(find.text('3 Monate nicht gekocht'), findsOneWidget);
+  });
+
+  group('other suggestions', () {
+    // A different list for every round.
+    void byRound() {
+      recommender.builder = (context) => [
+        Recommendation(
+          recipe: _recipe(200 + context.round, 'Runde ${context.round}'),
+          score: 0.5,
+        ),
+      ];
+    }
+
+    testWidgets('shows another list, on both screens', (tester) async {
+      byRound();
+      await pumpHome(tester, seasonal: withSeason);
+      expect(find.text('Runde 0'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Andere Vorschläge'));
+      await tester.pumpAndSettle();
+      expect(find.text('Runde 0'), findsNothing);
+      expect(find.text('Runde 1'), findsOneWidget);
+
+      await tester.tap(find.text('Mehr'));
+      await tester.pumpAndSettle();
+      expect(find.text('Runde 1'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Andere Vorschläge'));
+      await tester.pumpAndSettle();
+      expect(find.text('Runde 2'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      expect(find.text('Runde 2'), findsOneWidget);
+      expect(recommender.contexts.map((c) => c.round), [0, 1, 2]);
+    });
+
+    testWidgets('shows a loading state while recomputing', (tester) async {
+      byRound();
+      await pumpHome(tester, seasonal: withSeason);
+      recommender.gate = Completer();
+
+      await tester.tap(find.byTooltip('Andere Vorschläge'));
+      await tester.pump();
+      expect(find.text('Runde 0'), findsNothing);
+      expect(find.text('Runde 1'), findsNothing);
+
+      recommender.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Runde 1'), findsOneWidget);
+    });
+
+    testWidgets('pull to refresh keeps the round', (tester) async {
+      byRound();
+      await pumpHome(tester, seasonal: withSeason);
+      await tester.tap(find.byTooltip('Andere Vorschläge'));
+      await tester.pumpAndSettle();
+
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(recommender.contexts.map((c) => c.round), [0, 1, 1]);
+      expect(find.text('Runde 1'), findsOneWidget);
+    });
+
+    testWidgets('is disabled offline on the list', (tester) async {
+      await pumpHome(
+        tester,
+        location: recommendationsPath,
+        connectivity: FakeConnectivityService(isOnline: false),
+        seasonal: withSeason,
+      );
+
+      final button = tester.widget<RoundIconButton>(
+        find.widgetWithIcon(RoundIconButton, Icons.shuffle_rounded),
+      );
+      expect(button.onPressed, isNull);
+    });
   });
 
   group('goldens', skip: goldenSkip, () {
