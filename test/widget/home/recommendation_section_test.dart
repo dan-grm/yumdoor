@@ -555,6 +555,117 @@ void main() {
     });
   });
 
+  group('hiding suggestions', () {
+    final memoryKey = LocalRecommendationMemoryStore.keyFor(testServerUrl, 1);
+
+    RecommendationMemory memory() =>
+        RecommendationMemory.fromJson(store.read(memoryKey) ?? '') ??
+        const RecommendationMemory.empty();
+
+    setUp(() {
+      recommender.builder = (context) => [
+        for (final r in recommender.result)
+          if (!context.excludedRecipeIds.contains(r.recipe.id)) r,
+      ];
+    });
+
+    Future<void> choose(WidgetTester tester, String name, String action) async {
+      await tester.ensureVisible(find.byTooltip('Aktionen für $name'));
+      await tester.tap(find.byTooltip('Aktionen für $name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    for (final onList in [false, true]) {
+      final where = onList ? 'on the list' : 'on the start screen';
+
+      testWidgets('"Heute nicht" hides the card and undo restores it $where', (
+        tester,
+      ) async {
+        await pumpHome(
+          tester,
+          seasonal: withSeason,
+          location: onList ? recommendationsPath : '/',
+        );
+        expect(find.text('Linseneintopf'), findsOneWidget);
+
+        await choose(tester, 'Linseneintopf', 'Heute nicht');
+
+        expect(find.text('Linseneintopf'), findsNothing);
+        expect(find.text('Kürbiscurry'), findsOneWidget);
+        expect(find.text('Linseneintopf heute ausgeblendet.'), findsOneWidget);
+        expect(recommender.contexts.last.excludedRecipeIds, {31});
+        expect(memory().hiddenOn(CalendarDay(2026, 11, 18)), {31});
+        expect(memory().blocked, isEmpty);
+
+        await tester.tap(find.text('Rückgängig'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Linseneintopf'), findsOneWidget);
+        expect(recommender.contexts.last.excludedRecipeIds, isEmpty);
+        expect(memory().hiddenOn(CalendarDay(2026, 11, 18)), isEmpty);
+      });
+
+      testWidgets(
+        '"Nicht mehr vorschlagen" hides the card and undo restores it $where',
+        (tester) async {
+          await pumpHome(
+            tester,
+            seasonal: withSeason,
+            location: onList ? recommendationsPath : '/',
+          );
+
+          await choose(tester, 'Kürbiscurry', 'Nicht mehr vorschlagen');
+
+          expect(find.text('Kürbiscurry'), findsNothing);
+          expect(
+            find.text('Kürbiscurry wird nicht mehr vorgeschlagen.'),
+            findsOneWidget,
+          );
+          expect(memory().blocked, {32});
+          expect(memory().blockedName(32), 'Kürbiscurry');
+          // Still hidden the next day.
+          expect(memory().isHidden(32, CalendarDay(2026, 11, 25)), isTrue);
+
+          await tester.tap(find.text('Rückgängig'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Kürbiscurry'), findsOneWidget);
+          expect(memory().blocked, isEmpty);
+        },
+      );
+    }
+
+    testWidgets('the start screen is refilled with the next suggestion', (
+      tester,
+    ) async {
+      recommender.result = [
+        for (var i = 0; i < 12; i++)
+          Recommendation(recipe: _recipe(100 + i, 'Rezept $i'), score: 0.5),
+      ];
+      await pumpHome(tester, seasonal: withSeason);
+      expect(find.textContaining(RegExp(r'^Rezept \d+$')), findsNWidgets(10));
+      expect(find.text('Rezept 10'), findsNothing);
+
+      await choose(tester, 'Rezept 0', 'Heute nicht');
+
+      expect(find.text('Rezept 0'), findsNothing);
+      expect(find.textContaining(RegExp(r'^Rezept \d+$')), findsNWidgets(10));
+      expect(find.text('Rezept 10'), findsOneWidget);
+    });
+
+    testWidgets('the card menu fits 390 px in German', (tester) async {
+      await pumpHome(tester, seasonal: withSeason);
+      await tester.tap(find.byTooltip('Aktionen für Linseneintopf'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Heute nicht'), findsOneWidget);
+      expect(find.text('Nicht mehr vorschlagen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('goldens', skip: goldenSkip, () {
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('start with suggestions in $name', tags: goldenTags, (
@@ -567,6 +678,21 @@ void main() {
         await expectLater(
           find.byType(HomeScreen),
           matchesGoldenFile('../goldens/home_suggestions_$name.png'),
+        );
+      });
+    }
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('card menu in $name', tags: goldenTags, (tester) async {
+        await pumpHome(tester, theme: theme, seasonal: withSeason);
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Aktionen für Linseneintopf'));
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../goldens/home_suggestion_menu_$name.png'),
         );
       });
     }

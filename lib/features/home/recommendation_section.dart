@@ -18,6 +18,7 @@ import '../recommendations/recommendation_providers.dart';
 import '../recommendations/recommendations_screen.dart';
 import '../recommendations/seasonal_keyword_providers.dart';
 import '../recommendations/shown_recorder.dart';
+import '../recommendations/suggestion_actions.dart';
 import '../settings/settings_screen.dart';
 
 /// "Vorschläge für dich" on the start screen: what to cook next, each with
@@ -185,18 +186,34 @@ class _SuggestionCard extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 16 / 10,
-              child: ColoredBox(
-                color: t.sageSoft,
-                child: RecipeImage(
-                  url: recipe.image,
-                  placeholder: Center(
-                    child: Icon(
-                      Icons.soup_kitchen_outlined,
-                      size: t.titleL.fontSize,
-                      color: t.sage,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(
+                    color: t.sageSoft,
+                    child: RecipeImage(
+                      url: recipe.image,
+                      placeholder: Center(
+                        child: Icon(
+                          Icons.soup_kitchen_outlined,
+                          size: t.titleL.fontSize,
+                          color: t.sage,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    top: t.space1,
+                    right: t.space1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: t.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SuggestionMenuButton(recipe: recipe, day: today),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(

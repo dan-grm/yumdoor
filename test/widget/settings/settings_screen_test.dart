@@ -194,7 +194,17 @@ void main() {
 
     expect(find.text('tandoor.example.com'), findsOneWidget);
     expect(find.text('nicht verfügbar'), findsNWidgets(3));
+    await tester.scrollUntilVisible(
+      find.text(appVersion),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(appVersion), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Abmelden'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     // Not disabled: logging out works offline.
     await tester.tap(find.text('Abmelden'));
     await tester.pumpAndSettle();

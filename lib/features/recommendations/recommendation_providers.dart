@@ -178,8 +178,7 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
   Future<void> recordOpened(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.recordOpened(recipeId, day));
 
-  /// "Heute nicht": hides [recipeId] for the rest of [day]. The card actions
-  /// for this and the following methods come with the next issue.
+  /// "Heute nicht": hides [recipeId] for the rest of [day].
   Future<void> skipToday(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.skipToday(recipeId, day));
 
@@ -188,12 +187,16 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
       _update(day, (memory) => memory.undoSkip(recipeId));
 
   /// "Nicht mehr vorschlagen": hides [recipeId] until [unblock].
-  Future<void> block(int recipeId, CalendarDay day) =>
-      _update(day, (memory) => memory.block(recipeId));
+  Future<void> block(int recipeId, CalendarDay day, {String? name}) =>
+      _update(day, (memory) => memory.block(recipeId, name: name));
 
   /// Takes back [block].
   Future<void> unblock(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.unblock(recipeId));
+
+  /// Forgets everything, including fatigue pauses.
+  Future<void> reset(CalendarDay day) =>
+      _update(day, (memory) => memory.clear());
 
   Future<void> _update(
     CalendarDay day,

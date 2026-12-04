@@ -172,6 +172,29 @@ void main() {
       expect(memory.isHidden(soup, day(1)), isFalse);
       expect(memory.isEmpty, isTrue);
     });
+
+    test('keeps the name to list it, until undone', () {
+      final memory = const RecommendationMemory.empty().block(
+        soup,
+        name: 'Suppe',
+      );
+
+      expect(memory.blockedName(soup), 'Suppe');
+      expect(memory.prune(day(1000)).blockedName(soup), 'Suppe');
+      expect(RecommendationMemory.fromJson(memory.toJson()), memory);
+      expect(memory.unblock(soup).blockedName(soup), isNull);
+    });
+
+    test('clear forgets everything', () {
+      final memory = const RecommendationMemory.empty()
+          .block(soup, name: 'Suppe')
+          .skipToday(soup + 1, day(1))
+          .recordShown(soup + 2, day(1))
+          .clear();
+
+      expect(memory.isEmpty, isTrue);
+      expect(memory.blocked, isEmpty);
+    });
   });
 
   group('pruning', () {

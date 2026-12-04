@@ -2180,6 +2180,66 @@ class AppLocalizationsDe extends AppLocalizations {
   String get suggestionsEmpty => 'Heute gibt es keine Vorschläge.';
 
   @override
+  String suggestionActions(String name) {
+    return 'Aktionen für $name';
+  }
+
+  @override
+  String get suggestionSkipToday => 'Heute nicht';
+
+  @override
+  String get suggestionBlock => 'Nicht mehr vorschlagen';
+
+  @override
+  String suggestionSkipped(String name) {
+    return '$name heute ausgeblendet.';
+  }
+
+  @override
+  String suggestionBlocked(String name) {
+    return '$name wird nicht mehr vorgeschlagen.';
+  }
+
+  @override
+  String get suggestionUndo => 'Rückgängig';
+
+  @override
+  String get settingsHidden => 'Ausgeblendete Vorschläge';
+
+  @override
+  String get settingsHiddenBody =>
+      'Diese Rezepte schlagen wir dir nicht mehr vor. Das merkt sich nur dieses Gerät.';
+
+  @override
+  String get settingsHiddenEmpty => 'Du hast kein Rezept ausgeblendet.';
+
+  @override
+  String settingsHiddenShow(String name) {
+    return '$name wieder vorschlagen';
+  }
+
+  @override
+  String settingsHiddenUnnamed(String id) {
+    return 'Rezept $id';
+  }
+
+  @override
+  String get settingsHiddenReset => 'Alles zurücksetzen';
+
+  @override
+  String get settingsHiddenResetTitle => 'Vorschläge zurücksetzen?';
+
+  @override
+  String get settingsHiddenResetBody =>
+      'Ausgeblendete Rezepte, übersprungene Vorschläge und Pausen sind dann vergessen.';
+
+  @override
+  String get settingsHiddenResetConfirm => 'Zurücksetzen';
+
+  @override
+  String get settingsHiddenResetCancel => 'Abbrechen';
+
+  @override
   String reasonHighlyRated(String rating) {
     return '$rating ★';
   }

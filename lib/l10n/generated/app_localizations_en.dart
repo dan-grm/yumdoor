@@ -2171,6 +2171,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suggestionsEmpty => 'There are no suggestions today.';
 
   @override
+  String suggestionActions(String name) {
+    return 'Actions for $name';
+  }
+
+  @override
+  String get suggestionSkipToday => 'Not today';
+
+  @override
+  String get suggestionBlock => 'Don\'t suggest again';
+
+  @override
+  String suggestionSkipped(String name) {
+    return '$name hidden for today.';
+  }
+
+  @override
+  String suggestionBlocked(String name) {
+    return '$name won\'t be suggested again.';
+  }
+
+  @override
+  String get suggestionUndo => 'Undo';
+
+  @override
+  String get settingsHidden => 'Hidden suggestions';
+
+  @override
+  String get settingsHiddenBody =>
+      'We won\'t suggest these recipes any more. Only this device remembers it.';
+
+  @override
+  String get settingsHiddenEmpty => 'You haven\'t hidden any recipe.';
+
+  @override
+  String settingsHiddenShow(String name) {
+    return 'Suggest $name again';
+  }
+
+  @override
+  String settingsHiddenUnnamed(String id) {
+    return 'Recipe $id';
+  }
+
+  @override
+  String get settingsHiddenReset => 'Reset everything';
+
+  @override
+  String get settingsHiddenResetTitle => 'Reset suggestions?';
+
+  @override
+  String get settingsHiddenResetBody =>
+      'Hidden recipes, skipped suggestions and pauses are forgotten.';
+
+  @override
+  String get settingsHiddenResetConfirm => 'Reset';
+
+  @override
+  String get settingsHiddenResetCancel => 'Cancel';
+
+  @override
   String reasonHighlyRated(String rating) {
     return '$rating ★';
   }

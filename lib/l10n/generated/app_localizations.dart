@@ -3338,6 +3338,102 @@ abstract class AppLocalizations {
   /// **'Heute gibt es keine Vorschläge.'**
   String get suggestionsEmpty;
 
+  /// Tooltip of the menu button on a suggestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktionen für {name}'**
+  String suggestionActions(String name);
+
+  /// Menu item that hides a suggestion for the rest of the day.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute nicht'**
+  String get suggestionSkipToday;
+
+  /// Menu item that never suggests a recipe again, until shown again in the settings.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht mehr vorschlagen'**
+  String get suggestionBlock;
+
+  /// Snackbar after 'Heute nicht'.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} heute ausgeblendet.'**
+  String suggestionSkipped(String name);
+
+  /// Snackbar after 'Nicht mehr vorschlagen'.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} wird nicht mehr vorgeschlagen.'**
+  String suggestionBlocked(String name);
+
+  /// Snackbar action that takes back hiding a suggestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get suggestionUndo;
+
+  /// Settings section listing recipes the user never wants suggested.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgeblendete Vorschläge'**
+  String get settingsHidden;
+
+  /// Explains the hidden suggestions section.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Rezepte schlagen wir dir nicht mehr vor. Das merkt sich nur dieses Gerät.'**
+  String get settingsHiddenBody;
+
+  /// Hidden suggestions section when the list is empty.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast kein Rezept ausgeblendet.'**
+  String get settingsHiddenEmpty;
+
+  /// Button that shows a hidden recipe again.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} wieder vorschlagen'**
+  String settingsHiddenShow(String name);
+
+  /// Name of a hidden recipe whose name isn't known.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept {id}'**
+  String settingsHiddenUnnamed(String id);
+
+  /// Button that clears the whole suggestion memory.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles zurücksetzen'**
+  String get settingsHiddenReset;
+
+  /// Title of the reset confirmation.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschläge zurücksetzen?'**
+  String get settingsHiddenResetTitle;
+
+  /// Body of the reset confirmation.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgeblendete Rezepte, übersprungene Vorschläge und Pausen sind dann vergessen.'**
+  String get settingsHiddenResetBody;
+
+  /// Confirms the reset.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get settingsHiddenResetConfirm;
+
+  /// Cancels the reset.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get settingsHiddenResetCancel;
+
   /// Reason of a recommendation: the user's average rating in stars, e.g. '4,5 ★'.
   ///
   /// In de, this message translates to:

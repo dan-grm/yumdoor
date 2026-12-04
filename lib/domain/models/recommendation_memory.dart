@@ -90,17 +90,30 @@ class RecommendationMemory {
     null => this,
   };
 
-  /// "Nicht mehr vorschlagen": hides [recipeId] until [unblock].
-  RecommendationMemory block(int recipeId) => _with(
+  /// "Nicht mehr vorschlagen": hides [recipeId] until [unblock]. [name] is
+  /// kept to list the recipe in the settings without asking the server.
+  RecommendationMemory block(int recipeId, {String? name}) => _with(
     recipeId,
-    (_recipes[recipeId] ?? const _Entry()).copyWith(blocked: true),
+    (_recipes[recipeId] ?? const _Entry()).copyWith(
+      blocked: true,
+      blockedName: name,
+    ),
   );
 
   /// Takes back [block].
   RecommendationMemory unblock(int recipeId) => switch (_recipes[recipeId]) {
-    final entry? => _with(recipeId, entry.copyWith(blocked: false)),
+    final entry? => _with(
+      recipeId,
+      entry.copyWith(blocked: false, blockedName: null),
+    ),
     null => this,
   };
+
+  /// Forgets everything: blocked recipes, skips, pauses and what was shown.
+  RecommendationMemory clear() => const RecommendationMemory.empty();
+
+  /// The name [block] was given for [recipeId], if any.
+  String? blockedName(int recipeId) => _recipes[recipeId]?.blockedName;
 
   /// Whether [recipeId] is paused for fatigue on [day].
   bool isPaused(int recipeId, CalendarDay day) =>
@@ -146,6 +159,7 @@ class RecommendationMemory {
             ? null
             : entry.skipped,
         blocked: entry.blocked,
+        blockedName: entry.blockedName,
       );
       if (!kept.isEmpty) pruned[id] = kept;
     }
@@ -228,6 +242,7 @@ class _Entry {
     this.pausedFrom,
     this.skipped,
     this.blocked = false,
+    this.blockedName,
   });
 
   /// The days it was shown, oldest first, each once.
@@ -244,6 +259,9 @@ class _Entry {
 
   /// "Nicht mehr vorschlagen".
   final bool blocked;
+
+  /// The recipe's name when it was blocked.
+  final String? blockedName;
 
   /// The first day after the last pause.
   CalendarDay? get pauseEnd =>
@@ -272,6 +290,7 @@ class _Entry {
     Object? pausedFrom = _unset,
     Object? skipped = _unset,
     bool? blocked,
+    Object? blockedName = _unset,
   }) => _Entry(
     shown: shown ?? this.shown,
     opened: identical(opened, _unset) ? this.opened : opened as CalendarDay?,
@@ -282,6 +301,9 @@ class _Entry {
         ? this.skipped
         : skipped as CalendarDay?,
     blocked: blocked ?? this.blocked,
+    blockedName: identical(blockedName, _unset)
+        ? this.blockedName
+        : blockedName as String?,
   );
 
   Map<String, Object?> toJson() => {
@@ -290,6 +312,7 @@ class _Entry {
     if (pausedFrom != null) 'pausedFrom': '$pausedFrom',
     if (skipped != null) 'skipped': '$skipped',
     if (blocked) 'blocked': true,
+    if (blocked && blockedName != null) 'blockedName': blockedName,
   };
 
   /// `null` if [json] is not an entry written by [toJson].
@@ -318,12 +341,15 @@ class _Entry {
     }
     final blocked = json['blocked'] ?? false;
     if (blocked is! bool) return null;
+    final name = json['blockedName'];
+    if (name != null && name is! String) return null;
     return _Entry(
       shown: shown.toList()..sort(),
       opened: day('opened'),
       pausedFrom: day('pausedFrom'),
       skipped: day('skipped'),
       blocked: blocked,
+      blockedName: blocked ? name as String? : null,
     );
   }
 
@@ -334,11 +360,18 @@ class _Entry {
       other.pausedFrom == pausedFrom &&
       other.skipped == skipped &&
       other.blocked == blocked &&
+      other.blockedName == blockedName &&
       other.shown.length == shown.length &&
       [for (var i = 0; i < shown.length; i++) other.shown[i] == shown[i]]
           .every((same) => same);
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(shown), opened, pausedFrom, skipped, blocked);
+  int get hashCode => Object.hash(
+    Object.hashAll(shown),
+    opened,
+    pausedFrom,
+    skipped,
+    blocked,
+    blockedName,
+  );
 }
