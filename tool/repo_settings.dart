@@ -45,6 +45,9 @@ const labels = [
   'data',
   'ui',
   'platform',
+  'tandoor-bump',
+  'tandoor-bump-major',
+  'blocked',
 ];
 
 const mergeSettings = {

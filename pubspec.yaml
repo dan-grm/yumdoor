@@ -50,6 +50,8 @@ dev_dependencies:
   # tool/check_imports.dart
   analyzer: 14.5.0
   path: 1.9.1
+  # test/tool/check_tandoor_release_test.dart
+  yaml: 3.1.4
   # tool/gen_tokens.dart
   dart_style: 3.1.14
   pub_semver: 2.2.1

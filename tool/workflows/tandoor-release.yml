@@ -1,0 +1,74 @@
+# Opens an issue when Tandoor publishes a new stable release, so the weekly
+# scheduled Claude session can pick it up with `/tandoor-bump`.
+#
+# Lives in tool/workflows/ because cloud sessions can't push to
+# .github/workflows/; copy it there (see #210).
+#
+# Actions are pinned by commit SHA (the tag is in the comment).
+
+name: Tandoor release
+
+on:
+  schedule:
+    # Mondays 03:17 UTC, before the scheduled Claude session.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check for a new Tandoor release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Check the latest release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dart run tool/check_tandoor_release.dart > "$RUNNER_TEMP/result.txt"
+          cat "$RUNNER_TEMP/result.txt"
+      - name: Open issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # One line per kind: `none`, `minor <version>`, `major <version>`.
+          while read -r kind version; do
+            case "$kind" in
+              none) echo "Tandoor is up to date."; continue ;;
+              minor) label=tandoor-bump ;;
+              major) label=tandoor-bump-major ;;
+              *) echo "Unexpected result: $kind $version"; exit 1 ;;
+            esac
+            # One open issue per kind of bump is enough. A human has to close
+            # or answer a stale one (label `blocked`) for new ones to appear.
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=$label&state=open&per_page=100" \
+              --jq '[.[] | select(has("pull_request") | not) | "#\(.number)"] | join(" ")')
+            if [ -n "$existing" ]; then
+              echo "Tandoor $version is out, but $existing ($label) is still open."
+              continue
+            fi
+            url="https://github.com/TandoorRecipes/recipes/releases/tag/$version"
+            if [ "$kind" = minor ]; then
+              title="build(tandoor): bump to $version"
+              body="Tandoor $version is out. Release notes: $url"$'\n\n'"Run \`/tandoor-bump\`; see \`CLAUDE.md\` (Bumping the Tandoor version)."
+              labels='["build","tandoor-bump"]'
+            else
+              title="build(tandoor): decide about the new major version $version"
+              body="Tandoor $version is out, a new major version. It is not bumped automatically. Release notes: $url"$'\n\n'"A human has to decide whether and when to move."
+              labels='["build","tandoor-bump-major"]'
+            fi
+            jq -n --arg title "$title" --arg body "$body" --argjson labels "$labels" \
+              '{title: $title, body: $body, labels: $labels}' |
+              gh api "repos/$GITHUB_REPOSITORY/issues" --input - --jq .html_url
+          done < "$RUNNER_TEMP/result.txt"
