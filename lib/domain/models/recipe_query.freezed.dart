@@ -44,7 +44,8 @@ mixin _$RecipeQuery {
 /// saved search. Set by the `UniversalSearch`, not part of a search link.
  int? get savedSearchOfBook;/// The user who created the recipe.
  int? get createdBy;/// The recipe was added on or after this day (the date part counts; on
-/// Tandoor, the day in the server's time zone).
+/// Tandoor, the day in the server's time zone). Used by the
+/// recommendations; not part of a search link or a saved search.
  DateTime? get createdAfter;/// The recipe is found by this saved search (a Tandoor `CustomFilter`)
 /// as well. Only for saved searches the filter chips can't show
 /// ([SavedFilter.query] is `null`); the others set the chips instead.
@@ -349,7 +350,8 @@ class _RecipeQuery extends RecipeQuery {
 /// The user who created the recipe.
 @override final  int? createdBy;
 /// The recipe was added on or after this day (the date part counts; on
-/// Tandoor, the day in the server's time zone).
+/// Tandoor, the day in the server's time zone). Used by the
+/// recommendations; not part of a search link or a saved search.
 @override final  DateTime? createdAfter;
 /// The recipe is found by this saved search (a Tandoor `CustomFilter`)
 /// as well. Only for saved searches the filter chips can't show
