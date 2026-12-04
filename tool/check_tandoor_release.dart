@@ -2,7 +2,7 @@
 //
 //   dart run tool/check_tandoor_release.dart
 //
-// Output (one line, for the workflow in tool/workflows/tandoor-release.yml):
+// Output (one or two lines, for the workflow in tool/workflows/tandoor-release.yml):
 //   none               nothing newer
 //   minor <version>    a newer release of the pinned major version (2.x)
 //   major <version>    a release of a later major version (3.x or later)
