@@ -338,8 +338,8 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
             pageSize: _neverCookedPageSize,
           )).items;
         } on Failure {
-          // Past the end (fewer recipes than a moment ago) or not answered:
-          // the first page will do.
+          // Any failure, such as a page past the end (fewer recipes than a
+          // moment ago): the first page is enough for today's candidates.
           return first.items;
         }
       }

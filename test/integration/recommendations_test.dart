@@ -78,6 +78,15 @@ void main() {
     }
   });
 
+  /// The ids of the seeded recipes called [names].
+  Future<Set<int>> idsOf(Set<String> names) async => {
+    for (final recipe in (await anna.recipes.search(
+      const RecipeQuery(),
+      pageSize: 100,
+    )).items)
+      if (names.contains(recipe.name)) recipe.id,
+  };
+
   /// Every entry of the space's cook log.
   Future<List<RecentCookLog>> allCookLogs() async {
     final logs = <RecentCookLog>[];
@@ -94,9 +103,6 @@ void main() {
   // remove cook log entries at the same time (dated now or in 2025).
   test('"never cooked" counts only the user\'s own cook log', () async {
     final today = CalendarDay.today();
-    // Before and after the search, to see entries other tests add and
-    // remove meanwhile.
-    final before = await allCookLogs();
     final page = await anna.recipes.search(
       const RecipeQuery(neverCooked: true, sort: RecipeSort.newest),
       pageSize: 100,
@@ -117,14 +123,16 @@ void main() {
           log.recipe.id,
     };
     final annaEver = {
-      for (final log in [...before, ...logs])
+      for (final log in logs)
         if (log.entry.createdBy?.username == 'anna') log.recipe.id,
     };
+    // Without the recipes cook_log_repository_test.dart logs for Anna
+    // meanwhile.
     final onlyBen = {
       for (final log in logs)
         if (log.entry.createdBy?.username == 'ben' && seeded(log))
           log.recipe.id,
-    }.difference(annaEver);
+    }.difference(annaEver).difference(await idsOf(_loggedByOtherTests));
     printOnFailure('never $never, Anna $annaCooked, only Ben $onlyBen');
 
     expect(never, isNotEmpty);
@@ -163,3 +171,10 @@ void main() {
     },
   );
 }
+
+/// The seeded recipes other test files log cooking for, as Anna, and delete
+/// again while the tests run.
+const _loggedByOtherTests = {
+  'Karottensuppe mit Ingwer',
+  'Apfelkuchen vom Blech',
+};
