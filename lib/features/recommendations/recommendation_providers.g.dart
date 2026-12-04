@@ -177,9 +177,9 @@ abstract class _$RecommendationRound extends $Notifier<int> {
 }
 
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -189,9 +189,9 @@ abstract class _$RecommendationRound extends $Notifier<int> {
 final recommendationsProvider = RecommendationsFamily._();
 
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -208,9 +208,9 @@ final class RecommendationsProvider
         $FutureModifier<List<Recommendation>>,
         $FutureProvider<List<Recommendation>> {
   /// The suggestions for [day], in the order to show them, computed once per
-  /// day: the start screen and the list screen share them, and visiting either
+  /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
-  /// to refresh; the same data gives the same list all day); it also is when
+  /// to refresh; the same data gives the same list for a round); it also is when
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
   ///
@@ -262,9 +262,9 @@ final class RecommendationsProvider
 String _$recommendationsHash() => r'26d2dfaf7336cb50c92fb792ae8f9a78a00c0ea5';
 
 /// The suggestions for [day], in the order to show them, computed once per
-/// day: the start screen and the list screen share them, and visiting either
+/// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
-/// to refresh; the same data gives the same list all day); it also is when
+/// to refresh; the same data gives the same list for a round); it also is when
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
@@ -283,9 +283,9 @@ final class RecommendationsFamily extends $Family
       );
 
   /// The suggestions for [day], in the order to show them, computed once per
-  /// day: the start screen and the list screen share them, and visiting either
+  /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
-  /// to refresh; the same data gives the same list all day); it also is when
+  /// to refresh; the same data gives the same list for a round); it also is when
   /// the seasonal keywords change, and once the server can be reached again
   /// after a failure.
   ///
