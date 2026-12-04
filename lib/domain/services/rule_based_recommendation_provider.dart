@@ -170,8 +170,7 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       _attempt(() => _highlyRated(today)),
       _attempt(() => _inSeason(today)),
       fromRecent((logs) => _cookedByOthers(logs, context)),
-      // Works without the cook log too, just without its help.
-      _attempt(() async => _similar((await recent).value ?? const [], context)),
+      _attempt(() => _similar(recent, context)),
     ]);
     final failures = [for (final outcome in outcomes) ?outcome.failure];
     if (failures.length == outcomes.length) throw failures.first;
@@ -203,7 +202,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
 
   /// [merged] with the scores of recipes like one the user cooked in the
   /// last [varietyAfterCookingDays] days (according to [logs], if they could
-  /// be read) multiplied by [varietyAfterCookingFactor].
+  /// be read) multiplied by [varietyAfterCookingFactor]. A recipe is compared
+  /// by foods and keywords if a rule loaded its foods, else by keywords only
+  /// ([_similarity]).
   List<Recommendation> _lessLikeRecentlyCooked(
     List<Recommendation> merged,
     List<RecentCookLog>? logs,
@@ -398,8 +399,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   }
 
   /// Recipes like some the user rated highly.
+  /// Works without the cook log too, just without its help.
   Future<List<_Hit>> _similar(
-    List<RecentCookLog> logs,
+    Future<_Outcome<List<RecentCookLog>>> recent,
     RecommendationContext context,
   ) async {
     final liked = await _search(
@@ -409,15 +411,13 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       const RecipeQuery(minRating: minRating, sort: RecipeSort.newest),
       pageSize: _likedSearchSize,
     );
+    final logs = (await recent).value ?? const <RecentCookLog>[];
     final picked = _pickSources(liked, logs, context);
     if (picked.isEmpty) return const [];
 
     // Search results carry no foods. Recipes in the cook log were loaded
     // with them; the others are loaded here, as part of [_similarLoads].
-    final inLog = {
-      for (final log in logs)
-        if (log.recipe.foods.isNotEmpty) log.recipe.id: log.recipe,
-    };
+    final inLog = {for (final log in logs) log.recipe.id: log.recipe};
     final toLoad = [
       for (final source in picked)
         if (!inLog.containsKey(source.id)) source.id,
@@ -529,13 +529,16 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   /// Up to [similarSources] of [liked], the user's recipes rated at least
   /// [minRating], drawn with the seed of the day and round: those the user
   /// didn't cook in the last [ownCookedWithinDays] days (according to
-  /// [logs]) first.
+  /// [logs]) and didn't plan this week first.
   List<RecipeSummary> _pickSources(
     List<RecipeSummary> liked,
     List<RecentCookLog> logs,
     RecommendationContext context,
   ) {
-    final cookedLately = _cookedLately(logs, context);
+    final later = {
+      ..._cookedLately(logs, context),
+      for (final plan in context.mealPlans) ?plan.recipe?.id,
+    };
     final shuffled = seededShuffle(
       [
         for (final recipe in liked)
@@ -547,8 +550,8 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       idOf: (recipe) => recipe.id,
     );
     return [
-      ...shuffled.where((r) => !cookedLately.contains(r.id)),
-      ...shuffled.where((r) => cookedLately.contains(r.id)),
+      ...shuffled.where((r) => !later.contains(r.id)),
+      ...shuffled.where((r) => later.contains(r.id)),
     ].take(similarSources).toList();
   }
 

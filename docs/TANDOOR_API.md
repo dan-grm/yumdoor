@@ -127,7 +127,8 @@ reason.
 `-score, name` when the search preference scores text (trigram or full text), else `name`; `score` is dropped
 without a text search. `name` is `Lower(name)`. `rating`, `lastcooked` and `lastviewed` sort nulls last in both
 directions and, like the filters, count only the caller's own cook logs and views. Sorting by `rating` fills in the
-overview's `rating` (otherwise it can be `null`); `lastcooked` and `lastviewed` are not in the response.
+overview's `rating` (otherwise it can be `null`), and so do the `rating`, `rating_gte` and `rating_lte` filters
+(`RecipeQuerySet.by_rating`, `managers.py:164`); `lastcooked` and `lastviewed` are not in the response.
 **`times_cooked` and `-times_cooked` are a 500** (`FieldError`: the annotation is called `favorite`, which isn't an
 allowed key), so Yumdoor can't sort by how often a recipe was cooked. There is no tie-breaker, so recipes with the
 same key can move between pages. `random=true` (or `sort_order=random`) orders by `?` **on every request**: pages

@@ -410,12 +410,12 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     keywords against up to 3 recipes the user rated ≥ 4. The sources come from one search (`rating_gte=4`, the
     newest 100: `created_at` has no ties, unlike `rating`, so the same data gives the same sources) and are drawn
     per day and round with the seed of the draw below (`seededShuffle`), leaving out `excludedRecipeIds`, those the
-    user didn't cook in the last 7 days first, so they rotate. Users who rate nothing get no similar recipes. A
-    source in the cook log is taken from there (it was loaded with its foods); the others are loaded with
-    `fetchRecipe(opened: false)`, which neither stores them in the offline cache nor looks up their last-cooked
-    date. Candidates come from `foods_or`/`keywords_or` searches (50 each, by the user's rating); search results
-    carry no ingredients, so the best by keywords are loaded the same way. At most 8 recipes are loaded in all,
-    sources first. The rule makes at most 3 searches and 8 recipe requests (before #202, when it compared with the
+    user didn't cook in the last 7 days or plan this week first, so they rotate. Users who rate nothing get no
+    similar recipes. A source in the cook log is taken from there (it was loaded with its foods); the others are
+    loaded with `fetchRecipe(opened: false)`, which neither stores them in the offline cache nor looks up their
+    last-cooked date. Candidates come from `foods_or`/`keywords_or` searches (50 each, by the user's rating);
+    search results carry no ingredients, so the best by keywords are loaded the same way. At most 8 recipes are
+    loaded in all, sources first. The rule makes at most 3 searches and 8 recipe requests (before #202, when it compared with the
     last cooked recipes and repeated what the user just ate, 2 and 8). It runs without the cook log too.
   - The cook log is read once (`recent`, the newest 100 entries of the last 6 weeks) for other people's cooking,
     the user's own recent cooking and which similarity sources were cooked lately or are already loaded; in a very

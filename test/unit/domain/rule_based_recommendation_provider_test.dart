@@ -523,6 +523,16 @@ void main() {
         expect(sources(), {fresh.id, cooked1.id, cooked2.id});
       });
 
+      test('prefer recipes not planned this week', () async {
+        final [planned, ...others] = addLiked(4);
+
+        for (var round = 0; round < 10; round++) {
+          await recommend(round: round, mealPlans: [plan(planned)]);
+
+          expect(sources(), {for (final r in others) r.id});
+        }
+      });
+
       test('leave out the context\'s excluded recipes', () async {
         final [hidden, ...others] = addLiked(4);
 
