@@ -10,6 +10,7 @@ import 'package:yumdoor/domain/models/meal_plan.dart';
 import 'package:yumdoor/domain/models/meal_type.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
+import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
@@ -37,6 +38,8 @@ final today = CalendarDay(2026, 11, 26);
 DateTime daysAgo(int days) =>
     today.addDays(-days).atLocalTime(const Duration(hours: 19));
 
+/// A recipe the user cooked a long time ago unless [lastCooked] or
+/// [neverCooked] say otherwise, so the never-cooked rule doesn't find it.
 Recipe recipe(
   int id,
   String name, {
@@ -44,12 +47,15 @@ Recipe recipe(
   List<Keyword> keywords = const [],
   double? rating,
   DateTime? lastCooked,
+  bool neverCooked = false,
+  DateTime? createdAt,
 }) => Recipe(
   id: id,
   name: name,
   keywords: keywords,
   rating: rating,
-  lastCooked: lastCooked,
+  lastCooked: neverCooked ? null : lastCooked ?? daysAgo(400),
+  createdAt: createdAt ?? daysAgo(500),
   steps: [
     RecipeStep(
       id: id,
@@ -565,17 +571,240 @@ void main() {
       await recommend();
 
       // Similarity: the liked recipes, one search by foods (no keywords),
-      // 8 recipes loaded (sources included). Plus the highly rated rule.
+      // 8 recipes loaded (sources included). Plus the highly rated,
+      // never cooked and newly added rules, one search each.
       expect(recipes.fetchCount, 8);
       final searches = [
         for (final s in recipes.searches) (s.query, s.pageSize),
       ];
-      expect(searches, hasLength(3));
+      expect(searches, hasLength(5));
       expect(searches.where((s) => s.$1.minRating != null).map((s) => s.$2), [
         20,
         100,
       ]);
       expect(searches.singleWhere((s) => s.$1.anyFoodIds.isNotEmpty).$2, 50);
+    });
+  });
+
+  group('never cooked', () {
+    Recipe untried(int id, {int createdDaysAgo = 200}) =>
+        recipes.recipes[id] = recipe(
+          id,
+          'Unbekannt $id',
+          neverCooked: true,
+          createdAt: daysAgo(createdDaysAgo),
+        );
+
+    test('suggests recipes the user never cooked', () async {
+      untried(60);
+      untried(61);
+
+      final result = await recommend();
+
+      expect(reasonsOf(result), {
+        60: [const RecommendationReason.neverCooked()],
+        61: [const RecommendationReason.neverCooked()],
+      });
+      expect(
+        scoresOf(result).values,
+        everyElement(
+          closeTo(RuleBasedRecommendationProvider.neverCookedScore, 1e-9),
+        ),
+      );
+      final search = recipes.searches.singleWhere(
+        (s) => s.query.neverCooked && s.query.createdAfter == null,
+      );
+      expect(
+        search.query,
+        const RecipeQuery(neverCooked: true, sort: RecipeSort.newest),
+      );
+      expect(search.pageSize, 100);
+    });
+
+    test('leaves out excluded and planned ones', () async {
+      final excluded = untried(60);
+      final planned = untried(61);
+      untried(62);
+
+      final result = await recommend(
+        excluded: {excluded.id},
+        mealPlans: [plan(planned)],
+      );
+
+      expect(ids(result), [62]);
+    });
+
+    test('only fills in: another rule\'s reason and score win', () async {
+      final cookedByAnna = untried(60);
+      log(cookedByAnna, anna, daysAgo(1));
+      final alone = await recommend();
+      recipes.failWhen = (query) => query.neverCooked;
+      recipes.failure = const ServerFailure(statusCode: 500);
+      final without = await recommend();
+
+      expect(reasonsOf(alone)[60], [
+        RecommendationReason.cookedRecentlyBy(anna, daysAgo(1)),
+      ]);
+      expect(scoresOf(alone)[60], scoresOf(without)[60]);
+    });
+
+    test('scores below highly rated, so it mixes in', () async {
+      addRated();
+      log(appleCake, me, daysAgo(56), rating: 5);
+      expect(
+        RuleBasedRecommendationProvider.neverCookedScore,
+        lessThan(scoresOf(await recommend())[appleCake.id]!),
+      );
+    });
+
+    test('takes 20 of them, rotating by day and round', () async {
+      for (var id = 600; id < 660; id++) {
+        untried(id);
+      }
+      Future<Set<int>> found({int day = 0, int round = 0}) async => {
+        ...ids(
+          await recommend(day: today.addDays(day), round: round, limit: 100),
+        ),
+      };
+
+      final first = await found();
+      expect(first, hasLength(20));
+      expect(await found(), first);
+      expect(await found(day: 1), isNot(first));
+      expect(await found(round: 1), isNot(first));
+      // Over a few days, most of them come up.
+      final seen = {
+        for (var day = 0; day < 10; day++) ...await found(day: day),
+      };
+      expect(seen.length, greaterThan(50));
+    });
+
+    test('rotates over pages of 100 in a large collection', () async {
+      for (var id = 1000; id < 1205; id++) {
+        untried(id);
+      }
+      final seen = <int>{};
+      final pages = <int>{};
+      for (var day = 0; day < 30; day++) {
+        recipes.searches.clear();
+        final result = await recommend(day: today.addDays(day), limit: 100);
+        final requested = [
+          for (final s in recipes.searches)
+            if (s.query.neverCooked && s.query.createdAfter == null) s.page,
+        ];
+        pages.addAll(requested);
+        // Page 3 has only 5: page 2 is added to it.
+        if (requested.contains(3)) expect(requested, containsAll([1, 3, 2]));
+        expect(result, hasLength(20), reason: 'day $day');
+        seen.addAll(ids(result));
+      }
+      expect(pages, {1, 2, 3});
+      // Newest first: page 1 holds the newest ids, page 2 the next.
+      expect(seen.any((id) => id < 1105), isTrue);
+      expect(seen.any((id) => id >= 1105), isTrue);
+    });
+
+    test('falls back to the first page if the drawn one is gone', () async {
+      for (var id = 1000; id < 1250; id++) {
+        untried(id);
+      }
+      // Page 2 or 3 drawn, but by then there are fewer recipes.
+      recipes = _ShrinkingSearch(recipes.recipes.values);
+
+      for (var day = 0; day < 5; day++) {
+        final result = await recommend(day: today.addDays(day), limit: 100);
+        expect(result, hasLength(20), reason: 'day $day');
+        expect(ids(result), everyElement(greaterThanOrEqualTo(1150)));
+      }
+    });
+  });
+
+  group('newly added', () {
+    Recipe added(int id, int daysBack, {bool cooked = false}) =>
+        recipes.recipes[id] = recipe(
+          id,
+          'Neu $id',
+          neverCooked: !cooked,
+          lastCooked: cooked ? daysAgo(20) : null,
+          createdAt: daysAgo(daysBack),
+        );
+
+    test('suggests recipes added in the last 30 days, with the date', () async {
+      final fresh = added(70, 3);
+      added(71, 29);
+      added(72, 30);
+
+      final result = await recommend();
+
+      // The never-cooked rule finds them too; "new" says that already.
+      expect(reasonsOf(result), {
+        70: [RecommendationReason.newlyAdded(fresh.createdAt!)],
+        71: [RecommendationReason.newlyAdded(daysAgo(29))],
+        // Too old to be new; still never cooked.
+        72: [const RecommendationReason.neverCooked()],
+      });
+      final search = recipes.searches.singleWhere(
+        (s) => s.query.createdAfter != null,
+      );
+      expect(
+        search.query,
+        RecipeQuery(
+          createdAfter: today.addDays(-30).atLocalTime(),
+          neverCooked: true,
+          sort: RecipeSort.newest,
+        ),
+      );
+    });
+
+    test('leaves out recipes the user already cooked', () async {
+      added(70, 3, cooked: true);
+
+      expect(await recommend(), isEmpty);
+    });
+
+    test('newer ones score higher, all below highly rated', () async {
+      added(70, 0);
+      added(71, 15);
+      added(72, 29);
+
+      // Not added up with the never-cooked rule, which finds them too.
+      final scores = scoresOf(await recommend());
+
+      expect(scores[70], closeTo(0.25, 1e-9));
+      expect(scores[71], closeTo(0.2, 1e-9));
+      expect(scores[72], greaterThan(0.15));
+      expect(scores[72], lessThan(scores[71]!));
+      expect(
+        RuleBasedRecommendationProvider.newlyAddedScore,
+        lessThan(0.3),
+        reason: 'the lowest highly rated score',
+      );
+    });
+
+    test('each rule is its own kind in the variety cap', () async {
+      for (var id = 700; id < 710; id++) {
+        added(id, 2);
+      }
+      for (var id = 800; id < 810; id++) {
+        recipes.recipes[id] = recipe(id, 'Unbekannt $id', neverCooked: true);
+      }
+      for (var id = 900; id < 910; id++) {
+        recipes.recipes[id] = recipe(
+          id,
+          'Lieblingsrezept $id',
+          rating: 5,
+          lastCooked: daysAgo(30),
+        );
+      }
+
+      final result = await recommend();
+
+      // Three kinds, at most 3 each: the first 9 are 3 of each.
+      expect(result, hasLength(10));
+      final first = result.take(9).map((r) => r.reasons.first.runtimeType);
+      expect(first.where((t) => t == NewlyAdded), hasLength(3));
+      expect(first.where((t) => t == NeverCooked), hasLength(3));
+      expect(first.where((t) => t == HighlyRated), hasLength(3));
     });
   });
 
@@ -991,6 +1220,23 @@ class _ChildKeywordSearch extends FakeRecipeRepository {
       final items = byKeyword[query.anyKeywordIds.single] ?? const [];
       return ResultPage(items: items, totalCount: items.length, hasMore: false);
     }
+    return super.search(query, page: page, pageSize: pageSize, cancel: cancel);
+  }
+}
+
+/// Answers pages after the first of never-cooked searches with not found, as
+/// Tandoor does for a page past the end.
+class _ShrinkingSearch extends FakeRecipeRepository {
+  _ShrinkingSearch(super.recipes);
+
+  @override
+  Future<ResultPage<RecipeSummary>> search(
+    RecipeQuery query, {
+    int page = 1,
+    int pageSize = 25,
+    CancelSignal? cancel,
+  }) async {
+    if (query.neverCooked && page > 1) throw const NotFoundFailure();
     return super.search(query, page: page, pageSize: pageSize, cancel: cancel);
   }
 }

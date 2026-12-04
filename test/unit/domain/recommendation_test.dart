@@ -70,6 +70,8 @@ void main() {
         InSeason(:final keyword) => keyword.name,
         CookedRecentlyBy(:final user) => user.name,
         SimilarTo(:final recipe) => recipe.name,
+        NeverCooked() => 'nie',
+        NewlyAdded(:final date) => 'neu seit ${date.day}.',
         FreeTextReason(:final text) => text,
       };
 
@@ -77,6 +79,11 @@ void main() {
       expect(
         describe(RecommendationReason.cookedRecentlyBy(anna, tuesday)),
         'Anna',
+      );
+      expect(describe(const RecommendationReason.neverCooked()), 'nie');
+      expect(
+        describe(RecommendationReason.newlyAdded(tuesday)),
+        'neu seit ${tuesday.day}.',
       );
     });
   });

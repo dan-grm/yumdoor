@@ -50,6 +50,13 @@ sealed class RecommendationReason with _$RecommendationReason {
   const factory RecommendationReason.similarTo(RecipeSummary recipe) =
       SimilarTo;
 
+  /// The current user has never cooked it.
+  const factory RecommendationReason.neverCooked() = NeverCooked;
+
+  /// It was added to the space on [date], lately, and the current user
+  /// hasn't cooked it yet.
+  const factory RecommendationReason.newlyAdded(DateTime date) = NewlyAdded;
+
   /// A reason in words, e.g. from a language model. Untrusted text: show it
   /// as plain text, never as Markdown or HTML.
   const factory RecommendationReason.freeText(String text) = FreeTextReason;

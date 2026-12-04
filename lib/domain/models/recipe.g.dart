@@ -37,6 +37,9 @@ _Recipe _$RecipeFromJson(Map<String, dynamic> json) => _Recipe(
   createdBy: json['createdBy'] == null
       ? null
       : UserRef.fromJson(json['createdBy'] as Map<String, dynamic>),
+  createdAt: json['createdAt'] == null
+      ? null
+      : DateTime.parse(json['createdAt'] as String),
   updatedAt: json['updatedAt'] == null
       ? null
       : DateTime.parse(json['updatedAt'] as String),
@@ -57,5 +60,6 @@ Map<String, dynamic> _$RecipeToJson(_Recipe instance) => <String, dynamic>{
   'rating': instance.rating,
   'lastCooked': instance.lastCooked?.toIso8601String(),
   'createdBy': instance.createdBy?.toJson(),
+  'createdAt': instance.createdAt?.toIso8601String(),
   'updatedAt': instance.updatedAt?.toIso8601String(),
 };

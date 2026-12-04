@@ -3337,6 +3337,19 @@
       }
     }
   },
+  "reasonNeverCooked": "Noch nie gekocht",
+  "@reasonNeverCooked": {
+    "description": "Reason of a recommendation: the user has never cooked it."
+  },
+  "reasonNewlyAdded": "Neu seit {date}",
+  "@reasonNewlyAdded": {
+    "description": "Reason of a recommendation: it was added to the collection lately (and the user hasn't cooked it yet); date is the day it was added without the year, e.g. '12. Nov.'.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "homeActivity": "Was andere kochen",
   "@homeActivity": {
     "description": "Heading of the section on the start screen that shows what other users cooked lately."

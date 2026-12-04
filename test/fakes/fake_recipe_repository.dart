@@ -33,7 +33,9 @@ typedef SearchCall = ({
 /// order of [recipes], or in the query's order if it has a [RecipeQuery.sort]
 /// that summaries can be compared by (equal ones in the order of [recipes]).
 /// A minimum rating and a last-cooked day match [Recipe.rating] and
-/// [Recipe.lastCooked], like the user's own cook log does on Tandoor.
+/// [Recipe.lastCooked], like the user's own cook log does on Tandoor; never
+/// cooked is a [Recipe.lastCooked] of `null`. A creation day matches
+/// [Recipe.createdAt].
 /// Books match [bookEntries], saved searches [savedSearches] and
 /// [savedFilters].
 /// Like Tandoor, every part of the query must match.
@@ -280,6 +282,14 @@ class FakeRecipeRepository implements RecipeRepository {
         return false;
       }
     }
+    if (query.neverCooked && recipe.lastCooked != null) return false;
+    if (query.createdAfter case final day?) {
+      final created = recipe.createdAt;
+      if (created == null ||
+          CalendarDay.of(created.toLocal()).isBefore(CalendarDay.of(day))) {
+        return false;
+      }
+    }
     return recipe.name.toLowerCase().contains(query.text.toLowerCase()) &&
         foods.containsAll(query.foodIds) &&
         keywords.containsAll(query.keywordIds) &&
@@ -300,5 +310,6 @@ class FakeRecipeRepository implements RecipeRepository {
     waitingTime: recipe.waitingTime,
     rating: recipe.rating,
     lastCooked: recipe.lastCooked,
+    createdAt: recipe.createdAt,
   );
 }

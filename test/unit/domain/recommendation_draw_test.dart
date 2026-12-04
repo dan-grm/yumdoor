@@ -37,6 +37,8 @@ void main() {
           const RecommendationReason.similarTo(
             RecipeSummary(id: 9, name: 'Linsensuppe'),
           ),
+          const RecommendationReason.neverCooked(),
+          RecommendationReason.newlyAdded(date),
           const RecommendationReason.freeText('Warm und schnell'),
           null,
         ])
@@ -48,6 +50,8 @@ void main() {
         RecommendationKind.inSeason,
         RecommendationKind.cookedRecentlyBy,
         RecommendationKind.similarTo,
+        RecommendationKind.neverCooked,
+        RecommendationKind.newlyAdded,
         RecommendationKind.other,
         RecommendationKind.other,
       ],

@@ -2305,6 +2305,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reasonNeverCooked => 'Never cooked yet';
+
+  @override
+  String reasonNewlyAdded(String date) {
+    return 'New since $date';
+  }
+
+  @override
   String get homeActivity => 'What others are cooking';
 
   @override

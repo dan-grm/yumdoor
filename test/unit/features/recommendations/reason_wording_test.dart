@@ -14,4 +14,13 @@ void main() {
       'Because you liked “Lentil soup”',
     );
   });
+
+  test('never cooked and newly added', () {
+    final de = lookupAppLocalizations(const Locale('de'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(de.reasonNeverCooked, 'Noch nie gekocht');
+    expect(en.reasonNeverCooked, 'Never cooked yet');
+    expect(de.reasonNewlyAdded('12. Nov.'), 'Neu seit 12. Nov.');
+    expect(en.reasonNewlyAdded('Nov 12'), 'New since Nov 12');
+  });
 }

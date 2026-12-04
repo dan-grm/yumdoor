@@ -142,6 +142,11 @@ cooked 0 times; "never cooked" is `timescooked=0` (exact, which also wins over `
 count, so the offline cache can only separate cooked (`lastCooked` set, filled in from the cook log when a recipe is
 opened) from never cooked; "at least n times" offline shows every recipe cooked at least once.
 
+**Created on (`createdon`, `createdon_gte`, `createdon_lte`):** dates (`YYYY-MM-DD`), compared with the day of
+`created_at` in Tandoor's time zone (`created_at__date__gte`, `RecipeQuerySet.by_created_on`, `managers.py:117`;
+`TIMEZONE`, default `Europe/Berlin`), not the device's. An exact `createdon` wins over the range. Overviews carry
+`created_at`. Checked on 2.6.15. The recommendations' "newly added" rule uses `createdon_gte` with `timescooked=0`.
+
 **Cookable (`makenow`):** a recipe matches if at most `makenow` of its distinct foods are missing
 (`RecipeQuerySet.cookable`, `managers.py:377`). A food counts as there if anyone in the user's household has it on
 hand (or it is in a household inventory), if a substitute is on hand, through `substitute_children`/
