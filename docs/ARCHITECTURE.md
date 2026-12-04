@@ -409,9 +409,9 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   - **Similar to liked** ("Weil dir „X“ geschmeckt hat", reason `similarTo`): Jaccard index ≥ 0.2 over foods and
     keywords against up to 3 recipes the user rated ≥ 4. The sources come from one search (`rating_gte=4`, the
     newest 100: `created_at` has no ties, unlike `rating`, so the same data gives the same sources) and are drawn
-    per day and round with the seed of the draw below (`seededShuffle`), leaving out `excludedRecipeIds`, those the
-    user didn't cook in the last 7 days or plan this week first, so they rotate. Users who rate nothing get no
-    similar recipes. A source in the cook log is taken from there (it was loaded with its foods); the others are
+    per day and round with the seed of the draw below (`seededShuffle`; `excludedRecipeIds` stay sources, so
+    skipping one card doesn't replace others), those the user didn't cook in the last 7 days or plan this week
+    first, so they rotate. Users who rate nothing get no similar recipes. A source in the cook log is taken from there (it was loaded with its foods); the others are
     loaded with `fetchRecipe(opened: false)`, which neither stores them in the offline cache nor looks up their
     last-cooked date. Candidates come from `foods_or`/`keywords_or` searches (50 each, by the user's rating);
     search results carry no ingredients, so the best by keywords are loaded the same way. At most 8 recipes are

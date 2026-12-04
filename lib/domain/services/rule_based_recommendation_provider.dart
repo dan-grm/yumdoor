@@ -32,7 +32,8 @@ import 'recommendation_provider.dart';
 ///   [similarSources] recipes the user rated at least [minRating] by a
 ///   Jaccard index of at least [minSimilarity]. The sources are drawn per
 ///   day and round from the user's highly rated recipes, those not cooked in
-///   the last [ownCookedWithinDays] days first, so they rotate. Users who
+///   the last [ownCookedWithinDays] days or planned this week first, so they
+///   rotate (among the newest [_likedSearchSize] of them). Users who
 ///   rate nothing get no similar recipes.
 ///
 /// Recipes planned this week and recipes the user cooked in the last
@@ -427,11 +428,6 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
       toLoad,
       (id) => _compareOnly(id, onFailure: (e) => sourceFailure ??= e),
     );
-    // Every source had to be loaded and none could be.
-    if (toLoad.length == picked.length &&
-        loadedSources.every((r) => r == null)) {
-      throw sourceFailure!;
-    }
     final loadedById = {
       for (final (i, id) in toLoad.indexed) id: loadedSources[i],
     };
@@ -441,7 +437,11 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     ];
     final features = {for (final source in sources) source: _features(source)}
       ..removeWhere((_, f) => f.isEmpty);
-    if (features.isEmpty) return const [];
+    if (features.isEmpty) {
+      // Nothing to compare with because loading failed: say so.
+      if (sourceFailure case final failure?) throw failure;
+      return const [];
+    }
 
     final keywordIds = {
       for (final source in features.keys) ...source.keywords.map((k) => k.id),
@@ -542,9 +542,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     final shuffled = seededShuffle(
       [
         for (final recipe in liked)
-          if ((recipe.rating ?? 0) >= minRating &&
-              !context.excludedRecipeIds.contains(recipe.id))
-            recipe,
+          // Excluded recipes stay sources: skipping one suggestion shouldn't
+          // replace the others similar to it.
+          if ((recipe.rating ?? 0) >= minRating) recipe,
       ],
       seed: recommendationSeed(context.today, context.round),
       idOf: (recipe) => recipe.id,

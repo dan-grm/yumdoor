@@ -533,14 +533,14 @@ void main() {
         }
       });
 
-      test('leave out the context\'s excluded recipes', () async {
-        final [hidden, ...others] = addLiked(4);
+      test('stay the same when a suggestion is excluded', () async {
+        final liked = addLiked(6);
+        await recommend();
+        final before = sources();
 
-        for (var round = 0; round < 10; round++) {
-          await recommend(round: round, excluded: {hidden.id});
+        await recommend(excluded: {before.first, liked.first.id});
 
-          expect(sources(), {for (final r in others) r.id});
-        }
+        expect(sources(), before);
       });
 
       test('are found without the cook log', () async {
