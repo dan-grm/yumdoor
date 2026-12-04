@@ -3328,9 +3328,9 @@
       }
     }
   },
-  "reasonSimilarTo": "Ähnlich wie {recipe}",
+  "reasonSimilarTo": "Weil dir „{recipe}“ geschmeckt hat",
   "@reasonSimilarTo": {
-    "description": "Reason of a recommendation: it resembles a recipe the user cooked recently.",
+    "description": "Reason of a recommendation: it resembles a recipe the user rated highly (4 stars or more).",
     "placeholders": {
       "recipe": {
         "type": "String"

@@ -904,7 +904,7 @@
   "reasonInSeason": "Fits {month}",
   "reasonCookedByDays": "{name} cooked this {count, plural, =0{today} =1{yesterday} other{{count} days ago}}",
   "reasonCookedByWeeks": "{name} cooked this {count, plural, =1{last week} other{{count} weeks ago}}",
-  "reasonSimilarTo": "Similar to {recipe}",
+  "reasonSimilarTo": "Because you liked “{recipe}”",
   "homeActivity": "What others are cooking",
   "homeActivitySubtitle": "everyone on this server",
   "homeActivityEmpty": "Nobody else has cooked lately.",

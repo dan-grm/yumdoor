@@ -206,7 +206,7 @@ void main() {
         ],
       });
       final query = recipes.searches
-          .singleWhere((s) => s.query.minRating != null)
+          .singleWhere((s) => s.query.lastCookedBefore != null)
           .query;
       expect(query.minRating, 4);
       expect(CalendarDay.of(query.lastCookedBefore!), today.addDays(-21));
@@ -375,30 +375,49 @@ void main() {
     });
   });
 
-  group('similar to recently cooked', () {
+  /// [recipe] rated 5 stars by the user and cooked 10 days ago, so only
+  /// the similarity rule finds it.
+  Recipe like(Recipe recipe) => recipes.recipes[recipe.id] = recipe.copyWith(
+    rating: 5,
+    lastCooked: daysAgo(10),
+  );
+
+  group('similar to liked', () {
     test('suggests recipes sharing foods and keywords', () async {
-      log(lentilBolognese, me, daysAgo(10));
+      final liked = like(lentilBolognese);
 
       final result = await recommend();
 
       // Linsensuppe shares 3 of 6 foods and keywords; Kürbissuppe 1 of 7.
       expect(reasonsOf(result), {
-        lentilSoup.id: [
-          RecommendationReason.similarTo(lentilBolognese.summary),
-        ],
+        lentilSoup.id: [RecommendationReason.similarTo(liked.summary)],
       });
-      // Loaded only to compare, not as if the user opened them.
-      expect(recipes.unopenedFetches, unorderedEquals([2, 3]));
-      expect(recipes.fetchCount, 2);
+      // The source and the candidates are loaded only to compare, not as if
+      // the user opened them.
+      expect(recipes.unopenedFetches, [liked.id, 2, 3]);
+      expect(recipes.fetchCount, 3);
     });
 
-    test('compares with the last three recipes the user cooked', () async {
-      log(lentilBolognese, me, daysAgo(20));
-      log(pizza, me, daysAgo(15));
-      log(curry, me, daysAgo(14));
-      log(risotto, me, daysAgo(12));
+    test('takes a source from the cook log without loading it', () async {
+      final liked = like(lentilBolognese);
+      log(liked, anna, daysAgo(20));
+
+      final result = await recommend();
+
+      expect(reasonsOf(result)[lentilSoup.id], [
+        RecommendationReason.similarTo(liked.summary),
+      ]);
+      expect(recipes.unopenedFetches, unorderedEquals([2, 3]));
+    });
+
+    test('ignores recipes rated below 4', () async {
+      recipes.recipes[lentilBolognese.id] = lentilBolognese.copyWith(
+        rating: 3.5,
+        lastCooked: daysAgo(10),
+      );
 
       expect(await recommend(), isEmpty);
+      expect(recipes.fetchCount, 0);
     });
 
     test('names the closest of them', () async {
@@ -409,17 +428,194 @@ void main() {
         keywords: [pasta],
       );
       recipes.recipes[noodles.id] = noodles;
-      log(lentilBolognese, me, daysAgo(12));
-      log(pumpkinSoup, me, daysAgo(10));
+      final bolognese = like(lentilBolognese);
+      like(pumpkinSoup);
 
       final result = await recommend();
 
       expect(reasonsOf(result)[lentilSoup.id], [
-        RecommendationReason.similarTo(lentilBolognese.summary),
+        RecommendationReason.similarTo(bolognese.summary),
       ]);
       expect(reasonsOf(result)[noodles.id], [
-        RecommendationReason.similarTo(lentilBolognese.summary),
+        RecommendationReason.similarTo(bolognese.summary),
       ]);
+    });
+
+    group('sources', () {
+      /// Liked recipes 400… with one food 4000… each, and an unrated one.
+      List<Recipe> addLiked(int count) {
+        recipes.recipes[499] = recipe(499, 'Ungeliebt', foods: [4099]);
+        return [
+          for (var i = 0; i < count; i++)
+            like(recipe(400 + i, 'Liebling $i', foods: [4000 + i])),
+        ];
+      }
+
+      /// The ids of the sources of the last [recommend], from the foods it
+      /// searched for.
+      Set<int> sources() => {
+        for (final id
+            in recipes.searches
+                .lastWhere((s) => s.query.anyFoodIds.isNotEmpty)
+                .query
+                .anyFoodIds)
+          id - 3600,
+      };
+
+      test('are up to 3 highly rated recipes', () async {
+        final liked = addLiked(6);
+
+        await recommend();
+
+        expect(sources(), hasLength(3));
+        expect(liked.map((r) => r.id), containsAll(sources()));
+      });
+
+      test('are the same for the same day and round', () async {
+        addLiked(6);
+
+        await recommend(round: 2);
+        final first = sources();
+        await recommend(round: 2);
+
+        expect(sources(), first);
+      });
+
+      test('rotate across days and rounds', () async {
+        addLiked(6);
+        final byDay = <String>{};
+        final byRound = <String>{};
+        final seen = <int>{};
+
+        for (var i = 0; i < 10; i++) {
+          await recommend(day: today.addDays(i));
+          byDay.add((sources().toList()..sort()).join(','));
+          seen.addAll(sources());
+          await recommend(round: i);
+          byRound.add((sources().toList()..sort()).join(','));
+          seen.addAll(sources());
+        }
+
+        expect(byDay.length, greaterThanOrEqualTo(4));
+        expect(byRound.length, greaterThanOrEqualTo(4));
+        expect(seen, hasLength(6));
+      });
+
+      test('prefer recipes not cooked in the last 7 days', () async {
+        final [fresh1, fresh2, fresh3, cooked1, cooked2] = addLiked(5);
+        log(cooked1, me, daysAgo(2));
+        log(cooked2, me, daysAgo(6));
+
+        for (var round = 0; round < 10; round++) {
+          await recommend(round: round);
+
+          expect(sources(), {fresh1.id, fresh2.id, fresh3.id});
+        }
+      });
+
+      test('fill up with recently cooked ones', () async {
+        final [fresh, cooked1, cooked2] = addLiked(3);
+        log(cooked1, me, daysAgo(2));
+        log(cooked2, me, daysAgo(6));
+
+        await recommend();
+
+        expect(sources(), {fresh.id, cooked1.id, cooked2.id});
+      });
+    });
+
+    test('stays within the request budget', () async {
+      // 10 liked recipes and 30 others sharing their food.
+      for (var i = 0; i < 10; i++) {
+        like(recipe(400 + i, 'Liebling $i', foods: [10, 4000 + i]));
+      }
+      for (var i = 0; i < 30; i++) {
+        recipes.recipes[500 + i] = recipe(500 + i, 'Linsen $i', foods: [10]);
+      }
+
+      await recommend();
+
+      // Similarity: the liked recipes, one search by foods (no keywords),
+      // 8 recipes loaded (sources included). Plus the highly rated rule.
+      expect(recipes.fetchCount, 8);
+      final searches = [
+        for (final s in recipes.searches) (s.query, s.pageSize),
+      ];
+      expect(searches, hasLength(3));
+      expect(searches.where((s) => s.$1.minRating != null).map((s) => s.$2), [
+        20,
+        20,
+      ]);
+      expect(searches.singleWhere((s) => s.$1.anyFoodIds.isNotEmpty).$2, 50);
+    });
+  });
+
+  group('variety after cooking', () {
+    final margherita = recipe(9, 'Pizza Margherita', foods: [50, 51]);
+
+    setUp(() {
+      recipes.recipes[margherita.id] = margherita;
+      // Both found by the same rule with the same score.
+      log(margherita, anna, daysAgo(1));
+      log(curry, anna, daysAgo(1));
+    });
+
+    test('lowers the score of recipes like one cooked lately', () async {
+      final before = scoresOf(await recommend());
+      log(pizza, me, daysAgo(2));
+
+      final after = scoresOf(await recommend());
+
+      expect(after[margherita.id], closeTo(before[margherita.id]! * 0.3, 1e-9));
+      expect(after[curry.id], before[curry.id]);
+    });
+
+    test('counts the last 3 days only', () async {
+      final before = scoresOf(await recommend());
+      log(pizza, me, daysAgo(3));
+
+      expect(scoresOf(await recommend()), before);
+    });
+
+    test('draws them less often, but still draws them', () async {
+      Future<int> firstPicks() async {
+        var count = 0;
+        for (var round = 0; round < 200; round++) {
+          final result = await recommend(round: round);
+          expect(ids(result), contains(margherita.id));
+          if (result.first.recipe.id == margherita.id) count++;
+        }
+        return count;
+      }
+
+      final without = await firstPicks();
+      log(pizza, me, daysAgo(1));
+      final withCook = await firstPicks();
+
+      // Half of the time, then 0.09 / (0.09 + 0.3) = 23 %.
+      expect(without, inInclusiveRange(80, 120));
+      expect(withCook, inInclusiveRange(25, 70));
+    });
+
+    test('compares by keywords when foods are unknown', () async {
+      // Search results carry no foods.
+      seasonal = SeasonalKeywords({
+        11: [autumn.id],
+      });
+      final before = scoresOf(await recommend());
+      log(
+        recipe(10, 'Kürbisbrot', foods: [90], keywords: [autumn]),
+        me,
+        daysAgo(1),
+      );
+
+      final after = scoresOf(await recommend());
+
+      // Kürbissuppe has "Suppe" and "Herbst": 1 of 2 keywords shared.
+      expect(
+        after[pumpkinSoup.id],
+        closeTo(before[pumpkinSoup.id]! * 0.3, 1e-9),
+      );
     });
   });
 
@@ -465,7 +661,7 @@ void main() {
     });
 
     test('excluded recipes before loading similar ones', () async {
-      log(lentilBolognese, me, daysAgo(10));
+      log(like(lentilBolognese), anna, daysAgo(20));
 
       final result = await recommend(mealPlans: [plan(lentilSoup)]);
 
@@ -679,12 +875,32 @@ void main() {
     });
 
     test('a similar recipe that fails to load hides only itself', () async {
-      log(lentilBolognese, me, daysAgo(10));
+      like(lentilBolognese);
       recipes = _FailingFetch(recipes.recipes.values, {pumpkinSoup.id});
 
       final result = await recommend();
 
       expect([for (final r in result) r.recipe.id], [lentilSoup.id]);
+    });
+
+    test('a source that fails to load hides only itself', () async {
+      like(lentilBolognese);
+      like(pizza);
+      recipes = _FailingFetch(recipes.recipes.values, {pizza.id});
+
+      final result = await recommend();
+
+      expect(reasonsOf(result)[lentilSoup.id], isNotNull);
+    });
+
+    test('the similarity rule fails when no source loads', () async {
+      like(lentilBolognese);
+      log(pizza, anna, daysAgo(1));
+      recipes = _FailingFetch(recipes.recipes.values, {lentilBolognese.id});
+
+      expect(ids(await recommend()), [pizza.id]);
+      cookLogs.entries.clear();
+      await expectLater(recommend(), throwsA(isA<ServerFailure>()));
     });
   });
 
