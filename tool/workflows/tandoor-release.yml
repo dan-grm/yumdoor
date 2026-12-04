@@ -2,7 +2,7 @@
 # scheduled Claude session can pick it up with `/tandoor-bump`.
 #
 # Lives in tool/workflows/ because cloud sessions can't push to
-# .github/workflows/; copy it there (see the follow-up issue).
+# .github/workflows/; copy it there (see #210).
 #
 # Actions are pinned by commit SHA (the tag is in the comment).
 
@@ -31,43 +31,44 @@ jobs:
         with:
           flutter-version-file: pubspec.yaml
           cache: true
+      - run: flutter pub get --enforce-lockfile
       - name: Check the latest release
-        id: release
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          result=$(dart run tool/check_tandoor_release.dart)
-          echo "result=$result" | tee -a "$GITHUB_OUTPUT"
-      - name: Open an issue
+          dart run tool/check_tandoor_release.dart > "$RUNNER_TEMP/result.txt"
+          cat "$RUNNER_TEMP/result.txt"
+      - name: Open issues
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ steps.release.outputs.result }}
         run: |
-          kind=${RESULT%% *}
-          version=${RESULT#* }
-          case "$kind" in
-            none) echo "Tandoor is up to date."; exit 0 ;;
-            minor) label=tandoor-bump ;;
-            major) label=tandoor-bump-major ;;
-            *) echo "Unexpected result: $RESULT"; exit 1 ;;
-          esac
-          # One open issue per kind of bump is enough.
-          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=$label&state=open&per_page=100" \
-            --jq '[.[] | select(has("pull_request") | not)] | length')
-          if [ "$open" != 0 ]; then
-            echo "An open $label issue exists already."
-            exit 0
-          fi
-          url="https://github.com/TandoorRecipes/recipes/releases/tag/$version"
-          if [ "$kind" = minor ]; then
-            title="build(tandoor): bump to $version"
-            body="Tandoor $version is out. Release notes: $url"$'\n\n'"Run \`/tandoor-bump\`; see \`CLAUDE.md\` (Bumping the Tandoor version)."
-            labels='["build","tandoor-bump"]'
-          else
-            title="build(tandoor): decide about the new major version $version"
-            body="Tandoor $version is out, a new major version. It is not bumped automatically. Release notes: $url"$'\n\n'"A human has to decide whether and when to move."
-            labels='["build","tandoor-bump-major"]'
-          fi
-          jq -n --arg title "$title" --arg body "$body" --argjson labels "$labels" \
-            '{title: $title, body: $body, labels: $labels}' |
-            gh api "repos/$GITHUB_REPOSITORY/issues" --input - --jq .html_url
+          # One line per kind: `none`, `minor <version>`, `major <version>`.
+          while read -r kind version; do
+            case "$kind" in
+              none) echo "Tandoor is up to date."; continue ;;
+              minor) label=tandoor-bump ;;
+              major) label=tandoor-bump-major ;;
+              *) echo "Unexpected result: $kind $version"; exit 1 ;;
+            esac
+            # One open issue per kind of bump is enough. A human has to close
+            # or answer a stale one (label `blocked`) for new ones to appear.
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=$label&state=open&per_page=100" \
+              --jq '[.[] | select(has("pull_request") | not) | "#\(.number)"] | join(" ")')
+            if [ -n "$existing" ]; then
+              echo "Tandoor $version is out, but $existing ($label) is still open."
+              continue
+            fi
+            url="https://github.com/TandoorRecipes/recipes/releases/tag/$version"
+            if [ "$kind" = minor ]; then
+              title="build(tandoor): bump to $version"
+              body="Tandoor $version is out. Release notes: $url"$'\n\n'"Run \`/tandoor-bump\`; see \`CLAUDE.md\` (Bumping the Tandoor version)."
+              labels='["build","tandoor-bump"]'
+            else
+              title="build(tandoor): decide about the new major version $version"
+              body="Tandoor $version is out, a new major version. It is not bumped automatically. Release notes: $url"$'\n\n'"A human has to decide whether and when to move."
+              labels='["build","tandoor-bump-major"]'
+            fi
+            jq -n --arg title "$title" --arg body "$body" --argjson labels "$labels" \
+              '{title: $title, body: $body, labels: $labels}' |
+              gh api "repos/$GITHUB_REPOSITORY/issues" --input - --jq .html_url
+          done < "$RUNNER_TEMP/result.txt"

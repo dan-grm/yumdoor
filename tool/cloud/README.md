@@ -42,12 +42,15 @@ usual (`/milestone run`, `/ship 51`, `/ship <bug description>`).
 
 Tandoor releases turn into pull requests without anyone asking for them:
 
-1. The workflow `.github/workflows/tandoor-release.yml` (source: `tool/workflows/tandoor-release.yml`) runs
+Cloud sessions can't push to `.github/workflows/`, so the workflow's source is `tool/workflows/tandoor-release.yml`
+and a developer copies it there once (#210). Until then, nothing checks.
+
+1. The workflow `.github/workflows/tandoor-release.yml` runs
    every Monday early morning UTC and on demand. It runs `dart run tool/check_tandoor_release.dart`, which
    compares `TANDOOR_VERSION` with the latest stable release of `TandoorRecipes/recipes` (drafts and pre-releases
-   are ignored) and prints `none`, `minor <version>` or `major <version>`.
+   are ignored) and prints `none`, `minor <version>` and/or `major <version>`.
 2. For `minor` it opens the issue `build(tandoor): bump to X.Y.Z` with the labels `build` and `tandoor-bump`. For
-   `major` (3.x or later) it opens an issue labelled `tandoor-bump-major`, which no session picks up: a human
+   `major` (3.x or later; this does not hide a newer 2.x) it opens an issue labelled `tandoor-bump-major`, which no session picks up: a human
    decides. It does nothing while an open issue with the same label exists.
 3. A weekly scheduled Claude session runs `/tandoor-bump`, which does the bump and merges the PR. When it needs an
    answer from a human it labels the issue `blocked`.

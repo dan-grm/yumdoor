@@ -4,8 +4,10 @@
 //
 // Output (one line, for the workflow in tool/workflows/tandoor-release.yml):
 //   none               nothing newer
-//   minor <version>    a newer 2.x release
-//   major <version>    a release of 3.x or later
+//   minor <version>    a newer release of the pinned major version (2.x)
+//   major <version>    a release of a later major version (3.x or later)
+//
+// `minor` and `major` lines can both appear, one per line.
 //
 // Drafts and pre-releases are ignored. Reads the public GitHub REST API; sends
 // GITHUB_TOKEN if set, to get a higher rate limit.
@@ -40,30 +42,33 @@ int compareVersions(Version a, Version b) {
   return a.patch.compareTo(b.patch);
 }
 
-/// The highest stable version in a GitHub `releases` response, ignoring drafts,
-/// pre-releases and tags that aren't plain versions. Null if there is none.
-Version? latestStable(Object? releases) {
-  if (releases is! List) return null;
-  Version? latest;
-  for (final release in releases) {
-    if (release is! Map) continue;
-    if (release['draft'] == true || release['prerelease'] == true) continue;
-    final tag = release['tag_name'];
-    final version = parseVersion(tag is String ? tag : null);
-    if (version == null) continue;
-    if (latest == null || compareVersions(version, latest) > 0) {
-      latest = version;
+/// What to report for [current] given the [releases] response, one line each:
+/// `minor X.Y.Z` for the newest newer release of the current major version and
+/// `major X.Y.Z` for the newest release of a later major version (both can
+/// apply, since a 2.x bump stays possible after 3.0 is out), or `none`.
+List<String> classify(Version current, Object? releases) {
+  final lines = <String>[];
+  Version? sameMajor, laterMajor;
+  if (releases is List) {
+    for (final release in releases) {
+      if (release is! Map) continue;
+      if (release['draft'] == true || release['prerelease'] == true) continue;
+      final tag = release['tag_name'];
+      final version = parseVersion(tag is String ? tag : null);
+      if (version == null || compareVersions(version, current) <= 0) continue;
+      if (version.major == current.major) {
+        if (sameMajor == null || compareVersions(version, sameMajor) > 0) {
+          sameMajor = version;
+        }
+      } else if (laterMajor == null ||
+          compareVersions(version, laterMajor) > 0) {
+        laterMajor = version;
+      }
     }
   }
-  return latest;
-}
-
-/// `none`, `minor <version>` or `major <version>` for [current] and [latest].
-/// "minor" covers every newer release within the current major version.
-String classify(Version current, Version? latest) {
-  if (latest == null || compareVersions(latest, current) <= 0) return 'none';
-  final kind = latest.major > current.major ? 'major' : 'minor';
-  return '$kind ${formatVersion(latest)}';
+  if (sameMajor != null) lines.add('minor ${formatVersion(sameMajor)}');
+  if (laterMajor != null) lines.add('major ${formatVersion(laterMajor)}');
+  return lines.isEmpty ? ['none'] : lines;
 }
 
 Future<void> main() async {
@@ -92,13 +97,7 @@ Future<void> main() async {
       exitCode = 1;
       return;
     }
-    final latest = latestStable(jsonDecode(body));
-    if (latest == null) {
-      stderr.writeln('No stable release found in the GitHub response');
-      exitCode = 1;
-      return;
-    }
-    stdout.writeln(classify(current, latest));
+    classify(current, jsonDecode(body)).forEach(stdout.writeln);
   } on Object catch (e) {
     stderr.writeln('Could not check for a Tandoor release: $e');
     exitCode = 1;

@@ -34,59 +34,52 @@ void main() {
   group('classify', () {
     final current = v('2.6.15');
 
-    test('same or older is none', () {
-      expect(classify(current, v('2.6.15')), 'none');
-      expect(classify(current, v('2.6.14')), 'none');
-      expect(classify(current, v('1.9.9')), 'none');
-      expect(classify(current, null), 'none');
-    });
-
-    test('newer 2.x is minor', () {
-      expect(classify(current, v('2.6.16')), 'minor 2.6.16');
-      expect(classify(current, v('2.7.0')), 'minor 2.7.0');
-      expect(classify(current, v('2.10.0')), 'minor 2.10.0');
-    });
-
-    test('3.x or later is major', () {
-      expect(classify(current, v('3.0.0')), 'major 3.0.0');
-      expect(classify(current, v('10.1.2')), 'major 10.1.2');
-    });
-  });
-
-  group('latestStable', () {
     Map<String, Object?> release(
       String tag, {
       bool draft = false,
       bool prerelease = false,
     }) => {'tag_name': tag, 'draft': draft, 'prerelease': prerelease};
 
-    test('picks the highest version regardless of order', () {
-      final latest = latestStable([
-        release('2.6.16'),
-        release('2.10.0'),
-        release('2.9.3'),
-      ]);
-      expect(formatVersion(latest!), '2.10.0');
+    List<String> run(List<String> tags) =>
+        classify(current, [for (final tag in tags) release(tag)]);
+
+    test('same or older is none', () {
+      expect(run(['2.6.15', '2.6.14', '1.9.9']), ['none']);
+      expect(run([]), ['none']);
     });
 
-    test('ignores drafts, pre-releases and odd tags', () {
-      final latest = latestStable([
-        release('2.9.0', draft: true),
-        release('2.8.0', prerelease: true),
-        release('2.7.0-beta.1'),
-        release('nightly'),
-        {'tag_name': null},
-        'junk',
-        release('2.6.16'),
-      ]);
-      expect(formatVersion(latest!), '2.6.16');
+    test('newer 2.x is minor, the newest one wins', () {
+      expect(run(['2.6.16']), ['minor 2.6.16']);
+      expect(run(['2.7.0', '2.10.0', '2.9.3']), ['minor 2.10.0']);
     });
 
-    test('returns null without usable input', () {
-      expect(latestStable([]), isNull);
-      expect(latestStable({'message': 'rate limited'}), isNull);
-      expect(latestStable(null), isNull);
-      expect(latestStable([release('1.0.0-rc1', prerelease: true)]), isNull);
+    test('3.x or later is major', () {
+      expect(run(['3.0.0']), ['major 3.0.0']);
+      expect(run(['10.1.2', '3.0.0']), ['major 10.1.2']);
+    });
+
+    test('a 3.x release does not hide a newer 2.x', () {
+      expect(run(['3.0.0', '2.7.0']), ['minor 2.7.0', 'major 3.0.0']);
+    });
+
+    test('ignores drafts, pre-releases and malformed tags', () {
+      expect(
+        classify(current, [
+          release('2.9.0', draft: true),
+          release('2.8.0', prerelease: true),
+          release('2.7.0-beta.1'),
+          release('nightly'),
+          {'tag_name': null},
+          'junk',
+          release('2.6.16'),
+        ]),
+        ['minor 2.6.16'],
+      );
+    });
+
+    test('handles responses that are not a release list', () {
+      expect(classify(current, {'message': 'rate limited'}), ['none']);
+      expect(classify(current, null), ['none']);
     });
   });
 
@@ -101,6 +94,11 @@ void main() {
       final triggers = workflow['on'] as YamlMap;
       expect(triggers.keys, containsAll(['schedule', 'workflow_dispatch']));
       expect(workflow['jobs'], isA<YamlMap>());
+
+      // Once the workflow has been copied to .github/workflows, keep the two
+      // in sync.
+      final live = File('.github/workflows/tandoor-release.yml');
+      if (live.existsSync()) expect(live.readAsStringSync(), text);
     },
   );
 }
