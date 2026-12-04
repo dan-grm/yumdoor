@@ -336,6 +336,8 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   is there again when the same account logs in. Ids of keywords deleted on the server are dropped when the mapping
   is read against the keyword list (`SeasonalKeywords.retainKeywords`), not on save. Reading it needs the user id,
   so it is unavailable until that has been fetched once in the session.
+- The recommendation memory (`RecommendationMemoryStore`, see Recommendations) lives in the `LocalStore` the same
+  way: keyed by server URL and user id, kept on logout, on this device only.
 - Starting the PWA offline also needs the app shell from the service worker (#17); the data side doesn't depend on it.
 - Web: `web/drift_worker.js` and `web/sqlite3.wasm` are vendored and must match `pubspec.lock`. After bumping
   `drift` or `sqlite3`, replace them from the releases:
@@ -437,6 +439,22 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   cooked since" share one line).
   Offline the section is replaced by one line saying suggestions need the server. Without a seasonal mapping a
   dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
+- **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
+  and day what Yumdoor suggested: the days it was shown (a card at least half on screen, on the start screen or
+  `/recommendations`, on a visible route and tab: `ShownRecorder`; once per recipe and day), the last day it was
+  opened (the recipe screen, from a suggestion or anywhere) or cooked (a new cook log entry), "Heute nicht" (that
+  day only) and "Nicht mehr vorschlagen" (until undone). A recipe shown on at least 3 different days within 14 days
+  and not opened in that time is paused for 7 days, from the day after the third day (so the list already on
+  screen keeps it); opening or cooking it ends the pause, and days shown before an opening or a pause's end no
+  longer count. The constants are on `RecommendationMemory`. Entries older than 60 days are pruned (blocked recipes
+  are kept).
+  - `recommendationsProvider` leaves out what the memory hides on its day and asks the provider for as many more,
+    so the list is refilled whatever the provider; it is computed again when that set changes, not when a
+    suggestion is recorded as shown. `RecommendationMemoryController` (keepAlive) holds it, saves every change.
+  - **It stays on the device; there is no tracking.** `RecommendationMemoryStore` keeps it in the `LocalStore`
+    (`recommendation-memory.<server>.<user id>`, JSON), is never sent to Tandoor or anywhere else and is kept on
+    logout like the seasonal mapping. Every read and write is guarded: missing or unreadable data is an empty memory,
+    a refused write leaves the stored one as it was.
 - An LLM provider later implements the same interface (OpenAI-compatible endpoint, URL and key in settings) and
   returns `freeText` reasons. The UI does not change.
 
