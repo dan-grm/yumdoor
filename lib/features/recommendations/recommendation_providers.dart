@@ -2,11 +2,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
+import '../../app/recommendation_memory_store.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../domain/models/meal_plan.dart';
 import '../../domain/models/recommendation.dart';
+import '../../domain/models/recommendation_memory.dart';
+import '../../domain/repositories/recommendation_memory_store.dart';
 import '../../domain/services/recommendation_provider.dart';
 import '../../domain/services/rule_based_recommendation_provider.dart';
 import 'seasonal_keyword_providers.dart';
@@ -54,6 +57,12 @@ class RecommendationRound extends _$RecommendationRound {
 /// the seasonal keywords change, and once the server can be reached again
 /// after a failure.
 ///
+/// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
+/// blocked) are left out before the draw
+/// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+/// others and the variety cap still holds. It is computed again when that
+/// set changes, but not when a suggestion is recorded as shown.
+///
 /// Failures aren't retried; the screens show them with a button.
 @Riverpod(keepAlive: true, retry: _noRetry)
 Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
@@ -73,17 +82,139 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   } on Failure {
     plans = const [];
   }
-  return ref
+  final hidden = await _hiddenOn(ref, day);
+  final recommended = await ref
       .watch(recommenderProvider)
       .recommend(
         RecommendationContext(
           today: day,
           userId: userId,
           mealPlans: plans,
+          excludedRecipeIds: hidden,
           round: round,
         ),
         limit: recommendationCount,
       );
+  // In case a provider doesn't keep to the excluded recipes.
+  return [
+    for (final recommendation in recommended)
+      if (!hidden.contains(recommendation.recipe.id)) recommendation,
+  ];
+}
+
+/// The recipes the memory hides on [day]; none if it can't be read. A
+/// memory that failed to load is loaded again first, like the suggestions.
+Future<Set<int>> _hiddenOn(Ref ref, CalendarDay day) async {
+  final memory = ref.read(recommendationMemoryControllerProvider);
+  if (memory.hasError && !memory.isLoading) {
+    ref
+      ..invalidate(recommendationMemoryStoreProvider)
+      ..invalidate(recommendationMemoryControllerProvider);
+  }
+  try {
+    final hidden = await ref.watch(
+      recommendationMemoryControllerProvider.selectAsync(
+        (memory) => _RecipeIds(memory.hiddenOn(day)),
+      ),
+    );
+    return hidden.ids;
+  } on Object {
+    return const {};
+  }
+}
+
+/// A set of recipe ids that is equal to another with the same ids, so a
+/// `select` only notifies when the set changes.
+class _RecipeIds {
+  const _RecipeIds(this.ids);
+
+  final Set<int> ids;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RecipeIds &&
+      other.ids.length == ids.length &&
+      other.ids.containsAll(ids);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(ids);
+}
+
+/// What this device remembers about the suggestions it made
+/// ([RecommendationMemory]), for the logged-in account. Kept on the device
+/// only.
+///
+/// Every change is pruned to [RecommendationMemory.retentionDays] and saved
+/// at once. Changes made before it is loaded wait for it; while it can't be
+/// loaded (no session, the user can't be read) they are dropped. Failures
+/// aren't retried on their own: it is loaded again with the suggestions, and
+/// once the server can be reached again.
+@Riverpod(keepAlive: true, retry: _noRetry)
+class RecommendationMemoryController extends _$RecommendationMemoryController {
+  @override
+  Future<RecommendationMemory> build() async {
+    // Reading the user fails offline at the first start; try again once the
+    // server can be reached.
+    ref.listen(isOfflineProvider, (was, offline) {
+      if (was == true && !offline && state.hasError) {
+        // The store keeps its failure until it is invalidated too.
+        ref
+          ..invalidate(recommendationMemoryStoreProvider)
+          ..invalidateSelf();
+      }
+    });
+    final store = await ref.watch(recommendationMemoryStoreProvider.future);
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    return store.load().prune(today);
+  }
+
+  /// Remembers that [recipeId] was shown as a suggestion on [day]; once per
+  /// recipe and day.
+  Future<void> recordShown(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.recordShown(recipeId, day));
+
+  /// Remembers that [recipeId] was opened or cooked on [day], which ends its
+  /// pause.
+  Future<void> recordOpened(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.recordOpened(recipeId, day));
+
+  /// "Heute nicht": hides [recipeId] for the rest of [day]. The card actions
+  /// for this and the following methods come with the next issue.
+  Future<void> skipToday(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.skipToday(recipeId, day));
+
+  /// Takes back [skipToday].
+  Future<void> undoSkip(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.undoSkip(recipeId));
+
+  /// "Nicht mehr vorschlagen": hides [recipeId] until [unblock].
+  Future<void> block(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.block(recipeId));
+
+  /// Takes back [block].
+  Future<void> unblock(int recipeId, CalendarDay day) =>
+      _update(day, (memory) => memory.unblock(recipeId));
+
+  Future<void> _update(
+    CalendarDay day,
+    RecommendationMemory Function(RecommendationMemory) change,
+  ) async {
+    final RecommendationMemory loaded;
+    final RecommendationMemoryStore store;
+    try {
+      loaded = await future;
+      store = await ref.read(recommendationMemoryStoreProvider.future);
+    } on Object {
+      // Nobody is logged in, or the user can't be read: nothing to remember.
+      return;
+    }
+    if (!ref.mounted) return;
+    final current = state.value ?? loaded;
+    final updated = change(current).prune(day);
+    if (updated == current) return;
+    state = AsyncData(updated);
+    store.save(updated);
+  }
 }
 
 const _seasonalHintKey = 'home.seasonal-hint-dismissed';

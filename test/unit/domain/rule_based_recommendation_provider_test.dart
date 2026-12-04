@@ -140,6 +140,7 @@ void main() {
 
   Future<List<Recommendation>> recommend({
     List<MealPlan> mealPlans = const [],
+    Set<int> excluded = const {},
     CalendarDay? day,
     int round = 0,
     int limit = 10,
@@ -149,6 +150,7 @@ void main() {
       today: day ?? today,
       userId: me.id,
       mealPlans: mealPlans,
+      excludedRecipeIds: excluded,
       round: round,
     ),
     limit: limit,
@@ -611,6 +613,17 @@ void main() {
         expect(result, isNot(contains(planned.id)));
         expect(result, isNot(contains(cooked.id)));
       }
+    });
+
+    test('leaves out the context\'s excluded recipes and fills up', () async {
+      addPool(others: 5);
+      final all = ids(await recommend(limit: 30));
+      final hidden = all.take(3).toSet();
+
+      final result = ids(await recommend(excluded: hidden, limit: 10));
+
+      expect(result, hasLength(10));
+      expect(result.toSet().intersection(hidden), isEmpty);
     });
   });
 

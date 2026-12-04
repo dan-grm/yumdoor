@@ -70,6 +70,11 @@ abstract class RecommendationContext with _$RecommendationContext {
     /// This week's meal plans, so planned recipes aren't suggested again.
     @Default([]) List<MealPlan> mealPlans,
 
+    /// Recipes not to suggest, such as those the user skipped or that are
+    /// paused (`RecommendationMemory`). Providers leave them out before they
+    /// pick, so the list is filled with others.
+    @Default({}) Set<int> excludedRecipeIds,
+
     /// What the user feels like, in their own words; `null` if they didn't
     /// say. Providers that can't use free text ignore it.
     String? wish,

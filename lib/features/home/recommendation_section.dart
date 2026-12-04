@@ -17,6 +17,7 @@ import '../recommendations/reason_text.dart';
 import '../recommendations/recommendation_providers.dart';
 import '../recommendations/recommendations_screen.dart';
 import '../recommendations/seasonal_keyword_providers.dart';
+import '../recommendations/shown_recorder.dart';
 import '../settings/settings_screen.dart';
 
 /// "Vorschläge für dich" on the start screen: what to cook next, each with
@@ -138,9 +139,13 @@ class _Cards extends StatelessWidget {
                   if (i > 0) SizedBox(width: t.space3),
                   SizedBox(
                     width: width,
-                    child: _SuggestionCard(
-                      recommendation: recommendation,
-                      today: today,
+                    child: ShownRecorder(
+                      recipeId: recommendation.recipe.id,
+                      day: today,
+                      child: _SuggestionCard(
+                        recommendation: recommendation,
+                        today: today,
+                      ),
                     ),
                   ),
                 ],

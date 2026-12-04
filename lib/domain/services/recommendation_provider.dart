@@ -8,7 +8,8 @@ abstract interface class RecommendationProvider {
   String get id;
 
   /// At most [limit] suggestions for [context], in the order to show them
-  /// (not necessarily by score), at most one per recipe. Throws a [Failure].
+  /// (not necessarily by score), at most one per recipe, none of
+  /// [RecommendationContext.excludedRecipeIds]. Throws a [Failure].
   Future<List<Recommendation>> recommend(
     RecommendationContext context, {
     int limit = 10,
