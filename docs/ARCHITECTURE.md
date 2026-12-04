@@ -393,7 +393,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
                                           // cookedRecentlyBy(user, date), similarTo(recipe), freeText(text)
 ```
 
-- `RecommendationContext` carries the day (`CalendarDay`), the current user's id, this week's meal plans, an
+- `RecommendationContext` carries the day (`CalendarDay`), the current user's id, this week's meal plans, the
+  recipes not to suggest (`excludedRecipeIds`), an
   optional free-text wish and the `round` of the day's draw (0 by default; another round gives other suggestions).
 - `recommend` returns the suggestions in the order to show them, which need not be by score.
 - `SeasonalKeywords` is the user's month (1–12) → keyword ids mapping, empty by default (nothing is hardcoded). It
@@ -440,21 +441,23 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   Offline the section is replaced by one line saying suggestions need the server. Without a seasonal mapping a
   dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
 - **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
-  and day what Yumdoor suggested: the days it was shown (a card at least half on screen, on the start screen or
-  `/recommendations`, on a visible route and tab: `ShownRecorder`; once per recipe and day), the last day it was
+  and day what Yumdoor suggested: the days it was shown (a card at least half on screen for a second, on the start screen
+  or `/recommendations`, on a visible route and tab: `ShownRecorder`; once per recipe and day), the last day it was
   opened (the recipe screen, from a suggestion or anywhere) or cooked (a new cook log entry), "Heute nicht" (that
   day only) and "Nicht mehr vorschlagen" (until undone). A recipe shown on at least 3 different days within 14 days
   and not opened in that time is paused for 7 days, from the day after the third day (so the list already on
   screen keeps it); opening or cooking it ends the pause, and days shown before an opening or a pause's end no
   longer count. The constants are on `RecommendationMemory`. Entries older than 60 days are pruned (blocked recipes
   are kept).
-  - `recommendationsProvider` leaves out what the memory hides on its day and asks the provider for as many more,
-    so the list is refilled whatever the provider; it is computed again when that set changes, not when a
-    suggestion is recorded as shown. `RecommendationMemoryController` (keepAlive) holds it, saves every change.
+  - `recommendationsProvider` passes what the memory hides on its day as `RecommendationContext.excludedRecipeIds`;
+    providers leave them out before the draw, so the list is refilled and the variety cap holds. It is computed
+    again when that set changes, not when a suggestion is recorded as shown. `RecommendationMemoryController`
+    (keepAlive) holds the memory and saves every change; if it can't be loaded (user unknown offline at the first
+    start) it tries again once online, and nothing is hidden meanwhile.
   - **It stays on the device; there is no tracking.** `RecommendationMemoryStore` keeps it in the `LocalStore`
     (`recommendation-memory.<server>.<user id>`, JSON), is never sent to Tandoor or anywhere else and is kept on
-    logout like the seasonal mapping. Every read and write is guarded: missing or unreadable data is an empty memory,
-    a refused write leaves the stored one as it was.
+    logout like the seasonal mapping. Every read and write is guarded: missing or unreadable data is an empty memory
+    (an unreadable recipe entry is skipped), a refused write leaves the stored one as it was.
 - An LLM provider later implements the same interface (OpenAI-compatible endpoint, URL and key in settings) and
   returns `freeText` reasons. The UI does not change.
 

@@ -178,6 +178,7 @@ class RecommendationMemory {
   });
 
   /// The memory written by [toJson], or `null` if [json] is not one.
+  /// Recipes whose entry can't be read are left out.
   static RecommendationMemory? fromJson(String json) {
     try {
       if (jsonDecode(json) case {
@@ -188,7 +189,9 @@ class RecommendationMemory {
         for (final MapEntry(:key, :value) in recipes.entries) {
           final id = int.tryParse(key);
           final entry = _Entry.fromJson(value);
-          if (id == null || entry == null) return null;
+          // One unreadable recipe doesn't cost the others, such as the
+          // blocked ones.
+          if (id == null || entry == null) continue;
           if (!entry.isEmpty) entries[id] = entry;
         }
         return RecommendationMemory._(entries);

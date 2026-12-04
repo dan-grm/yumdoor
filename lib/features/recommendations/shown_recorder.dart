@@ -7,8 +7,9 @@ import '../../domain/models/calendar_day.dart';
 import 'recommendation_providers.dart';
 
 /// Records the suggestion of [recipeId] as shown on [day] in the
-/// recommendation memory, once at least half of [child] is on screen: inside
-/// every scrolling area around it, on a route and tab that are visible.
+/// recommendation memory once at least half of [child] has been on screen
+/// for [ShownRecorder.dwell]: inside every scrolling area around it, on a
+/// route and tab that are visible. Scrolling past doesn't count.
 ///
 /// Records once per widget, recipe and day; the memory itself also keeps one
 /// record per recipe and day.
@@ -27,29 +28,37 @@ class ShownRecorder extends ConsumerStatefulWidget {
   /// How much of the suggestion has to be on screen to count as shown.
   static const minVisibleFraction = 0.5;
 
+  /// How long it has to stay on screen to count as shown.
+  static const dwell = Duration(seconds: 1);
+
   @override
   ConsumerState<ShownRecorder> createState() => _ShownRecorderState();
 }
 
 class _ShownRecorderState extends ConsumerState<ShownRecorder> {
-  /// The scroll positions of every scrolling area around the child, nearest
-  /// first.
-  final _scrollables = <ScrollableState>[];
+  /// Every scrolling area around the child, nearest first, with the
+  /// position listened to.
+  final _scrollables = <(ScrollableState, ScrollPosition)>[];
   var _recorded = false;
   var _active = true;
   var _checkScheduled = false;
+
+  /// Runs while the child is on screen, to record it after
+  /// [ShownRecorder.dwell].
+  Timer? _dwell;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _unlisten();
+    // Depends on the nearest one only; the outer ones are found from there.
     for (
-      var scrollable = Scrollable.maybeOf(context);
+      ScrollableState? scrollable = Scrollable.maybeOf(context);
       scrollable != null;
-      scrollable = Scrollable.maybeOf(scrollable.context)
+      scrollable = scrollable.context.findAncestorStateOfType<ScrollableState>()
     ) {
-      _scrollables.add(scrollable);
-      scrollable.position.addListener(_scheduleCheck);
+      final position = scrollable.position..addListener(_scheduleCheck);
+      _scrollables.add((scrollable, position));
     }
   }
 
@@ -58,20 +67,27 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.recipeId != widget.recipeId || oldWidget.day != widget.day) {
       _recorded = false;
+      _cancelDwell();
     }
   }
 
   @override
   void dispose() {
     _unlisten();
+    _cancelDwell();
     super.dispose();
   }
 
   void _unlisten() {
-    for (final scrollable in _scrollables) {
-      scrollable.position.removeListener(_scheduleCheck);
+    for (final (_, position) in _scrollables) {
+      position.removeListener(_scheduleCheck);
     }
     _scrollables.clear();
+  }
+
+  void _cancelDwell() {
+    _dwell?.cancel();
+    _dwell = null;
   }
 
   /// Checks after the next layout, when positions are known.
@@ -86,8 +102,20 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  /// Starts the dwell while the child is on screen, stops it while not.
   void _check() {
-    if (!mounted || _recorded || !_active || !_isVisible()) return;
+    if (!mounted || _recorded) return;
+    if (!_onScreen) {
+      _cancelDwell();
+      return;
+    }
+    _dwell ??= Timer(ShownRecorder.dwell, _record);
+  }
+
+  void _record() {
+    _dwell = null;
+    // Checked again: a layout change may have moved it away meanwhile.
+    if (!mounted || _recorded || !_onScreen) return;
     _recorded = true;
     unawaited(
       ref
@@ -95,6 +123,8 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
           .recordShown(widget.recipeId, widget.day),
     );
   }
+
+  bool get _onScreen => _active && _isVisible();
 
   /// Whether at least [ShownRecorder.minVisibleFraction] of the child is
   /// inside every scrolling area around it.
@@ -105,7 +135,7 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
     final area = bounds.width * bounds.height;
     if (area <= 0) return false;
     var visible = bounds;
-    for (final scrollable in _scrollables) {
+    for (final (scrollable, _) in _scrollables) {
       final viewport = scrollable.context.findRenderObject();
       if (viewport is! RenderBox || !viewport.attached || !viewport.hasSize) {
         return false;
@@ -126,6 +156,7 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
   Widget build(BuildContext context) {
     // Not on a covered route or a hidden tab; checked again once it shows.
     _active = TickerMode.valuesOf(context).enabled;
+    if (!_active) _cancelDwell();
     _scheduleCheck();
     return widget.child;
   }

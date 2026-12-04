@@ -21,6 +21,7 @@ import 'package:yumdoor/features/home/home_screen.dart';
 import 'package:yumdoor/features/recommendations/reason_text.dart';
 import 'package:yumdoor/features/recommendations/recommendation_providers.dart';
 import 'package:yumdoor/features/recommendations/recommendations_screen.dart';
+import 'package:yumdoor/features/recommendations/shown_recorder.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
@@ -404,6 +405,9 @@ void main() {
       final counting = _CountingLocalStore();
       store = counting;
       await pumpHome(tester, seasonal: withSeason);
+      // Only once it stayed on screen for a moment.
+      expect(memory().isEmpty, isTrue);
+      await tester.pump(ShownRecorder.dwell);
 
       // The first card is on screen, the last one not yet.
       expect(memory().shownDays(31), [today]);
@@ -411,6 +415,7 @@ void main() {
 
       await tester.drag(find.text('Linseneintopf'), const Offset(-1000, 0));
       await tester.pumpAndSettle();
+      await tester.pump(ShownRecorder.dwell);
       for (final id in [31, 32, 33, 34]) {
         expect(memory().shownDays(id), [today], reason: '$id');
       }
@@ -423,6 +428,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mehr'));
       await tester.pumpAndSettle();
+      await tester.pump(ShownRecorder.dwell);
       expect(find.byType(RecommendationsScreen), findsOneWidget);
       for (final id in [31, 32, 33, 34]) {
         expect(memory().shownDays(id), [today], reason: '$id');
@@ -435,6 +441,7 @@ void main() {
       now = DateTime(2026, 11, 19, 8);
       await tester.pump(const Duration(minutes: 1));
       await tester.pumpAndSettle();
+      await tester.pump(ShownRecorder.dwell);
       expect(memory().shownDays(31), [today, today.addDays(1)]);
     });
 
@@ -444,6 +451,7 @@ void main() {
         seasonal: withSeason,
         connectivity: FakeConnectivityService(isOnline: false),
       );
+      await tester.pump(ShownRecorder.dwell);
 
       expect(memory().isEmpty, isTrue);
     });

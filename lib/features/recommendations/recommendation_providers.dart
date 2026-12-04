@@ -58,9 +58,10 @@ class RecommendationRound extends _$RecommendationRound {
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-/// blocked) are left out, and the list is refilled with the next ones of the
-/// draw. It is computed again when that set changes, but not when a
-/// suggestion is recorded as shown.
+/// blocked) are left out before the draw
+/// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+/// others and the variety cap still holds. It is computed again when that
+/// set changes, but not when a suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 @Riverpod(keepAlive: true, retry: _noRetry)
@@ -82,8 +83,6 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
     plans = const [];
   }
   final hidden = await _hiddenOn(ref, day);
-  // Asks for as many more as are hidden, so the list is still full without
-  // them, whatever the provider.
   final recommended = await ref
       .watch(recommenderProvider)
       .recommend(
@@ -91,14 +90,16 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
           today: day,
           userId: userId,
           mealPlans: plans,
+          excludedRecipeIds: hidden,
           round: round,
         ),
-        limit: recommendationCount + hidden.length,
+        limit: recommendationCount,
       );
+  // In case a provider doesn't keep to the excluded recipes.
   return [
     for (final recommendation in recommended)
       if (!hidden.contains(recommendation.recipe.id)) recommendation,
-  ].take(recommendationCount).toList();
+  ];
 }
 
 /// The recipes the memory hides on [day]; none if it can't be read.
@@ -137,12 +138,17 @@ class _RecipeIds {
 /// only.
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
-/// at once. Changes made before it is loaded wait for it; without a session
-/// they are dropped.
+/// at once. Changes made before it is loaded wait for it; while it can't be
+/// loaded (no session, the user can't be read) they are dropped.
 @Riverpod(keepAlive: true)
 class RecommendationMemoryController extends _$RecommendationMemoryController {
   @override
   Future<RecommendationMemory> build() async {
+    // Reading the user fails offline at the first start; try again once the
+    // server can be reached.
+    ref.listen(isOfflineProvider, (was, offline) {
+      if (was == true && !offline && state.hasError) ref.invalidateSelf();
+    });
     final store = await ref.watch(recommendationMemoryStoreProvider.future);
     final today = CalendarDay.of(ref.read(clockProvider)());
     return store.load().prune(today);

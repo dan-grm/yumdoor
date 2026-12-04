@@ -184,9 +184,10 @@ abstract class _$RecommendationRound extends $Notifier<int> {
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-/// blocked) are left out, and the list is refilled with the next ones of the
-/// draw. It is computed again when that set changes, but not when a
-/// suggestion is recorded as shown.
+/// blocked) are left out before the draw
+/// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+/// others and the variety cap still holds. It is computed again when that
+/// set changes, but not when a suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -201,9 +202,10 @@ final recommendationsProvider = RecommendationsFamily._();
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-/// blocked) are left out, and the list is refilled with the next ones of the
-/// draw. It is computed again when that set changes, but not when a
-/// suggestion is recorded as shown.
+/// blocked) are left out before the draw
+/// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+/// others and the variety cap still holds. It is computed again when that
+/// set changes, but not when a suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -225,9 +227,10 @@ final class RecommendationsProvider
   /// after a failure.
   ///
   /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-  /// blocked) are left out, and the list is refilled with the next ones of the
-  /// draw. It is computed again when that set changes, but not when a
-  /// suggestion is recorded as shown.
+  /// blocked) are left out before the draw
+  /// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+  /// others and the variety cap still holds. It is computed again when that
+  /// set changes, but not when a suggestion is recorded as shown.
   ///
   /// Failures aren't retried; the screens show them with a button.
   RecommendationsProvider._({
@@ -274,7 +277,7 @@ final class RecommendationsProvider
   }
 }
 
-String _$recommendationsHash() => r'f731a581efad12f1c130c4c8e0719ebcd10137eb';
+String _$recommendationsHash() => r'ebf5641f5b5885a3918b182eae86580296f1c5e1';
 
 /// The suggestions for [day], in the order to show them, computed once per
 /// day and round: the start screen and the list screen share them, and visiting either
@@ -284,9 +287,10 @@ String _$recommendationsHash() => r'f731a581efad12f1c130c4c8e0719ebcd10137eb';
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-/// blocked) are left out, and the list is refilled with the next ones of the
-/// draw. It is computed again when that set changes, but not when a
-/// suggestion is recorded as shown.
+/// blocked) are left out before the draw
+/// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+/// others and the variety cap still holds. It is computed again when that
+/// set changes, but not when a suggestion is recorded as shown.
 ///
 /// Failures aren't retried; the screens show them with a button.
 
@@ -310,9 +314,10 @@ final class RecommendationsFamily extends $Family
   /// after a failure.
   ///
   /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
-  /// blocked) are left out, and the list is refilled with the next ones of the
-  /// draw. It is computed again when that set changes, but not when a
-  /// suggestion is recorded as shown.
+  /// blocked) are left out before the draw
+  /// ([RecommendationContext.excludedRecipeIds]), so the list is refilled with
+  /// others and the variety cap still holds. It is computed again when that
+  /// set changes, but not when a suggestion is recorded as shown.
   ///
   /// Failures aren't retried; the screens show them with a button.
 
@@ -328,8 +333,8 @@ final class RecommendationsFamily extends $Family
 /// only.
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
-/// at once. Changes made before it is loaded wait for it; without a session
-/// they are dropped.
+/// at once. Changes made before it is loaded wait for it; while it can't be
+/// loaded (no session, the user can't be read) they are dropped.
 
 @ProviderFor(RecommendationMemoryController)
 final recommendationMemoryControllerProvider =
@@ -340,8 +345,8 @@ final recommendationMemoryControllerProvider =
 /// only.
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
-/// at once. Changes made before it is loaded wait for it; without a session
-/// they are dropped.
+/// at once. Changes made before it is loaded wait for it; while it can't be
+/// loaded (no session, the user can't be read) they are dropped.
 final class RecommendationMemoryControllerProvider
     extends
         $AsyncNotifierProvider<
@@ -353,8 +358,8 @@ final class RecommendationMemoryControllerProvider
   /// only.
   ///
   /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
-  /// at once. Changes made before it is loaded wait for it; without a session
-  /// they are dropped.
+  /// at once. Changes made before it is loaded wait for it; while it can't be
+  /// loaded (no session, the user can't be read) they are dropped.
   RecommendationMemoryControllerProvider._()
     : super(
         from: null,
@@ -375,15 +380,15 @@ final class RecommendationMemoryControllerProvider
 }
 
 String _$recommendationMemoryControllerHash() =>
-    r'c2930e127af88695c8f09055765b270d86f1a0ec';
+    r'03179cc83c0709870c62bdf8d4148d9651100f8b';
 
 /// What this device remembers about the suggestions it made
 /// ([RecommendationMemory]), for the logged-in account. Kept on the device
 /// only.
 ///
 /// Every change is pruned to [RecommendationMemory.retentionDays] and saved
-/// at once. Changes made before it is loaded wait for it; without a session
-/// they are dropped.
+/// at once. Changes made before it is loaded wait for it; while it can't be
+/// loaded (no session, the user can't be read) they are dropped.
 
 abstract class _$RecommendationMemoryController
     extends $AsyncNotifier<RecommendationMemory> {

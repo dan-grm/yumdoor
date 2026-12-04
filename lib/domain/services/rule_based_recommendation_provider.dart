@@ -168,13 +168,14 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
     );
   }
 
-  /// The recipes not to suggest: planned this week, or cooked by the user
-  /// in the last [ownCookedWithinDays] days according to [logs] (if they
-  /// could be read).
+  /// The recipes not to suggest: [RecommendationContext.excludedRecipeIds],
+  /// planned this week, or cooked by the user in the last
+  /// [ownCookedWithinDays] days according to [logs] (if they could be read).
   Set<int> _excluded(
     List<RecentCookLog>? logs,
     RecommendationContext context,
   ) => {
+    ...context.excludedRecipeIds,
     for (final plan in context.mealPlans) ?plan.recipe?.id,
     for (final log in logs ?? const <RecentCookLog>[])
       if (_isOwn(log, context) &&

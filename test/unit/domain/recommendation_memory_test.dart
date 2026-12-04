@@ -222,14 +222,25 @@ void main() {
         '{}',
         '{"v": 2, "recipes": {}}',
         '{"v": 1, "recipes": []}',
-        '{"v": 1, "recipes": {"x": {}}}',
-        '{"v": 1, "recipes": {"1": []}}',
-        '{"v": 1, "recipes": {"1": {"shown": "2026-12-01"}}}',
-        '{"v": 1, "recipes": {"1": {"shown": ["2026-02-30"]}}}',
-        '{"v": 1, "recipes": {"1": {"opened": 5}}}',
-        '{"v": 1, "recipes": {"1": {"blocked": "yes"}}}',
       ]) {
         expect(RecommendationMemory.fromJson(bad), isNull, reason: bad);
+      }
+    });
+
+    test('leaves out recipes that can not be read', () {
+      for (final bad in [
+        '"x": {}',
+        '"1": []',
+        '"1": {"shown": "2026-12-01"}',
+        '"1": {"shown": ["2026-02-30"]}',
+        '"1": {"opened": 5}',
+        '"1": {"blocked": "yes"}',
+      ]) {
+        final read = RecommendationMemory.fromJson(
+          '{"v": 1, "recipes": {$bad, "2": {"blocked": true}}}',
+        );
+        expect(read?.blocked, {2}, reason: bad);
+        expect(read?.shownDays(1), isEmpty, reason: bad);
       }
     });
 

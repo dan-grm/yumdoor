@@ -51,7 +51,7 @@ void main() {
   });
 
   test('corrupt data gives an empty memory', () {
-    for (final bad in ['', 'nope', '{"v": 1, "recipes": {"x": {}}}']) {
+    for (final bad in ['', 'nope', '{"v": 1, "recipes": []}']) {
       local.write(LocalRecommendationMemoryStore.keyFor(server, 1), bad);
       expect(store(server, 1).load(), const RecommendationMemory.empty());
     }

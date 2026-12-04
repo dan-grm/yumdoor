@@ -17,7 +17,8 @@ import '../../../fakes/fake_book_user_repositories.dart';
 import '../../../fakes/fake_recipe_repository.dart';
 import '../../../fakes/in_memory_local_store.dart';
 
-/// Suggests recipes 1 to 30 in that order, as many as asked for.
+/// Suggests recipes 1 to 30 in that order but the excluded ones, as many as
+/// asked for.
 class _CountingRecommender implements RecommendationProvider {
   final limits = <int>[];
 
@@ -31,12 +32,13 @@ class _CountingRecommender implements RecommendationProvider {
   }) async {
     limits.add(limit);
     return [
-      for (var id = 1; id <= 30 && id <= limit; id++)
-        Recommendation(
-          recipe: RecipeSummary(id: id, name: 'Rezept $id', servings: 2),
-          score: 0.5,
-        ),
-    ];
+      for (var id = 1; id <= 30; id++)
+        if (!context.excludedRecipeIds.contains(id))
+          Recommendation(
+            recipe: RecipeSummary(id: id, name: 'Rezept $id', servings: 2),
+            score: 0.5,
+          ),
+    ].take(limit).toList();
   }
 }
 
@@ -146,7 +148,7 @@ void main() {
       expect(result, isNot(contains(2)));
       expect(result, isNot(contains(5)));
       expect(result.last, recommendationCount + 2);
-      expect(recommender.limits.last, recommendationCount + 2);
+      expect(recommender.limits.last, recommendationCount);
     });
 
     test('hiding one computes the list again, refilled', () async {
