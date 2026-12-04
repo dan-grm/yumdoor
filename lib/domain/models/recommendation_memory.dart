@@ -68,12 +68,10 @@ class RecommendationMemory {
   }
 
   /// Remembers that [recipeId] was opened (from a suggestion or anywhere
-  /// else) or cooked on [day]: ends its pause, and the days it was shown so
-  /// far no longer count for one. Does nothing for a recipe that was never
-  /// suggested.
+  /// else) or cooked on [day]: ends its pause, and the days it was shown up
+  /// to [day] no longer count for one.
   RecommendationMemory recordOpened(int recipeId, CalendarDay day) {
-    final entry = _recipes[recipeId];
-    if (entry == null) return this;
+    final entry = _recipes[recipeId] ?? const _Entry();
     final opened = entry.opened == null || day.isAfter(entry.opened!)
         ? day
         : entry.opened;

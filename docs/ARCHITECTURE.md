@@ -442,9 +442,10 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
 - **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
   and day what Yumdoor suggested: the days it was shown (a card at least half on screen for a second, on the start screen
-  or `/recommendations`, on a visible route and tab: `ShownRecorder`; once per recipe and day), the last day it was
-  opened (the recipe screen, from a suggestion or anywhere) or cooked (a new cook log entry), "Heute nicht" (that
-  day only) and "Nicht mehr vorschlagen" (until undone). A recipe shown on at least 3 different days within 14 days
+  or `/recommendations`, on a visible route and tab, with the app in the foreground: `ShownRecorder`; once per recipe
+  and day), the last day it was opened (the recipe screen, from a suggestion or anywhere) or cooked (a new cook log
+  entry), "Heute nicht" (that day only) and "Nicht mehr vorschlagen" (until undone; the card actions for these two
+  are not there yet). A recipe shown on at least 3 different days within 14 days
   and not opened in that time is paused for 7 days, from the day after the third day (so the list already on
   screen keeps it); opening or cooking it ends the pause, and days shown before an opening or a pause's end no
   longer count. The constants are on `RecommendationMemory`. Entries older than 60 days are pruned (blocked recipes

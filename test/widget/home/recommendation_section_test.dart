@@ -445,6 +445,23 @@ void main() {
       expect(memory().shownDays(31), [today, today.addDays(1)]);
     });
 
+    testWidgets('not while the app is in the background', (tester) async {
+      await pumpHome(tester, seasonal: withSeason);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump(ShownRecorder.dwell);
+      expect(memory().isEmpty, isTrue);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(ShownRecorder.dwell);
+      expect(memory().shownDays(31), [today]);
+    });
+
     testWidgets('not while offline', (tester) async {
       await pumpHome(
         tester,

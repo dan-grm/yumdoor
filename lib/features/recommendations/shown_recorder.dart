@@ -9,7 +9,8 @@ import 'recommendation_providers.dart';
 /// Records the suggestion of [recipeId] as shown on [day] in the
 /// recommendation memory once at least half of [child] has been on screen
 /// for [ShownRecorder.dwell]: inside every scrolling area around it, on a
-/// route and tab that are visible. Scrolling past doesn't count.
+/// route and tab that are visible, while the app is in the foreground.
+/// Scrolling past doesn't count.
 ///
 /// Records once per widget, recipe and day; the memory itself also keeps one
 /// record per recipe and day.
@@ -47,9 +48,26 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
   /// [ShownRecorder.dwell].
   Timer? _dwell;
 
+  /// Not while the app is in the background or its tab is hidden.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => state == AppLifecycleState.resumed
+          ? _scheduleCheck()
+          : _cancelDwell(),
+    );
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _listen();
+  }
+
+  void _listen() {
     _unlisten();
     // Depends on the nearest one only; the outer ones are found from there.
     for (
@@ -73,6 +91,7 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _unlisten();
     _cancelDwell();
     super.dispose();
@@ -105,6 +124,8 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
   /// Starts the dwell while the child is on screen, stops it while not.
   void _check() {
     if (!mounted || _recorded) return;
+    // An outer scrolling area may have replaced its position.
+    if (_scrollables.any((e) => e.$1.position != e.$2)) _listen();
     if (!_onScreen) {
       _cancelDwell();
       return;
@@ -124,7 +145,11 @@ class _ShownRecorderState extends ConsumerState<ShownRecorder> {
     );
   }
 
-  bool get _onScreen => _active && _isVisible();
+  bool get _onScreen =>
+      _active &&
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+          AppLifecycleState.resumed &&
+      _isVisible();
 
   /// Whether at least [ShownRecorder.minVisibleFraction] of the child is
   /// inside every scrolling area around it.

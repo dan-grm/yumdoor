@@ -105,9 +105,24 @@ void main() {
       expect(memory.isPaused(soup, day(6)), isTrue);
     });
 
-    test('of a recipe never suggested is not remembered', () {
-      const memory = RecommendationMemory.empty();
+    test('before it was suggested counts too', () {
+      var memory = const RecommendationMemory.empty().recordOpened(
+        soup,
+        day(1),
+      );
 
+      memory = shownOn([1, 2], memory);
+      expect(memory.isPaused(soup, day(3)), isFalse);
+      memory = shownOn([3], memory);
+      expect(memory.isPaused(soup, day(4)), isFalse);
+      memory = shownOn([4], memory);
+      expect(memory.isPaused(soup, day(5)), isTrue);
+    });
+
+    test('again the same day changes nothing', () {
+      final memory = shownOn([1]).recordOpened(soup, day(2));
+
+      expect(memory.recordOpened(soup, day(2)), same(memory));
       expect(memory.recordOpened(soup, day(1)), same(memory));
     });
   });

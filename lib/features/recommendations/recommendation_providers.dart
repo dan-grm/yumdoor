@@ -147,7 +147,12 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
     // Reading the user fails offline at the first start; try again once the
     // server can be reached.
     ref.listen(isOfflineProvider, (was, offline) {
-      if (was == true && !offline && state.hasError) ref.invalidateSelf();
+      if (was == true && !offline && state.hasError) {
+        // The store keeps its failure until it is invalidated too.
+        ref
+          ..invalidate(recommendationMemoryStoreProvider)
+          ..invalidateSelf();
+      }
     });
     final store = await ref.watch(recommendationMemoryStoreProvider.future);
     final today = CalendarDay.of(ref.read(clockProvider)());
@@ -164,7 +169,8 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
   Future<void> recordOpened(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.recordOpened(recipeId, day));
 
-  /// "Heute nicht": hides [recipeId] for the rest of [day].
+  /// "Heute nicht": hides [recipeId] for the rest of [day]. The card actions
+  /// for this and the following methods come with the next issue.
   Future<void> skipToday(int recipeId, CalendarDay day) =>
       _update(day, (memory) => memory.skipToday(recipeId, day));
 
