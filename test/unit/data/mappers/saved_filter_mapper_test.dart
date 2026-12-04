@@ -165,9 +165,13 @@ void main() {
       );
     });
 
-    test('refuses a search with a saved search in it', () {
+    test('refuses a search with a saved search or a creation day', () {
       expect(
         () => savedSearchJson(const RecipeQuery(savedFilter: 3)),
+        throwsArgumentError,
+      );
+      expect(
+        () => savedSearchJson(RecipeQuery(createdAfter: DateTime(2026, 11))),
         throwsArgumentError,
       );
     });

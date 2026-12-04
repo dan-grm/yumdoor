@@ -41,6 +41,7 @@ void main() {
         const UserRef(id: 8, name: 'Anna', username: 'anna'),
       );
       expect(summary.updatedAt, isNotNull);
+      expect(summary.createdAt, isNotNull);
     });
 
     test('maps every item of the page', () {

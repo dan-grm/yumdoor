@@ -294,6 +294,15 @@ bool _matches(Recipe recipe, RecipeQuery query, TextMatcher text) {
   if (query.createdBy case final user? when recipe.createdBy?.id != user) {
     return false;
   }
+  if (query.createdAfter case final after?) {
+    final created = recipe.createdAt;
+    if (created == null) return false;
+    if (created.toLocal().isBefore(
+      DateTime(after.year, after.month, after.day),
+    )) {
+      return false;
+    }
+  }
   // On hand as of when the recipe was stored, and without the substitutes
   // Tandoor also counts. Tandoor doesn't skip an ignore-shopping food that is
   // itself a recipe, which the cache can't tell.

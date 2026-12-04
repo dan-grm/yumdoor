@@ -28,6 +28,7 @@ final _suppe = ofenkarotten.copyWith(
   rating: 3,
   lastCooked: DateTime(2026, 9, 1, 18),
   createdBy: const UserRef(id: 2, name: 'Anna'),
+  createdAt: DateTime(2026, 9, 1, 18),
 );
 
 void main() {
@@ -283,21 +284,32 @@ void main() {
         expect(await ids(const RecipeQuery(minTimesCooked: 5)), [8]);
       });
 
-      test('applies the cookable and creator filters, not books', () async {
-        Future<List<int>> ids(RecipeQuery query) async => [
-          for (final r in (await repository.search(query)).items) r.id,
-        ];
+      test(
+        'applies the cookable, creator and creation filters, not books',
+        () async {
+          Future<List<int>> ids(RecipeQuery query) async => [
+            for (final r in (await repository.search(query)).items) r.id,
+          ];
 
-        // The soup has no ingredients; none of the carrots' foods is on hand.
-        expect(await ids(const RecipeQuery(maxMissingFoods: 0)), [8]);
-        expect(await ids(const RecipeQuery(maxMissingFoods: 1)), [8]);
-        expect(await ids(const RecipeQuery(createdBy: 2)), [8]);
-        expect(await ids(const RecipeQuery(createdBy: 3)), isEmpty);
-        // Book entries aren't cached, nor saved searches.
-        expect(await ids(const RecipeQuery(bookIds: {1})), isEmpty);
-        expect(await ids(const RecipeQuery(savedSearchOfBook: 1)), isEmpty);
-        expect(await ids(const RecipeQuery(savedFilter: 1)), isEmpty);
-      });
+          // The soup has no ingredients; none of the carrots' foods is on hand.
+          expect(await ids(const RecipeQuery(maxMissingFoods: 0)), [8]);
+          expect(await ids(const RecipeQuery(maxMissingFoods: 1)), [8]);
+          expect(await ids(const RecipeQuery(createdBy: 2)), [8]);
+          expect(await ids(const RecipeQuery(createdBy: 3)), isEmpty);
+          // Added on the day itself counts; without a date it doesn't.
+          expect(await ids(RecipeQuery(createdAfter: DateTime(2026, 9, 1))), [
+            8,
+          ]);
+          expect(
+            await ids(RecipeQuery(createdAfter: DateTime(2026, 9, 2))),
+            isEmpty,
+          );
+          // Book entries aren't cached, nor saved searches.
+          expect(await ids(const RecipeQuery(bookIds: {1})), isEmpty);
+          expect(await ids(const RecipeQuery(savedSearchOfBook: 1)), isEmpty);
+          expect(await ids(const RecipeQuery(savedFilter: 1)), isEmpty);
+        },
+      );
 
       test('sorts in the chosen order as far as the cache can', () async {
         Future<List<int>> ids(RecipeSort sort) async => [

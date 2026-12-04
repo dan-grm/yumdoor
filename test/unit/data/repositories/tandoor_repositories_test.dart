@@ -126,7 +126,7 @@ void main() {
       expect(never.containsKey('timescooked_lte'), isFalse);
     });
 
-    test('maps the cookable, book and creator filters', () async {
+    test('maps the cookable, book, creator and creation filters', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse(tandoorFixture('recipe_list.json')),
       );
@@ -136,7 +136,12 @@ void main() {
       );
 
       await repository.search(
-        const RecipeQuery(maxMissingFoods: 0, bookIds: {4, 7}, createdBy: 2),
+        RecipeQuery(
+          maxMissingFoods: 0,
+          bookIds: const {4, 7},
+          createdBy: 2,
+          createdAfter: DateTime(2026, 11, 4, 23),
+        ),
       );
       await repository.search(const RecipeQuery(maxMissingFoods: 1));
 
@@ -147,9 +152,12 @@ void main() {
       expect(now['makenow'], ['0']);
       expect(now['books_or'], ['4', '7']);
       expect(now['createdby'], ['2']);
+      // The day, as for the last-cooked filter.
+      expect(now['createdon_gte'], ['2026-11-04']);
       expect(oneMissing['makenow'], ['1']);
       expect(oneMissing.containsKey('books_or'), isFalse);
       expect(oneMissing.containsKey('createdby'), isFalse);
+      expect(oneMissing.containsKey('createdon_gte'), isFalse);
     });
 
     test('sends the chosen sort order', () async {

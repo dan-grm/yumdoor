@@ -34,6 +34,9 @@ abstract class RecipeSummary with _$RecipeSummary {
     /// When the current user last cooked it.
     DateTime? lastCooked,
     UserRef? createdBy,
+
+    /// When it was added to the space.
+    DateTime? createdAt,
     DateTime? updatedAt,
   }) = _RecipeSummary;
 

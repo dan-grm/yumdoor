@@ -38,6 +38,9 @@ abstract class Recipe with _$Recipe {
     /// When the current user last cooked it.
     DateTime? lastCooked,
     UserRef? createdBy,
+
+    /// When it was added to the space.
+    DateTime? createdAt,
     DateTime? updatedAt,
   }) = _Recipe;
 
@@ -71,6 +74,7 @@ abstract class Recipe with _$Recipe {
     rating: rating,
     lastCooked: lastCooked,
     createdBy: createdBy,
+    createdAt: createdAt,
     updatedAt: updatedAt,
   );
 }

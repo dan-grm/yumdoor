@@ -283,6 +283,10 @@ class TandoorRecipeRepository implements RecipeRepository {
       makenow: query.maxMissingFoods,
       booksOr: query.bookIds.isEmpty ? null : BuiltList.of(query.bookIds),
       createdby: query.createdBy,
+      createdonGte: switch (query.createdAfter) {
+        final day? => api.Date(day.year, day.month, day.day),
+        null => null,
+      },
       // A single key: Tandoor has no second key for ties, so recipes that
       // are equal can move between pages (docs/TANDOOR_API.md).
       sortOrder: sort.sortOrder,

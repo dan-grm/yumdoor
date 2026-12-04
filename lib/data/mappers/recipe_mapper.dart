@@ -23,6 +23,7 @@ extension RecipeOverviewMapper on api.RecipeOverview {
     rating: rating,
     lastCooked: lastCooked,
     createdBy: createdBy?.toDomain(),
+    createdAt: createdAt,
     updatedAt: updatedAt,
   );
 }
@@ -43,6 +44,7 @@ extension RecipeMapper on api.Recipe {
     rating: rating,
     lastCooked: lastCooked,
     createdBy: createdBy?.toDomain(),
+    createdAt: createdAt,
     updatedAt: updatedAt,
   );
 }

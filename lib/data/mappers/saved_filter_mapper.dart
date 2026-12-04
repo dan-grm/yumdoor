@@ -151,6 +151,10 @@ String savedSearchJson(RecipeQuery query) {
   if (query.savedFilter != null) {
     throw ArgumentError.value(query, 'query', 'contains a saved search');
   }
+  if (query.createdAfter != null) {
+    // Only the recommendations use it; the search screen can't show it.
+    throw ArgumentError.value(query, 'query', 'has a creation day');
+  }
   final text = query.text.trim();
   // Tandoor's search page names relevance `-score` and the random order
   // `random`.
