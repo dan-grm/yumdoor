@@ -659,17 +659,35 @@ class ShoppingList extends _$ShoppingList {
   Future<Failure?> setFoodCategory(
     int foodId,
     SupermarketCategory? category,
+  ) async => (await _setCategory(foodId, (_) async => category)).failure;
+
+  /// Like [setFoodCategory], into the category called [name], got or
+  /// created first ([ShoppingRepository.createCategory]). Returns it, or the
+  /// [Failure]; if only moving the food failed, the category stays.
+  Future<({Failure? failure, SupermarketCategory? category})>
+  setFoodNewCategory(int foodId, String name) =>
+      _setCategory(foodId, (repository) => repository.createCategory(name));
+
+  /// Gets the [category] and puts the food [foodId] into it, with the same
+  /// session's repository for both.
+  Future<({Failure? failure, SupermarketCategory? category})> _setCategory(
+    int foodId,
+    Future<SupermarketCategory?> Function(ShoppingRepository repository)
+    category,
   ) async {
     final ref = this.ref;
     final repository = _repository;
-    final done = _writes.then(
-      (_) => repository.setFoodCategory(foodId, category),
-    );
+    final done = _writes.then((_) async {
+      final target = await category(repository);
+      await repository.setFoodCategory(foodId, target);
+      return target;
+    });
     _writes = done.then((_) {}, onError: (Object _) {});
+    final SupermarketCategory? target;
     try {
-      await done;
+      target = await done;
     } on Failure catch (error) {
-      return error;
+      return (failure: error, category: null);
     } on Object catch (error, stack) {
       FlutterError.reportError(
         FlutterErrorDetails(
@@ -678,12 +696,13 @@ class ShoppingList extends _$ShoppingList {
           library: 'shopping',
         ),
       );
-      return ServerFailure(cause: error);
+      return (failure: ServerFailure(cause: error), category: null);
     }
-    if (!ref.mounted || !identical(repository, _repository)) return null;
-    _categories[foodId] = _CategoryChange(category, savedBeforeRead: _reads);
-    _publish();
-    return null;
+    if (ref.mounted && identical(repository, _repository)) {
+      _categories[foodId] = _CategoryChange(target, savedBeforeRead: _reads);
+      _publish();
+    }
+    return (failure: null, category: target);
   }
 
   /// Runs a write after the earlier ones, applies what it reports to the
@@ -709,6 +728,17 @@ class ShoppingList extends _$ShoppingList {
         // A poll may have brought an added entry already, maybe in a newer
         // state (checked off by someone else): that one stays.
         final added = {for (final e in add) e.id: e};
+        // The server's answer has the food as it is now, maybe moved to
+        // another category since this device set one.
+        for (final entry in add) {
+          final change = _categories[entry.food.id];
+          if (change != null && change.category != entry.food.category) {
+            _categories[entry.food.id] = _CategoryChange(
+              entry.food.category,
+              savedBeforeRead: change.savedBeforeRead,
+            );
+          }
+        }
         _server = server.copyWith(
           entries: [
             for (final entry in server.entries)

@@ -745,6 +745,32 @@ void main() {
       expect(entry(105).food.category, pantry);
     });
 
+    test('a new category is got or created, then the food moved', () async {
+      await container.read(shoppingListProvider.future);
+
+      final (:failure, :category) = await list().setFoodNewCategory(
+        4,
+        ' Käsetheke ',
+      );
+
+      expect(failure, isNull);
+      expect(category?.name, 'Käsetheke');
+      expect(repository.categoryList, [category]);
+      expect(entry(105).food.category, category);
+    });
+
+    test('an added item brings the category Tandoor has now', () async {
+      await container.read(shoppingListProvider.future);
+      await list().setFoodCategory(4, spices);
+      // Someone else moves Feta on; adding it again brings that.
+      await repository.setFoodCategory(4, pantry);
+      repository.foods[4] = repository.entries[4].food;
+
+      expect(await list().addItem(4, 100), isNull);
+
+      expect(entry(105).food.category, pantry);
+    });
+
     test('the categories of the space, by name', () async {
       repository.categoryList.addAll(const [
         SupermarketCategory(id: 2, name: 'kühlregal'),
