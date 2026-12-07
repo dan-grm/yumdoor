@@ -27,6 +27,20 @@ abstract interface class ShoppingRepository {
   /// The supermarkets of the space with their category order.
   Future<List<Supermarket>> supermarkets();
 
+  /// The supermarket categories of the space, by name.
+  Future<List<SupermarketCategory>> categories();
+
+  /// Gets or creates the supermarket category called [name] (trimmed);
+  /// one whose name matches ignoring case is returned as it is. Fails with
+  /// an [ArgumentError] if [name] is blank.
+  Future<SupermarketCategory> createCategory(String name);
+
+  /// Puts the food [foodId] into [category], or into none if that is
+  /// `null`, for the whole space: every entry of the food, now and later,
+  /// is grouped there. The food keeps everything else, its on-hand flag
+  /// included. Throws [NotFoundFailure] if the food doesn't exist.
+  Future<void> setFoodCategory(int foodId, SupermarketCategory? category);
+
   /// Puts the ingredients of [recipe] for [servings] on the list, as
   /// [buildRecipeShopping] picks them, linked to the meal plan [mealPlanId]
   /// if given. The plan is then [MealPlan.onShoppingList].

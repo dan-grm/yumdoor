@@ -43,6 +43,11 @@ class CachingShoppingRepository implements ShoppingRepository {
   /// of a change made here, or of the start of the read it comes from.
   final _setAt = <int, int>{};
 
+  /// The supermarket categories set here, by food id, with the [_clock] of
+  /// when the server had them: entries don't change on the server when
+  /// their food does, so reads that started before bring the old one.
+  final _categories = <int, ({SupermarketCategory? category, int at})>{};
+
   /// When the full read the stored list comes from started.
   var _storedFullRead = -1;
 
@@ -111,7 +116,12 @@ class CachingShoppingRepository implements ShoppingRepository {
           epoch: _epoch,
         );
       }
-      if (updatedAfter == null) _storedFullRead = start;
+      await _storeCategories(start);
+      if (updatedAfter == null) {
+        _storedFullRead = start;
+        // The server had them when the read started.
+        _categories.removeWhere((_, change) => change.at < start);
+      }
       if (newest) _storedRead = start;
       _set([for (final entry in snapshot.entries) entry.id], start);
     });
@@ -135,6 +145,48 @@ class CachingShoppingRepository implements ShoppingRepository {
     }
     _store(() => _cache.putSupermarkets(supermarkets, epoch: _epoch));
     return supermarkets;
+  }
+
+  @override
+  Future<List<SupermarketCategory>> categories() => _remote.categories();
+
+  @override
+  Future<SupermarketCategory> createCategory(String name) =>
+      _remote.createCategory(name);
+
+  /// The stored entries of the food move into [category], too, so the list
+  /// shown offline groups them there, also when a read that started before
+  /// is stored later.
+  @override
+  Future<void> setFoodCategory(
+    int foodId,
+    SupermarketCategory? category,
+  ) async {
+    await _remote.setFoodCategory(foodId, category);
+    final at = ++_clock;
+    _categories[foodId] = (category: category, at: at);
+    _store(() => _storeCategories(at - 1));
+  }
+
+  /// Moves the stored entries of the foods whose category was set here
+  /// after [start] into it.
+  Future<void> _storeCategories(int start) async {
+    final newer = {
+      for (final MapEntry(key: foodId, value: (:category, :at))
+          in _categories.entries)
+        if (at > start) foodId: category,
+    };
+    if (newer.isEmpty) return;
+    final stored = await _cache.list();
+    if (stored == null) return;
+    final moved = [
+      for (final entry in stored.entries)
+        if (newer.containsKey(entry.food.id))
+          entry.copyWith(
+            food: entry.food.copyWith(category: newer[entry.food.id]),
+          ),
+    ];
+    if (moved.isNotEmpty) await _cache.replace(moved, epoch: _epoch);
   }
 
   @override

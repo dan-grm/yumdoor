@@ -130,6 +130,53 @@ class TandoorShoppingRepository implements ShoppingRepository {
     return supermarkets;
   });
 
+  /// Sorted here, too: the order of the server's answer isn't documented.
+  @override
+  Future<List<SupermarketCategory>> categories() => guardRequest(() async {
+    final categories = <SupermarketCategory>[];
+    for (var page = 1; ; page++) {
+      final response = requireBody(
+        (await _api.apiSupermarketCategoryList(
+          page: page,
+          pageSize: _pageSize,
+        )).data,
+      );
+      categories.addAll(response.results.map((dto) => dto.toDomain()));
+      if (response.next == null || response.results.isEmpty) break;
+    }
+    return categories
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  });
+
+  /// `POST /api/supermarket-category/` gets or creates by name, ignoring
+  /// case (docs/TANDOOR_API.md#supermarket-categories).
+  @override
+  Future<SupermarketCategory> createCategory(String name) async {
+    final trimmed = requireName(name);
+    return guardRequest(() async {
+      final response = await _api.apiSupermarketCategoryCreate(
+        supermarketCategory: api.SupermarketCategory((b) => b.name = trimmed),
+      );
+      return requireBody(response.data).toDomain();
+    });
+  }
+
+  /// Only `supermarket_category`, as `{id}`: a nested category with a name
+  /// would rename it if the name differed, and `null` clears it
+  /// (docs/TANDOOR_API.md#supermarket-categories).
+  @override
+  Future<void> setFoodCategory(int foodId, SupermarketCategory? category) =>
+      guardRequest(
+        () => _dio.patch<Object?>(
+          '/api/food/$foodId/',
+          data: {
+            'supermarket_category': category == null
+                ? null
+                : {'id': category.id},
+          },
+        ),
+      );
+
   /// The client path of docs/TANDOOR_API.md#meal-plan--shopping-list: a
   /// `ShoppingListRecipe`, then its entries in bulk. The recipe alone already
   /// marks the meal plan as on the list, so it is deleted again if the

@@ -300,6 +300,46 @@ void main() {
       expect(stored.firstWhere((e) => e.id == 105).food.name, 'Schafskäse');
     });
 
+    test('moves the stored entries of a food into its new category', () async {
+      const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+      await repository.fetch();
+      await repository.setFoodCategory(1, spices);
+      await pumpEventQueue();
+
+      final stored = {for (final e in (await offlineRead()).entries) e.id: e};
+      expect(stored[101]?.food.category, spices);
+      expect(stored[102]?.food.category, spices);
+      expect(stored[103]?.food.category, produce);
+    });
+
+    test('a read that started before a category change keeps it', () async {
+      final gate = Completer<void>();
+      remote.fetchGates.add(gate);
+      final read = repository.fetch();
+      await pumpEventQueue();
+      await repository.setFoodCategory(4, null);
+      gate.complete();
+      await read;
+      await pumpEventQueue();
+
+      final stored = {for (final e in (await offlineRead()).entries) e.id: e};
+      expect(stored[105]?.food.category, isNull);
+      expect(stored[106]?.food.category, chilled);
+    });
+
+    test('a category the server rejected is not stored', () async {
+      await repository.fetch();
+      remote.categoryFailure = const ServerFailure();
+
+      await expectLater(
+        repository.setFoodCategory(4, null),
+        throwsA(isA<ServerFailure>()),
+      );
+      await pumpEventQueue();
+      final stored = (await offlineRead()).entries;
+      expect(stored.firstWhere((e) => e.id == 105).food.category, chilled);
+    });
+
     test('a check-off the server rejected is not stored', () async {
       await repository.fetch();
       remote.checkFailure = const ServerFailure();

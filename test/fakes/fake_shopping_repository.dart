@@ -134,6 +134,60 @@ class FakeShoppingRepository implements ShoppingRepository {
   @override
   Future<List<Supermarket>> supermarkets() async => supermarketList;
 
+  /// The space's supermarket categories, for [categories].
+  final categoryList = <SupermarketCategory>[];
+
+  /// Set to make [categories] throw.
+  Failure? categoriesFailure;
+
+  /// Set to make [createCategory] or [setFoodCategory] throw.
+  Failure? categoryFailure;
+
+  /// The [setFoodCategory] calls that succeeded.
+  final categorySets = <({int foodId, SupermarketCategory? category})>[];
+
+  @override
+  Future<List<SupermarketCategory>> categories() async {
+    if (categoriesFailure case final failure?) throw failure;
+    return [...categoryList]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// Like Tandoor: gets the category of that name, ignoring case, or adds
+  /// it to [categoryList].
+  @override
+  Future<SupermarketCategory> createCategory(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(name, 'name', 'is blank');
+    if (categoryFailure case final failure?) throw failure;
+    for (final category in categoryList) {
+      if (category.name.toLowerCase() == trimmed.toLowerCase()) return category;
+    }
+    final created = SupermarketCategory(id: _nextId++, name: trimmed);
+    categoryList.add(created);
+    return created;
+  }
+
+  /// Moves the food of the [entries] that have it into [category], without
+  /// changing their `updatedAt`, as Tandoor does.
+  @override
+  Future<void> setFoodCategory(
+    int foodId,
+    SupermarketCategory? category,
+  ) async {
+    if (categoryFailure case final failure?) throw failure;
+    categorySets.add((foodId: foodId, category: category));
+    for (final (index, entry) in entries.indexed) {
+      if (entry.food.id != foodId) continue;
+      entries[index] = entry.copyWith(
+        food: entry.food.copyWith(category: category),
+      );
+    }
+    if (foods[foodId] case final food?) {
+      foods[foodId] = food.copyWith(category: category);
+    }
+  }
+
   /// The foods [addItem] knows by id; others come as `Food 7` (with their id).
   final foods = <int, ShoppingFood>{};
 

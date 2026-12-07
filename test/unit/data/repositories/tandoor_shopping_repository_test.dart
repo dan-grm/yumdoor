@@ -862,6 +862,92 @@ void main() {
     });
   });
 
+  group('categories', () {
+    Map<String, Object?> category(int id, String name) => {
+      'id': id,
+      'name': name,
+      'description': null,
+      'open_data_slug': null,
+    };
+
+    test('reads every page and sorts by name', () async {
+      final adapter = FakeHttpAdapter((request) {
+        return jsonResponse(switch (request.uri.queryParameters['page']) {
+          '1' => page([category(2, 'Vorrat')], more: true),
+          _ => page([category(1, 'kühlregal')]),
+        });
+      });
+
+      final categories = await shopping(adapter).categories();
+
+      expect(categories, const [
+        SupermarketCategory(id: 1, name: 'kühlregal'),
+        SupermarketCategory(id: 2, name: 'Vorrat'),
+      ]);
+      expect(
+        adapter.requests.first.uri.path,
+        '/tandoor/api/supermarket-category/',
+      );
+    });
+
+    test('creates one by its trimmed name', () async {
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse(category(9, 'Käsetheke'), status: 201),
+      );
+
+      final created = await shopping(adapter).createCategory(' Käsetheke ');
+
+      expect(created, const SupermarketCategory(id: 9, name: 'Käsetheke'));
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.uri.path, '/tandoor/api/supermarket-category/');
+      expect(jsonDecode(jsonEncode(request.data)), {'name': 'Käsetheke'});
+    });
+
+    test('a blank name is an ArgumentError, nothing is sent', () {
+      final adapter = FakeHttpAdapter((_) => throw StateError('no request'));
+
+      expect(
+        shopping(adapter).createCategory('  '),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(adapter.requests, isEmpty);
+    });
+
+    test("sets a food's category by id only, and clears it", () async {
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse({'id': 7, 'name': 'Olivenöl'}),
+      );
+
+      await shopping(adapter).setFoodCategory(
+        7,
+        const SupermarketCategory(id: 3, name: 'Gewürze & Öle'),
+      );
+      await shopping(adapter).setFoodCategory(7, null);
+
+      final [set, clear] = adapter.requests;
+      expect(set.method, 'PATCH');
+      expect(set.uri.path, '/tandoor/api/food/7/');
+      expect(jsonDecode(jsonEncode(set.data)), {
+        'supermarket_category': {'id': 3},
+      });
+      expect(jsonDecode(jsonEncode(clear.data)), {
+        'supermarket_category': null,
+      });
+    });
+
+    test('an unknown food is a NotFoundFailure', () {
+      final adapter = FakeHttpAdapter(
+        (_) => jsonResponse({'detail': 'Not found.'}, status: 404),
+      );
+
+      expect(
+        shopping(adapter).setFoodCategory(7, null),
+        throwsA(isA<NotFoundFailure>()),
+      );
+    });
+  });
+
   group('FoodRepository.setOnHand', () {
     TandoorFoodRepository foods(FakeHttpAdapter adapter) {
       final (apiClient, dio) = client(adapter);
