@@ -17,7 +17,8 @@ final _leadingAmount = RegExp(r'^[\d.,/½¼¾⅓⅔\s-]+');
 
 /// The "Artikel hinzufügen" field at the top of the shopping list: a line
 /// such as "2 Zitronen", added on Enter with [onAdd], and food suggestions
-/// for what is typed after the amount.
+/// for what is typed after the amount. Picking a suggestion adds the line
+/// at once, keeping amount and unit, and the field keeps focus.
 ///
 /// [onAdd] answers whether the line was added; the field is emptied then.
 /// With [enabled] false (offline) the field is read-only and a tap on it
@@ -40,6 +41,7 @@ class AddItemField extends ConsumerStatefulWidget {
 
 class _AddItemFieldState extends ConsumerState<AddItemField> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   List<Food> _suggestions = const [];
   var _queries = 0;
   var _busy = false;
@@ -47,6 +49,7 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -78,7 +81,7 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   }
 
   /// Replaces what was typed of the food (all after the amount, or its last
-  /// word) with [food].
+  /// word) with [food] and adds the line at once, keeping the keyboard open.
   void _pick(Food food) {
     ++_queries;
     final text = _controller.text.trimRight();
@@ -93,9 +96,10 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
       selection: TextSelection.collapsed(offset: picked.length),
     );
     setState(() => _suggestions = const []);
+    unawaited(_submit(picked, refocus: true));
   }
 
-  Future<void> _submit(String text) async {
+  Future<void> _submit(String text, {bool refocus = false}) async {
     if (!widget.enabled || _busy || text.trim().isEmpty) return;
     setState(() {
       _busy = true;
@@ -108,7 +112,10 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (added && mounted) _controller.clear();
+    if (added && mounted && _controller.text.trim() == text.trim()) {
+      _controller.clear();
+    }
+    if (refocus && mounted) _focus.requestFocus();
   }
 
   @override
@@ -127,7 +134,8 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
           textField: true,
           child: TextField(
             controller: _controller,
-            readOnly: !widget.enabled || _busy,
+            focusNode: _focus,
+            readOnly: !widget.enabled,
             onTap: widget.enabled ? null : widget.onDisabledTap,
             onChanged: (text) => unawaited(_changed(text)),
             onSubmitted: (text) => unawaited(_submit(text)),

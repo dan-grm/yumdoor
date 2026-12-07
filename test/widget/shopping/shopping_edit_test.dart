@@ -217,17 +217,51 @@ void main() {
     expect(foods.moves, isEmpty);
   });
 
-  testWidgets('suggests foods while typing', (tester) async {
+  testWidgets('picking a suggestion adds it, keeping amount and focus', (
+    tester,
+  ) async {
     await pumpList(tester);
 
+    await tester.tap(find.byType(TextField));
     await type(tester, '2 Zitr');
     expect(find.text('Zitrone'), findsOneWidget);
     await tester.tap(find.text('Zitrone'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 Zitrone'), findsOneWidget);
-    // Nothing is created while typing.
+    expect(repository.addedItems.single, (
+      foodId: 20,
+      amount: 2.0,
+      unitId: null,
+    ));
+    // Nothing is created: the food exists.
     expect(foods.created, isEmpty);
+    // The field is empty and still focused, so the keyboard stays open.
+    expect(find.text('Artikel hinzufügen'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    expect(find.text('Zitrone'), findsNothing);
+  });
+
+  testWidgets('picking a suggestion keeps the unit typed before it', (
+    tester,
+  ) async {
+    await pumpList(tester);
+
+    await type(tester, '200 g Kar');
+    await tester.tap(find.text('Karotte'));
+    await tester.pumpAndSettle();
+
+    expect(repository.addedItems.single, (foodId: 1, amount: 200.0, unitId: 5));
   });
 
   testWidgets('a line without a food says so and keeps the text', (
