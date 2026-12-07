@@ -6,6 +6,7 @@ import '../../domain/models/recipe.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/services/recipe_shopping.dart';
+import '../../domain/services/shopping_list_groups.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
 import '../mappers/shopping_mapper.dart';
@@ -130,7 +131,8 @@ class TandoorShoppingRepository implements ShoppingRepository {
     return supermarkets;
   });
 
-  /// Sorted here, too: the order of the server's answer isn't documented.
+  /// Sorted as the list sorts its sections ([compareCategories]): the
+  /// server's order folds no umlauts.
   @override
   Future<List<SupermarketCategory>> categories() => guardRequest(() async {
     final categories = <SupermarketCategory>[];
@@ -144,8 +146,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
       categories.addAll(response.results.map((dto) => dto.toDomain()));
       if (response.next == null || response.results.isEmpty) break;
     }
-    return categories
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return categories..sort(compareCategories);
   });
 
   /// `POST /api/supermarket-category/` gets or creates by name, ignoring

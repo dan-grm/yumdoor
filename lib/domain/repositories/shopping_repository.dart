@@ -3,6 +3,7 @@ import '../models/meal_plan.dart';
 import '../models/recipe.dart';
 import '../models/shopping.dart';
 import '../services/recipe_shopping.dart';
+import '../services/shopping_list_groups.dart';
 
 /// The shopping list of the current user's household. Methods throw a
 /// [Failure].
@@ -27,7 +28,8 @@ abstract interface class ShoppingRepository {
   /// The supermarkets of the space with their category order.
   Future<List<Supermarket>> supermarkets();
 
-  /// The supermarket categories of the space, by name.
+  /// The supermarket categories of the space, by name
+  /// ([compareCategories]).
   Future<List<SupermarketCategory>> categories();
 
   /// Gets or creates the supermarket category called [name] (trimmed);

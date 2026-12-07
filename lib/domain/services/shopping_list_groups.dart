@@ -80,8 +80,7 @@ ShoppingListGroups groupShoppingList(
           if (ia != null && ib != null) return ia.compareTo(ib);
           if (ia != null) return -1;
           if (ib != null) return 1;
-          final byName = foldText(a.name).compareTo(foldText(b.name));
-          return byName != 0 ? byName : a.id.compareTo(b.id);
+          return compareCategories(a, b);
         });
 
   final sections = [
@@ -156,6 +155,13 @@ ShoppingListRow _row(List<ShoppingEntry> entries, ShoppingFood food) {
 
 List<ShoppingListRow> _sorted(List<ShoppingListRow> rows) =>
     List.unmodifiable(rows..sort(_byFoodAndUnit));
+
+/// Orders supermarket categories by name as the list does: ignoring case
+/// and accents, so "Öle" comes before "Zucker".
+int compareCategories(SupermarketCategory a, SupermarketCategory b) {
+  final byName = foldText(a.name).compareTo(foldText(b.name));
+  return byName != 0 ? byName : a.id.compareTo(b.id);
+}
 
 int _byFoodAndUnit(ShoppingListRow a, ShoppingListRow b) {
   final byFood = foldText(a.food.name).compareTo(foldText(b.food.name));

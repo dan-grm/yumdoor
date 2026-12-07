@@ -7,6 +7,7 @@ import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/shopping_repository.dart';
 import 'package:yumdoor/domain/services/recipe_shopping.dart';
+import 'package:yumdoor/domain/services/shopping_list_groups.dart';
 
 /// A [ShoppingRepository.addRecipe] call, as the fake received it.
 typedef AddRecipeCall = ({int recipeId, double servings, int? mealPlanId});
@@ -149,8 +150,7 @@ class FakeShoppingRepository implements ShoppingRepository {
   @override
   Future<List<SupermarketCategory>> categories() async {
     if (categoriesFailure case final failure?) throw failure;
-    return [...categoryList]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return [...categoryList]..sort(compareCategories);
   }
 
   /// Like Tandoor: gets the category of that name, ignoring case, or adds

@@ -327,6 +327,15 @@ void main() {
       expect(stored[106]?.food.category, chilled);
     });
 
+    test('an offline read right after a category change has it', () async {
+      await repository.fetch();
+      await pumpEventQueue();
+      await repository.setFoodCategory(4, null);
+
+      final stored = (await offlineRead()).entries;
+      expect(stored.firstWhere((e) => e.id == 105).food.category, isNull);
+    });
+
     test('a category the server rejected is not stored', () async {
       await repository.fetch();
       remote.categoryFailure = const ServerFailure();

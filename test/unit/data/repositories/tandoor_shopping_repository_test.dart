@@ -873,8 +873,8 @@ void main() {
     test('reads every page and sorts by name', () async {
       final adapter = FakeHttpAdapter((request) {
         return jsonResponse(switch (request.uri.queryParameters['page']) {
-          '1' => page([category(2, 'Vorrat')], more: true),
-          _ => page([category(1, 'kühlregal')]),
+          '1' => page([category(2, 'Zucker')], more: true),
+          _ => page([category(1, 'kühlregal'), category(3, 'Öle')]),
         });
       });
 
@@ -882,7 +882,8 @@ void main() {
 
       expect(categories, const [
         SupermarketCategory(id: 1, name: 'kühlregal'),
-        SupermarketCategory(id: 2, name: 'Vorrat'),
+        SupermarketCategory(id: 3, name: 'Öle'),
+        SupermarketCategory(id: 2, name: 'Zucker'),
       ]);
       expect(
         adapter.requests.first.uri.path,

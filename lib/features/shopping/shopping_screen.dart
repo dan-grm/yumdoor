@@ -520,14 +520,19 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
     if (picked == null || !mounted) return;
     if (picked == (food.category?.id ?? _noCategory)) return;
+    final newName = picked == _newCategory
+        ? await askCategoryName(context, food: name)
+        : null;
+    if (!mounted || (picked == _newCategory && newName == null)) return;
+    // Gone offline while choosing. Checked once, before anything is sent,
+    // so a new category isn't left without its food.
+    if (_readOnly) {
+      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      return;
+    }
     final SupermarketCategory? category;
-    if (picked == _newCategory) {
-      final newName = await askCategoryName(context, food: name);
-      if (newName == null || !mounted) return;
-      if (_readOnly) {
-        _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-        return;
-      }
+    if (newName != null) {
+      // If moving the food fails, the category stays; the picker lists it.
       try {
         category = await ref
             .read(shoppingRepositoryProvider)
@@ -557,10 +562,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       category = null;
     } else {
       category = categories.firstWhere((category) => category.id == picked);
-    }
-    if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-      return;
     }
     final failure = await ref
         .read(shoppingListProvider.notifier)

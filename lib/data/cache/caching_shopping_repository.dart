@@ -94,6 +94,8 @@ class CachingShoppingRepository implements ShoppingRepository {
     } on OfflineFailure {
       // Only a full read can stand in for the list.
       if (updatedAfter != null) rethrow;
+      // With the changes the server accepted so far.
+      await _writes;
       return await _read(_cache.list) ?? (throw const OfflineFailure());
     }
     _store(() async {

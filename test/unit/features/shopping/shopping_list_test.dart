@@ -702,14 +702,17 @@ void main() {
         await older;
         expect(entry(105).food.category, spices);
 
-        // Nor does a poll that only reports an entry ticked off meanwhile.
+        // Nor does a poll that started before, with Feta ticked off.
         repository.now = DateTime.utc(2026, 11, 18, 13);
-        repository.entries[4] = repository.entries[4].copyWith(
-          food: repository.entries[4].food.copyWith(category: chilled),
-          checked: true,
-          updatedAt: repository.now,
-        );
-        await list().poll();
+        await repository.setFoodCategory(4, chilled);
+        await repository.setChecked({105}, checked: true);
+        final gate = Completer<void>();
+        repository.fetchGates.add(gate);
+        final poll = list().poll();
+        await pumpEventQueue();
+        await list().setFoodCategory(4, spices);
+        gate.complete();
+        await poll;
         expect(entry(105).checked, isTrue);
         expect(entry(105).food.category, spices);
       },
@@ -728,6 +731,19 @@ void main() {
         expect(entry(105).food.category, pantry);
       },
     );
+
+    test('a later poll that brings the food shows what Tandoor has', () async {
+      await container.read(shoppingListProvider.future);
+      await list().setFoodCategory(4, spices);
+
+      // Someone else moves it again and ticks it off.
+      await repository.setFoodCategory(4, pantry);
+      repository.now = DateTime.utc(2026, 11, 18, 13);
+      await repository.setChecked({105}, checked: true);
+      await list().poll();
+
+      expect(entry(105).food.category, pantry);
+    });
 
     test('the categories of the space, by name', () async {
       repository.categoryList.addAll(const [

@@ -17,6 +17,7 @@ import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
+import 'package:yumdoor/domain/services/shopping_list_groups.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../tool/seed/data.dart';
@@ -580,12 +581,10 @@ void main() {
       item = await ben.shopping.addItem(food.id, 1);
       expect(item.food.category, isNull);
       final categories = await anna.shopping.categories();
-      final names = [for (final c in categories) c.name];
-      expect(names, containsAll(['Trockenwaren', 'Obst & Gemüse']));
-      expect(
-        names,
-        [...names]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
-      );
+      expect([
+        for (final c in categories) c.name,
+      ], containsAll(['Trockenwaren', 'Obst & Gemüse']));
+      expect(categories, [...categories]..sort(compareCategories));
       final [first, second, ...] = categories;
 
       await anna.shopping.setFoodCategory(food.id, first);

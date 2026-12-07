@@ -108,9 +108,10 @@ class ShoppingList extends _$ShoppingList {
   final _inFlight = <int, _CheckChange>{};
 
   /// Supermarket categories set here, by food id, shown over what the list
-  /// as read says until a full read from the server that started after they
-  /// were saved: entries don't change on the server when their food does,
-  /// so incremental reads don't bring it.
+  /// as read says until a read from the server that started after they were
+  /// saved brings the food: entries don't change on the server when their
+  /// food does, so incremental reads only bring it with an entry changed
+  /// for another reason.
   final _categories = <int, _CategoryChange>{};
 
   /// The read that tries the server again after a tick on a list from the
@@ -817,6 +818,15 @@ class ShoppingList extends _$ShoppingList {
       entries: entries,
       syncedAt: current ? changes.syncedAt : server.syncedAt,
     );
+    // Categories this read shows as Tandoor has them now, maybe set again
+    // by someone else since.
+    for (final entry in changes.entries) {
+      final change = _categories[entry.food.id];
+      if (change != null && change.savedBeforeRead < read) {
+        _categories.remove(entry.food.id);
+        differs = true;
+      }
+    }
     // Check states this read shows as saved.
     for (final entry in changes.entries) {
       final change = _changes[entry.id];
