@@ -171,22 +171,21 @@ class CachingShoppingRepository implements ShoppingRepository {
   }
 
   /// Moves the stored entries of the foods whose category was set here
-  /// after [start] into it.
+  /// after [start] into it, except entries stored from a read that started
+  /// later, which may bring a category set again since.
   Future<void> _storeCategories(int start) async {
     final newer = {
-      for (final MapEntry(key: foodId, value: (:category, :at))
-          in _categories.entries)
-        if (at > start) foodId: category,
+      for (final MapEntry(key: foodId, value: change) in _categories.entries)
+        if (change.at > start) foodId: change,
     };
     if (newer.isEmpty) return;
     final stored = await _cache.list();
     if (stored == null) return;
     final moved = [
       for (final entry in stored.entries)
-        if (newer.containsKey(entry.food.id))
-          entry.copyWith(
-            food: entry.food.copyWith(category: newer[entry.food.id]),
-          ),
+        if (newer[entry.food.id] case (:final category, :final at)
+            when (_setAt[entry.id] ?? -1) < at)
+          entry.copyWith(food: entry.food.copyWith(category: category)),
     ];
     if (moved.isNotEmpty) await _cache.replace(moved, epoch: _epoch);
   }

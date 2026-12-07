@@ -500,6 +500,9 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   ) async {
     final l10n = context.l10n;
     final food = row.food;
+    // Read now: the screen may be gone by the time the category is created.
+    final list = ref.read(shoppingListProvider.notifier);
+    final repository = ref.read(shoppingRepositoryProvider);
     // As loaded for the sheet, to find the one picked.
     var categories = const <SupermarketCategory>[];
     final picked = await showLoadingOptionSheet<int>(
@@ -534,9 +537,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     if (newName != null) {
       // If moving the food fails, the category stays; the picker lists it.
       try {
-        category = await ref
-            .read(shoppingRepositoryProvider)
-            .createCategory(newName);
+        category = await repository.createCategory(newName);
       } on Object catch (error, stack) {
         if (error is! Failure) {
           FlutterError.reportError(
@@ -563,9 +564,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     } else {
       category = categories.firstWhere((category) => category.id == picked);
     }
-    final failure = await ref
-        .read(shoppingListProvider.notifier)
-        .setFoodCategory(food.id, category);
+    final failure = await list.setFoodCategory(food.id, category);
     _show(
       messenger,
       (context) => failure == null

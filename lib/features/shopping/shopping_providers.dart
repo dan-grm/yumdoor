@@ -108,10 +108,10 @@ class ShoppingList extends _$ShoppingList {
   final _inFlight = <int, _CheckChange>{};
 
   /// Supermarket categories set here, by food id, shown over what the list
-  /// as read says until a read from the server that started after they were
-  /// saved brings the food: entries don't change on the server when their
-  /// food does, so incremental reads only bring it with an entry changed
-  /// for another reason.
+  /// as read says until a full read from the server that started after they
+  /// were saved: entries don't change on the server when their food does,
+  /// so incremental reads only bring it with an entry changed for another
+  /// reason, and then it is taken from there.
   final _categories = <int, _CategoryChange>{};
 
   /// The read that tries the server again after a tick on a list from the
@@ -818,13 +818,21 @@ class ShoppingList extends _$ShoppingList {
       entries: entries,
       syncedAt: current ? changes.syncedAt : server.syncedAt,
     );
-    // Categories this read shows as Tandoor has them now, maybe set again
-    // by someone else since.
-    for (final entry in changes.entries) {
-      final change = _categories[entry.food.id];
-      if (change != null && change.savedBeforeRead < read) {
-        _categories.remove(entry.food.id);
-        differs = true;
+    // A read that started after a category was set brings the food as
+    // Tandoor has it now, maybe moved again by someone else since: shown for
+    // all its entries, also those the read doesn't bring.
+    if (current) {
+      for (final entry in changes.entries) {
+        final change = _categories[entry.food.id];
+        if (change != null &&
+            change.savedBeforeRead < read &&
+            change.category != entry.food.category) {
+          _categories[entry.food.id] = _CategoryChange(
+            entry.food.category,
+            savedBeforeRead: change.savedBeforeRead,
+          );
+          differs = true;
+        }
       }
     }
     // Check states this read shows as saved.

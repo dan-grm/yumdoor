@@ -336,6 +336,36 @@ void main() {
       expect(stored.firstWhere((e) => e.id == 105).food.category, isNull);
     });
 
+    test(
+      'a late poll does not bring back a category set again since',
+      () async {
+        const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+        await repository.fetch();
+        await pumpEventQueue();
+        final after = DateTime.utc(2026, 11, 18, 11);
+        final gate = Completer<void>();
+        remote.fetchGates.add(gate);
+        final older = repository.fetch(updatedAfter: after);
+        await pumpEventQueue();
+        await repository.setFoodCategory(4, spices);
+        // Someone else moves Feta on and changes the entry; a newer poll
+        // brings it.
+        await remote.setFoodCategory(4, pantry);
+        remote.entries[4] = remote.entries[4].copyWith(
+          amount: 300,
+          updatedAt: DateTime.utc(2026, 11, 18, 11, 30),
+        );
+        await repository.fetch(updatedAfter: after);
+        await pumpEventQueue();
+        gate.complete();
+        await older;
+        await pumpEventQueue();
+
+        final stored = (await offlineRead()).entries;
+        expect(stored.firstWhere((e) => e.id == 105).food.category, pantry);
+      },
+    );
+
     test('a category the server rejected is not stored', () async {
       await repository.fetch();
       remote.categoryFailure = const ServerFailure();
