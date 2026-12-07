@@ -2020,6 +2020,45 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get shoppingCategory => 'Kategorie ändern';
+
+  @override
+  String shoppingCategoryTitle(String name) {
+    return 'Kategorie für $name';
+  }
+
+  @override
+  String get shoppingCategoryHint =>
+      'Gilt für dieses Lebensmittel für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig.';
+
+  @override
+  String get shoppingCategoryNone => 'Keine Kategorie';
+
+  @override
+  String get shoppingCategoryNew => 'Neue Kategorie …';
+
+  @override
+  String get shoppingCategoryNewTitle => 'Neue Kategorie';
+
+  @override
+  String shoppingCategoryNewHint(String name) {
+    return 'Gibt es in Tandoor schon eine Kategorie mit diesem Namen, kommt $name dorthin, sonst wird sie angelegt.';
+  }
+
+  @override
+  String get shoppingCategoryCreate => 'Anlegen';
+
+  @override
+  String shoppingCategorySet(String name, String category) {
+    return '$name steht jetzt unter $category';
+  }
+
+  @override
+  String shoppingCategoryFailed(String name, String reason) {
+    return 'Kategorie von $name nicht geändert. $reason';
+  }
+
+  @override
   String get shoppingItemsGroupName => 'Einkaufsartikel';
 
   @override

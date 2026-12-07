@@ -46,7 +46,8 @@ const shoppingFailureSnackBarDuration = Duration(seconds: 8);
 /// undo it. Ticking is the one change that works offline: it is kept on the
 /// device and sent once the server answers again; until then the row says
 /// "wird synchronisiert" and a line above the list counts the waiting rows.
-/// The other changes (adding, on hand, deleting) need a connection.
+/// The other changes (adding, renaming, category, on hand, deleting) need a
+/// connection.
 ///
 /// While the list is in view and online, it stays in sync with the
 /// household's ([ShoppingSync]): what the others tick off or add shows up
@@ -360,7 +361,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     return true;
   }
 
-  /// The actions of [row]: rename (open rows only), on hand, delete, and
+  /// The actions of [row]: rename (open rows only), category, on hand,
+  /// delete, and
   /// "Kein Lebensmittel" once it is known that its food is in no recipe
   /// (last, so the others don't move when it shows up); for a food in
   /// recipes, the sheet says why it is missing.
@@ -379,6 +381,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       options: (ref) => AsyncData([
         // A checked entry would get a new completion time.
         if (row.completedAt == null) (l10n.shoppingRename, _RowAction.rename),
+        (l10n.shoppingCategory, _RowAction.category),
         (l10n.shoppingOnHand, _RowAction.onHand),
         (l10n.shoppingDelete, _RowAction.delete),
         if (ref.watch(kind).value == ShoppingFoodKind.unused)
@@ -398,6 +401,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     switch (action) {
       case _RowAction.rename:
         await _rename(messenger, row, name);
+      case _RowAction.category:
+        await _changeCategory(messenger, row, name);
       case _RowAction.notFood:
         await _notFood(messenger, row, name);
       case _RowAction.onHand:
@@ -482,6 +487,96 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         (null, _) => context.l10n.shoppingNotFoodDone(name),
       },
       failed: failure != null || kind == ShoppingFoodKind.inRecipes,
+    );
+  }
+
+  /// Lets the user pick the supermarket category of the food of [row],
+  /// shown as [name]: one of the space's, none, or a new one, and puts the
+  /// food there for the whole space. Its rows regroup once Tandoor has it.
+  Future<void> _changeCategory(
+    ScaffoldMessengerState messenger,
+    ShoppingListRow row,
+    String name,
+  ) async {
+    final l10n = context.l10n;
+    final food = row.food;
+    // As loaded for the sheet, to find the one picked.
+    var categories = const <SupermarketCategory>[];
+    final picked = await showLoadingOptionSheet<int>(
+      context,
+      title: l10n.shoppingCategoryTitle(name),
+      hint: l10n.shoppingCategoryHint,
+      options: (ref) =>
+          ref.watch(shoppingCategoriesProvider).whenData((loaded) {
+            categories = loaded;
+            return [
+              (l10n.shoppingCategoryNone, _noCategory),
+              for (final category in loaded) (category.name, category.id),
+              (l10n.shoppingCategoryNew, _newCategory),
+            ];
+          }),
+      retry: (ref) => ref.invalidate(shoppingCategoriesProvider),
+      selected: food.category?.id ?? _noCategory,
+    );
+    if (picked == null || !mounted) return;
+    if (picked == (food.category?.id ?? _noCategory)) return;
+    final SupermarketCategory? category;
+    if (picked == _newCategory) {
+      final newName = await askCategoryName(context, food: name);
+      if (newName == null || !mounted) return;
+      if (_readOnly) {
+        _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+        return;
+      }
+      try {
+        category = await ref
+            .read(shoppingRepositoryProvider)
+            .createCategory(newName);
+      } on Object catch (error, stack) {
+        if (error is! Failure) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stack,
+              library: 'shopping',
+            ),
+          );
+        }
+        final failure = error is Failure ? error : ServerFailure(cause: error);
+        _show(
+          messenger,
+          (context) => context.l10n.shoppingCategoryFailed(
+            name,
+            failureMessage(context, failure),
+          ),
+          failed: true,
+        );
+        return;
+      }
+    } else if (picked == _noCategory) {
+      category = null;
+    } else {
+      category = categories.firstWhere((category) => category.id == picked);
+    }
+    if (_readOnly) {
+      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      return;
+    }
+    final failure = await ref
+        .read(shoppingListProvider.notifier)
+        .setFoodCategory(food.id, category);
+    _show(
+      messenger,
+      (context) => failure == null
+          ? context.l10n.shoppingCategorySet(
+              name,
+              category?.name ?? context.l10n.shoppingUncategorized,
+            )
+          : context.l10n.shoppingCategoryFailed(
+              name,
+              failureMessage(context, failure),
+            ),
+      failed: failure != null,
     );
   }
 
@@ -904,7 +999,12 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   }
 }
 
-enum _RowAction { rename, onHand, delete, notFood }
+enum _RowAction { rename, category, onHand, delete, notFood }
+
+/// The choices of the category picker that aren't a category: category ids
+/// start at 1.
+const _noCategory = 0;
+const _newCategory = -1;
 
 /// The shopping items group's name and description, if it has to be
 /// created, in the app's language.

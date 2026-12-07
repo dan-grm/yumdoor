@@ -107,6 +107,12 @@ class ShoppingList extends _$ShoppingList {
   /// The queued changes being sent right now, by entry id.
   final _inFlight = <int, _CheckChange>{};
 
+  /// Supermarket categories set here, by food id, shown over what the list
+  /// as read says until a full read from the server that started after they
+  /// were saved: entries don't change on the server when their food does,
+  /// so incremental reads don't bring it.
+  final _categories = <int, _CategoryChange>{};
+
   /// The read that tries the server again after a tick on a list from the
   /// offline cache, while it runs.
   Future<void>? _retrying;
@@ -143,6 +149,7 @@ class ShoppingList extends _$ShoppingList {
     _changes.clear();
     _queued.clear();
     _queuedOver.clear();
+    _categories.clear();
     // A send still waiting takes what is queued when its turn comes, but
     // the next one is this build's.
     _queuedSend = null;
@@ -644,6 +651,40 @@ class ShoppingList extends _$ShoppingList {
     return failure;
   }
 
+  /// Puts the food [foodId] into [category] (`null` for none) for the whole
+  /// space ([ShoppingRepository.setFoodCategory]), after the earlier
+  /// writes, and regroups its rows once Tandoor has it. Returns the
+  /// [Failure] if it didn't work; the rows then stay where they were.
+  Future<Failure?> setFoodCategory(
+    int foodId,
+    SupermarketCategory? category,
+  ) async {
+    final ref = this.ref;
+    final repository = _repository;
+    final done = _writes.then(
+      (_) => repository.setFoodCategory(foodId, category),
+    );
+    _writes = done.then((_) {}, onError: (Object _) {});
+    try {
+      await done;
+    } on Failure catch (error) {
+      return error;
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'shopping',
+        ),
+      );
+      return ServerFailure(cause: error);
+    }
+    if (!ref.mounted || !identical(repository, _repository)) return null;
+    _categories[foodId] = _CategoryChange(category, savedBeforeRead: _reads);
+    _publish();
+    return null;
+  }
+
   /// Runs a write after the earlier ones, applies what it reports to the
   /// list as shown and makes reads that started before it stale.
   Future<Failure?> _edit(
@@ -795,6 +836,10 @@ class ShoppingList extends _$ShoppingList {
       (_, change) =>
           change.savedBeforeRead != null && change.savedBeforeRead! < read,
     );
+    // The stored list may predate a category set since.
+    if (snapshot.cachedAt == null) {
+      _categories.removeWhere((_, change) => change.savedBeforeRead < read);
+    }
   }
 
   /// Shows the changes, unless the list is loading anew (another login).
@@ -815,12 +860,37 @@ class ShoppingList extends _$ShoppingList {
             completedAt: change.checked ? change.at : null,
             updatedAt: change.at,
           ),
-        },
+        }._withCategory(_categories[entry.food.id]),
     ]),
   );
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;
+
+/// A food's supermarket category set on this device ([ShoppingList]).
+class _CategoryChange {
+  const _CategoryChange(this.category, {required this.savedBeforeRead});
+
+  /// `null` for none.
+  final SupermarketCategory? category;
+
+  /// How many reads had started when Tandoor had it; reads started later
+  /// include it.
+  final int savedBeforeRead;
+}
+
+extension on ShoppingEntry {
+  /// This entry with its food in the category of [change], if any.
+  ShoppingEntry _withCategory(_CategoryChange? change) => change == null
+      ? this
+      : copyWith(food: food.copyWith(category: change.category));
+}
+
+/// The supermarket categories of the space, for choosing a food's; read
+/// anew each time they are asked for.
+@Riverpod(retry: _noRetry)
+Future<List<SupermarketCategory>> shoppingCategories(Ref ref) =>
+    ref.watch(shoppingRepositoryProvider).categories();
 
 /// How long reads of the list wait before they send the queue again after
 /// the server answered it with an error. Coming back online, or to the list,

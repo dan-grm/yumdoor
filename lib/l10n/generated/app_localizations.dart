@@ -3056,6 +3056,66 @@ abstract class AppLocalizations {
   /// **'{name} bleibt ein Lebensmittel. {reason}'**
   String shoppingNotFoodFailed(String name, String reason);
 
+  /// Shopping row action: opens the picker for the supermarket category of the row's food.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie ändern'**
+  String get shoppingCategory;
+
+  /// Title of the supermarket category picker of a shopping row.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie für {name}'**
+  String shoppingCategoryTitle(String name);
+
+  /// Hint under the title of the supermarket category picker.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt für dieses Lebensmittel für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig.'**
+  String get shoppingCategoryHint;
+
+  /// Choice in the supermarket category picker: the food gets no category and is listed under "Sonstiges".
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kategorie'**
+  String get shoppingCategoryNone;
+
+  /// Last choice in the supermarket category picker: asks for the name of a new category.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Kategorie …'**
+  String get shoppingCategoryNew;
+
+  /// Title of the dialog that asks for the name of a new supermarket category.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Kategorie'**
+  String get shoppingCategoryNewTitle;
+
+  /// Hint in the dialog for a new supermarket category.
+  ///
+  /// In de, this message translates to:
+  /// **'Gibt es in Tandoor schon eine Kategorie mit diesem Namen, kommt {name} dorthin, sonst wird sie angelegt.'**
+  String shoppingCategoryNewHint(String name);
+
+  /// Button of the dialog for a new supermarket category: creates it and puts the food into it.
+  ///
+  /// In de, this message translates to:
+  /// **'Anlegen'**
+  String get shoppingCategoryCreate;
+
+  /// Snackbar after a food was put into a supermarket category; for none, the category is the uncategorized section's name.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} steht jetzt unter {category}'**
+  String shoppingCategorySet(String name, String category);
+
+  /// Snackbar when changing a food's supermarket category failed; the reason is one of the error messages.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie von {name} nicht geändert. {reason}'**
+  String shoppingCategoryFailed(String name, String reason);
+
   /// Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children).
   ///
   /// In de, this message translates to:
