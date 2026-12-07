@@ -43,6 +43,17 @@ class CachingShoppingRepository implements ShoppingRepository {
   /// of a change made here, or of the start of the read it comes from.
   final _setAt = <int, int>{};
 
+  /// For each entry, when the food stored with it last came from the
+  /// server: the [_clock] of the start of the read, or of a change whose
+  /// answer had it. Check-offs don't count: they keep the stored food.
+  final _foodAt = <int, int>{};
+
+  void _foodFrom(Iterable<int> ids, int at) {
+    for (final id in ids) {
+      if ((_foodAt[id] ?? -1) < at) _foodAt[id] = at;
+    }
+  }
+
   /// The supermarket categories set here, by food id, with the [_clock] of
   /// when the server had them: entries don't change on the server when
   /// their food does, so reads that started before bring the old one.
@@ -118,14 +129,19 @@ class CachingShoppingRepository implements ShoppingRepository {
           epoch: _epoch,
         );
       }
-      await _storeCategories(start);
-      if (updatedAfter == null) {
-        _storedFullRead = start;
-        // The server had them when the read started.
-        _categories.removeWhere((_, change) => change.at < start);
-      }
+      if (updatedAfter == null) _storedFullRead = start;
       if (newest) _storedRead = start;
       _set([for (final entry in snapshot.entries) entry.id], start);
+      _foodFrom([
+        for (final entry in snapshot.entries)
+          if (!keep.contains(entry.id)) entry.id,
+      ], start);
+      // Last: the read is stored even if this fails.
+      await _storeCategories(start);
+      // The server had them when the read started.
+      if (updatedAfter == null) {
+        _categories.removeWhere((_, change) => change.at < start);
+      }
     });
     return snapshot;
   }
@@ -171,8 +187,8 @@ class CachingShoppingRepository implements ShoppingRepository {
   }
 
   /// Moves the stored entries of the foods whose category was set here
-  /// after [start] into it, except entries stored from a read that started
-  /// later, which may bring a category set again since.
+  /// after [start] into it, except entries whose food came from the server
+  /// later ([_foodAt]), which may bring a category set again since.
   Future<void> _storeCategories(int start) async {
     final newer = {
       for (final MapEntry(key: foodId, value: change) in _categories.entries)
@@ -184,7 +200,7 @@ class CachingShoppingRepository implements ShoppingRepository {
     final moved = [
       for (final entry in stored.entries)
         if (newer[entry.food.id] case (:final category, :final at)
-            when (_setAt[entry.id] ?? -1) < at)
+            when (_foodAt[entry.id] ?? -1) < at)
           entry.copyWith(food: entry.food.copyWith(category: category)),
     ];
     if (moved.isNotEmpty) await _cache.replace(moved, epoch: _epoch);
@@ -205,6 +221,7 @@ class CachingShoppingRepository implements ShoppingRepository {
   }) async {
     final entry = await _remote.addItem(foodId, amount, unitId: unitId);
     _changed([entry.id]);
+    _foodFrom([entry.id], _clock);
     _store(() => _cache.add(entry, epoch: _epoch));
     return entry;
   }
@@ -216,6 +233,7 @@ class CachingShoppingRepository implements ShoppingRepository {
   ) async {
     final renamed = await _remote.renameEntries(entries, name);
     _changed([for (final entry in renamed) entry.id]);
+    _foodFrom([for (final entry in renamed) entry.id], _clock);
     _store(() => _cache.replace(renamed, epoch: _epoch));
     return renamed;
   }

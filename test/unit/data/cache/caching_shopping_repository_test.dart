@@ -366,6 +366,20 @@ void main() {
       },
     );
 
+    test('an entry ticked off right after a category change gets it', () async {
+      const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+      // Not waited for: the category is stored after this read and the tick.
+      await repository.fetch();
+      await repository.setFoodCategory(4, spices);
+      await repository.setChecked({105}, checked: true);
+      await pumpEventQueue();
+
+      final stored = (await offlineRead()).entries;
+      final feta = stored.firstWhere((e) => e.id == 105);
+      expect(feta.checked, isTrue);
+      expect(feta.food.category, spices);
+    });
+
     test('a category the server rejected is not stored', () async {
       await repository.fetch();
       remote.categoryFailure = const ServerFailure();
