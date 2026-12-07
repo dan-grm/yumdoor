@@ -300,6 +300,99 @@ void main() {
       expect(stored.firstWhere((e) => e.id == 105).food.name, 'Schafskäse');
     });
 
+    test('moves the stored entries of a food into its new category', () async {
+      const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+      await repository.fetch();
+      await repository.setFoodCategory(1, spices);
+      await pumpEventQueue();
+
+      final stored = {for (final e in (await offlineRead()).entries) e.id: e};
+      expect(stored[101]?.food.category, spices);
+      expect(stored[102]?.food.category, spices);
+      expect(stored[103]?.food.category, produce);
+    });
+
+    test('a read that started before a category change keeps it', () async {
+      final gate = Completer<void>();
+      remote.fetchGates.add(gate);
+      final read = repository.fetch();
+      await pumpEventQueue();
+      await repository.setFoodCategory(4, null);
+      gate.complete();
+      await read;
+      await pumpEventQueue();
+
+      final stored = {for (final e in (await offlineRead()).entries) e.id: e};
+      expect(stored[105]?.food.category, isNull);
+      expect(stored[106]?.food.category, chilled);
+    });
+
+    test('an offline read right after a category change has it', () async {
+      await repository.fetch();
+      await pumpEventQueue();
+      await repository.setFoodCategory(4, null);
+
+      final stored = (await offlineRead()).entries;
+      expect(stored.firstWhere((e) => e.id == 105).food.category, isNull);
+    });
+
+    test(
+      'a late poll does not bring back a category set again since',
+      () async {
+        const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+        await repository.fetch();
+        await pumpEventQueue();
+        final after = DateTime.utc(2026, 11, 18, 11);
+        final gate = Completer<void>();
+        remote.fetchGates.add(gate);
+        final older = repository.fetch(updatedAfter: after);
+        await pumpEventQueue();
+        await repository.setFoodCategory(4, spices);
+        // Someone else moves Feta on and changes the entry; a newer poll
+        // brings it.
+        await remote.setFoodCategory(4, pantry);
+        remote.entries[4] = remote.entries[4].copyWith(
+          amount: 300,
+          updatedAt: DateTime.utc(2026, 11, 18, 11, 30),
+        );
+        await repository.fetch(updatedAfter: after);
+        await pumpEventQueue();
+        gate.complete();
+        await older;
+        await pumpEventQueue();
+
+        final stored = (await offlineRead()).entries;
+        expect(stored.firstWhere((e) => e.id == 105).food.category, pantry);
+      },
+    );
+
+    test('an entry ticked off right after a category change gets it', () async {
+      const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+      // Not waited for: the category is stored after this read and the tick.
+      await repository.fetch();
+      await repository.setFoodCategory(4, spices);
+      await repository.setChecked({105}, checked: true);
+      await pumpEventQueue();
+
+      final stored = (await offlineRead()).entries;
+      final feta = stored.firstWhere((e) => e.id == 105);
+      expect(feta.checked, isTrue);
+      expect(feta.food.category, spices);
+    });
+
+    test('a category the server rejected is not stored', () async {
+      await repository.fetch();
+      remote.categoryFailure = const ServerFailure();
+
+      await expectLater(
+        repository.setFoodCategory(4, null),
+        throwsA(isA<ServerFailure>()),
+      );
+      await pumpEventQueue();
+      final stored = (await offlineRead()).entries;
+      expect(stored.firstWhere((e) => e.id == 105).food.category, chilled);
+    });
+
     test('a check-off the server rejected is not stored', () async {
       await repository.fetch();
       remote.checkFailure = const ServerFailure();

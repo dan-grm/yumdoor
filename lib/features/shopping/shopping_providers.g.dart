@@ -108,7 +108,7 @@ final class ShoppingListProvider
   ShoppingList create() => ShoppingList();
 }
 
-String _$shoppingListHash() => r'964132c1a6986844f6d90a524001f07a80d1225b';
+String _$shoppingListHash() => r'e4464802f09874461bfa474d0f13a584ff928bca';
 
 /// The entries of the household's shopping list, with the check states set
 /// on this device shown at once.
@@ -154,6 +154,56 @@ abstract class _$ShoppingList extends $AsyncNotifier<ShoppingListView> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The supermarket categories of the space, for choosing a food's; read
+/// anew each time they are asked for.
+
+@ProviderFor(shoppingCategories)
+final shoppingCategoriesProvider = ShoppingCategoriesProvider._();
+
+/// The supermarket categories of the space, for choosing a food's; read
+/// anew each time they are asked for.
+
+final class ShoppingCategoriesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SupermarketCategory>>,
+          List<SupermarketCategory>,
+          FutureOr<List<SupermarketCategory>>
+        >
+    with
+        $FutureModifier<List<SupermarketCategory>>,
+        $FutureProvider<List<SupermarketCategory>> {
+  /// The supermarket categories of the space, for choosing a food's; read
+  /// anew each time they are asked for.
+  ShoppingCategoriesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'shoppingCategoriesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$shoppingCategoriesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<SupermarketCategory>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<SupermarketCategory>> create(Ref ref) {
+    return shoppingCategories(ref);
+  }
+}
+
+String _$shoppingCategoriesHash() =>
+    r'6c22277fd8f88d4c8ac85720e9ff51cb484f8b99';
 
 /// Sends check-offs left in the queue by an earlier start of the app, even
 /// if the shopping list isn't opened: if there are any, it loads the

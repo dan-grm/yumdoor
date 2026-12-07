@@ -43,6 +43,22 @@ class CachingShoppingRepository implements ShoppingRepository {
   /// of a change made here, or of the start of the read it comes from.
   final _setAt = <int, int>{};
 
+  /// For each entry, when the food stored with it last came from the
+  /// server: the [_clock] of the start of the read, or of a change whose
+  /// answer had it. Check-offs don't count: they keep the stored food.
+  final _foodAt = <int, int>{};
+
+  void _foodFrom(Iterable<int> ids, int at) {
+    for (final id in ids) {
+      if ((_foodAt[id] ?? -1) < at) _foodAt[id] = at;
+    }
+  }
+
+  /// The supermarket categories set here, by food id, with the [_clock] of
+  /// when the server had them: entries don't change on the server when
+  /// their food does, so reads that started before bring the old one.
+  final _categories = <int, ({SupermarketCategory? category, int at})>{};
+
   /// When the full read the stored list comes from started.
   var _storedFullRead = -1;
 
@@ -89,6 +105,8 @@ class CachingShoppingRepository implements ShoppingRepository {
     } on OfflineFailure {
       // Only a full read can stand in for the list.
       if (updatedAfter != null) rethrow;
+      // With the changes the server accepted so far.
+      await _writes;
       return await _read(_cache.list) ?? (throw const OfflineFailure());
     }
     _store(() async {
@@ -114,6 +132,16 @@ class CachingShoppingRepository implements ShoppingRepository {
       if (updatedAfter == null) _storedFullRead = start;
       if (newest) _storedRead = start;
       _set([for (final entry in snapshot.entries) entry.id], start);
+      _foodFrom([
+        for (final entry in snapshot.entries)
+          if (!keep.contains(entry.id)) entry.id,
+      ], start);
+      // Last: the read is stored even if this fails.
+      await _storeCategories(start);
+      // The server had them when the read started.
+      if (updatedAfter == null) {
+        _categories.removeWhere((_, change) => change.at < start);
+      }
     });
     return snapshot;
   }
@@ -138,6 +166,47 @@ class CachingShoppingRepository implements ShoppingRepository {
   }
 
   @override
+  Future<List<SupermarketCategory>> categories() => _remote.categories();
+
+  @override
+  Future<SupermarketCategory> createCategory(String name) =>
+      _remote.createCategory(name);
+
+  /// The stored entries of the food move into [category], too, so the list
+  /// shown offline groups them there, also when a read that started before
+  /// is stored later.
+  @override
+  Future<void> setFoodCategory(
+    int foodId,
+    SupermarketCategory? category,
+  ) async {
+    await _remote.setFoodCategory(foodId, category);
+    final at = ++_clock;
+    _categories[foodId] = (category: category, at: at);
+    _store(() => _storeCategories(at - 1));
+  }
+
+  /// Moves the stored entries of the foods whose category was set here
+  /// after [start] into it, except entries whose food came from the server
+  /// later ([_foodAt]), which may bring a category set again since.
+  Future<void> _storeCategories(int start) async {
+    final newer = {
+      for (final MapEntry(key: foodId, value: change) in _categories.entries)
+        if (change.at > start) foodId: change,
+    };
+    if (newer.isEmpty) return;
+    final stored = await _cache.list();
+    if (stored == null) return;
+    final moved = [
+      for (final entry in stored.entries)
+        if (newer[entry.food.id] case (:final category, :final at)
+            when (_foodAt[entry.id] ?? -1) < at)
+          entry.copyWith(food: entry.food.copyWith(category: category)),
+    ];
+    if (moved.isNotEmpty) await _cache.replace(moved, epoch: _epoch);
+  }
+
+  @override
   Future<RecipeShopping> addRecipe(
     Recipe recipe,
     double servings, {
@@ -152,6 +221,7 @@ class CachingShoppingRepository implements ShoppingRepository {
   }) async {
     final entry = await _remote.addItem(foodId, amount, unitId: unitId);
     _changed([entry.id]);
+    _foodFrom([entry.id], _clock);
     _store(() => _cache.add(entry, epoch: _epoch));
     return entry;
   }
@@ -163,6 +233,7 @@ class CachingShoppingRepository implements ShoppingRepository {
   ) async {
     final renamed = await _remote.renameEntries(entries, name);
     _changed([for (final entry in renamed) entry.id]);
+    _foodFrom([for (final entry in renamed) entry.id], _clock);
     _store(() => _cache.replace(renamed, epoch: _epoch));
     return renamed;
   }

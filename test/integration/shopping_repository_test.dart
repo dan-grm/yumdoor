@@ -17,6 +17,7 @@ import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
+import 'package:yumdoor/domain/services/shopping_list_groups.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../tool/seed/data.dart';
@@ -557,6 +558,65 @@ void main() {
       ].firstOrNull;
       if (created != null && created != mozzarella.id) {
         await dio.delete<void>('/api/food/$created/');
+      }
+      dio.close();
+    }
+  });
+
+  test("sets, changes and clears a food's category; creates one", () async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final food = await anna.foods.create('Yumdoor Kategorietest $stamp');
+    final dio = createTandoorDio(tandoor.baseUrl, token: tandoor.token('anna'));
+    ShoppingEntry? item;
+    SupermarketCategory? created;
+
+    Future<SupermarketCategory?> listed() async => (await anna.shopping.fetch())
+        .entries
+        .singleWhere((e) => e.id == item!.id)
+        .food
+        .category;
+
+    try {
+      await anna.foods.setOnHand(food.id, onHand: true);
+      item = await ben.shopping.addItem(food.id, 1);
+      expect(item.food.category, isNull);
+      final categories = await anna.shopping.categories();
+      expect([
+        for (final c in categories) c.name,
+      ], containsAll(['Trockenwaren', 'Obst & Gemüse']));
+      expect(categories, [...categories]..sort(compareCategories));
+      final [first, second, ...] = categories;
+
+      await anna.shopping.setFoodCategory(food.id, first);
+      expect(await listed(), first);
+      await anna.shopping.setFoodCategory(food.id, second);
+      expect(await listed(), second);
+      await anna.shopping.setFoodCategory(food.id, null);
+      expect(await listed(), isNull);
+      // Only the category changed: the food keeps its name and on-hand flag,
+      // and the categories theirs.
+      final again = await anna.foods.fetchFood(food.id);
+      expect(again.name, food.name);
+      expect(again.onHand, isTrue);
+      expect(await anna.shopping.categories(), categories);
+
+      // Got or created by name, ignoring case.
+      created = await anna.shopping.createCategory(
+        ' Yumdoor Testregal $stamp ',
+      );
+      expect(created.name, 'Yumdoor Testregal $stamp');
+      expect(
+        await anna.shopping.createCategory('yumdoor testregal $stamp'),
+        created,
+      );
+      expect(await anna.shopping.categories(), contains(created));
+      await ben.shopping.setFoodCategory(food.id, created);
+      expect(await listed(), created);
+    } finally {
+      if (item != null) await ben.shopping.deleteEntries([item]);
+      await dio.delete<void>('/api/food/${food.id}/');
+      if (created != null) {
+        await dio.delete<void>('/api/supermarket-category/${created.id}/');
       }
       dio.close();
     }

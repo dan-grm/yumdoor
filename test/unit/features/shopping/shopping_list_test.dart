@@ -645,4 +645,157 @@ void main() {
 
     expect(container.read(shoppingSupermarketProvider), isNull);
   });
+
+  group('food category', () {
+    const spices = SupermarketCategory(id: 40, name: 'Gewürze & Öle');
+
+    test(
+      'moves every entry of the food at once, once Tandoor has it',
+      () async {
+        await container.read(shoppingListProvider.future);
+
+        expect(await list().setFoodCategory(1, spices), isNull);
+
+        expect(repository.categorySets.single, (foodId: 1, category: spices));
+        expect(entry(101).food.category, spices);
+        expect(entry(102).food.category, spices);
+        // Others stay.
+        expect(entry(103).food.category, produce);
+        final groups = container.read(shoppingGroupsProvider).requireValue;
+        final section = groups.sections.firstWhere((s) => s.category == spices);
+        expect(section.rows.single.entryIds, [101, 102]);
+      },
+    );
+
+    test('none moves it to the uncategorized section', () async {
+      await container.read(shoppingListProvider.future);
+
+      expect(await list().setFoodCategory(4, null), isNull);
+
+      expect(entry(105).food.category, isNull);
+      final groups = container.read(shoppingGroupsProvider).requireValue;
+      expect(groups.sections.last.category, isNull);
+      expect(groups.sections.last.rows.single.food.name, 'Feta');
+    });
+
+    test('a failure keeps the old category', () async {
+      await container.read(shoppingListProvider.future);
+      repository.categoryFailure = const ServerFailure(statusCode: 500);
+
+      final failure = await list().setFoodCategory(4, spices);
+
+      expect(failure, isA<ServerFailure>());
+      expect(entry(105).food.category, chilled);
+    });
+
+    test('a failure reads the list again, in case it went through', () async {
+      await container.read(shoppingListProvider.future);
+      final reads = repository.fetchCalls;
+      // Tandoor moved it, but the answer got lost.
+      await repository.setFoodCategory(4, spices);
+      repository.categoryFailure = const OfflineFailure();
+
+      expect(await list().setFoodCategory(4, spices), isA<OfflineFailure>());
+      await pumpEventQueue();
+
+      expect(repository.fetchCalls, reads + 1);
+      expect(entry(105).food.category, spices);
+    });
+
+    test(
+      'a read that started before does not bring the old one back',
+      () async {
+        await container.read(shoppingListProvider.future);
+        final slow = Completer<void>();
+        repository.fetchGates.add(slow);
+        final older = list().refresh();
+        await pumpEventQueue();
+
+        await list().setFoodCategory(4, spices);
+        slow.complete();
+        await older;
+        expect(entry(105).food.category, spices);
+
+        // Nor does a poll that started before, with Feta ticked off.
+        repository.now = DateTime.utc(2026, 11, 18, 13);
+        await repository.setFoodCategory(4, chilled);
+        await repository.setChecked({105}, checked: true);
+        final gate = Completer<void>();
+        repository.fetchGates.add(gate);
+        final poll = list().poll();
+        await pumpEventQueue();
+        await list().setFoodCategory(4, spices);
+        gate.complete();
+        await poll;
+        expect(entry(105).checked, isTrue);
+        expect(entry(105).food.category, spices);
+      },
+    );
+
+    test(
+      'a full read from the server after it shows what Tandoor has',
+      () async {
+        await container.read(shoppingListProvider.future);
+        await list().setFoodCategory(4, spices);
+
+        // Someone else moved it again since.
+        await repository.setFoodCategory(4, pantry);
+        await list().refresh();
+
+        expect(entry(105).food.category, pantry);
+      },
+    );
+
+    test('a later poll that brings the food shows what Tandoor has', () async {
+      await container.read(shoppingListProvider.future);
+      await list().setFoodCategory(4, spices);
+
+      // Someone else moves it again and ticks it off.
+      await repository.setFoodCategory(4, pantry);
+      repository.now = DateTime.utc(2026, 11, 18, 13);
+      await repository.setChecked({105}, checked: true);
+      await list().poll();
+
+      expect(entry(105).food.category, pantry);
+    });
+
+    test('a new category is got or created, then the food moved', () async {
+      await container.read(shoppingListProvider.future);
+
+      final (:failure, :category) = await list().setFoodNewCategory(
+        4,
+        ' Käsetheke ',
+      );
+
+      expect(failure, isNull);
+      expect(category?.name, 'Käsetheke');
+      expect(repository.categoryList, [category]);
+      expect(entry(105).food.category, category);
+    });
+
+    test('an added item brings the category Tandoor has now', () async {
+      await container.read(shoppingListProvider.future);
+      await list().setFoodCategory(4, spices);
+      // Someone else moves Feta on; adding it again brings that.
+      await repository.setFoodCategory(4, pantry);
+      repository.foods[4] = repository.entries[4].food;
+
+      expect(await list().addItem(4, 100), isNull);
+
+      expect(entry(105).food.category, pantry);
+    });
+
+    test('the categories of the space, by name', () async {
+      repository.categoryList.addAll(const [
+        SupermarketCategory(id: 2, name: 'kühlregal'),
+        SupermarketCategory(id: 1, name: 'Brot'),
+      ]);
+
+      final categories = await container.read(
+        shoppingCategoriesProvider.future,
+      );
+
+      expect(categories.map((c) => c.name), ['Brot', 'kühlregal']);
+    });
+  });
 }

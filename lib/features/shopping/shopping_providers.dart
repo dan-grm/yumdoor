@@ -107,6 +107,13 @@ class ShoppingList extends _$ShoppingList {
   /// The queued changes being sent right now, by entry id.
   final _inFlight = <int, _CheckChange>{};
 
+  /// Supermarket categories set here, by food id, shown over what the list
+  /// as read says until a full read from the server that started after they
+  /// were saved: entries don't change on the server when their food does,
+  /// so incremental reads only bring it with an entry changed for another
+  /// reason, and then it is taken from there.
+  final _categories = <int, _CategoryChange>{};
+
   /// The read that tries the server again after a tick on a list from the
   /// offline cache, while it runs.
   Future<void>? _retrying;
@@ -143,6 +150,7 @@ class ShoppingList extends _$ShoppingList {
     _changes.clear();
     _queued.clear();
     _queuedOver.clear();
+    _categories.clear();
     // A send still waiting takes what is queued when its turn comes, but
     // the next one is this build's.
     _queuedSend = null;
@@ -644,6 +652,63 @@ class ShoppingList extends _$ShoppingList {
     return failure;
   }
 
+  /// Puts the food [foodId] into [category] (`null` for none) for the whole
+  /// space ([ShoppingRepository.setFoodCategory]), after the earlier
+  /// writes, and regroups its rows once Tandoor has it. Returns the
+  /// [Failure] if it didn't work; the rows then stay where they were.
+  Future<Failure?> setFoodCategory(
+    int foodId,
+    SupermarketCategory? category,
+  ) async => (await _setCategory(foodId, (_) async => category)).failure;
+
+  /// Like [setFoodCategory], into the category called [name], got or
+  /// created first ([ShoppingRepository.createCategory]). Returns it, or the
+  /// [Failure]; if only moving the food failed, the category stays.
+  Future<({Failure? failure, SupermarketCategory? category})>
+  setFoodNewCategory(int foodId, String name) =>
+      _setCategory(foodId, (repository) => repository.createCategory(name));
+
+  /// Gets the [category] and puts the food [foodId] into it, with the same
+  /// session's repository for both.
+  Future<({Failure? failure, SupermarketCategory? category})> _setCategory(
+    int foodId,
+    Future<SupermarketCategory?> Function(ShoppingRepository repository)
+    category,
+  ) async {
+    final ref = this.ref;
+    final repository = _repository;
+    final done = _writes.then((_) async {
+      final target = await category(repository);
+      await repository.setFoodCategory(foodId, target);
+      return target;
+    });
+    _writes = done.then((_) {}, onError: (Object _) {});
+    final SupermarketCategory? target;
+    try {
+      target = await done;
+    } on Failure catch (error) {
+      // It may have reached Tandoor all the same (an answer that got lost):
+      // show what the server has.
+      unawaited(_resync());
+      return (failure: error, category: null);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'shopping',
+        ),
+      );
+      unawaited(_resync());
+      return (failure: ServerFailure(cause: error), category: null);
+    }
+    if (ref.mounted && identical(repository, _repository)) {
+      _categories[foodId] = _CategoryChange(target, savedBeforeRead: _reads);
+      _publish();
+    }
+    return (failure: null, category: target);
+  }
+
   /// Runs a write after the earlier ones, applies what it reports to the
   /// list as shown and makes reads that started before it stale.
   Future<Failure?> _edit(
@@ -667,6 +732,17 @@ class ShoppingList extends _$ShoppingList {
         // A poll may have brought an added entry already, maybe in a newer
         // state (checked off by someone else): that one stays.
         final added = {for (final e in add) e.id: e};
+        // The server's answer has the food as it is now, maybe moved to
+        // another category since this device set one.
+        for (final entry in add) {
+          final change = _categories[entry.food.id];
+          if (change != null && change.category != entry.food.category) {
+            _categories[entry.food.id] = _CategoryChange(
+              entry.food.category,
+              savedBeforeRead: change.savedBeforeRead,
+            );
+          }
+        }
         _server = server.copyWith(
           entries: [
             for (final entry in server.entries)
@@ -776,6 +852,23 @@ class ShoppingList extends _$ShoppingList {
       entries: entries,
       syncedAt: current ? changes.syncedAt : server.syncedAt,
     );
+    // A read that started after a category was set brings the food as
+    // Tandoor has it now, maybe moved again by someone else since: shown for
+    // all its entries, also those the read doesn't bring.
+    if (current) {
+      for (final entry in changes.entries) {
+        final change = _categories[entry.food.id];
+        if (change != null &&
+            change.savedBeforeRead < read &&
+            change.category != entry.food.category) {
+          _categories[entry.food.id] = _CategoryChange(
+            entry.food.category,
+            savedBeforeRead: change.savedBeforeRead,
+          );
+          differs = true;
+        }
+      }
+    }
     // Check states this read shows as saved.
     for (final entry in changes.entries) {
       final change = _changes[entry.id];
@@ -795,6 +888,10 @@ class ShoppingList extends _$ShoppingList {
       (_, change) =>
           change.savedBeforeRead != null && change.savedBeforeRead! < read,
     );
+    // The stored list may predate a category set since.
+    if (snapshot.cachedAt == null) {
+      _categories.removeWhere((_, change) => change.savedBeforeRead < read);
+    }
   }
 
   /// Shows the changes, unless the list is loading anew (another login).
@@ -815,12 +912,37 @@ class ShoppingList extends _$ShoppingList {
             completedAt: change.checked ? change.at : null,
             updatedAt: change.at,
           ),
-        },
+        }._withCategory(_categories[entry.food.id]),
     ]),
   );
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;
+
+/// A food's supermarket category set on this device ([ShoppingList]).
+class _CategoryChange {
+  const _CategoryChange(this.category, {required this.savedBeforeRead});
+
+  /// `null` for none.
+  final SupermarketCategory? category;
+
+  /// How many reads had started when Tandoor had it; reads started later
+  /// include it.
+  final int savedBeforeRead;
+}
+
+extension on ShoppingEntry {
+  /// This entry with its food in the category of [change], if any.
+  ShoppingEntry _withCategory(_CategoryChange? change) => change == null
+      ? this
+      : copyWith(food: food.copyWith(category: change.category));
+}
+
+/// The supermarket categories of the space, for choosing a food's; read
+/// anew each time they are asked for.
+@Riverpod(retry: _noRetry)
+Future<List<SupermarketCategory>> shoppingCategories(Ref ref) =>
+    ref.watch(shoppingRepositoryProvider).categories();
 
 /// How long reads of the list wait before they send the queue again after
 /// the server answered it with an error. Coming back online, or to the list,

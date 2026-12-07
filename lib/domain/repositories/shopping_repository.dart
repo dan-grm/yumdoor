@@ -3,6 +3,7 @@ import '../models/meal_plan.dart';
 import '../models/recipe.dart';
 import '../models/shopping.dart';
 import '../services/recipe_shopping.dart';
+import '../services/shopping_list_groups.dart';
 
 /// The shopping list of the current user's household. Methods throw a
 /// [Failure].
@@ -26,6 +27,21 @@ abstract interface class ShoppingRepository {
 
   /// The supermarkets of the space with their category order.
   Future<List<Supermarket>> supermarkets();
+
+  /// The supermarket categories of the space, by name
+  /// ([compareCategories]).
+  Future<List<SupermarketCategory>> categories();
+
+  /// Gets or creates the supermarket category called [name] (trimmed);
+  /// one whose name matches ignoring case is returned as it is. Fails with
+  /// an [ArgumentError] if [name] is blank.
+  Future<SupermarketCategory> createCategory(String name);
+
+  /// Puts the food [foodId] into [category], or into none if that is
+  /// `null`, for the whole space: every entry of the food, now and later,
+  /// is grouped there. The food keeps everything else, its on-hand flag
+  /// included. Throws [NotFoundFailure] if the food doesn't exist.
+  Future<void> setFoodCategory(int foodId, SupermarketCategory? category);
 
   /// Puts the ingredients of [recipe] for [servings] on the list, as
   /// [buildRecipeShopping] picks them, linked to the meal plan [mealPlanId]

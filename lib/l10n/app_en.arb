@@ -749,6 +749,77 @@
       }
     }
   },
+  "shoppingCategory": "Change category",
+  "@shoppingCategory": {
+    "description": "Shopping row action: opens the picker for the supermarket category of the row's food."
+  },
+  "shoppingCategoryTitle": "Category for {name}",
+  "@shoppingCategoryTitle": {
+    "description": "Title of the supermarket category picker of a shopping row.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Olivenöl"
+      }
+    }
+  },
+  "shoppingCategoryHint": "Applies to this food for everyone in this Tandoor space, on every list and from now on.",
+  "@shoppingCategoryHint": {
+    "description": "Hint under the title of the supermarket category picker."
+  },
+  "shoppingCategoryNone": "No category",
+  "@shoppingCategoryNone": {
+    "description": "Choice in the supermarket category picker: the food gets no category and is listed under \"Sonstiges\"."
+  },
+  "shoppingCategoryNew": "New category…",
+  "@shoppingCategoryNew": {
+    "description": "Last choice in the supermarket category picker: asks for the name of a new category."
+  },
+  "shoppingCategoryNewTitle": "New category",
+  "@shoppingCategoryNewTitle": {
+    "description": "Title of the dialog that asks for the name of a new supermarket category."
+  },
+  "shoppingCategoryNewHint": "If Tandoor already has a category with this name, {name} goes there; otherwise it is created.",
+  "@shoppingCategoryNewHint": {
+    "description": "Hint in the dialog for a new supermarket category.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Olivenöl"
+      }
+    }
+  },
+  "shoppingCategoryCreate": "Create",
+  "@shoppingCategoryCreate": {
+    "description": "Button of the dialog for a new supermarket category: creates it and puts the food into it."
+  },
+  "shoppingCategorySet": "{name} is now under {category}",
+  "@shoppingCategorySet": {
+    "description": "Snackbar after a food was put into a supermarket category; for none, the category is the uncategorized section's name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Olivenöl"
+      },
+      "category": {
+        "type": "String",
+        "example": "Gewürze & Öle"
+      }
+    }
+  },
+  "shoppingCategoryFailed": "Category of {name} not changed. {reason}",
+  "@shoppingCategoryFailed": {
+    "description": "Snackbar when changing a food's supermarket category failed; the reason is one of the error messages.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Olivenöl"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingItemsGroupName": "Shopping items",
   "@shoppingItemsGroupName": {
     "description": "Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children)."

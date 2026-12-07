@@ -622,11 +622,31 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   Patties" is unit "Burger", food "Patties") and creates that unit, which then shows up in the recipe editor's unit
   suggestions. That is why "Artikel hinzufügen" parses in the app. Units the parser created stay in the space.
 - Delete: `DELETE /api/shopping-list-entry/{id}/` (204; 404 when already gone). There is no bulk delete.
-- Supermarket categories: `Food.supermarket_category`. Per-store ordering:
-  `GET /api/supermarket/` (all of the space's) → each has `category_to_supermarket` relations with an `order`.
-  Group by category, order by the chosen supermarket, uncategorized last.
+- Supermarket categories: `Food.supermarket_category`, see [Supermarket categories](#supermarket-categories).
+  Per-store ordering: `GET /api/supermarket/` (all of the space's) → each has `category_to_supermarket` relations
+  with an `order`. Group by category, order by the chosen supermarket, uncategorized last.
 - v2 also has named lists (`/api/shopping-list/`, `ShoppingListEntry.shopping_lists` many-to-many). A food can
   have default lists. Yumdoor shows all entries in M3 and adds list filtering later.
+
+## Supermarket categories
+
+A category belongs to the **food**, for the whole space: changing it moves every shopping entry of that food, in
+every household, and future ones. Checked on 2.6.15 as a normal user:
+
+- `GET /api/supermarket-category/`: all of the space's (`{id, name, description, open_data_slug}`), paginated
+  (200 per page at most); they came back ordered by name. Yumdoor sorts them by name itself as well.
+- `POST /api/supermarket-category/ {name}` is get-or-create (`SupermarketCategorySerializer.create`): the name is
+  trimmed and one whose name matches **ignoring case** is returned as it is (201 either way). A blank name gets
+  400; `name` has at most 128 characters.
+- Set a food's category: `PATCH /api/food/{id}/ {"supermarket_category": {"id": <id>}}` works on its own
+  (`FoodSerializer` is a writable nested serializer): the response is the food, nothing else changes, its on-hand
+  flag included. `{"supermarket_category": null}` clears it. Also accepted: a nested `{name}` without an `id`
+  (gets or creates the category by name) and, though the schema doesn't say so, a plain id. **Gotcha:** a nested
+  category with an `id` **and** another `name` renames that category for the space. Yumdoor sends `{id}` only, or
+  `null`.
+- The shopping entries embed the food, so the next read of the list shows the new category. Their `updated_at`
+  does **not** change, so `updated_after` doesn't report them: Yumdoor shows the change on the device until the
+  next full read (`ShoppingList.setFoodCategory`, `CachingShoppingRepository.setFoodCategory`).
 
 ## Shopping items
 

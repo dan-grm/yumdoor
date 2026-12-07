@@ -2012,6 +2012,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingCategory => 'Change category';
+
+  @override
+  String shoppingCategoryTitle(String name) {
+    return 'Category for $name';
+  }
+
+  @override
+  String get shoppingCategoryHint =>
+      'Applies to this food for everyone in this Tandoor space, on every list and from now on.';
+
+  @override
+  String get shoppingCategoryNone => 'No category';
+
+  @override
+  String get shoppingCategoryNew => 'New category…';
+
+  @override
+  String get shoppingCategoryNewTitle => 'New category';
+
+  @override
+  String shoppingCategoryNewHint(String name) {
+    return 'If Tandoor already has a category with this name, $name goes there; otherwise it is created.';
+  }
+
+  @override
+  String get shoppingCategoryCreate => 'Create';
+
+  @override
+  String shoppingCategorySet(String name, String category) {
+    return '$name is now under $category';
+  }
+
+  @override
+  String shoppingCategoryFailed(String name, String reason) {
+    return 'Category of $name not changed. $reason';
+  }
+
+  @override
   String get shoppingItemsGroupName => 'Shopping items';
 
   @override

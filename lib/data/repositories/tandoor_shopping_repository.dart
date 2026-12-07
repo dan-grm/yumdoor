@@ -6,6 +6,7 @@ import '../../domain/models/recipe.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/services/recipe_shopping.dart';
+import '../../domain/services/shopping_list_groups.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
 import '../mappers/shopping_mapper.dart';
@@ -129,6 +130,53 @@ class TandoorShoppingRepository implements ShoppingRepository {
     }
     return supermarkets;
   });
+
+  /// Sorted as the list sorts its sections ([compareCategories]): the
+  /// server's order folds no umlauts.
+  @override
+  Future<List<SupermarketCategory>> categories() => guardRequest(() async {
+    final categories = <SupermarketCategory>[];
+    for (var page = 1; ; page++) {
+      final response = requireBody(
+        (await _api.apiSupermarketCategoryList(
+          page: page,
+          pageSize: _pageSize,
+        )).data,
+      );
+      categories.addAll(response.results.map((dto) => dto.toDomain()));
+      if (response.next == null || response.results.isEmpty) break;
+    }
+    return categories..sort(compareCategories);
+  });
+
+  /// `POST /api/supermarket-category/` gets or creates by name, ignoring
+  /// case (docs/TANDOOR_API.md#supermarket-categories).
+  @override
+  Future<SupermarketCategory> createCategory(String name) async {
+    final trimmed = requireName(name);
+    return guardRequest(() async {
+      final response = await _api.apiSupermarketCategoryCreate(
+        supermarketCategory: api.SupermarketCategory((b) => b.name = trimmed),
+      );
+      return requireBody(response.data).toDomain();
+    });
+  }
+
+  /// Only `supermarket_category`, as `{id}`: a nested category with a name
+  /// would rename it if the name differed, and `null` clears it
+  /// (docs/TANDOOR_API.md#supermarket-categories).
+  @override
+  Future<void> setFoodCategory(int foodId, SupermarketCategory? category) =>
+      guardRequest(
+        () => _dio.patch<Object?>(
+          '/api/food/$foodId/',
+          data: {
+            'supermarket_category': category == null
+                ? null
+                : {'id': category.id},
+          },
+        ),
+      );
 
   /// The client path of docs/TANDOOR_API.md#meal-plan--shopping-list: a
   /// `ShoppingListRecipe`, then its entries in bulk. The recipe alone already
