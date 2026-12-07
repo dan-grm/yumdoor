@@ -688,6 +688,20 @@ void main() {
       expect(entry(105).food.category, chilled);
     });
 
+    test('a failure reads the list again, in case it went through', () async {
+      await container.read(shoppingListProvider.future);
+      final reads = repository.fetchCalls;
+      // Tandoor moved it, but the answer got lost.
+      await repository.setFoodCategory(4, spices);
+      repository.categoryFailure = const OfflineFailure();
+
+      expect(await list().setFoodCategory(4, spices), isA<OfflineFailure>());
+      await pumpEventQueue();
+
+      expect(repository.fetchCalls, reads + 1);
+      expect(entry(105).food.category, spices);
+    });
+
     test(
       'a read that started before does not bring the old one back',
       () async {

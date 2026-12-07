@@ -687,6 +687,9 @@ class ShoppingList extends _$ShoppingList {
     try {
       target = await done;
     } on Failure catch (error) {
+      // It may have reached Tandoor all the same (an answer that got lost):
+      // show what the server has.
+      unawaited(_resync());
       return (failure: error, category: null);
     } on Object catch (error, stack) {
       FlutterError.reportError(
@@ -696,6 +699,7 @@ class ShoppingList extends _$ShoppingList {
           library: 'shopping',
         ),
       );
+      unawaited(_resync());
       return (failure: ServerFailure(cause: error), category: null);
     }
     if (ref.mounted && identical(repository, _repository)) {
