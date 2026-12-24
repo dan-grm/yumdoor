@@ -1117,6 +1117,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitPickerTitle => 'Choose unit';
 
   @override
+  String get unitPickerSearchHint => 'Search units';
+
+  @override
   String get unitPickerHint => 'Find or create a unit';
 
   @override
@@ -1946,44 +1949,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingDelete => 'Delete';
 
   @override
-  String get shoppingRename => 'Rename';
+  String get shoppingEdit => 'Edit item';
 
   @override
-  String get shoppingRenameTitle => 'Rename item';
+  String get shoppingEditInfo =>
+      'Changes apply to your whole household. The category belongs to the ingredient: it applies to everyone in this Tandoor space, on every list and from now on. New ingredients are created in Tandoor. Recipes stay as they are.';
 
   @override
-  String get shoppingRenameHint =>
-      'For your whole household. If Tandoor already has a food with this name, the item moves there; otherwise it is created. Recipes stay as they are. What follows the first \", \" is shown as a note.';
+  String shoppingEditTooLong(int max) {
+    return 'Ingredient and note can have at most $max characters together.';
+  }
 
   @override
-  String get shoppingRenameLabel => 'Name';
+  String shoppingEditFailed(String reason) {
+    return 'Not saved. $reason';
+  }
 
   @override
-  String get shoppingRenameEmpty => 'Enter a name.';
+  String get shoppingEditDiscardBody =>
+      'Your changes to this item aren\'t saved yet.';
 
   @override
-  String shoppingRenameTooLong(int max) {
+  String shoppingEdited(String name) {
+    return '$name changed';
+  }
+
+  @override
+  String shoppingEditNothing(String name) {
+    return '$name is unchanged: Tandoor already has it that way.';
+  }
+
+  @override
+  String shoppingEditChecked(String name) {
+    return '$name was checked off meanwhile and wasn\'t changed.';
+  }
+
+  @override
+  String get shoppingCategoryLabel => 'Category';
+
+  @override
+  String get sheetInfo => 'Info';
+
+  @override
+  String get shoppingCategoryNameLabel => 'Name';
+
+  @override
+  String get shoppingCategoryNameEmpty => 'Enter a name.';
+
+  @override
+  String shoppingCategoryNameTooLong(int max) {
     return 'At most $max characters.';
-  }
-
-  @override
-  String shoppingRenamed(String name, String newName) {
-    return '$name is now $newName';
-  }
-
-  @override
-  String shoppingRenameFailed(String name, String reason) {
-    return '$name not renamed. $reason';
-  }
-
-  @override
-  String shoppingRenameChecked(String name) {
-    return '$name was checked off meanwhile and wasn\'t renamed.';
-  }
-
-  @override
-  String shoppingRenameNothing(String name) {
-    return '$name is unchanged: Tandoor knows that name as this food, or it was just checked off.';
   }
 
   @override
@@ -2015,9 +2030,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingCategory => 'Change category';
-
-  @override
   String shoppingCategoryTitle(String name) {
     return 'Category for $name';
   }
@@ -2042,16 +2054,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingCategoryCreate => 'Create';
-
-  @override
-  String shoppingCategorySet(String name, String category) {
-    return '$name is now under $category';
-  }
-
-  @override
-  String shoppingCategoryFailed(String name, String reason) {
-    return 'Category of $name not changed. $reason';
-  }
 
   @override
   String get shoppingItemsGroupName => 'Shopping items';

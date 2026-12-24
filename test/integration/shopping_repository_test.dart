@@ -16,7 +16,9 @@ import 'package:yumdoor/domain/models/meal_plan.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
+import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
+import 'package:yumdoor/domain/services/shopping_edit.dart';
 import 'package:yumdoor/domain/services/shopping_list_groups.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
@@ -507,34 +509,62 @@ void main() {
   });
 
   // Here for the same reason as the tests above.
-  test('renames an item to a new food and to an existing one', () async {
+  test('edits food, unit and amount of an item', () async {
     final recipe = await salad();
     final mozzarella = recipe.steps
         .expand((s) => s.ingredients)
         .singleWhere((i) => i.food?.name == 'Mozzarella')
         .food!;
+    final units = await anna.units.autocomplete('', limit: 200);
+    final unit = units.first;
     var item = await ben.shopping.addItem(mozzarella.id, 2);
     final category = item.food.category;
     expect(category, isNotNull);
+    expect(mozzarella.category, category);
     final dio = createTandoorDio(tandoor.baseUrl, token: tandoor.token('anna'));
     final name = 'Yumdoor Testkäse ${DateTime.now().microsecondsSinceEpoch}';
+
+    Future<List<ShoppingEntry>> edit({
+      int? foodId,
+      Unit? unit,
+      double? amount,
+    }) => anna.shopping.editEntries([
+      ShoppingEntryEdit(
+        entry: item,
+        foodId: foodId ?? item.food.id,
+        unit: unit,
+        amount: amount ?? item.amount,
+      ),
+    ]);
+    Future<ShoppingEntry> listed() async => (await ben.shopping.fetch()).entries
+        .singleWhere((e) => e.id == item.id);
+
     int? created;
     try {
-      [item] = await anna.shopping.renameEntries([item], name);
-      created = item.food.id;
-      expect(item.food.name, name);
-      expect(created, isNot(mozzarella.id));
-      // A new food, in the category of the old one.
-      expect(item.food.category, category);
-      expect(item.amount, 2);
-      expect(item.checked, isFalse);
-      expect((await looseEntry(name)).id, item.id);
+      // A new food in the category of the old one, by name.
+      final food = await anna.foods.create(name, category: category!.name);
+      created = food.id;
+      expect(food.category, category);
 
-      // An existing food, by name ignoring case: no new one.
-      [item] = await anna.shopping.renameEntries([item], ' mozzarella ');
-      expect(item.food.id, mozzarella.id);
+      [item] = await edit(foodId: food.id, unit: unit, amount: 1.25);
+      expect(item.food.name, name);
+      expect(item.food.category, category);
+      expect(item.unit, unit);
+      expect(item.amount, 1.25);
+      expect(item.checked, isFalse);
+      expect(await listed(), item);
+
+      // Without a unit and amount; the food stays.
+      [item] = await edit(amount: 0);
+      expect(item.unit, isNull);
+      expect(item.amount, 0);
+      expect(item.food.id, food.id);
+      expect(await listed(), item);
+
+      [item] = await edit(foodId: mozzarella.id);
       expect(item.food.name, 'Mozzarella');
-      // The foods keep their names, so the recipe is as it was.
+      // Foods and units keep their names, so the recipe is as it was.
+      expect(await anna.units.autocomplete('', limit: 200), units);
       final again = await anna.recipes.fetchRecipe(
         recipe.id,
         allowCached: false,
@@ -543,22 +573,13 @@ void main() {
 
       // Ben ticks it off; Anna's list doesn't know yet. It stays checked.
       await ben.shopping.setChecked({item.id}, checked: true);
-      expect(await anna.shopping.renameEntries([item], name), isEmpty);
-      final now = (await anna.shopping.fetch()).entries.singleWhere(
-        (e) => e.id == item.id,
-      );
+      expect(await edit(amount: 5), isEmpty);
+      final now = await listed();
       expect(now.checked, isTrue);
-      expect(now.food.id, mozzarella.id);
+      expect(now.amount, 0);
     } finally {
       await ben.shopping.deleteEntries([item]);
-      // Also when the rename failed after creating the food.
-      created ??= [
-        for (final food in await anna.foods.autocomplete(name, limit: 5))
-          if (food.name == name) food.id,
-      ].firstOrNull;
-      if (created != null && created != mozzarella.id) {
-        await dio.delete<void>('/api/food/$created/');
-      }
+      if (created != null) await dio.delete<void>('/api/food/$created/');
       dio.close();
     }
   });

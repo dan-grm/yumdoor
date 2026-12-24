@@ -571,19 +571,6 @@ void main() {
       );
     });
 
-    testWidgets('renaming in light', tags: goldenTags, (tester) async {
-      await pumpList(tester, theme: lightTheme);
-      await tester.tap(find.byTooltip('Mehr zu Karotten'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Umbenennen'));
-      await tester.pumpAndSettle();
-
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('../goldens/shopping_rename_light.png'),
-      );
-    });
-
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('row actions in $name', tags: goldenTags, (tester) async {
         await pumpList(

@@ -1565,6 +1565,10 @@
   "@unitPickerTitle": {
     "description": "Title of the sheet that picks the unit of an ingredient."
   },
+  "unitPickerSearchHint": "Einheit suchen",
+  "@unitPickerSearchHint": {
+    "description": "Hint of the unit picker where no new unit can be created."
+  },
   "unitPickerHint": "Einheit suchen oder anlegen",
   "@unitPickerHint": {
     "description": "Hint and accessible name of the unit search field."
@@ -2805,29 +2809,17 @@
   "@shoppingDelete": {
     "description": "Shopping row action: removes the row's entries."
   },
-  "shoppingRename": "Umbenennen",
-  "@shoppingRename": {
-    "description": "Action of an open shopping row, and the confirm button of the rename dialog."
+  "shoppingEdit": "Artikel bearbeiten",
+  "@shoppingEdit": {
+    "description": "Action of an open shopping row, and the title of the sheet it opens."
   },
-  "shoppingRenameTitle": "Artikel umbenennen",
-  "@shoppingRenameTitle": {
-    "description": "Title of the dialog that renames a shopping item."
+  "shoppingEditInfo": "Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.",
+  "@shoppingEditInfo": {
+    "description": "Explains what editing a shopping item does, shown on demand."
   },
-  "shoppingRenameHint": "Gilt für den ganzen Haushalt. Gibt es in Tandoor schon ein Lebensmittel mit diesem Namen, kommt der Artikel dorthin, sonst wird es angelegt. Rezepte bleiben, wie sie sind. Was nach dem ersten „, “ steht, zeigt die Liste als Notiz.",
-  "@shoppingRenameHint": {
-    "description": "Explains in the rename dialog what renaming a shopping item does in Tandoor: the item moves to the food with that name, which is created if missing; foods and recipes are not renamed."
-  },
-  "shoppingRenameLabel": "Name",
-  "@shoppingRenameLabel": {
-    "description": "Label of the name field in the dialog that renames a shopping item."
-  },
-  "shoppingRenameEmpty": "Gib einen Namen ein.",
-  "@shoppingRenameEmpty": {
-    "description": "Error under the empty name field of the rename dialog."
-  },
-  "shoppingRenameTooLong": "Höchstens {max} Zeichen.",
-  "@shoppingRenameTooLong": {
-    "description": "Error under the name field of the rename dialog when the name is longer than Tandoor allows.",
+  "shoppingEditTooLong": "Zutat und Notiz dürfen zusammen höchstens {max} Zeichen haben.",
+  "@shoppingEditTooLong": {
+    "description": "Error when the ingredient and its note, which Tandoor stores as one name, are too long.",
     "placeholders": {
       "max": {
         "type": "int",
@@ -2835,37 +2827,33 @@
       }
     }
   },
-  "shoppingRenamed": "{name} heißt jetzt {newName}",
-  "@shoppingRenamed": {
-    "description": "Snackbar after renaming a shopping item.",
+  "shoppingEditFailed": "Nicht gespeichert. {reason}",
+  "@shoppingEditFailed": {
+    "description": "In the sheet when saving a shopping item failed.",
     "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
-      "newName": {
-        "type": "String",
-        "example": "Bio-Karotten"
-      }
-    }
-  },
-  "shoppingRenameFailed": "{name} nicht umbenannt. {reason}",
-  "@shoppingRenameFailed": {
-    "description": "Snackbar when renaming a shopping item failed.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
       "reason": {
         "type": "String",
         "example": "Der Server ist nicht erreichbar."
       }
     }
   },
-  "shoppingRenameChecked": "{name} ist inzwischen abgehakt und wurde nicht umbenannt.",
-  "@shoppingRenameChecked": {
-    "description": "Snackbar when the shopping item was checked off (by someone else) while its rename dialog was open; checked items are not renamed.",
+  "shoppingEditDiscardBody": "Deine Änderungen an diesem Artikel sind noch nicht gespeichert.",
+  "@shoppingEditDiscardBody": {
+    "description": "Asks before closing the sheet with unsaved changes."
+  },
+  "shoppingEdited": "{name} geändert",
+  "@shoppingEdited": {
+    "description": "Snackbar after editing a shopping item.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Karotten"
+      }
+    }
+  },
+  "shoppingEditNothing": "{name} ist unverändert: In Tandoor steht es schon so.",
+  "@shoppingEditNothing": {
+    "description": "Snackbar when saving a shopping item changed nothing, e.g. only the case of its name.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -2873,13 +2861,39 @@
       }
     }
   },
-  "shoppingRenameNothing": "{name} ist unverändert: Tandoor kennt den Namen schon als dieses Lebensmittel, oder es wurde gerade abgehakt.",
-  "@shoppingRenameNothing": {
-    "description": "Snackbar when a rename changed nothing: Tandoor matched the item's own food (e.g. another spelling), or the item was checked off in the meantime.",
+  "shoppingEditChecked": "{name} ist inzwischen abgehakt und wurde nicht geändert.",
+  "@shoppingEditChecked": {
+    "description": "Snackbar when the item was checked off (by someone else) while it was edited; checked items are not changed.",
     "placeholders": {
       "name": {
         "type": "String",
         "example": "Feta"
+      }
+    }
+  },
+  "shoppingCategoryLabel": "Kategorie",
+  "@shoppingCategoryLabel": {
+    "description": "Label of the supermarket category field when editing a shopping item."
+  },
+  "sheetInfo": "Hinweis",
+  "@sheetInfo": {
+    "description": "Accessible name of the (i) button that shows or hides an explanation in a sheet."
+  },
+  "shoppingCategoryNameLabel": "Name",
+  "@shoppingCategoryNameLabel": {
+    "description": "Label of the name field in the dialog for a new category."
+  },
+  "shoppingCategoryNameEmpty": "Gib einen Namen ein.",
+  "@shoppingCategoryNameEmpty": {
+    "description": "Error under the empty name field of the dialog for a new category."
+  },
+  "shoppingCategoryNameTooLong": "Höchstens {max} Zeichen.",
+  "@shoppingCategoryNameTooLong": {
+    "description": "Error under the name field of the dialog for a new category when the name is longer than Tandoor allows.",
+    "placeholders": {
+      "max": {
+        "type": "int",
+        "example": "128"
       }
     }
   },
@@ -2944,10 +2958,6 @@
       }
     }
   },
-  "shoppingCategory": "Kategorie ändern",
-  "@shoppingCategory": {
-    "description": "Shopping row action: opens the picker for the supermarket category of the row's food."
-  },
   "shoppingCategoryTitle": "Kategorie für {name}",
   "@shoppingCategoryTitle": {
     "description": "Title of the supermarket category picker of a shopping row.",
@@ -2987,33 +2997,6 @@
   "shoppingCategoryCreate": "Anlegen",
   "@shoppingCategoryCreate": {
     "description": "Button of the dialog for a new supermarket category: creates it and puts the food into it."
-  },
-  "shoppingCategorySet": "{name} steht jetzt unter {category}",
-  "@shoppingCategorySet": {
-    "description": "Snackbar after a food was put into a supermarket category; for none, the category is the uncategorized section's name.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Olivenöl"
-      },
-      "category": {
-        "type": "String",
-        "example": "Gewürze & Öle"
-      }
-    }
-  },
-  "shoppingCategoryFailed": "Kategorie von {name} nicht geändert. {reason}",
-  "@shoppingCategoryFailed": {
-    "description": "Snackbar when changing a food's supermarket category failed; the reason is one of the error messages.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Olivenöl"
-      },
-      "reason": {
-        "type": "String"
-      }
-    }
   },
   "shoppingItemsGroupName": "Einkaufsartikel",
   "@shoppingItemsGroupName": {

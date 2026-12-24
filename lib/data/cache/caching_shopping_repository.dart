@@ -5,6 +5,7 @@ import '../../domain/models/recipe.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/services/recipe_shopping.dart';
+import '../../domain/services/shopping_edit.dart';
 import 'shopping_cache.dart';
 
 /// Reads the shopping list from the server and keeps it in the
@@ -227,15 +228,14 @@ class CachingShoppingRepository implements ShoppingRepository {
   }
 
   @override
-  Future<List<ShoppingEntry>> renameEntries(
-    Iterable<ShoppingEntry> entries,
-    String name,
+  Future<List<ShoppingEntry>> editEntries(
+    Iterable<ShoppingEntryEdit> edits,
   ) async {
-    final renamed = await _remote.renameEntries(entries, name);
-    _changed([for (final entry in renamed) entry.id]);
-    _foodFrom([for (final entry in renamed) entry.id], _clock);
-    _store(() => _cache.replace(renamed, epoch: _epoch));
-    return renamed;
+    final edited = await _remote.editEntries(edits);
+    _changed([for (final entry in edited) entry.id]);
+    _foodFrom([for (final entry in edited) entry.id], _clock);
+    _store(() => _cache.replace(edited, epoch: _epoch));
+    return edited;
   }
 
   @override

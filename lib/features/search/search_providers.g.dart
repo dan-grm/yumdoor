@@ -407,6 +407,95 @@ final class FoodSuggestionsFamily extends $Family
   String toString() => r'foodSuggestionsProvider';
 }
 
+/// Foods and shopping items matching what was typed into the shopping
+/// list's food picker, without the group of the shopping items itself.
+
+@ProviderFor(itemSuggestions)
+final itemSuggestionsProvider = ItemSuggestionsFamily._();
+
+/// Foods and shopping items matching what was typed into the shopping
+/// list's food picker, without the group of the shopping items itself.
+
+final class ItemSuggestionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ItemFood>>,
+          List<ItemFood>,
+          FutureOr<List<ItemFood>>
+        >
+    with $FutureModifier<List<ItemFood>>, $FutureProvider<List<ItemFood>> {
+  /// Foods and shopping items matching what was typed into the shopping
+  /// list's food picker, without the group of the shopping items itself.
+  ItemSuggestionsProvider._({
+    required ItemSuggestionsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'itemSuggestionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$itemSuggestionsHash();
+
+  @override
+  String toString() {
+    return r'itemSuggestionsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ItemFood>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ItemFood>> create(Ref ref) {
+    final argument = this.argument as String;
+    return itemSuggestions(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ItemSuggestionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$itemSuggestionsHash() => r'a2cf2817e3e4e0f8f3413a5c33ecbfdf359fa1e2';
+
+/// Foods and shopping items matching what was typed into the shopping
+/// list's food picker, without the group of the shopping items itself.
+
+final class ItemSuggestionsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<ItemFood>>, String> {
+  ItemSuggestionsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'itemSuggestionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Foods and shopping items matching what was typed into the shopping
+  /// list's food picker, without the group of the shopping items itself.
+
+  ItemSuggestionsProvider call(String query) =>
+      ItemSuggestionsProvider._(argument: query, from: this);
+
+  @override
+  String toString() => r'itemSuggestionsProvider';
+}
+
 /// Keywords matching what was typed into the keyword picker.
 
 @ProviderFor(keywordSuggestions)

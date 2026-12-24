@@ -12,6 +12,7 @@ import '../../domain/models/recipe_query.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/models/unit.dart';
 import '../../domain/models/user_ref.dart';
+import '../../domain/services/shopping_items.dart';
 import '../../domain/services/universal_search.dart';
 import '../common/reload_online.dart';
 
@@ -159,6 +160,25 @@ Future<List<Food>> foodSuggestions(Ref ref, String query) {
   return ref
       .watch(ingredientFoodsProvider)
       .autocomplete(query, limit: _suggestionLimit, cancel: cancel);
+}
+
+/// A food for the shopping list: one Tandoor has, or only the [name] of a new
+/// one.
+typedef ItemFood = ({String name, Food? food});
+
+/// Foods and shopping items matching what was typed into the shopping
+/// list's food picker, without the group of the shopping items itself.
+@Riverpod(retry: _noRetry)
+Future<List<ItemFood>> itemSuggestions(Ref ref, String query) async {
+  final cancel = CancelSignal();
+  ref.onDispose(cancel.cancel);
+  final foods = await ref
+      .watch(foodRepositoryProvider)
+      .autocomplete(query, limit: _suggestionLimit, cancel: cancel);
+  return [
+    for (final food in foods)
+      if (!ShoppingItems.isGroup(food)) (name: food.name, food: food),
+  ];
 }
 
 /// Keywords matching what was typed into the keyword picker.

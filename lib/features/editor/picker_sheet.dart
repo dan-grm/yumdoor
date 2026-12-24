@@ -58,19 +58,39 @@ Future<Food?> showFoodPicker(BuildContext context) => _showPicker(
   ),
 );
 
-/// Lets the user find a unit by name, or create one, and returns it; `null`
-/// if the sheet was closed.
-Future<Unit?> showUnitPicker(BuildContext context) => _showPicker(
+/// Lets the user find a food or shopping item by name, or name a new one,
+/// and returns it; `null` if the sheet was closed. A new one is **not**
+/// created yet.
+Future<ItemFood?> showItemFoodPicker(BuildContext context) => _showPicker(
   context,
-  _PickerConfig<Unit>(
-    title: (l10n) => l10n.unitPickerTitle,
-    hint: (l10n) => l10n.unitPickerHint,
-    suggestions: unitSuggestionsProvider.call,
-    create: (ref, name) => ref.read(unitRepositoryProvider).create(name),
-    id: (unit) => unit.id,
-    name: (unit) => unit.name,
+  _PickerConfig<ItemFood>(
+    title: (l10n) => l10n.foodPickerTitle,
+    hint: (l10n) => l10n.foodPickerHint,
+    suggestions: itemSuggestionsProvider.call,
+    create: (_, name) async => (name: name, food: null),
+    id: (item) => item.food?.id ?? 0,
+    name: (item) => item.name,
   ),
 );
+
+/// Lets the user find a unit by name, or create one, and returns it; `null`
+/// if the sheet was closed.
+///
+/// With [allowCreate] false, only existing units can be picked.
+Future<Unit?> showUnitPicker(BuildContext context, {bool allowCreate = true}) =>
+    _showPicker(
+      context,
+      _PickerConfig<Unit>(
+        title: (l10n) => l10n.unitPickerTitle,
+        hint: (l10n) =>
+            allowCreate ? l10n.unitPickerHint : l10n.unitPickerSearchHint,
+        allowCreate: allowCreate,
+        suggestions: unitSuggestionsProvider.call,
+        create: (ref, name) => ref.read(unitRepositoryProvider).create(name),
+        id: (unit) => unit.id,
+        name: (unit) => unit.name,
+      ),
+    );
 
 /// What a picker sheet finds and creates.
 final class _PickerConfig<T extends Object> {

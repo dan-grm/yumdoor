@@ -8,11 +8,15 @@ import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../app/session.dart';
 import '../../core/failures.dart';
+import '../../domain/models/food.dart';
 import '../../domain/models/shopping.dart';
+import '../../domain/models/unit.dart';
 import '../../domain/repositories/shopping_check_queue.dart';
 import '../../domain/repositories/shopping_repository.dart';
+import '../../domain/services/shopping_edit.dart';
 import '../../domain/services/shopping_items.dart';
 import '../../domain/services/shopping_list_groups.dart';
+import '../../l10n/l10n.dart';
 
 part 'shopping_providers.g.dart';
 
@@ -585,25 +589,129 @@ class ShoppingList extends _$ShoppingList {
         );
       });
 
-  /// Renames [entries] to [name] for the whole household
-  /// ([ShoppingRepository.renameEntries]) and shows it at once. Returns the
-  /// entries that changed, or the [Failure] if it didn't work.
-  Future<({Failure? failure, List<ShoppingEntry> renamed})> rename(
-    List<ShoppingEntry> entries,
-    String name,
-  ) async {
-    var renamed = const <ShoppingEntry>[];
-    final failure = await _edit((repository) async {
-      renamed = await repository.renameEntries(entries, name);
-      return (add: renamed, remove: const <int>{});
-    });
-    // Some were left out: ticked off or deleted on the server meanwhile.
-    if (failure == null && renamed.length < entries.length) {
-      unawaited(_resync());
+  /// Changes a row as [change] says, for the whole household, and shows it
+  /// at once: first the food (found, or created as a shopping item in a group
+  /// called as [groupText] says), then its supermarket category, then the
+  /// row's open entries. Returns the [Failure] if something didn't work; what
+  /// was done before it stays, and trying again only does the rest.
+  Future<({Failure? failure, ShoppingItemOutcome outcome})> editItem(
+    ShoppingItemChange change, {
+    required ShoppingItemsGroupText groupText,
+  }) async {
+    final ref = this.ref;
+    final row = change.row;
+    ({Failure? failure, ShoppingItemOutcome outcome}) failed(Failure failure) =>
+        (failure: failure, outcome: ShoppingItemOutcome.unchanged);
+
+    // The row as it is now: someone may have ticked entries off meanwhile
+    // (checked ones are not changed), deleted them, or added some.
+    List<ShoppingEntry> open() => [
+      for (final entry in _view().entries)
+        if (!entry.checked &&
+            (row.entryIds.contains(entry.id) ||
+                (entry.food.id == row.food.id &&
+                    entry.unit?.id == row.unit?.id)))
+          entry,
+    ];
+    final entries = open();
+    // An amount is that of the entries the row was opened with; one that was
+    // added since keeps its own.
+    final shown = [
+      for (final entry in entries)
+        if (row.entryIds.contains(entry.id)) entry,
+    ];
+    if (entries.isEmpty || (change.amount != null && shown.isEmpty)) {
+      return entriesOf(row.entryIds).isEmpty
+          ? failed(const NotFoundFailure())
+          : (failure: null, outcome: ShoppingItemOutcome.checkedOff);
+    }
+
+    var foodId = row.food.id;
+    // The category of a food just read; the list may show an old one.
+    ({SupermarketCategory? category})? known;
+    if (change.foodName case final name?) {
+      try {
+        final food =
+            change.food ??
+            await ref
+                .read(shoppingItemsProvider)
+                .foodFor(
+                  name,
+                  groupText: groupText,
+                  category: change.shownCategory,
+                );
+        foodId = food.id;
+        if (change.food == null) known = (category: food.category);
+      } on Failure catch (error) {
+        return failed(error);
+      } on Object catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'shopping',
+          ),
+        );
+        return failed(ServerFailure(cause: error));
+      }
+    }
+
+    var changed = false;
+    if (change.category case final chosen?) {
+      final newName = chosen.newName;
+      final same =
+          known != null &&
+          (newName != null
+              ? newName.toLowerCase() == known.category?.name.toLowerCase()
+              : chosen.category?.id == known.category?.id);
+      if (!same) {
+        final failure = newName != null
+            ? (await setFoodNewCategory(foodId, newName)).failure
+            : await setFoodCategory(foodId, chosen.category);
+        if (failure != null) return failed(failure);
+        changed = true;
+      }
+    }
+
+    final amounts = <int, double>{};
+    if (change.amount case final total?) {
+      final shares = distributeAmount(shown, total);
+      for (final (i, entry) in shown.indexed) {
+        amounts[entry.id] = shares[i];
+      }
+    }
+    final edits = [
+      for (final entry in entries)
+        ShoppingEntryEdit(
+          entry: entry,
+          foodId: foodId,
+          unit: change.unit == null ? entry.unit : change.unit!.unit,
+          amount: amounts[entry.id] ?? entry.amount,
+        ),
+    ].where((edit) => edit.changesAnything).toList();
+    if (edits.isNotEmpty) {
+      var edited = const <ShoppingEntry>[];
+      final failure = await _edit((repository) async {
+        edited = await repository.editEntries(edits);
+        return (add: edited, remove: const <int>{});
+      });
+      if (failure != null) {
+        // Some may have been changed and not back.
+        unawaited(_resync());
+        return failed(failure);
+      }
+      // Some were left out: ticked off or deleted on the server meanwhile.
+      if (edited.length < edits.length) unawaited(_resync());
+      if (edited.isEmpty) {
+        return (failure: null, outcome: ShoppingItemOutcome.checkedOff);
+      }
+      changed = true;
     }
     return (
-      failure: failure,
-      renamed: failure == null ? renamed : const <ShoppingEntry>[],
+      failure: null,
+      outcome: changed
+          ? ShoppingItemOutcome.saved
+          : ShoppingItemOutcome.unchanged,
     );
   }
 
@@ -919,6 +1027,53 @@ class ShoppingList extends _$ShoppingList {
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
+/// What the user changed of a [row] of the shopping list, for
+/// [ShoppingList.editItem]. Fields left `null` stay as they are.
+class ShoppingItemChange {
+  const ShoppingItemChange({
+    required this.row,
+    this.foodName,
+    this.food,
+    this.shownCategory,
+    this.amount,
+    this.unit,
+    this.category,
+  });
+
+  final ShoppingListRow row;
+
+  /// The name of the food to move the row to, with its note
+  /// (`joinFoodNote`); a new one becomes a shopping item.
+  final String? foodName;
+
+  /// The food called [foodName], if it is known.
+  final Food? food;
+
+  /// The name of the category shown for the food, for a new one.
+  final String? shownCategory;
+
+  /// The new amount of the whole row, 0 for none.
+  final double? amount;
+
+  /// The new unit, which may be none.
+  final ({Unit? unit})? unit;
+
+  /// The category the user chose: one of the space's, none, or a new one
+  /// called `newName`. It then counts for the food everywhere.
+  final ({SupermarketCategory? category, String? newName})? category;
+}
+
+/// How [ShoppingList.editItem] ended when nothing failed.
+enum ShoppingItemOutcome {
+  saved,
+
+  /// Everything was that way already.
+  unchanged,
+
+  /// The entries were ticked off meanwhile, and are not changed.
+  checkedOff,
+}
+
 /// A food's supermarket category set on this device ([ShoppingList]).
 class _CategoryChange {
   const _CategoryChange(this.category, {required this.savedBeforeRead});
@@ -1065,3 +1220,11 @@ AsyncValue<ShoppingListGroups> shoppingGroups(Ref ref) {
   final store = ref.watch(shoppingSupermarketProvider);
   return list.whenData((view) => groupShoppingList(view.entries, store: store));
 }
+
+/// The shopping items group's name and description, if it has to be
+/// created, in the app's language.
+ShoppingItemsGroupText shoppingItemsGroupText(AppLocalizations l10n) => (
+  name: l10n.shoppingItemsGroupName,
+  takenName: l10n.shoppingItemsGroupNameTaken,
+  description: l10n.shoppingItemsGroupDescription,
+);

@@ -1124,6 +1124,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get unitPickerTitle => 'Einheit wählen';
 
   @override
+  String get unitPickerSearchHint => 'Einheit suchen';
+
+  @override
   String get unitPickerHint => 'Einheit suchen oder anlegen';
 
   @override
@@ -1954,44 +1957,56 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingDelete => 'Löschen';
 
   @override
-  String get shoppingRename => 'Umbenennen';
+  String get shoppingEdit => 'Artikel bearbeiten';
 
   @override
-  String get shoppingRenameTitle => 'Artikel umbenennen';
+  String get shoppingEditInfo =>
+      'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.';
 
   @override
-  String get shoppingRenameHint =>
-      'Gilt für den ganzen Haushalt. Gibt es in Tandoor schon ein Lebensmittel mit diesem Namen, kommt der Artikel dorthin, sonst wird es angelegt. Rezepte bleiben, wie sie sind. Was nach dem ersten „, “ steht, zeigt die Liste als Notiz.';
+  String shoppingEditTooLong(int max) {
+    return 'Zutat und Notiz dürfen zusammen höchstens $max Zeichen haben.';
+  }
 
   @override
-  String get shoppingRenameLabel => 'Name';
+  String shoppingEditFailed(String reason) {
+    return 'Nicht gespeichert. $reason';
+  }
 
   @override
-  String get shoppingRenameEmpty => 'Gib einen Namen ein.';
+  String get shoppingEditDiscardBody =>
+      'Deine Änderungen an diesem Artikel sind noch nicht gespeichert.';
 
   @override
-  String shoppingRenameTooLong(int max) {
+  String shoppingEdited(String name) {
+    return '$name geändert';
+  }
+
+  @override
+  String shoppingEditNothing(String name) {
+    return '$name ist unverändert: In Tandoor steht es schon so.';
+  }
+
+  @override
+  String shoppingEditChecked(String name) {
+    return '$name ist inzwischen abgehakt und wurde nicht geändert.';
+  }
+
+  @override
+  String get shoppingCategoryLabel => 'Kategorie';
+
+  @override
+  String get sheetInfo => 'Hinweis';
+
+  @override
+  String get shoppingCategoryNameLabel => 'Name';
+
+  @override
+  String get shoppingCategoryNameEmpty => 'Gib einen Namen ein.';
+
+  @override
+  String shoppingCategoryNameTooLong(int max) {
     return 'Höchstens $max Zeichen.';
-  }
-
-  @override
-  String shoppingRenamed(String name, String newName) {
-    return '$name heißt jetzt $newName';
-  }
-
-  @override
-  String shoppingRenameFailed(String name, String reason) {
-    return '$name nicht umbenannt. $reason';
-  }
-
-  @override
-  String shoppingRenameChecked(String name) {
-    return '$name ist inzwischen abgehakt und wurde nicht umbenannt.';
-  }
-
-  @override
-  String shoppingRenameNothing(String name) {
-    return '$name ist unverändert: Tandoor kennt den Namen schon als dieses Lebensmittel, oder es wurde gerade abgehakt.';
   }
 
   @override
@@ -2023,9 +2038,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get shoppingCategory => 'Kategorie ändern';
-
-  @override
   String shoppingCategoryTitle(String name) {
     return 'Kategorie für $name';
   }
@@ -2050,16 +2062,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shoppingCategoryCreate => 'Anlegen';
-
-  @override
-  String shoppingCategorySet(String name, String category) {
-    return '$name steht jetzt unter $category';
-  }
-
-  @override
-  String shoppingCategoryFailed(String name, String reason) {
-    return 'Kategorie von $name nicht geändert. $reason';
-  }
 
   @override
   String get shoppingItemsGroupName => 'Einkaufsartikel';

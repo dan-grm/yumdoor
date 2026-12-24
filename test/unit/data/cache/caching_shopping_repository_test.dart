@@ -14,6 +14,7 @@ import 'package:yumdoor/domain/models/meal_type.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/domain/services/shopping_edit.dart';
 
 import '../../../fakes/fake_shopping_repository.dart';
 import '../../../fixtures/shopping.dart';
@@ -285,19 +286,23 @@ void main() {
       },
     );
 
-    test('keeps renamed entries in their place', () async {
+    test('keeps edited entries in their place', () async {
+      remote.foods[30] = const ShoppingFood(id: 30, name: 'Schafskäse');
       await repository.fetch();
-      await repository.renameEntries(
-        remote.entries.where((e) => e.id == 105),
-        'Schafskäse',
-      );
+      await repository.editEntries([
+        for (final entry in remote.entries.where((e) => e.id == 105))
+          ShoppingEntryEdit(entry: entry, foodId: 30, unit: null, amount: 3),
+      ]);
       await pumpEventQueue();
 
       final stored = (await offlineRead()).entries;
       expect(stored.map((e) => e.id), [
         for (final e in mockupShoppingList()) e.id,
       ]);
-      expect(stored.firstWhere((e) => e.id == 105).food.name, 'Schafskäse');
+      final edited = stored.firstWhere((e) => e.id == 105);
+      expect(edited.food.name, 'Schafskäse');
+      expect(edited.unit, isNull);
+      expect(edited.amount, 3);
     });
 
     test('moves the stored entries of a food into its new category', () async {
