@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
@@ -38,10 +40,11 @@ void main() {
   Future<void> pumpList(
     WidgetTester tester, {
     FakeConnectivityService? connectivity,
+    double width = 390,
   }) => pumpRoutes(
     tester,
     location: '/shopping',
-    size: const Size(390, 1400),
+    size: Size(width, 1400),
     overrides: [
       ...appOverrides(
         shopping: repository,
@@ -66,6 +69,108 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  EditableText field(WidgetTester tester) =>
+      tester.widget<EditableText>(find.byType(EditableText));
+
+  /// The field is empty and focused, with the keyboard open.
+  void expectReadyForNext(WidgetTester tester) {
+    expect(field(tester).controller.text, '');
+    expect(field(tester).focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+  }
+
+  final addButton = find.widgetWithText(PillButton, 'Hinzufügen');
+  PillButtonKind buttonKind(WidgetTester tester) =>
+      tester.widget<PillButton>(addButton).kind;
+
+  testWidgets('the button adds the line and is ready for the next', (
+    tester,
+  ) async {
+    await pumpList(tester);
+    expect(buttonKind(tester), PillButtonKind.subdued);
+    final before = tester.getRect(addButton);
+
+    await tester.tap(find.byType(TextField));
+    await type(tester, '2 Zitronen');
+    expect(buttonKind(tester), PillButtonKind.accent);
+    expect(tester.getRect(addButton), before);
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+
+    expect(repository.addedItems.single.foodId, 20);
+    expectReadyForNext(tester);
+    expect(buttonKind(tester), PillButtonKind.subdued);
+
+    await type(tester, '200 g Karotte');
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    expect(repository.addedItems, hasLength(2));
+    expectReadyForNext(tester);
+  });
+
+  testWidgets('the button of an empty field focuses it and adds nothing', (
+    tester,
+  ) async {
+    await pumpList(tester);
+
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    expectReadyForNext(tester);
+
+    await type(tester, '   ');
+    expect(buttonKind(tester), PillButtonKind.subdued);
+    await tester.tap(addButton);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(repository.addedItems, isEmpty);
+    expect(field(tester).focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('the button is reachable and usable with the keyboard', (
+    tester,
+  ) async {
+    await pumpList(tester);
+    await tester.tap(find.byType(TextField));
+    await type(tester, '2 Zitronen');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(
+      Focus.of(tester.element(find.text('Hinzufügen'))).hasPrimaryFocus,
+      isTrue,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(repository.addedItems.single.foodId, 20);
+    expectReadyForNext(tester);
+  });
+
+  for (final (width, scale) in [(320.0, 1.0), (320.0, 2.0), (390.0, 1.5)]) {
+    testWidgets('the add button fits at $width px with text at $scale', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final semantics = tester.ensureSemantics();
+      await pumpList(tester, width: width);
+
+      final button = tester.getRect(addButton);
+      final input = tester.getRect(find.byType(TextField));
+      expect(input.height, greaterThanOrEqualTo(56));
+      expect(button.height, greaterThanOrEqualTo(44));
+      expect(button.width, greaterThanOrEqualTo(44));
+      expect(input.contains(button.topLeft), isTrue);
+      expect(input.contains(button.bottomRight), isTrue);
+      expect(button.width, lessThanOrEqualTo(input.width / 2));
+      expect(find.bySemanticsLabel('Artikel hinzufügen'), findsOneWidget);
+      expect(
+        tester.getSemantics(addButton),
+        isSemantics(isButton: true, label: 'Hinzufügen'),
+      );
+      semantics.dispose();
+    });
+  }
+
   testWidgets('adds a typed line, split in the app', (tester) async {
     await pumpList(tester);
 
@@ -81,8 +186,7 @@ void main() {
     ));
     expect(find.text('2 Zitronen auf die Liste gesetzt'), findsOneWidget);
     expect(find.text('Food 20'), findsOneWidget);
-    // The field is empty again.
-    expect(find.text('Artikel hinzufügen'), findsOneWidget);
+    expectReadyForNext(tester);
   });
 
   testWidgets('a note goes into the food name and shows under the name', (
@@ -236,19 +340,7 @@ void main() {
     // Nothing is created: the food exists.
     expect(foods.created, isEmpty);
     // The field is empty and still focused, so the keyboard stays open.
-    expect(find.text('Artikel hinzufügen'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      '',
-    );
-    expect(
-      tester
-          .state<EditableTextState>(find.byType(EditableText))
-          .widget
-          .focusNode
-          .hasFocus,
-      isTrue,
-    );
+    expectReadyForNext(tester);
     expect(find.text('Zitrone'), findsNothing);
   });
 

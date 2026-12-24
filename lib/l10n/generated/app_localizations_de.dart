@@ -1875,7 +1875,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingAddLabel => 'Artikel hinzufügen';
 
   @override
-  String get shoppingAddHint => 'Artikel hinzufügen';
+  String get shoppingAddButton => 'Hinzufügen';
+
+  @override
+  String get shoppingAddHint => 'z. B. 500 g Mehl, Nr. 405';
 
   @override
   String shoppingAdded(String name) {

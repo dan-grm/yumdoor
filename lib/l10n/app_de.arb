@@ -2676,9 +2676,13 @@
   "@shoppingAddLabel": {
     "description": "Accessible name of the field that adds a shopping item by hand."
   },
-  "shoppingAddHint": "Artikel hinzufügen",
+  "shoppingAddButton": "Hinzufügen",
+  "@shoppingAddButton": {
+    "description": "Button inside the field that adds a shopping item by hand."
+  },
+  "shoppingAddHint": "z. B. 500 g Mehl, Nr. 405",
   "@shoppingAddHint": {
-    "description": "Hint of the field that adds a shopping item by hand."
+    "description": "Hint of the field that adds a shopping item by hand: an example with amount, unit, food and a note after a comma."
   },
   "shoppingAdded": "{name} auf die Liste gesetzt",
   "@shoppingAdded": {

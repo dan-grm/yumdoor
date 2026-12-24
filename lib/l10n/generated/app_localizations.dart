@@ -2858,10 +2858,16 @@ abstract class AppLocalizations {
   /// **'Artikel hinzufügen'**
   String get shoppingAddLabel;
 
-  /// Hint of the field that adds a shopping item by hand.
+  /// Button inside the field that adds a shopping item by hand.
   ///
   /// In de, this message translates to:
-  /// **'Artikel hinzufügen'**
+  /// **'Hinzufügen'**
+  String get shoppingAddButton;
+
+  /// Hint of the field that adds a shopping item by hand: an example with amount, unit, food and a note after a comma.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. 500 g Mehl, Nr. 405'**
   String get shoppingAddHint;
 
   /// Snackbar after adding an item by hand.
