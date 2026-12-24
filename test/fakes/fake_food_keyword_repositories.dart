@@ -4,6 +4,7 @@ import 'package:yumdoor/data/mappers/mapping.dart' show requireName;
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
+import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/repositories/food_repository.dart';
 import 'package:yumdoor/domain/repositories/keyword_repository.dart';
@@ -53,7 +54,14 @@ class FakeFoodRepository implements FoodRepository {
       foods,
       (f) => [f.name, ?f.pluralName],
       trimmed,
-      (id) => Food(id: id, name: trimmed, description: description ?? ''),
+      (id) => Food(
+        id: id,
+        name: trimmed,
+        description: description ?? '',
+        category: category == null
+            ? null
+            : SupermarketCategory(id: 900, name: category),
+      ),
       (f) => f.id,
     );
   }

@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'shopping.dart';
+
 part 'food.freezed.dart';
 part 'food.g.dart';
 
@@ -23,6 +25,9 @@ abstract class Food with _$Food {
 
     /// The food's description in Tandoor; empty if it has none.
     @Default('') String description,
+
+    /// Where it is in the supermarket; `null` for a food without one.
+    SupermarketCategory? category,
   }) = _Food;
 
   factory Food.fromJson(Map<String, dynamic> json) => _$FoodFromJson(json);

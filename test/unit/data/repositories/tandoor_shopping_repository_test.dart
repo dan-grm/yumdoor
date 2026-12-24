@@ -17,6 +17,7 @@ import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/domain/services/shopping_edit.dart';
 
 import '../../../fakes/fake_http_adapter.dart';
 
@@ -477,18 +478,24 @@ void main() {
     });
   });
 
-  group('renameEntries', () {
-    ShoppingEntry domainEntry(int id, {SupermarketCategory? category}) =>
-        ShoppingEntry(
-          id: id,
-          food: ShoppingFood(
-            id: 100 + id,
-            name: 'Food $id',
-            category: category,
-          ),
-          amount: 1,
-          updatedAt: DateTime.utc(2026, 11, 20),
-          createdBy: const UserRef(id: 1, name: 'Anna'),
+  group('editEntries', () {
+    const g = Unit(id: 5, name: 'g');
+
+    ShoppingEntry domainEntry(int id) => ShoppingEntry(
+      id: id,
+      food: ShoppingFood(id: 100 + id, name: 'Food $id'),
+      amount: 1,
+      updatedAt: DateTime.utc(2026, 11, 20),
+      createdBy: const UserRef(id: 1, name: 'Anna'),
+    );
+
+    /// Moves entry [id] to food 900, or changes what is given instead.
+    ShoppingEntryEdit edit(int id, {int? foodId, Unit? unit, double? amount}) =>
+        ShoppingEntryEdit(
+          entry: domainEntry(id),
+          foodId: foodId ?? (unit == null && amount == null ? 900 : 100 + id),
+          unit: unit,
+          amount: amount ?? 1,
         );
 
     Map<String, Object?> renamedEntry(int id, int foodId) => {
@@ -502,7 +509,7 @@ void main() {
       },
     };
 
-    /// Tandoor for a rename to food 900: [onHand] foods are on hand, the
+    /// Tandoor for a move to food 900: [onHand] foods are on hand, the
     /// entries in [checked] are checked off, those in [gone] deleted, and
     /// moving the entries in [failing] there fails.
     FakeHttpAdapter tandoor({
@@ -512,9 +519,6 @@ void main() {
       Set<int> failing = const {},
     }) => FakeHttpAdapter((request) {
       final path = request.uri.path;
-      if (path == '/tandoor/api/food/') {
-        return jsonResponse({'id': 900, 'name': 'Bio-Karotten'}, status: 201);
-      }
       final id = int.parse(path.split('/')[4]);
       if (path.startsWith('/tandoor/api/food/')) {
         return jsonResponse({'id': id, 'food_onhand': onHand.contains(id)});
@@ -538,24 +542,13 @@ void main() {
             .trimRight(),
     ];
 
-    test('gets or creates the food, in the old category, then moves each '
-        'entry to it by id', () async {
+    test('moves each entry to the food by id', () async {
       final adapter = tandoor();
-      const produce = SupermarketCategory(id: 3, name: 'Obst & Gemüse');
 
-      final renamed = await shopping(adapter).renameEntries([
-        domainEntry(1, category: produce),
-        domainEntry(2),
-      ], '  Bio-Karotten ');
+      final edited = await shopping(adapter).editEntries([edit(1), edit(2)]);
 
-      expect(
-        [for (final e in renamed) (e.id, e.food.id)],
-        [(1, 900), (2, 900)],
-      );
+      expect([for (final e in edited) (e.id, e.food.id)], [(1, 900), (2, 900)]);
       expect(calls(adapter), [
-        // By name only: a nested id and name would rename the category.
-        'POST food/ {"name":"Bio-Karotten",'
-            '"supermarket_category":{"name":"Obst & Gemüse"}}',
         // Each entry as it is now, and the on-hand flags of its food and the
         // new one, to set again what a move clears; checked goes along, or
         // Tandoor clears the food's on-hand flag.
@@ -569,36 +562,58 @@ void main() {
       ]);
     });
 
+    test('sends only the unit and amount that change', () async {
+      final adapter = tandoor(onHand: {101});
+
+      await shopping(adapter).editEntries([edit(1, unit: g, amount: 2.5)]);
+
+      expect(calls(adapter), [
+        'GET shopping-list-entry/1/',
+        'GET food/101/',
+        'PATCH shopping-list-entry/1/ {"unit":5,"amount":2.5,"checked":false}',
+        // Any change of an open entry may clear it.
+        'PATCH food/101/ {"food_onhand":true}',
+      ]);
+    });
+
+    test('sends nothing for an entry that is so already', () async {
+      final adapter = tandoor();
+
+      final edited = await shopping(adapter)
+          .editEntries([edit(1, foodId: 101)]);
+
+      expect(edited.single.id, 1);
+      expect(calls(adapter), ['GET shopping-list-entry/1/']);
+    });
+
     test('leaves entries ticked off or deleted meanwhile alone', () async {
       final adapter = tandoor(checked: {1}, gone: {2}, onHand: {101});
 
-      final renamed = await shopping(adapter)
-          .renameEntries([domainEntry(1), domainEntry(2)], 'Bio-Karotten');
+      final edited = await shopping(adapter).editEntries([edit(1), edit(2)]);
 
-      expect(renamed, isEmpty);
+      expect(edited, isEmpty);
       expect(calls(adapter).where((c) => c.startsWith('PATCH')), isEmpty);
     });
 
     test('sets an on-hand flag the move may have cleared', () async {
       final adapter = tandoor(onHand: {101});
 
-      await shopping(adapter).renameEntries([domainEntry(1)], 'Bio-Karotten');
+      await shopping(adapter).editEntries([edit(1)]);
 
       expect(calls(adapter).last, 'PATCH food/101/ {"food_onhand":true}');
     });
 
     test(
-      'moves the entries back when one fails, and keeps on-hand flags',
+      'changes the entries back when one fails, and keeps on-hand flags',
       () async {
         final adapter = tandoor(failing: {2}, onHand: {900});
 
         await expectLater(
-          shopping(adapter)
-              .renameEntries([domainEntry(1), domainEntry(2)], 'Bio-Karotten'),
+          shopping(adapter).editEntries([edit(1), edit(2)]),
           throwsA(isA<ServerFailure>()),
         );
 
-        expect(calls(adapter).skip(4).where((c) => !c.startsWith('GET')), [
+        expect(calls(adapter).where((c) => !c.startsWith('GET')), [
           'PATCH shopping-list-entry/1/ {"food":900,"checked":false}',
           'PATCH shopping-list-entry/2/ {"food":900,"checked":false}',
           // Also the one that failed: it may have gone through.
@@ -608,32 +623,6 @@ void main() {
         ]);
       },
     );
-
-    test('changes nothing for entries already of that food, and sends no '
-        'category without one', () async {
-      final adapter = FakeHttpAdapter(
-        (_) => jsonResponse({'id': 101, 'name': 'Food 1'}, status: 201),
-      );
-
-      final renamed = await shopping(adapter)
-          .renameEntries([domainEntry(1)], 'food 1');
-
-      expect(renamed, isEmpty);
-      expect(calls(adapter), ['POST food/ {"name":"food 1"}']);
-    });
-
-    test('maps an error to a failure', () {
-      final adapter = FakeHttpAdapter(
-        (_) => jsonResponse({
-          'name': ['This field may not be blank.'],
-        }, status: 400),
-      );
-
-      expect(
-        shopping(adapter).renameEntries([domainEntry(1)], 'x'),
-        throwsA(isA<Failure>()),
-      );
-    });
   });
 
   group('deleteEntries', () {

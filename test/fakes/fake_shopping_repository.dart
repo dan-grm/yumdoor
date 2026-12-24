@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/shopping_repository.dart';
 import 'package:yumdoor/domain/services/recipe_shopping.dart';
+import 'package:yumdoor/domain/services/shopping_edit.dart';
 import 'package:yumdoor/domain/services/shopping_list_groups.dart';
 
 /// A [ShoppingRepository.addRecipe] call, as the fake received it.
@@ -200,6 +202,9 @@ class FakeShoppingRepository implements ShoppingRepository {
   /// When set, [addItem] answers only once it completes.
   Future<void>? addGate;
 
+  /// When set, [editEntries] answers only once it completes.
+  Future<void>? editGate;
+
   /// The [addItem] calls that succeeded.
   final addedItems = <({int foodId, double amount, int? unitId})>[];
 
@@ -229,44 +234,50 @@ class FakeShoppingRepository implements ShoppingRepository {
     return entry;
   }
 
-  /// The [renameEntries] calls that succeeded: the entry ids and the name.
-  final renamed = <({List<int> ids, String name})>[];
+  /// Looks up a food [foods] doesn't have, for [editEntries].
+  Food? Function(int id)? foodById;
 
-  /// Like Tandoor: the food of [foods] called [name] (or its plural),
-  /// ignoring case, else a new one in the first entry's category; returns
-  /// the entries that changed. [editFailure] makes it throw.
+  /// The edits of the [editEntries] calls that succeeded, one list per call.
+  final edits = <List<ShoppingEntryEdit>>[];
+
+  /// Like Tandoor: changes the entries that are still open and returns them.
+  /// [editFailure] makes it throw.
   @override
-  Future<List<ShoppingEntry>> renameEntries(
-    Iterable<ShoppingEntry> toRename,
-    String name,
+  Future<List<ShoppingEntry>> editEntries(
+    Iterable<ShoppingEntryEdit> toEdit,
   ) async {
+    if (editGate case final gate?) await gate;
     if (editFailure case final failure?) throw failure;
-    final list = toRename.toList();
-    if (list.isEmpty) return const [];
-    final wanted = name.trim().toLowerCase();
-    final food = foods.values.firstWhere(
-      (food) =>
-          food.name.toLowerCase() == wanted ||
-          food.pluralName?.toLowerCase() == wanted,
-      orElse: () {
-        final created = ShoppingFood(
-          id: _nextId++,
-          name: name.trim(),
-          category: list.first.food.category,
-        );
-        return foods[created.id] = created;
-      },
-    );
-    renamed.add((ids: [for (final e in list) e.id], name: name));
-    final changed = <ShoppingEntry>[];
-    for (final entry in list) {
-      if (entry.food.id == food.id) continue;
-      final index = entries.indexWhere((e) => e.id == entry.id);
-      final updated = entry.copyWith(food: food, updatedAt: now);
-      if (index >= 0) entries[index] = updated;
-      changed.add(updated);
+    final list = toEdit.toList();
+    edits.add(list);
+    final edited = <ShoppingEntry>[];
+    for (final edit in list) {
+      final index = entries.indexWhere((e) => e.id == edit.entry.id);
+      if (index < 0 || entries[index].checked) continue;
+      final entry = entries[index];
+      edited.add(
+        entries[index] = entry.copyWith(
+          food: edit.changesFood ? _food(edit.foodId) : entry.food,
+          unit: edit.unit,
+          amount: edit.amount,
+          updatedAt: now,
+        ),
+      );
     }
-    return changed;
+    return edited;
+  }
+
+  ShoppingFood _food(int id) {
+    if (foods[id] case final food?) return food;
+    final food = foodById?.call(id);
+    return food == null
+        ? ShoppingFood(id: id, name: 'Food $id')
+        : ShoppingFood(
+            id: id,
+            name: food.name,
+            pluralName: food.pluralName,
+            category: food.category,
+          );
   }
 
   @override

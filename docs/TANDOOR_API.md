@@ -570,8 +570,8 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   `{"food": {"id": 711, "name": "x"}}` saves "x" as that food's name for the whole space (writable nested
   serializer), and `name` is required in the nested form. Plain ids work and change nothing; that is what Yumdoor
   sends. An unknown food id gets a 500.
-- **Rename an item** (checked on 2.6.15): an entry has no name of its own, only its `food`. Tandoor's own entry
-  editor (`vue3/src/components/model_editors/ShoppingListEntryEditor.vue`) lets you pick or create another food;
+- **Edit an item** ("Artikel bearbeiten", checked on 2.6.15): an entry has no name of its own, only its `food`.
+  Tandoor's own entry editor (`vue3/src/components/model_editors/ShoppingListEntryEditor.vue`) lets you pick or create another food;
   Yumdoor does the same, and never renames the food itself (`PATCH /api/food/{id}/ {name}` would rename it in every
   recipe of the space).
   - `POST /api/food/ {name}` is get-or-create (`FoodSerializer.create`): the name is trimmed, and a food whose
@@ -579,17 +579,23 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
     blank name gets 400; `name` has at most 128 characters.
   - For a new food, `supermarket_category: {name}` puts it in the category of that name, got or created by name
     (category names are unique per space). Send the name only: a nested category with an `id` and another `name`
-    would rename the category. Yumdoor passes the old food's category, so a renamed item stays in its aisle.
-  - `PATCH /api/shopping-list-entry/{id}/ {food: <id>, checked}` moves the entry; a plain id works here as on create
-    (an unknown id gets a 500), the response is the changed entry, and `amount`, `unit` and the recipe link stay.
+    would rename the category. Yumdoor passes the category shown in the sheet: the old food's, unless another one is
+    picked, so the item stays in its aisle.
+  - `PATCH /api/shopping-list-entry/{id}/ {food: <id>, unit: <id or null>, amount, checked}` changes the entry; plain
+    ids work here as on create (an unknown id gets a 500), fields left out stay, the recipe link too, and the
+    response is the changed entry. `unit: null` clears the unit; `amount: 0` is "no amount" (it can't be null).
     Send `checked` (see [On-hand foods](#on-hand-foods)); even so, for an open entry with the preference
     `shopping_add_onhand` on, this clears the **old** food's on-hand flag (`ShoppingListEntrySerializer.update` runs
     before the food changes). Yumdoor reads the old food's `food_onhand` first and sets it again afterwards.
-    For a checked entry it would reset `completed_at`, and `checked: false` would open it again, so Yumdoor renames
-    open entries only (all open entries of the food, in every unit), one PATCH each, and reads each entry first
+    For a checked entry it would reset `completed_at`, and `checked: false` would open it again, so Yumdoor changes
+    open entries only (the ones merged into the edited row), one PATCH each, and reads each entry first
     (`GET /api/shopping-list-entry/{id}/`) to leave one alone that someone ticked off or deleted meanwhile. There is
     no conditional update, so a check-off between that GET and the PATCH is still undone. If a PATCH fails, the ones
     sent are moved back (best effort; a newly created food stays).
+  - A row can stand for several entries. A new amount for the row is shared among them in proportion to what they had,
+    so entries from a recipe stay linked to it (`distributeAmount`, `lib/domain/services/shopping_edit.dart`).
+  - A category belongs to the food, for the whole space (see [below](#supermarket-categories)), also when it is
+    changed in this sheet.
   - Only the case differs, or the name is the food's plural: Tandoor returns the same food, so nothing changes.
     Changing how a food is written would mean renaming the food itself, in every recipe; Yumdoor doesn't offer that.
 - **Notes:** Tandoor has none. `ShoppingListEntry` (2.6.15 and 2.7.8) has no note or comment field (`list_recipe`,
@@ -605,7 +611,7 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
   only if the space already has a unit with that name or plural name (ignoring case; read with `GET /api/unit/`),
   all the rest, note included, is the food name. It gets or creates that food with `POST /api/food/` (a new one in
   the [shopping items group](#shopping-items)) and adds the entry with it. No unit is created from this field.
-  Renaming edits the whole food name, note included. What the parser
+  The edit sheet shows name and note in two fields and joins them again. What the parser
   would make of it on 2.6.15, and why it isn't used here:
 
   | Line | amount | unit | food | note |
@@ -668,7 +674,7 @@ items group** (`lib/domain/services/shopping_items.dart`). Checked on 2.6.15 as 
   the top. Yumdoor creates it, then moves it: `PUT /api/food/{id}/move/{parent_id}/` (no body; 200 with
   `{"msg": …}`, not the food). Any user of the space may move foods. A missing food or parent gets 404, moving a food
   to itself **403** (which Yumdoor would read as an expired token, so it never sends that). `0` moves to the top.
-- **"Artikel hinzufügen" and "Umbenennen"** use a food or shopping item whose name matches ignoring case
+- **"Artikel hinzufügen" and "Artikel bearbeiten"** use a food or shopping item whose name matches ignoring case
   (`GET /api/food/?query=`); only a new name is created and moved into the group. `query` doesn't search plural
   names, so a typed plural ("Karotten") reaches `POST /api/food/`, which returns that food ("Karotte"); a returned
   food with another name, one that has a parent, or one that a recipe has, is left where it is (the POST answers 201

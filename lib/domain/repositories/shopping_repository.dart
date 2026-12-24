@@ -3,6 +3,7 @@ import '../models/meal_plan.dart';
 import '../models/recipe.dart';
 import '../models/shopping.dart';
 import '../services/recipe_shopping.dart';
+import '../services/shopping_edit.dart';
 import '../services/shopping_list_groups.dart';
 
 /// The shopping list of the current user's household. Methods throw a
@@ -69,18 +70,13 @@ abstract interface class ShoppingRepository {
   /// none) by hand, without a recipe.
   Future<ShoppingEntry> addItem(int foodId, double amount, {int? unitId});
 
-  /// Renames [entries] to [name] for the whole household and returns the
-  /// ones that changed, as changed. They are moved to the space's food
-  /// called [name] (Tandoor matches its name or plural name, ignoring case)
-  /// or, if there is none, to a new food of that name, in the supermarket
-  /// category of the first entry's food. Entries of that food already stay
-  /// as they are, and so do entries that are checked off (or gone) on the
-  /// server by now. The foods themselves keep their names and on-hand
-  /// flags, so recipes don't change.
-  Future<List<ShoppingEntry>> renameEntries(
-    Iterable<ShoppingEntry> entries,
-    String name,
-  );
+  /// Changes the food, unit and amount of entries for the whole household,
+  /// each as its [ShoppingEntryEdit] says, and returns the ones that are now
+  /// as wanted. Entries that are checked off or gone on the server by now are
+  /// left alone, and missing from the result. The foods themselves keep their
+  /// names and on-hand flags, so recipes don't change. If one fails, the ones
+  /// changed so far are changed back where the server can be reached.
+  Future<List<ShoppingEntry>> editEntries(Iterable<ShoppingEntryEdit> edits);
 
   /// Deletes [entries]; ones already gone are ignored. A meal plan left
   /// without entries on the list is no longer [MealPlan.onShoppingList], so

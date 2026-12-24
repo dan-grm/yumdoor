@@ -14,6 +14,9 @@ _Food _$FoodFromJson(Map<String, dynamic> json) => _Food(
   onHand: json['onHand'] as bool? ?? false,
   ignoreShopping: json['ignoreShopping'] as bool? ?? false,
   description: json['description'] as String? ?? '',
+  category: json['category'] == null
+      ? null
+      : SupermarketCategory.fromJson(json['category'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
@@ -24,4 +27,5 @@ Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
   'onHand': instance.onHand,
   'ignoreShopping': instance.ignoreShopping,
   'description': instance.description,
+  'category': instance.category?.toJson(),
 };

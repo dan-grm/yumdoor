@@ -279,6 +279,7 @@
   "foodPickerTitle": "Choose ingredient",
   "foodPickerHint": "Find or create an ingredient",
   "unitPickerTitle": "Choose unit",
+  "unitPickerSearchHint": "Search units",
   "unitPickerHint": "Find or create a unit",
   "ingredientsBaseServings": "Amounts for {servings} (base recipe)",
   "ingredientsEmpty": "No ingredients yet. Type a line below, e.g. “200 g carrots”.",
@@ -617,81 +618,66 @@
   "@shoppingDelete": {
     "description": "Shopping row action: removes the row's entries."
   },
-  "shoppingRename": "Rename",
-  "@shoppingRename": {
-    "description": "Action of an open shopping row, and the confirm button of the rename dialog."
+  "shoppingEdit": "Edit item",
+  "shoppingEditInfo": "Changes apply to your whole household. The category belongs to the ingredient: it applies to everyone in this Tandoor space, on every list and from now on. New ingredients are created in Tandoor. Recipes stay as they are.",
+  "shoppingEditTooLong": "Ingredient and note can have at most {max} characters together.",
+  "@shoppingEditTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
   },
-  "shoppingRenameTitle": "Rename item",
-  "@shoppingRenameTitle": {
-    "description": "Title of the dialog that renames a shopping item."
+  "shoppingEditFailed": "Not saved. {reason}",
+  "@shoppingEditFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
-  "shoppingRenameHint": "For your whole household. If Tandoor already has a food with this name, the item moves there; otherwise it is created. Recipes stay as they are. What follows the first \", \" is shown as a note.",
-  "@shoppingRenameHint": {
-    "description": "Explains in the rename dialog what renaming a shopping item does in Tandoor: the item moves to the food with that name, which is created if missing; foods and recipes are not renamed."
+  "shoppingEditDiscardBody": "Your changes to this item aren't saved yet.",
+  "shoppingEdited": "{name} changed",
+  "@shoppingEdited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "shoppingRenameLabel": "Name",
-  "@shoppingRenameLabel": {
-    "description": "Label of the name field in the dialog that renames a shopping item."
+  "shoppingEditNothing": "{name} is unchanged: Tandoor already has it that way.",
+  "@shoppingEditNothing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "shoppingRenameEmpty": "Enter a name.",
-  "@shoppingRenameEmpty": {
-    "description": "Error under the empty name field of the rename dialog."
+  "shoppingEditChecked": "{name} was checked off meanwhile and wasn't changed.",
+  "@shoppingEditChecked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "shoppingRenameTooLong": "At most {max} characters.",
-  "@shoppingRenameTooLong": {
-    "description": "Error under the name field of the rename dialog when the name is longer than Tandoor allows.",
+  "shoppingCategoryLabel": "Category",
+  "sheetInfo": "Info",
+  "shoppingCategoryNameLabel": "Name",
+  "@shoppingCategoryNameLabel": {
+    "description": "Label of the name field in the dialog for a new category."
+  },
+  "shoppingCategoryNameEmpty": "Enter a name.",
+  "@shoppingCategoryNameEmpty": {
+    "description": "Error under the empty name field of the dialog for a new category."
+  },
+  "shoppingCategoryNameTooLong": "At most {max} characters.",
+  "@shoppingCategoryNameTooLong": {
+    "description": "Error under the name field of the dialog for a new category when the name is longer than Tandoor allows.",
     "placeholders": {
       "max": {
         "type": "int",
         "example": "128"
-      }
-    }
-  },
-  "shoppingRenamed": "{name} is now {newName}",
-  "@shoppingRenamed": {
-    "description": "Snackbar after renaming a shopping item.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
-      "newName": {
-        "type": "String",
-        "example": "Bio-Karotten"
-      }
-    }
-  },
-  "shoppingRenameFailed": "{name} not renamed. {reason}",
-  "@shoppingRenameFailed": {
-    "description": "Snackbar when renaming a shopping item failed.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
-      "reason": {
-        "type": "String",
-        "example": "Der Server ist nicht erreichbar."
-      }
-    }
-  },
-  "shoppingRenameChecked": "{name} was checked off meanwhile and wasn't renamed.",
-  "@shoppingRenameChecked": {
-    "description": "Snackbar when the shopping item was checked off (by someone else) while its rename dialog was open; checked items are not renamed.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Feta"
-      }
-    }
-  },
-  "shoppingRenameNothing": "{name} is unchanged: Tandoor knows that name as this food, or it was just checked off.",
-  "@shoppingRenameNothing": {
-    "description": "Snackbar when a rename changed nothing: Tandoor matched the item's own food (e.g. another spelling), or the item was checked off in the meantime.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Feta"
       }
     }
   },
@@ -756,10 +742,6 @@
       }
     }
   },
-  "shoppingCategory": "Change category",
-  "@shoppingCategory": {
-    "description": "Shopping row action: opens the picker for the supermarket category of the row's food."
-  },
   "shoppingCategoryTitle": "Category for {name}",
   "@shoppingCategoryTitle": {
     "description": "Title of the supermarket category picker of a shopping row.",
@@ -799,33 +781,6 @@
   "shoppingCategoryCreate": "Create",
   "@shoppingCategoryCreate": {
     "description": "Button of the dialog for a new supermarket category: creates it and puts the food into it."
-  },
-  "shoppingCategorySet": "{name} is now under {category}",
-  "@shoppingCategorySet": {
-    "description": "Snackbar after a food was put into a supermarket category; for none, the category is the uncategorized section's name.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Olivenöl"
-      },
-      "category": {
-        "type": "String",
-        "example": "Gewürze & Öle"
-      }
-    }
-  },
-  "shoppingCategoryFailed": "Category of {name} not changed. {reason}",
-  "@shoppingCategoryFailed": {
-    "description": "Snackbar when changing a food's supermarket category failed; the reason is one of the error messages.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Olivenöl"
-      },
-      "reason": {
-        "type": "String"
-      }
-    }
   },
   "shoppingItemsGroupName": "Shopping items",
   "@shoppingItemsGroupName": {

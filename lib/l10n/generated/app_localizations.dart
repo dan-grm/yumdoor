@@ -1772,6 +1772,12 @@ abstract class AppLocalizations {
   /// **'Einheit wählen'**
   String get unitPickerTitle;
 
+  /// Hint of the unit picker where no new unit can be created.
+  ///
+  /// In de, this message translates to:
+  /// **'Einheit suchen'**
+  String get unitPickerSearchHint;
+
   /// Hint and accessible name of the unit search field.
   ///
   /// In de, this message translates to:
@@ -2966,65 +2972,83 @@ abstract class AppLocalizations {
   /// **'Löschen'**
   String get shoppingDelete;
 
-  /// Action of an open shopping row, and the confirm button of the rename dialog.
+  /// Action of an open shopping row, and the title of the sheet it opens.
   ///
   /// In de, this message translates to:
-  /// **'Umbenennen'**
-  String get shoppingRename;
+  /// **'Artikel bearbeiten'**
+  String get shoppingEdit;
 
-  /// Title of the dialog that renames a shopping item.
+  /// Explains what editing a shopping item does, shown on demand.
   ///
   /// In de, this message translates to:
-  /// **'Artikel umbenennen'**
-  String get shoppingRenameTitle;
+  /// **'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.'**
+  String get shoppingEditInfo;
 
-  /// Explains in the rename dialog what renaming a shopping item does in Tandoor: the item moves to the food with that name, which is created if missing; foods and recipes are not renamed.
+  /// Error when the ingredient and its note, which Tandoor stores as one name, are too long.
   ///
   /// In de, this message translates to:
-  /// **'Gilt für den ganzen Haushalt. Gibt es in Tandoor schon ein Lebensmittel mit diesem Namen, kommt der Artikel dorthin, sonst wird es angelegt. Rezepte bleiben, wie sie sind. Was nach dem ersten „, “ steht, zeigt die Liste als Notiz.'**
-  String get shoppingRenameHint;
+  /// **'Zutat und Notiz dürfen zusammen höchstens {max} Zeichen haben.'**
+  String shoppingEditTooLong(int max);
 
-  /// Label of the name field in the dialog that renames a shopping item.
+  /// In the sheet when saving a shopping item failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gespeichert. {reason}'**
+  String shoppingEditFailed(String reason);
+
+  /// Asks before closing the sheet with unsaved changes.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Änderungen an diesem Artikel sind noch nicht gespeichert.'**
+  String get shoppingEditDiscardBody;
+
+  /// Snackbar after editing a shopping item.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} geändert'**
+  String shoppingEdited(String name);
+
+  /// Snackbar when saving a shopping item changed nothing, e.g. only the case of its name.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist unverändert: In Tandoor steht es schon so.'**
+  String shoppingEditNothing(String name);
+
+  /// Snackbar when the item was checked off (by someone else) while it was edited; checked items are not changed.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist inzwischen abgehakt und wurde nicht geändert.'**
+  String shoppingEditChecked(String name);
+
+  /// Label of the supermarket category field when editing a shopping item.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get shoppingCategoryLabel;
+
+  /// Accessible name of the (i) button that shows or hides an explanation in a sheet.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis'**
+  String get sheetInfo;
+
+  /// Label of the name field in the dialog for a new category.
   ///
   /// In de, this message translates to:
   /// **'Name'**
-  String get shoppingRenameLabel;
+  String get shoppingCategoryNameLabel;
 
-  /// Error under the empty name field of the rename dialog.
+  /// Error under the empty name field of the dialog for a new category.
   ///
   /// In de, this message translates to:
   /// **'Gib einen Namen ein.'**
-  String get shoppingRenameEmpty;
+  String get shoppingCategoryNameEmpty;
 
-  /// Error under the name field of the rename dialog when the name is longer than Tandoor allows.
+  /// Error under the name field of the dialog for a new category when the name is longer than Tandoor allows.
   ///
   /// In de, this message translates to:
   /// **'Höchstens {max} Zeichen.'**
-  String shoppingRenameTooLong(int max);
-
-  /// Snackbar after renaming a shopping item.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} heißt jetzt {newName}'**
-  String shoppingRenamed(String name, String newName);
-
-  /// Snackbar when renaming a shopping item failed.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} nicht umbenannt. {reason}'**
-  String shoppingRenameFailed(String name, String reason);
-
-  /// Snackbar when the shopping item was checked off (by someone else) while its rename dialog was open; checked items are not renamed.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} ist inzwischen abgehakt und wurde nicht umbenannt.'**
-  String shoppingRenameChecked(String name);
-
-  /// Snackbar when a rename changed nothing: Tandoor matched the item's own food (e.g. another spelling), or the item was checked off in the meantime.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} ist unverändert: Tandoor kennt den Namen schon als dieses Lebensmittel, oder es wurde gerade abgehakt.'**
-  String shoppingRenameNothing(String name);
+  String shoppingCategoryNameTooLong(int max);
 
   /// Snackbar after marking a food on hand.
   ///
@@ -3061,12 +3085,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{name} bleibt ein Lebensmittel. {reason}'**
   String shoppingNotFoodFailed(String name, String reason);
-
-  /// Shopping row action: opens the picker for the supermarket category of the row's food.
-  ///
-  /// In de, this message translates to:
-  /// **'Kategorie ändern'**
-  String get shoppingCategory;
 
   /// Title of the supermarket category picker of a shopping row.
   ///
@@ -3109,18 +3127,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Anlegen'**
   String get shoppingCategoryCreate;
-
-  /// Snackbar after a food was put into a supermarket category; for none, the category is the uncategorized section's name.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} steht jetzt unter {category}'**
-  String shoppingCategorySet(String name, String category);
-
-  /// Snackbar when changing a food's supermarket category failed; the reason is one of the error messages.
-  ///
-  /// In de, this message translates to:
-  /// **'Kategorie von {name} nicht geändert. {reason}'**
-  String shoppingCategoryFailed(String name, String reason);
 
   /// Name of the food Yumdoor creates in Tandoor to hold shopping list items that aren't food (they are its children).
   ///

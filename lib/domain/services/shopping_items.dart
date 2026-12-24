@@ -203,8 +203,8 @@ class ShoppingItems {
   }
 
   /// The food for an item called [name] on the shopping list, as "Artikel
-  /// hinzufügen" and "Umbenennen" need it: a food or shopping item of that
-  /// name (ignoring case) if the space has one, else a new food in the
+  /// hinzufügen" and "Artikel bearbeiten" need it: a food or shopping item of
+  /// that name (ignoring case) if the space has one, else a new food in the
   /// shopping items group (created with [groupText] if needed), in the
   /// supermarket category called [category] if given.
   ///

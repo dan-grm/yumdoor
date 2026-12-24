@@ -6,6 +6,7 @@ import '../../domain/models/recipe.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/services/recipe_shopping.dart';
+import '../../domain/services/shopping_edit.dart';
 import '../../domain/services/shopping_list_groups.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
@@ -249,97 +250,91 @@ class TandoorShoppingRepository implements ShoppingRepository {
         return _parseEntry(response.data).toDomain();
       });
 
-  /// `POST /api/food/` gets or creates the food; the category goes by name,
-  /// which Tandoor gets or creates too, and is only used for a new food.
-  /// Then each entry gets the food's id, never a nested food, which would
-  /// rename it (docs/TANDOOR_API.md#shopping-list). `checked` goes along, as
-  /// every entry PATCH needs it, and still such a PATCH clears the on-hand
-  /// flag of the food an open entry had when the user's `shopping_add_onhand`
-  /// is on (docs/TANDOOR_API.md#on-hand-foods), so flags that were set are
-  /// set again.
+  /// One PATCH per entry with only what changes. Food and unit go as plain
+  /// ids, never nested objects, which would rename them
+  /// (docs/TANDOOR_API.md#shopping-list). `checked` goes along, as every
+  /// entry PATCH needs it, and still such a PATCH clears the on-hand flag of
+  /// the food an open entry had when the user's `shopping_add_onhand` is on
+  /// (docs/TANDOOR_API.md#on-hand-foods), so flags that were set are set
+  /// again.
   ///
   /// Each entry is read first, so one ticked off or deleted meanwhile is
-  /// left alone rather than opened again. If moving an entry fails, the ones
-  /// sent so far are moved back (best effort); a food created for the new
-  /// name stays.
+  /// left alone rather than opened again. If changing an entry fails, the
+  /// ones sent so far are changed back (best effort).
   @override
-  Future<List<ShoppingEntry>> renameEntries(
-    Iterable<ShoppingEntry> entries,
-    String name,
-  ) => guardRequest(() async {
-    final list = entries.toList();
-    if (list.isEmpty) return const <ShoppingEntry>[];
-    final category = list.first.food.category;
-    final food = await _dio.post<Object?>(
-      '/api/food/',
-      data: {
-        'name': name.trim(),
-        if (category != null) 'supermarket_category': {'name': category.name},
-      },
-    );
-    final foodId = switch (food.data) {
-      {'id': final int id} => id,
-      _ => throw const FormatException('Food without id'),
-    };
-    final moving = [
-      for (final entry in list)
-        if (entry.food.id != foodId) entry,
-    ];
-    if (moving.isEmpty) return const <ShoppingEntry>[];
-    // The on-hand flags of the foods the entries have on the server before
-    // their PATCH, and of the new food (moving one back would clear it).
-    final read = <int>{};
-    final onHand = <int>{};
-    Future<void> note(int id) async {
-      if (read.add(id) && await _isOnHand(id)) onHand.add(id);
-    }
+  Future<List<ShoppingEntry>> editEntries(Iterable<ShoppingEntryEdit> edits) =>
+      guardRequest(() async {
+        // The on-hand flags of the foods the entries have on the server before
+        // their PATCH, and of the new food (changing one back would clear it).
+        final read = <int>{};
+        final onHand = <int>{};
+        Future<void> note(int id) async {
+          if (read.add(id) && await _isOnHand(id)) onHand.add(id);
+        }
 
-    final renamed = <ShoppingEntry>[];
-    // Those sent, including one whose answer got lost.
-    final attempted = <ShoppingEntry>[];
-    try {
-      for (final shown in moving) {
-        // As the server has it now: the PATCH sets `checked`, and the list
-        // shown may not know yet that someone ticked it off or deleted it.
-        final entry = await _current(shown.id);
-        if (entry == null || entry.checked || entry.food.id == foodId) {
-          continue;
-        }
-        await note(foodId);
-        await note(entry.food.id);
-        attempted.add(entry);
-        final response = await _dio.patch<Object?>(
-          '/api/shopping-list-entry/${entry.id}/',
-          data: {'food': foodId, 'checked': entry.checked},
-        );
-        renamed.add(_parseEntry(response.data).toDomain());
-      }
-    } on Object {
-      for (final entry in attempted) {
+        Future<Object?> patch(int id, Map<String, Object?> changes) async =>
+            (await _dio.patch<Object?>(
+              '/api/shopping-list-entry/$id/',
+              // Only open entries are changed.
+              data: {...changes, 'checked': false},
+            )).data;
+
+        final edited = <ShoppingEntry>[];
+        // How to undo those sent, including one whose answer got lost.
+        final undo = <(int, Map<String, Object?>)>[];
         try {
-          await _dio.patch<Object?>(
-            '/api/shopping-list-entry/${entry.id}/',
-            data: {'food': entry.food.id, 'checked': entry.checked},
-          );
+          for (final edit in edits) {
+            // As the server has it now: the PATCH sets `checked`, and the list
+            // shown may not know yet that someone ticked it off or deleted it.
+            final entry = await _current(edit.entry.id);
+            if (entry == null || entry.checked) continue;
+            final food = edit.changesFood && entry.food.id != edit.foodId;
+            final unit = edit.changesUnit && entry.unit?.id != edit.unit?.id;
+            final amount = edit.changesAmount && entry.amount != edit.amount;
+            if (!food && !unit && !amount) {
+              edited.add(entry);
+              continue;
+            }
+            if (food) await note(edit.foodId);
+            await note(entry.food.id);
+            undo.add((
+              entry.id,
+              {
+                if (food) 'food': entry.food.id,
+                if (unit) 'unit': entry.unit?.id,
+                if (amount) 'amount': entry.amount,
+              },
+            ));
+            final changed = await patch(entry.id, {
+              if (food) 'food': edit.foodId,
+              if (unit) 'unit': edit.unit?.id,
+              if (amount) 'amount': edit.amount,
+            });
+            edited.add(_parseEntry(changed).toDomain());
+          }
         } on Object {
-          // The list is read again after a failure and shows what is left.
+          for (final (id, changes) in undo) {
+            try {
+              await patch(id, changes);
+            } on Object {
+              // The list is read again after a failure and shows what is left.
+            }
+          }
+          rethrow;
+        } finally {
+          for (final id in onHand) {
+            try {
+              await _dio.patch<Object?>(
+                '/api/food/$id/',
+                data: {'food_onhand': true},
+              );
+            } on Object {
+              // Best effort: the change itself is what was asked for.
+            }
+          }
         }
-      }
-      rethrow;
-    } finally {
-      for (final id in onHand) {
-        try {
-          await _dio.patch<Object?>(
-            '/api/food/$id/',
-            data: {'food_onhand': true},
-          );
-        } on Object {
-          // Best effort: the rename itself is what was asked for.
-        }
-      }
-    }
-    return renamed;
-  });
+        return edited;
+      });
 
   /// The entry [id] as the server has it; `null` if it is gone.
   Future<ShoppingEntry?> _current(int id) async {

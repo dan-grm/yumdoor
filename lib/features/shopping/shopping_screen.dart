@@ -10,7 +10,6 @@ import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
-import '../../domain/models/food.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/services/food_note.dart';
 import '../../domain/services/scaling_service.dart';
@@ -23,7 +22,7 @@ import '../common/failure_view.dart';
 import '../common/offline_as_of.dart';
 import '../search/option_sheet.dart';
 import 'add_item_field.dart';
-import 'rename_dialog.dart';
+import 'edit_item_sheet.dart';
 import 'shopping_providers.dart';
 import 'shopping_sync.dart';
 
@@ -46,7 +45,7 @@ const shoppingFailureSnackBarDuration = Duration(seconds: 8);
 /// undo it. Ticking is the one change that works offline: it is kept on the
 /// device and sent once the server answers again; until then the row says
 /// "wird synchronisiert" and a line above the list counts the waiting rows.
-/// The other changes (adding, renaming, category, on hand, deleting) need a
+/// The other changes (adding, editing, on hand, deleting) need a
 /// connection.
 ///
 /// While the list is in view and online, it stays in sync with the
@@ -304,7 +303,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       return false;
     }
     final list = ref.read(shoppingListProvider.notifier);
-    final groupText = _groupText(context.l10n);
+    final groupText = shoppingItemsGroupText(context.l10n);
     Failure? failure;
     final foodId = await () async {
       try {
@@ -363,9 +362,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     return true;
   }
 
-  /// The actions of [row]: rename (open rows only), category, on hand,
-  /// delete, and
-  /// "Kein Lebensmittel" once it is known that its food is in no recipe
+  /// The actions of [row]: edit (open rows only), on hand, delete,
+  /// and "Kein Lebensmittel" once it is known that its food is in no recipe
   /// (last, so the others don't move when it shows up); for a food in
   /// recipes, the sheet says why it is missing.
   Future<void> _more(ShoppingListRow row, String name) async {
@@ -382,8 +380,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       hint: l10n.shoppingOnHandHint,
       options: (ref) => AsyncData([
         // A checked entry would get a new completion time.
-        if (row.completedAt == null) (l10n.shoppingRename, _RowAction.rename),
-        (l10n.shoppingCategory, _RowAction.category),
+        if (row.completedAt == null) (l10n.shoppingEdit, _RowAction.edit),
         (l10n.shoppingOnHand, _RowAction.onHand),
         (l10n.shoppingDelete, _RowAction.delete),
         if (ref.watch(kind).value == ShoppingFoodKind.unused)
@@ -401,10 +398,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     }
     final list = ref.read(shoppingListProvider.notifier);
     switch (action) {
-      case _RowAction.rename:
-        await _rename(messenger, row, name);
-      case _RowAction.category:
-        await _changeCategory(messenger, row, name);
+      case _RowAction.edit:
+        await _edit(messenger, row, name);
       case _RowAction.notFood:
         await _notFood(messenger, row, name);
       case _RowAction.onHand:
@@ -462,7 +457,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     try {
       kind = await ref
           .read(shoppingItemsProvider)
-          .moveToGroup(foodId, groupText: _groupText(context.l10n));
+          .moveToGroup(foodId, groupText: shoppingItemsGroupText(context.l10n));
     } on Failure catch (error) {
       failure = error;
     } on Object catch (error, stack) {
@@ -492,180 +487,25 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
   }
 
-  /// Lets the user pick the supermarket category of the food of [row],
-  /// shown as [name]: one of the space's, none, or a new one, and puts the
-  /// food there for the whole space. Its rows regroup once Tandoor has it.
-  Future<void> _changeCategory(
+  /// Lets the user edit [row], shown as [name], in a sheet that saves it.
+  Future<void> _edit(
     ScaffoldMessengerState messenger,
     ShoppingListRow row,
     String name,
   ) async {
-    final l10n = context.l10n;
-    final food = row.food;
-    // Read now: the screen may be gone by the time the category is created.
-    final list = ref.read(shoppingListProvider.notifier);
-    // As loaded for the sheet, to find the one picked.
-    var categories = const <SupermarketCategory>[];
-    final picked = await showLoadingOptionSheet<int>(
-      context,
-      title: l10n.shoppingCategoryTitle(name),
-      hint: l10n.shoppingCategoryHint,
-      options: (ref) =>
-          ref.watch(shoppingCategoriesProvider).whenData((loaded) {
-            categories = loaded;
-            return [
-              (l10n.shoppingCategoryNone, _noCategory),
-              for (final category in loaded) (category.name, category.id),
-              (l10n.shoppingCategoryNew, _newCategory),
-            ];
-          }),
-      retry: (ref) => ref.invalidate(shoppingCategoriesProvider),
-      selected: food.category?.id ?? _noCategory,
-    );
-    if (picked == null || !mounted) return;
-    if (picked == (food.category?.id ?? _noCategory)) return;
-    final newName = picked == _newCategory
-        ? await askCategoryName(context, food: name)
-        : null;
-    if (!mounted || (picked == _newCategory && newName == null)) return;
-    // Gone offline while choosing. Checked once, before anything is sent,
-    // so a new category isn't left without its food.
-    if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-      return;
-    }
-    // `null` for none.
-    final chosen = categories.where((c) => c.id == picked).firstOrNull;
-    final (:failure, :category) = newName != null
-        ? await list.setFoodNewCategory(food.id, newName)
-        : (
-            failure: await list.setFoodCategory(food.id, chosen),
-            category: chosen,
-          );
+    final outcome = await showEditItemSheet(context, row, name: name);
+    if (outcome == null) return;
     _show(
       messenger,
-      (context) => failure == null
-          ? context.l10n.shoppingCategorySet(
-              name,
-              category?.name ?? context.l10n.shoppingUncategorized,
-            )
-          : context.l10n.shoppingCategoryFailed(
-              name,
-              failureMessage(context, failure),
-            ),
-      failed: failure != null,
+      (context) => switch (outcome) {
+        ShoppingItemOutcome.saved => context.l10n.shoppingEdited(name),
+        ShoppingItemOutcome.unchanged => context.l10n.shoppingEditNothing(name),
+        ShoppingItemOutcome.checkedOff => context.l10n.shoppingEditChecked(
+          name,
+        ),
+      },
+      failed: outcome == ShoppingItemOutcome.checkedOff,
     );
-  }
-
-  /// Asks for a new name for [row], shown as [name], and renames its
-  /// entries for the household.
-  ///
-  /// The food's own name or plural in another case is no new name: Tandoor
-  /// would find the same food, and only renaming the food itself, in every
-  /// recipe, could change how it is written.
-  Future<void> _rename(
-    ScaffoldMessengerState messenger,
-    ShoppingListRow row,
-    String name,
-  ) async {
-    final food = row.food;
-    final groupText = _groupText(context.l10n);
-    final newName = await askShoppingItemName(context, initial: food.name);
-    if (newName == null || !mounted) return;
-    final wanted = newName.toLowerCase();
-    if (wanted == food.name.toLowerCase() ||
-        wanted == food.pluralName?.toLowerCase()) {
-      if (newName != food.name) {
-        _show(messenger, (context) => context.l10n.shoppingRenameNothing(name));
-      }
-      return;
-    }
-    if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-      return;
-    }
-    final list = ref.read(shoppingListProvider.notifier);
-    // The item as it is now, in every unit, so it doesn't end up under two
-    // names: while the dialog was open, someone may have ticked entries off
-    // (checked ones are not renamed), deleted them, or added some.
-    final now = [
-      for (final section
-          in ref.read(shoppingGroupsProvider).value?.sections ??
-              const <ShoppingListSection>[])
-        for (final other in section.rows)
-          if (other.food.id == food.id) ...other.entryIds,
-    ];
-    final current = list.entriesOf({...row.entryIds, ...now});
-    final entries = [
-      for (final entry in current)
-        if (!entry.checked) entry,
-    ];
-    if (entries.isEmpty) {
-      _show(
-        messenger,
-        (context) => current.isEmpty
-            ? context.l10n.shoppingRenameFailed(
-                name,
-                failureMessage(context, const NotFoundFailure()),
-              )
-            : context.l10n.shoppingRenameChecked(name),
-        failed: true,
-      );
-      return;
-    }
-    // A name the space doesn't have yet becomes a shopping item; then
-    // Tandoor finds that food by name when the entries are moved.
-    final Food target;
-    try {
-      target = await ref
-          .read(shoppingItemsProvider)
-          .foodFor(
-            newName,
-            groupText: groupText,
-            category: food.category?.name,
-          );
-    } on Object catch (error, stack) {
-      if (error is! Failure) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'shopping',
-          ),
-        );
-      }
-      final failure = error is Failure ? error : ServerFailure(cause: error);
-      _show(
-        messenger,
-        (context) => context.l10n.shoppingRenameFailed(
-          name,
-          failureMessage(context, failure),
-        ),
-        failed: true,
-      );
-      return;
-    }
-    final (:failure, :renamed) = await list.rename(entries, target.name);
-    if (failure != null) {
-      _show(
-        messenger,
-        (context) => context.l10n.shoppingRenameFailed(
-          name,
-          failureMessage(context, failure),
-        ),
-        failed: true,
-      );
-      return;
-    }
-    if (renamed.isEmpty) {
-      // Tandoor found the food it already had, or someone ticked it off
-      // just now.
-      _show(messenger, (context) => context.l10n.shoppingRenameNothing(name));
-      return;
-    }
-    // The food Tandoor found may be written differently from what was typed.
-    final newFood = renamed.first.food.name;
-    _show(messenger, (context) => context.l10n.shoppingRenamed(name, newFood));
   }
 
   /// Puts deleted [entries] back; [failed] says why it didn't work.
@@ -976,20 +816,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   }
 }
 
-enum _RowAction { rename, category, onHand, delete, notFood }
-
-/// The choices of the category picker that aren't a category: category ids
-/// start at 1.
-const _noCategory = 0;
-const _newCategory = -1;
-
-/// The shopping items group's name and description, if it has to be
-/// created, in the app's language.
-ShoppingItemsGroupText _groupText(AppLocalizations l10n) => (
-  name: l10n.shoppingItemsGroupName,
-  takenName: l10n.shoppingItemsGroupNameTaken,
-  description: l10n.shoppingItemsGroupDescription,
-);
+enum _RowAction { edit, onHand, delete, notFood }
 
 /// Whether [row] has a check state that waits to be sent.
 bool _isPending(ShoppingListRow row, Set<int> pendingIds) =>
