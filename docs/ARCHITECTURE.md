@@ -466,6 +466,13 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
 - "Cooked recently by household members" cannot be exact: normal users cannot list their household. The rule
   provider uses cook logs from **everyone in the space** and labels them by name ("Anna hat das letzte Woche
   gekocht"), for space admins too: no narrowing to the household (decided 2026-11-26).
+- **Order of the start screen:** greeting, search bar, today's planned meal, "Eure Bücher" (the first 3 books, each
+  with up to 4 pictures of its recipes), suggestions with the seasonal hint, "Was andere kochen". Everything loads at
+  once, but a section shows only when those above it have their final height, so nothing moves.
+- **Search bar:** a button on the start screen that turns into the field of the search tab
+  (`features/search/search_handoff.dart`). The two are tabs, not routes, so there is no `Hero`: the tab changes at once
+  and the new bar is drawn from the old one's place to its own. The search tab is built ahead (`preload`), as iOS opens
+  the keyboard only if the field gets the focus within the tap. Going back reverses it; reduced motion skips it.
 - **Start screen:** "Vorschläge für dich" shows the first 10 suggestions as cards (image, name, first reason);
   "Mehr" opens `/recommendations` with all 20 and every reason. `recommendationsProvider(day)` (keepAlive, by day)
   computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same

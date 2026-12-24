@@ -10,7 +10,6 @@ import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../domain/models/recommendation.dart';
 import '../../l10n/l10n.dart';
-import '../common/failure_view.dart';
 import '../common/recipe_image.dart';
 import '../recipe/recipe_screen.dart';
 import '../recommendations/reason_text.dart';
@@ -20,6 +19,7 @@ import '../recommendations/seasonal_keyword_providers.dart';
 import '../recommendations/shown_recorder.dart';
 import '../recommendations/suggestion_actions.dart';
 import '../settings/settings_screen.dart';
+import 'home_section.dart';
 
 /// "Vorschläge für dich" on the start screen: what to cook next, each with
 /// the first reason why, in a row of cards that scrolls sideways, and "Mehr"
@@ -30,18 +30,29 @@ import '../settings/settings_screen.dart';
 /// line saying so. Without seasonal keywords a hint offers to set them up,
 /// until the user dismisses it.
 class RecommendationSection extends ConsumerWidget {
-  const RecommendationSection({super.key, required this.today});
+  const RecommendationSection({
+    super.key,
+    required this.today,
+    required this.side,
+  });
 
   final CalendarDay today;
+
+  /// The space left and right of the section's content; the cards scroll
+  /// through it to the edges of the screen.
+  final double side;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
     if (ref.watch(isOfflineProvider)) {
-      return Text(
-        l10n.homeSuggestionsOffline,
-        style: t.caption.copyWith(color: t.inkMuted),
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Text(
+          l10n.homeSuggestionsOffline,
+          style: t.caption.copyWith(color: t.inkMuted),
+        ),
       );
     }
 
@@ -50,19 +61,40 @@ class RecommendationSection extends ConsumerWidget {
     final showHint =
         mapping != null &&
         mapping.isEmpty &&
-        !ref.watch(seasonalHintDismissedProvider);
+        !ref.watch(seasonalHintDismissedProvider) &&
+        // Not before the cards above it, which would move it.
+        (suggestions.hasValue || suggestions.hasError);
 
     final Widget body = switch (suggestions) {
       AsyncData(:final value) when value.isEmpty => const SizedBox.shrink(),
-      AsyncData(:final value) => _Cards(
-        recommendations: value.take(homeRecommendationCount).toList(),
-        today: today,
+      AsyncData(:final value) => HomeCarousel(
+        side: side,
+        children: [
+          for (final recommendation in value.take(homeRecommendationCount))
+            ShownRecorder(
+              recipeId: recommendation.recipe.id,
+              day: today,
+              child: _SuggestionCard(
+                recommendation: recommendation,
+                today: today,
+              ),
+            ),
+        ],
       ),
-      AsyncError(:final error) => _Failed(
-        error: error,
-        onRetry: () => ref.invalidate(recommendationsProvider(today)),
+      AsyncError(:final error) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: HomeSectionFailure(
+          message: l10n.homeSuggestionsFailed,
+          error: error,
+          onRetry: () => ref.invalidate(recommendationsProvider(today)),
+        ),
       ),
-      _ => const _Placeholders(),
+      _ => ExcludeSemantics(
+        child: HomeCarousel(
+          side: side,
+          children: [for (var i = 0; i < 2; i++) const _Placeholder()],
+        ),
+      ),
     };
     final hasSuggestions = switch (suggestions) {
       AsyncData(:final value) => value.isNotEmpty,
@@ -73,88 +105,44 @@ class RecommendationSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hasSuggestions) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.homeSuggestions,
-                    style: t.titleS.copyWith(color: t.ink),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: HomeSectionHeader(
+              title: l10n.homeSuggestions,
+              actions: [
+                if (suggestions.hasValue)
+                  RoundIconButton(
+                    icon: Icons.shuffle_rounded,
+                    label: l10n.suggestionsOther,
+                    onPressed: suggestions.isLoading
+                        ? null
+                        : () => ref
+                              .read(recommendationRoundProvider(today).notifier)
+                              .next(),
                   ),
-                ),
-              ),
-              if (suggestions.hasValue)
-                RoundIconButton(
-                  icon: Icons.shuffle_rounded,
-                  label: l10n.suggestionsOther,
-                  onPressed: suggestions.isLoading
-                      ? null
-                      : () => ref
-                            .read(recommendationRoundProvider(today).notifier)
-                            .next(),
-                ),
-              if (suggestions.hasValue)
-                TextButton(
-                  onPressed: () => unawaited(context.push(recommendationsPath)),
-                  child: Text(
-                    l10n.homeSuggestionsMore,
-                    style: t.label.copyWith(color: t.sage),
+                if (suggestions.hasValue)
+                  TextButton(
+                    onPressed: () =>
+                        unawaited(context.push(recommendationsPath)),
+                    child: Text(
+                      l10n.homeSuggestionsMore,
+                      style: t.label.copyWith(color: t.sage),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           SizedBox(height: t.space2),
           body,
         ],
         if (showHint) ...[
           if (hasSuggestions) SizedBox(height: t.space4),
-          const _SeasonalHint(),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: const _SeasonalHint(),
+          ),
         ],
       ],
-    );
-  }
-}
-
-/// The recommendations as cards in a row that scrolls sideways.
-class _Cards extends StatelessWidget {
-  const _Cards({required this.recommendations, required this.today});
-
-  final List<Recommendation> recommendations;
-  final CalendarDay today;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Part of the next card shows, so it is clear that the row scrolls.
-        final width = constraints.maxWidth * 0.62;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, recommendation) in recommendations.indexed) ...[
-                  if (i > 0) SizedBox(width: t.space3),
-                  SizedBox(
-                    width: width,
-                    child: ShownRecorder(
-                      recipeId: recommendation.recipe.id,
-                      day: today,
-                      child: _SuggestionCard(
-                        recommendation: recommendation,
-                        today: today,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -248,65 +236,19 @@ class _SuggestionCard extends StatelessWidget {
   }
 }
 
-/// Grey-green boxes where the cards will be, while they load.
-class _Placeholders extends StatelessWidget {
-  const _Placeholders();
+/// A grey-green box where a card will be, while they load.
+class _Placeholder extends StatelessWidget {
+  const _Placeholder();
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth * 0.62;
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const NeverScrollableScrollPhysics(),
-            child: Row(
-              children: [
-                for (var i = 0; i < 2; i++) ...[
-                  if (i > 0) SizedBox(width: t.space3),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: t.sageSoft,
-                      borderRadius: BorderRadius.circular(t.radiusL),
-                    ),
-                    child: SizedBox(width: width, height: width * 0.9),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.sageSoft,
+        borderRadius: BorderRadius.circular(t.radiusL),
       ),
-    );
-  }
-}
-
-/// The suggestions could not be loaded; the start screen goes on without.
-class _Failed extends StatelessWidget {
-  const _Failed({required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            '${l10n.homeSuggestionsFailed} ${failureMessage(context, error)}',
-            style: t.caption.copyWith(color: t.inkMuted),
-          ),
-        ),
-        TextButton(
-          onPressed: onRetry,
-          child: Text(l10n.retry, style: t.label.copyWith(color: t.sage)),
-        ),
-      ],
+      child: const AspectRatio(aspectRatio: 10 / 9),
     );
   }
 }

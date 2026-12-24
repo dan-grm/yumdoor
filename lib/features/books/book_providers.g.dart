@@ -194,6 +194,99 @@ final class BookRecipeCountFamily extends $Family
   String toString() => r'bookRecipeCountProvider';
 }
 
+/// Pictures of the first recipes of [book] that have one, up to
+/// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+/// from its offline copy, too.
+
+@ProviderFor(bookCovers)
+final bookCoversProvider = BookCoversFamily._();
+
+/// Pictures of the first recipes of [book] that have one, up to
+/// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+/// from its offline copy, too.
+
+final class BookCoversProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Uri>>,
+          List<Uri>,
+          FutureOr<List<Uri>>
+        >
+    with $FutureModifier<List<Uri>>, $FutureProvider<List<Uri>> {
+  /// Pictures of the first recipes of [book] that have one, up to
+  /// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+  /// from its offline copy, too.
+  BookCoversProvider._({
+    required BookCoversFamily super.from,
+    required RecipeBook super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'bookCoversProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookCoversHash();
+
+  @override
+  String toString() {
+    return r'bookCoversProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Uri>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Uri>> create(Ref ref) {
+    final argument = this.argument as RecipeBook;
+    return bookCovers(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookCoversProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookCoversHash() => r'5a096f3e07b6b5be8a9eafaab877d4b8edee335b';
+
+/// Pictures of the first recipes of [book] that have one, up to
+/// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+/// from its offline copy, too.
+
+final class BookCoversFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<Uri>>, RecipeBook> {
+  BookCoversFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'bookCoversProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Pictures of the first recipes of [book] that have one, up to
+  /// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+  /// from its offline copy, too.
+
+  BookCoversProvider call(RecipeBook book) =>
+      BookCoversProvider._(argument: book, from: this);
+
+  @override
+  String toString() => r'bookCoversProvider';
+}
+
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved
 /// search finds (by name) that weren't added.

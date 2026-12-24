@@ -500,6 +500,7 @@ class _RecipeMenu extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     void reload() => container
       ..invalidate(bookRecipesProvider)
+      ..invalidate(bookCoversProvider)
       ..invalidate(bookRecipeCountProvider);
 
     void say(String Function(BuildContext) text, {SnackBarAction? action}) {

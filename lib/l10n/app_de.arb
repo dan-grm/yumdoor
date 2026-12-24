@@ -3243,6 +3243,26 @@
   "@settingsSeasonalCopyApply": {
     "description": "Button that copies the keywords to the chosen months."
   },
+  "homeSearch": "Rezepte suchen",
+  "@homeSearch": {
+    "description": "Text in the search bar on the start screen, which opens the search."
+  },
+  "homeBooks": "Eure Bücher",
+  "@homeBooks": {
+    "description": "Title of the section with recipe books on the start screen."
+  },
+  "homeBooksAll": "Alle ansehen",
+  "@homeBooksAll": {
+    "description": "Opens the books tab from the start screen."
+  },
+  "homeBooksEmpty": "Noch keine Kochbücher. Sammelt eure Rezepte in einem Buch.",
+  "@homeBooksEmpty": {
+    "description": "Shown on the start screen instead of books while there are none, above a button to add one."
+  },
+  "homeBooksFailed": "Bücher konnten nicht geladen werden.",
+  "@homeBooksFailed": {
+    "description": "Shown on the start screen when the books failed to load, followed by the reason."
+  },
   "homeSuggestions": "Vorschläge für dich",
   "@homeSuggestions": {
     "description": "Heading of the recommendations section on the start screen."

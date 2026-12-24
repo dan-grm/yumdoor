@@ -256,6 +256,7 @@ void main() {
 
       expect(find.textContaining('Sag uns in den Einstellungen'), findsOne);
       await tester.ensureVisible(find.text('Saison einrichten'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Saison einrichten'));
       await tester.pumpAndSettle();
 
@@ -266,6 +267,7 @@ void main() {
       await pumpHome(tester);
 
       await tester.ensureVisible(find.byTooltip('Hinweis schließen'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Hinweis schließen'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Sag uns in den Einstellungen'), findsNothing);

@@ -17,6 +17,7 @@ class SearchField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.autofocus = false,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -32,15 +33,12 @@ class SearchField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(t.radiusFull),
-      borderSide: BorderSide(color: color, width: _borderWidth),
-    );
-    final iconSize = t.titleS.fontSize! + t.space1;
+    final iconSize = _iconSize(t);
 
     return Semantics(
       label: label,
@@ -48,30 +46,16 @@ class SearchField extends StatelessWidget {
       child: TextField(
         controller: controller,
         autofocus: autofocus,
+        focusNode: focusNode,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.search,
         style: t.bodyL.copyWith(color: t.ink),
         cursorColor: t.sage,
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: t.bodyL.copyWith(color: t.inkMuted),
-          filled: true,
-          fillColor: t.surface,
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: t.space4,
-            vertical: t.space3,
-          ),
-          prefixIcon: Padding(
-            padding: EdgeInsets.only(left: t.space4, right: t.space2),
-            child: Icon(
-              Icons.search_rounded,
-              size: iconSize,
-              color: t.inkMuted,
-            ),
-          ),
-          prefixIconConstraints: BoxConstraints(minHeight: t.sizeTouch),
-          suffixIcon: ValueListenableBuilder(
+        decoration: _decoration(
+          context,
+          hint: hint,
+          suffix: ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
@@ -85,10 +69,95 @@ class SearchField extends StatelessWidget {
                     },
                   ),
           ),
-          enabledBorder: border(t.controlBorder),
-          focusedBorder: border(t.sage),
         ),
       ),
     );
   }
+}
+
+/// Looks like an empty [SearchField], but is a button that opens the search.
+class SearchBarButton extends StatefulWidget {
+  const SearchBarButton({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.onPressed,
+  });
+
+  /// The accessible name.
+  final String label;
+  final String hint;
+  final VoidCallback onPressed;
+
+  @override
+  State<SearchBarButton> createState() => _SearchBarButtonState();
+}
+
+class _SearchBarButtonState extends State<SearchBarButton> {
+  /// Whether it has the keyboard focus.
+  var _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Semantics(
+      container: true,
+      button: true,
+      focusable: true,
+      focused: _focused,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: widget.onPressed,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          customBorder: const StadiumBorder(),
+          child: InputDecorator(
+            decoration: _decoration(
+              context,
+              hint: widget.hint,
+              suffix: const SizedBox.shrink(),
+            ),
+            isEmpty: true,
+            isFocused: _focused,
+            child: Text('', style: t.bodyL),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+double _iconSize(YumdoorTokens t) => t.titleS.fontSize! + t.space1;
+
+InputDecoration _decoration(
+  BuildContext context, {
+  required String hint,
+  required Widget suffix,
+}) {
+  final t = context.tokens;
+  OutlineInputBorder border(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(t.radiusFull),
+    borderSide: BorderSide(color: color, width: _borderWidth),
+  );
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: t.bodyL.copyWith(color: t.inkMuted),
+    filled: true,
+    fillColor: t.surface,
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: t.space4,
+      vertical: t.space3,
+    ),
+    prefixIcon: Padding(
+      padding: EdgeInsets.only(left: t.space4, right: t.space2),
+      child: Icon(Icons.search_rounded, size: _iconSize(t), color: t.inkMuted),
+    ),
+    prefixIconConstraints: BoxConstraints(minHeight: t.sizeTouch),
+    suffixIcon: suffix,
+    enabledBorder: border(t.controlBorder),
+    focusedBorder: border(t.sage),
+  );
 }

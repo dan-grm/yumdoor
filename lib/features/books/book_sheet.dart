@@ -129,6 +129,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
       }
       container
         ..invalidate(bookRecipesProvider)
+        ..invalidate(bookCoversProvider)
         ..invalidate(bookRecipeCountProvider);
       if (mounted) {
         setState(
@@ -173,6 +174,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     container
       ..invalidate(booksProvider)
       ..invalidate(bookRecipesProvider)
+      ..invalidate(bookCoversProvider)
       ..invalidate(bookRecipeCountProvider);
     onCreated?.call(book);
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {

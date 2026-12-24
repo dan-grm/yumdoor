@@ -48,6 +48,31 @@ Future<int> bookRecipeCount(Ref ref, RecipeBook book) async {
   return count.count;
 }
 
+/// How many pictures [bookCovers] gives at most.
+const bookCoverCount = 4;
+
+/// Pictures of the first recipes of [book] that have one, up to
+/// [bookCoverCount]. Reads the pages the book's screen reads, so they come
+/// from its offline copy, too.
+@Riverpod(retry: _noRetry)
+Future<List<Uri>> bookCovers(Ref ref, RecipeBook book) async {
+  final repository = ref.watch(bookRepositoryProvider);
+  final images = <Uri>{};
+  Future<void> add(Future<ResultPage<RecipeSummary>> page) async {
+    final recipes = await reloadOnline(ref, page);
+    if (recipes.cachedAt != null) {
+      reloadWhenOnline(ref, retryAfterTimeout: false);
+    }
+    images.addAll([for (final recipe in recipes.items) ?recipe.image]);
+  }
+
+  await add(repository.addedRecipes(book.id, pageSize: searchPageSize));
+  if (images.length < bookCoverCount && book.isDynamic) {
+    await add(repository.foundRecipes(book.id, pageSize: searchPageSize));
+  }
+  return images.take(bookCoverCount).toList();
+}
+
 /// The recipes of a book loaded so far.
 class BookRecipesState {
   const BookRecipesState({
