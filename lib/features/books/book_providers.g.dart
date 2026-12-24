@@ -259,7 +259,7 @@ final class BookCoversProvider
   }
 }
 
-String _$bookCoversHash() => r'5a096f3e07b6b5be8a9eafaab877d4b8edee335b';
+String _$bookCoversHash() => r'42efa7e7430a9378f0a95a9094521dda84fc824d';
 
 /// Pictures of the first recipes of [book] that have one, up to
 /// [bookCoverCount]. Reads the pages the book's screen reads, so they come

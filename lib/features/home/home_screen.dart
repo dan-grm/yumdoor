@@ -31,6 +31,7 @@ import '../recommendations/recommendation_providers.dart';
 import '../search/search_handoff.dart';
 import '../search/search_location.dart';
 import '../settings/settings_screen.dart';
+import '../shell/app_shell.dart';
 import 'home_providers.dart';
 import 'activity_section.dart';
 import 'books_section.dart';
@@ -61,6 +62,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Whether the tab was shown at the last change of dependencies.
   bool? _shown;
+
+  /// Whether the activity section has been shown. It then stays, also while
+  /// suggestions load for the first time after a start offline.
+  var _activityShown = false;
 
   @override
   void initState() {
@@ -154,7 +159,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     bool settled(AsyncValue<Object?> value) => value.hasValue || value.hasError;
     final showBooks = settled(plans);
     final showSuggestions = settled(ref.watch(booksProvider)) && showBooks;
-    final showActivity =
+    ref.watch(othersActivityProvider);
+    final showActivity = _activityShown |=
         (ref.watch(isOfflineProvider) ||
             settled(ref.watch(recommendationsProvider(today)))) &&
         showSuggestions;
@@ -229,10 +235,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// Opens the search tab with the keyboard, the bar moving there.
+  /// Opens the search tab as the user left it, with the keyboard, the bar
+  /// moving there.
   void _openSearch() {
     SearchHandoff.maybeOf(context)?.toSearch();
-    context.go(searchPath);
+    if (StatefulNavigationShell.maybeOf(context) case final shell?) {
+      shell.goBranch(searchBranch);
+    } else {
+      context.go(searchPath);
+    }
   }
 
   List<Widget> _today(TodaysMeals? meals, CalendarDay today) {

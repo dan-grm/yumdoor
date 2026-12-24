@@ -68,7 +68,15 @@ Future<List<Uri>> bookCovers(Ref ref, RecipeBook book) async {
 
   await add(repository.addedRecipes(book.id, pageSize: searchPageSize));
   if (images.length < bookCoverCount && book.isDynamic) {
-    await add(repository.foundRecipes(book.id, pageSize: searchPageSize));
+    try {
+      await add(repository.foundRecipes(book.id, pageSize: searchPageSize));
+    } on Failure catch (failure) {
+      // Better some pictures than none.
+      if (images.isEmpty) rethrow;
+      if (failure is OfflineFailure) {
+        reloadWhenOnline(ref, retryAfterTimeout: false);
+      }
+    }
   }
   return images.take(bookCoverCount).toList();
 }

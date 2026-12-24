@@ -108,6 +108,21 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
+  testWidgets('continues the search the user left', (tester) async {
+    final router = await pumpHome(tester);
+    router.go('/search?q=Linsen&keywords=3');
+    await tester.pumpAndSettle();
+    final left = router.state.uri.toString();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/');
+
+    await tester.tap(bar);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), left);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('moves back with the history of the browser, too', (
     tester,
   ) async {

@@ -7,6 +7,7 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
+import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/common/recipe_image.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
@@ -102,6 +103,19 @@ void main() {
     ];
     // Four of the first book, one of the second.
     expect(urls, ['1.jpg', '3.jpg', '4.jpg', '5.jpg', '1.jpg']);
+  });
+
+  testWidgets('keeps the pictures of added recipes if the search fails', (
+    tester,
+  ) async {
+    books.list[1] = books.list[1].copyWith(
+      savedSearch: const SavedFilter(id: 7, name: 'Schnell'),
+    );
+    books.foundFailure = const OfflineFailure();
+    await pumpHome(tester);
+
+    // Four of the first book, one of the second.
+    expect(find.byType(RecipeImage), findsNWidgets(5));
   });
 
   testWidgets('the whole card opens the book, back returns', (tester) async {

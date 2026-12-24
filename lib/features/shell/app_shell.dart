@@ -25,6 +25,9 @@ const shoppingPath = '/shopping';
 /// The path of the recipe books tab.
 const booksPath = '/books';
 
+/// The place of the search among the tabs.
+const searchBranch = 1;
+
 /// One tab of the main navigation.
 typedef _Tab = ({IconData icon, IconData selectedIcon, String label});
 
@@ -62,7 +65,7 @@ class AppShell extends ConsumerWidget {
       child: SearchHandoffScope(
         current: switch (shell.currentIndex) {
           0 => SearchBarPlace.home,
-          1 => SearchBarPlace.search,
+          searchBranch => SearchBarPlace.search,
           _ => null,
         },
         child: Builder(builder: _navigation),

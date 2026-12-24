@@ -145,8 +145,9 @@ class BookCache {
 
   /// Stores [result] as page [page] of [pageSize] recipes of the book
   /// [bookId], read from the server just now. Pages after [maxPages] aren't
-  /// stored. A first page drops the later pages stored for the book: they
-  /// were read before it and may no longer follow it.
+  /// stored. A first page with other recipes than the stored one drops the
+  /// later pages stored for the book: they were read before it and may no
+  /// longer follow it.
   Future<void> putPage(
     int bookId,
     BookPageKind kind,
@@ -158,7 +159,7 @@ class BookCache {
     if (page > maxPages) return Future.value();
     return _db.transaction(() async {
       if (_db.clears != epoch) return;
-      if (page == 1) {
+      if (page == 1 && !await _sameFirstPage(bookId, kind, result, pageSize)) {
         await (_db.delete(
               _db.cachedBookPages,
             )..where((r) => r.bookId.equals(bookId) & r.kind.equals(kind.name)))
@@ -181,6 +182,21 @@ class BookCache {
             ),
           );
     });
+  }
+
+  /// Whether [result] has the recipes of the stored first page, in the same
+  /// order, and the book as many as then.
+  Future<bool> _sameFirstPage(
+    int bookId,
+    BookPageKind kind,
+    ResultPage<RecipeSummary> result,
+    int pageSize,
+  ) async {
+    final stored = await page(bookId, kind, page: 1, pageSize: pageSize);
+    return stored != null &&
+        stored.totalCount == result.totalCount &&
+        stored.items.map((r) => r.id).join(',') ==
+            result.items.map((r) => r.id).join(',');
   }
 
   /// The stored page [page] of [pageSize] recipes of the book [bookId], with
