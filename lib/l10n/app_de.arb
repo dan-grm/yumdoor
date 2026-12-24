@@ -1193,6 +1193,67 @@
   "@searchNewRecipe": {
     "description": "Button on the search screen that opens the editor for a new recipe."
   },
+  "newRecipeCreate": "Neu erstellen",
+  "@newRecipeCreate": {
+    "description": "Choice when adding a recipe: write it in the editor."
+  },
+  "newRecipeImport": "Aus JSON-LD importieren",
+  "@newRecipeImport": {
+    "description": "Choice when adding a recipe: paste its JSON-LD (schema.org Recipe)."
+  },
+  "importTitle": "Rezept importieren",
+  "@importTitle": {
+    "description": "Title of the screen that imports a recipe from JSON-LD."
+  },
+  "importIntro": "Füge das JSON-LD eines Rezepts ein (schema.org „Recipe“). Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor. Ein Foto wird nicht übernommen.",
+  "@importIntro": {
+    "description": "Explains the import screen."
+  },
+  "importFieldLabel": "JSON-LD",
+  "@importFieldLabel": {
+    "description": "Label of the field for the pasted JSON-LD."
+  },
+  "importFieldHint": "Hier einfügen",
+  "@importFieldHint": {
+    "description": "Hint in the field for the pasted JSON-LD."
+  },
+  "importAction": "Importieren",
+  "@importAction": {
+    "description": "Button that reads the pasted JSON-LD and opens the editor with it."
+  },
+  "importing": "Importiert …",
+  "@importing": {
+    "description": "The import button while importing."
+  },
+  "importInvalidJson": "Das ist kein gültiges JSON. Kopiere den ganzen Text, von der ersten bis zur letzten Klammer.",
+  "@importInvalidJson": {
+    "description": "Error on the import screen when the text is no JSON."
+  },
+  "importNoRecipe": "In diesem JSON steckt kein Rezept (schema.org „Recipe“).",
+  "@importNoRecipe": {
+    "description": "Error on the import screen when the JSON has no recipe."
+  },
+  "importFailed": "Nicht importiert. {reason}",
+  "@importFailed": {
+    "description": "Error on the import screen when a request failed; reason is an error message.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "importReplaceTitle": "Entwurf ersetzen?",
+  "@importReplaceTitle": {
+    "description": "Title of the question whether an import replaces the unsaved draft of another new recipe."
+  },
+  "importReplaceBody": "Du hast noch einen ungespeicherten Entwurf für ein neues Rezept. Der Import ersetzt ihn.",
+  "@importReplaceBody": {
+    "description": "Body of that question."
+  },
+  "importReplace": "Ersetzen",
+  "@importReplace": {
+    "description": "Confirms that the import replaces the draft."
+  },
   "editorCancel": "Abbrechen",
   "@editorCancel": {
     "description": "Leaves the recipe editor without saving."

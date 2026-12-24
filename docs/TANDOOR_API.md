@@ -748,7 +748,10 @@ keywords for books.
 (`IngredientParserView`, `cookbook/views/api.py:3319`; the parser is `cookbook/helper/ingredient_parser.py`).
 Tandoor's own editor uses it for its "paste ingredients" dialog (`vue3/src/components/inputs/StepEditor.vue`),
 and so does Yumdoor's recipe editor. The shopping list's "Artikel hinzufügen" does not: a multi-word item such as
-`4,0 Burger Patties, …` became unit "Burger" + food "Patties" and left a bogus unit in the space.
+`4,0 Burger Patties, …` became unit "Burger" + food "Patties" and left a bogus unit in the space. Neither does the
+JSON-LD import, which must not write anything before the user saves: it splits the lines in the app and only looks
+foods, units and keywords up (`lib/domain/services/recipe_importer.dart`, `ingredient_line.dart`). `GET /api/food/`
+doesn't search plural names, so it searches without a plural ending ("Karott" for "Karotten").
 Verified on 2.6.15:
 
 - **Request:** `{"ingredient": "<line>"}` and/or `{"ingredients": ["<line>", …]}` (both optional). Lines are sent

@@ -209,6 +209,27 @@
   "searchSavedNameConflict": "Not saved. The name may already exist in Tandoor – try another one.",
   "searchPickTitle": "Recipe for {day}",
   "searchNewRecipe": "New recipe",
+  "newRecipeCreate": "Create new",
+  "newRecipeImport": "Import from JSON-LD",
+  "importTitle": "Import recipe",
+  "importIntro": "Paste the JSON-LD of a recipe (schema.org “Recipe”). You can then check and change everything; it is only saved from the editor. Photos are not imported.",
+  "importFieldLabel": "JSON-LD",
+  "importFieldHint": "Paste it here",
+  "importAction": "Import",
+  "importing": "Importing …",
+  "importInvalidJson": "This is not valid JSON. Copy the whole text, from the first to the last bracket.",
+  "importNoRecipe": "There is no recipe (schema.org “Recipe”) in this JSON.",
+  "importFailed": "Not imported. {reason}",
+  "@importFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "importReplaceTitle": "Replace draft?",
+  "importReplaceBody": "You still have an unsaved draft of a new recipe. The import replaces it.",
+  "importReplace": "Replace",
   "editorCancel": "Cancel",
   "editorSave": "Save",
   "editorSaving": "Saving …",

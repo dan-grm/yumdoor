@@ -872,6 +872,54 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchNewRecipe => 'Neues Rezept';
 
   @override
+  String get newRecipeCreate => 'Neu erstellen';
+
+  @override
+  String get newRecipeImport => 'Aus JSON-LD importieren';
+
+  @override
+  String get importTitle => 'Rezept importieren';
+
+  @override
+  String get importIntro =>
+      'Füge das JSON-LD eines Rezepts ein (schema.org „Recipe“). Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor. Ein Foto wird nicht übernommen.';
+
+  @override
+  String get importFieldLabel => 'JSON-LD';
+
+  @override
+  String get importFieldHint => 'Hier einfügen';
+
+  @override
+  String get importAction => 'Importieren';
+
+  @override
+  String get importing => 'Importiert …';
+
+  @override
+  String get importInvalidJson =>
+      'Das ist kein gültiges JSON. Kopiere den ganzen Text, von der ersten bis zur letzten Klammer.';
+
+  @override
+  String get importNoRecipe =>
+      'In diesem JSON steckt kein Rezept (schema.org „Recipe“).';
+
+  @override
+  String importFailed(String reason) {
+    return 'Nicht importiert. $reason';
+  }
+
+  @override
+  String get importReplaceTitle => 'Entwurf ersetzen?';
+
+  @override
+  String get importReplaceBody =>
+      'Du hast noch einen ungespeicherten Entwurf für ein neues Rezept. Der Import ersetzt ihn.';
+
+  @override
+  String get importReplace => 'Ersetzen';
+
+  @override
   String get editorCancel => 'Abbrechen';
 
   @override

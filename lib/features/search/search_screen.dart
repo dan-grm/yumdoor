@@ -20,7 +20,7 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
-import '../editor/editor_screen.dart';
+import '../editor/import_screen.dart';
 import '../planner/plan_sheet.dart';
 import '../planner/week_labels.dart';
 import '../recipe/recipe_meta.dart';
@@ -213,7 +213,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             icon: Icons.add_rounded,
                             label: l10n.searchNewRecipe,
                             onPressed: enabled
-                                ? () => context.push(newRecipeLocation)
+                                ? () => unawaited(addRecipe(context))
                                 : null,
                           ),
                         ),
