@@ -183,6 +183,14 @@ shows the origin and explains the constraint.
   the server is reachable. Its cache is named after the build (`version.json` plus a hash of all files); a new
   build installs a new worker, which deletes the old cache. It handles only files of the build and navigations under
   its scope; API requests and media are never touched, and offline data lives in Drift.
+- Loading screen: `web/loading.js` builds it before the first paint (logo, progress, text; styles in `index.html`) and
+  removes it with a 200 ms fade at Flutter's `flutter-first-frame`. The percentage counts the files that arrived
+  (`PerformanceObserver`, each with a fixed share); the browser doesn't tell how far a single file is, so in between
+  the bar creeps on, up to 99 %. With a service worker in control (a cached start) the content only appears after
+  500 ms. A script that fails to load or an unhandled rejection shows an error with a retry button; 20 s without a new
+  file shows the button, too, while loading goes on. Its colors and texts are copies of the tokens and the ARB files;
+  `test/web_loading_test.dart` compares them. What it loads is listed there by file name: check it when Flutter's
+  loader changes.
 - Local development has the same constraint. `flutter run -d chrome` serves on its own port (8081), so dev
   requests to Tandoor's paths (`/api/`, `/api-token-auth/`, `/openapi/`, `/media/`) are proxied to the local
   Tandoor by Flutter's `web_dev_config.yaml` proxy rules (Flutter 3.35+).
