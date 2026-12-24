@@ -22,7 +22,9 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <!-- The status bar takes the page's color (see #status-bar-tint below).
+    "black-translucent" would put the page under it, blurred by iOS 26+. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Yumdoor">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -31,8 +33,44 @@
 
   <title>Yumdoor</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Browser bars and Android's status bar. Kept in step with
+    --page-background below. Flutter adds and removes a tag of its own. -->
+  <meta name="theme-color" content="#faf6ee">
+
+  <style>
+    /* The token bg (docs/design/tokens.json). Once the app runs, PageBackground
+       (lib/platform/page_background) sets it to the theme in use. */
+    :root { --page-background: #faf6ee; }
+    @media (prefers-color-scheme: dark) { :root { --page-background: #161913; } }
+
+    html { background-color: var(--page-background); }
+
+    /* iOS 26+ colors the status bar after a fixed element at the top of the
+       page, and blurs the top of a home screen app that has none. It reads the
+       declared background-color of an element that is full width and more than
+       10px high, and that lies above everything else. Clipped to its (missing)
+       text, this one paints nothing over the app.
+       https://github.com/rexdotsh/ios-pwa-top-blur */
+    #status-bar-tint {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      z-index: 2147483647;
+      pointer-events: none;
+      background-color: var(--page-background);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  </style>
+  <!-- Not async: it must run before the first paint. -->
+  <script src="page_background.js"></script>
 </head>
 <body>
+  <div id="status-bar-tint" aria-hidden="true"></div>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

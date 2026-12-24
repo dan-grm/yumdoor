@@ -25,7 +25,7 @@ void main() {
     );
   });
 
-  test('the manifest colors are the light bg and sage tokens', () {
+  test('the manifest colors are the light bg token', () {
     final manifest =
         jsonDecode(File('web/manifest.json').readAsStringSync()) as Map;
     final tokens =
@@ -38,7 +38,7 @@ void main() {
     }
 
     expect(manifest['background_color'], light('bg'));
-    expect(manifest['theme_color'], light('sage'));
+    expect(manifest['theme_color'], light('bg'));
   });
 
   test('index.html keeps the base href placeholder for the entrypoint', () {

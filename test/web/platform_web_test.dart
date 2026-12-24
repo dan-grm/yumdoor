@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/platform/connectivity/connectivity_service.dart';
 import 'package:yumdoor/platform/link_opener/link_opener.dart';
 import 'package:yumdoor/platform/local_store/local_store.dart';
+import 'package:yumdoor/platform/page_background/page_background.dart';
 import 'package:yumdoor/platform/timers/alert_channels_web.dart';
 import 'package:yumdoor/platform/token_store/secure_storage_token_store.dart';
 import 'package:yumdoor/platform/wake_lock/wake_lock_service.dart';
+import 'package:web/web.dart' as web;
 
 import '../platform/contracts.dart';
 
@@ -30,6 +32,12 @@ void main() {
   });
 
   group('web LocalStore', () => localStoreContract(LocalStore.new));
+
+  test('web PageBackground sets the property index.html uses', () {
+    PageBackground().show(0xFF0A1B2C);
+    final root = web.document.documentElement! as web.HTMLElement;
+    expect(root.style.getPropertyValue('--page-background'), '#0a1b2c');
+  });
 
   group('web ConnectivityService', () {
     connectivityContract(ConnectivityService.new);

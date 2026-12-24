@@ -16,6 +16,7 @@ import 'fake_link_opener.dart';
 import 'fake_meal_plan_repository.dart';
 import 'fake_meal_type_repository.dart';
 import 'fake_offline_cache.dart';
+import 'fake_page_background.dart';
 import 'fake_recipe_repository.dart';
 import 'fake_saved_filter_repository.dart';
 import 'fake_server_repository.dart';
@@ -61,6 +62,7 @@ List<Override> appOverrides({
   TimerAlertService? timerAlerts,
   FakeLinkOpener? linkOpener,
   InMemoryLocalStore? localStore,
+  FakePageBackground? pageBackground,
   Uri? webOrigin,
 }) => [
   tokenStoreProvider.overrideWithValue(tokenStore ?? InMemoryTokenStore()),
@@ -108,5 +110,8 @@ List<Override> appOverrides({
   ),
   linkOpenerProvider.overrideWithValue(linkOpener ?? FakeLinkOpener()),
   localStoreProvider.overrideWithValue(localStore ?? InMemoryLocalStore()),
+  pageBackgroundProvider.overrideWithValue(
+    pageBackground ?? FakePageBackground(),
+  ),
   webOriginProvider.overrideWithValue(webOrigin),
 ];
