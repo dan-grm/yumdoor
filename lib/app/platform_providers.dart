@@ -6,6 +6,7 @@ import '../platform/csrf/csrf_token_source.dart';
 import '../platform/image_picker/image_picker_service.dart';
 import '../platform/link_opener/link_opener.dart';
 import '../platform/local_store/local_store.dart';
+import '../platform/page_background/page_background.dart';
 import '../platform/timers/timer_alert_service.dart';
 import '../platform/token_store/secure_storage_token_store.dart';
 import '../platform/token_store/token_store.dart';
@@ -55,6 +56,9 @@ ImagePickerService imagePickerService(Ref ref) {
 
 @Riverpod(keepAlive: true)
 LocalStore localStore(Ref ref) => LocalStore();
+
+@Riverpod(keepAlive: true)
+PageBackground pageBackground(Ref ref) => PageBackground();
 
 /// The current time; tests override it to move the clock.
 @Riverpod(keepAlive: true)

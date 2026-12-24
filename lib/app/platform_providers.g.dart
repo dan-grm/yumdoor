@@ -363,6 +363,47 @@ final class LocalStoreProvider
 
 String _$localStoreHash() => r'a74858d5c66d3e3c7055281e69c4b83c2e449a87';
 
+@ProviderFor(pageBackground)
+final pageBackgroundProvider = PageBackgroundProvider._();
+
+final class PageBackgroundProvider
+    extends $FunctionalProvider<PageBackground, PageBackground, PageBackground>
+    with $Provider<PageBackground> {
+  PageBackgroundProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pageBackgroundProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pageBackgroundHash();
+
+  @$internal
+  @override
+  $ProviderElement<PageBackground> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PageBackground create(Ref ref) {
+    return pageBackground(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PageBackground value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PageBackground>(value),
+    );
+  }
+}
+
+String _$pageBackgroundHash() => r'a96cc46adce15fcaeb5f5a2b91e53e12052213b5';
+
 /// The current time; tests override it to move the clock.
 
 @ProviderFor(clock)

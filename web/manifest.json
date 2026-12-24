@@ -6,7 +6,7 @@
     "scope": ".",
     "display": "standalone",
     "background_color": "#faf6ee",
-    "theme_color": "#4f6b3a",
+    "theme_color": "#faf6ee",
     "description": "A friendly client for self-hosted Tandoor Recipes.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
