@@ -50,17 +50,17 @@ final class ImportedDraftProvider
 
 String _$importedDraftHash() => r'2aeb44ac1581cff6c24528e34a9ccc4ed7aebf5d';
 
-/// Reads pasted recipes; without the shopping items among the foods.
+/// Reads recipes from elsewhere; without the shopping items among the foods.
 
 @ProviderFor(recipeImporter)
 final recipeImporterProvider = RecipeImporterProvider._();
 
-/// Reads pasted recipes; without the shopping items among the foods.
+/// Reads recipes from elsewhere; without the shopping items among the foods.
 
 final class RecipeImporterProvider
     extends $FunctionalProvider<RecipeImporter, RecipeImporter, RecipeImporter>
     with $Provider<RecipeImporter> {
-  /// Reads pasted recipes; without the shopping items among the foods.
+  /// Reads recipes from elsewhere; without the shopping items among the foods.
   RecipeImporterProvider._()
     : super(
         from: null,
@@ -94,7 +94,7 @@ final class RecipeImporterProvider
   }
 }
 
-String _$recipeImporterHash() => r'f95303f0f1b400a0db68e28726d7cb5dffd00462';
+String _$recipeImporterHash() => r'7302e30daa0c11f62cf362b49775631530a9615b';
 
 /// The recipe editor's state: the single source for all its tabs.
 ///
@@ -186,7 +186,7 @@ final class RecipeEditorProvider
   }
 }
 
-String _$recipeEditorHash() => r'838075ef070c3e4cd2f527e4f26c40917126ea47';
+String _$recipeEditorHash() => r'78e97e078e7722c3adcf75b396bd529f586da957';
 
 /// The recipe editor's state: the single source for all its tabs.
 ///

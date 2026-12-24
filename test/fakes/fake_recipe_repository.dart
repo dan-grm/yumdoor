@@ -174,6 +174,19 @@ class FakeRecipeRepository implements RecipeRepository {
   Future<Uri> uploadImage(int id, ImageUpload image) async =>
       (await _changeImage(id, image))!;
 
+  /// The images [importImage] was called with, by recipe.
+  final importedImages = <int, Uri>{};
+
+  @override
+  Future<Uri> importImage(int id, Uri url) async {
+    importedImages[id] = url;
+    if (failure ?? imageFailure case final failure?) throw failure;
+    final recipe = recipes[id] ?? (throw const NotFoundFailure());
+    final image = imageUrl(id, 0);
+    recipes[id] = recipe.copyWith(image: image);
+    return image;
+  }
+
   @override
   Future<void> removeImage(int id) => _changeImage(id, null);
 

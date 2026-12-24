@@ -8,6 +8,7 @@ import '../../domain/repositories/ingredient_parser.dart';
 import '../../domain/repositories/keyword_repository.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
 import '../../domain/repositories/meal_type_repository.dart';
+import '../../domain/repositories/recipe_page_reader.dart';
 import '../../domain/repositories/recipe_repository.dart';
 import '../../domain/repositories/saved_filter_repository.dart';
 import '../../domain/repositories/shopping_repository.dart';
@@ -35,6 +36,7 @@ import 'tandoor_keyword_repository.dart';
 import 'tandoor_meal_plan_repository.dart';
 import 'tandoor_meal_type_repository.dart';
 import 'current_user.dart';
+import 'tandoor_recipe_page_reader.dart';
 import 'tandoor_recipe_repository.dart';
 import 'tandoor_saved_filter_repository.dart';
 import 'tandoor_shopping_repository.dart';
@@ -118,6 +120,7 @@ class TandoorRepositories {
       keywords: TandoorKeywordRepository(apiClient),
       units: TandoorUnitRepository(apiClient),
       ingredientParser: TandoorIngredientParser(apiClient),
+      recipePages: TandoorRecipePageReader(dio),
       cookLogs: switch (cookLogCache) {
         final cache? => CachingCookLogRepository(cookLogs, cache),
         null => cookLogs,
@@ -158,6 +161,7 @@ class TandoorRepositories {
     required this.keywords,
     required this.units,
     required this.ingredientParser,
+    required this.recipePages,
     required this.cookLogs,
     required this.books,
     required this.users,
@@ -174,6 +178,7 @@ class TandoorRepositories {
   final KeywordRepository keywords;
   final UnitRepository units;
   final IngredientParser ingredientParser;
+  final RecipePageReader recipePages;
   final CookLogRepository cookLogs;
   final BookRepository books;
   final UserRepository users;

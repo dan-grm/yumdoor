@@ -1197,6 +1197,10 @@
   "@newRecipeCreate": {
     "description": "Choice when adding a recipe: write it in the editor."
   },
+  "newRecipeImportUrl": "Aus URL importieren",
+  "@newRecipeImportUrl": {
+    "description": "Option when adding a recipe: read it from a web page."
+  },
   "newRecipeImport": "Aus JSON-LD importieren",
   "@newRecipeImport": {
     "description": "Choice when adding a recipe: paste its JSON-LD (schema.org Recipe)."
@@ -1208,6 +1212,114 @@
   "importIntro": "Füge das JSON-LD eines Rezepts ein (schema.org „Recipe“). Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor. Ein Foto wird nicht übernommen.",
   "@importIntro": {
     "description": "Explains the import screen."
+  },
+  "importUrlTitle": "Aus URL importieren",
+  "@importUrlTitle": {
+    "description": "Title of the screen that imports a recipe from a web page."
+  },
+  "importUrlIntro": "Füge die Adresse der Rezeptseite ein. Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor.",
+  "@importUrlIntro": {
+    "description": "Text on the screen that imports a recipe from a web page."
+  },
+  "importUrlLabel": "URL",
+  "@importUrlLabel": {
+    "description": "Label of the field for the address of a recipe page."
+  },
+  "importUrlHint": "https://…",
+  "@importUrlHint": {
+    "description": "Example in the empty field for the address of a recipe page."
+  },
+  "importUrlClear": "URL löschen",
+  "@importUrlClear": {
+    "description": "Button that empties the field for the address of a recipe page."
+  },
+  "importUrlLoading": "Tandoor liest die Seite …",
+  "@importUrlLoading": {
+    "description": "Shown while the server reads a recipe page."
+  },
+  "importUrlInvalid": "Das ist keine Webadresse. Sie beginnt mit http:// oder https://.",
+  "@importUrlInvalid": {
+    "description": "Error at the field for the address of a recipe page."
+  },
+  "importUrlUnsupported": "YouTube-Links und geteilte Tandoor-Rezepte kann Yumdoor nicht importieren.",
+  "@importUrlUnsupported": {
+    "description": "Error at the field for the address of a recipe page."
+  },
+  "importUrlUnreachable": "Tandoor konnte die Seite nicht laden. Prüfe die Adresse. Manche Seiten lassen das Auslesen auch nicht zu.",
+  "@importUrlUnreachable": {
+    "description": "Error when importing a recipe from a web page."
+  },
+  "importUrlNoRecipe": "Auf dieser Seite wurde kein Rezept gefunden.",
+  "@importUrlNoRecipe": {
+    "description": "Error when importing a recipe from a web page."
+  },
+  "importUrlServerError": "Tandoor konnte die Seite nicht verarbeiten. Vielleicht antwortet sie zu langsam.",
+  "@importUrlServerError": {
+    "description": "Error when importing a recipe from a web page."
+  },
+  "importDuplicateTitle": "Rezept schon vorhanden",
+  "@importDuplicateTitle": {
+    "description": "Title of the dialog shown when an imported recipe seems to exist already."
+  },
+  "importDuplicateBody": "„{name}“ gibt es bereits.",
+  "@importDuplicateBody": {
+    "description": "Text of the dialog shown when an imported recipe seems to exist already.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Maronensuppe"
+      }
+    }
+  },
+  "importDuplicateOpen": "Vorhandenes öffnen",
+  "@importDuplicateOpen": {
+    "description": "Opens the recipe that already exists instead of importing it again."
+  },
+  "importDuplicateAnyway": "Trotzdem importieren",
+  "@importDuplicateAnyway": {
+    "description": "Imports a recipe although it seems to exist already."
+  },
+  "reviewCount": "{count, plural, =1{1 Angabe bitte prüfen} other{{count} Angaben bitte prüfen}}",
+  "@reviewCount": {
+    "description": "Notice in the editor after an import: how many values are missing or uncertain.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "reviewNoIngredients": "Keine Zutaten gefunden.",
+  "@reviewNoIngredients": {
+    "description": "Notice in the editor after an import."
+  },
+  "reviewNoInstructions": "Keine Zubereitung gefunden.",
+  "@reviewNoInstructions": {
+    "description": "Notice in the editor after an import."
+  },
+  "reviewDone": "Als geprüft markieren",
+  "@reviewDone": {
+    "description": "Button that hides the notice about values to check after an import."
+  },
+  "reviewNoFood": "Zutat nicht erkannt",
+  "@reviewNoFood": {
+    "description": "Hint at an imported ingredient."
+  },
+  "reviewAmount": "Menge prüfen",
+  "@reviewAmount": {
+    "description": "Hint at an imported ingredient."
+  },
+  "reviewNewFood": "Neue Zutat, wird beim Speichern angelegt",
+  "@reviewNewFood": {
+    "description": "Hint at an imported ingredient the server doesn't have yet."
+  },
+  "reviewNewUnit": "Neue Einheit, wird beim Speichern angelegt",
+  "@reviewNewUnit": {
+    "description": "Hint at an imported ingredient whose unit the server doesn't have yet."
+  },
+  "editorImageImported": "Das Foto der Seite wird beim Speichern übernommen.",
+  "@editorImageImported": {
+    "description": "Shown in place of the photo of a recipe imported from a web page."
   },
   "importFieldLabel": "JSON-LD",
   "@importFieldLabel": {

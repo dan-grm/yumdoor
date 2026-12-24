@@ -1358,6 +1358,12 @@ abstract class AppLocalizations {
   /// **'Neu erstellen'**
   String get newRecipeCreate;
 
+  /// Option when adding a recipe: read it from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus URL importieren'**
+  String get newRecipeImportUrl;
+
   /// Choice when adding a recipe: paste its JSON-LD (schema.org Recipe).
   ///
   /// In de, this message translates to:
@@ -1375,6 +1381,150 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Füge das JSON-LD eines Rezepts ein (schema.org „Recipe“). Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor. Ein Foto wird nicht übernommen.'**
   String get importIntro;
+
+  /// Title of the screen that imports a recipe from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus URL importieren'**
+  String get importUrlTitle;
+
+  /// Text on the screen that imports a recipe from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Füge die Adresse der Rezeptseite ein. Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor.'**
+  String get importUrlIntro;
+
+  /// Label of the field for the address of a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'URL'**
+  String get importUrlLabel;
+
+  /// Example in the empty field for the address of a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'https://…'**
+  String get importUrlHint;
+
+  /// Button that empties the field for the address of a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'URL löschen'**
+  String get importUrlClear;
+
+  /// Shown while the server reads a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'Tandoor liest die Seite …'**
+  String get importUrlLoading;
+
+  /// Error at the field for the address of a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ist keine Webadresse. Sie beginnt mit http:// oder https://.'**
+  String get importUrlInvalid;
+
+  /// Error at the field for the address of a recipe page.
+  ///
+  /// In de, this message translates to:
+  /// **'YouTube-Links und geteilte Tandoor-Rezepte kann Yumdoor nicht importieren.'**
+  String get importUrlUnsupported;
+
+  /// Error when importing a recipe from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Tandoor konnte die Seite nicht laden. Prüfe die Adresse. Manche Seiten lassen das Auslesen auch nicht zu.'**
+  String get importUrlUnreachable;
+
+  /// Error when importing a recipe from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf dieser Seite wurde kein Rezept gefunden.'**
+  String get importUrlNoRecipe;
+
+  /// Error when importing a recipe from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Tandoor konnte die Seite nicht verarbeiten. Vielleicht antwortet sie zu langsam.'**
+  String get importUrlServerError;
+
+  /// Title of the dialog shown when an imported recipe seems to exist already.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept schon vorhanden'**
+  String get importDuplicateTitle;
+
+  /// Text of the dialog shown when an imported recipe seems to exist already.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ gibt es bereits.'**
+  String importDuplicateBody(String name);
+
+  /// Opens the recipe that already exists instead of importing it again.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorhandenes öffnen'**
+  String get importDuplicateOpen;
+
+  /// Imports a recipe although it seems to exist already.
+  ///
+  /// In de, this message translates to:
+  /// **'Trotzdem importieren'**
+  String get importDuplicateAnyway;
+
+  /// Notice in the editor after an import: how many values are missing or uncertain.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Angabe bitte prüfen} other{{count} Angaben bitte prüfen}}'**
+  String reviewCount(int count);
+
+  /// Notice in the editor after an import.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Zutaten gefunden.'**
+  String get reviewNoIngredients;
+
+  /// Notice in the editor after an import.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Zubereitung gefunden.'**
+  String get reviewNoInstructions;
+
+  /// Button that hides the notice about values to check after an import.
+  ///
+  /// In de, this message translates to:
+  /// **'Als geprüft markieren'**
+  String get reviewDone;
+
+  /// Hint at an imported ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutat nicht erkannt'**
+  String get reviewNoFood;
+
+  /// Hint at an imported ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Menge prüfen'**
+  String get reviewAmount;
+
+  /// Hint at an imported ingredient the server doesn't have yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Zutat, wird beim Speichern angelegt'**
+  String get reviewNewFood;
+
+  /// Hint at an imported ingredient whose unit the server doesn't have yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Einheit, wird beim Speichern angelegt'**
+  String get reviewNewUnit;
+
+  /// Shown in place of the photo of a recipe imported from a web page.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Foto der Seite wird beim Speichern übernommen.'**
+  String get editorImageImported;
 
   /// Label of the field for the pasted JSON-LD.
   ///

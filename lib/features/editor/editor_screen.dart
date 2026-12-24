@@ -11,6 +11,7 @@ import '../../app/session.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
+import '../../domain/services/draft_review.dart';
 import '../../domain/models/image_upload.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
@@ -605,6 +606,7 @@ class _Body extends ConsumerWidget {
     final l10n = context.l10n;
     final offline = ref.watch(isOfflineProvider);
     final failure = state.failure;
+    final review = DraftReview(state.draft);
     final hasProblems = state.showProblems && state.problems.isNotEmpty;
     final twoColumns = isTwoColumnEditor(context);
     // Ingredients and steps share the screen on large windows.
@@ -657,6 +659,20 @@ class _Body extends ConsumerWidget {
                   icon: Icons.error_outline_rounded,
                   danger: true,
                   text: l10n.editorProblems,
+                ),
+              if (review.count > 0)
+                _Notice(
+                  icon: Icons.warning_amber_rounded,
+                  text: [
+                    l10n.reviewCount(review.count),
+                    if (review.noIngredients) l10n.reviewNoIngredients,
+                    if (review.noInstructions) l10n.reviewNoInstructions,
+                  ].join('\n'),
+                  onDismiss: state.saving
+                      ? null
+                      : ref
+                            .read(recipeEditorProvider(recipeId).notifier)
+                            .finishReview,
                 ),
               SizedBox(height: t.space4),
               switch (shown) {
@@ -814,12 +830,16 @@ class _Notice extends StatelessWidget {
     required this.text,
     this.danger = false,
     this.onRetry,
+    this.onDismiss,
   });
 
   final IconData icon;
   final String text;
   final bool danger;
   final VoidCallback? onRetry;
+
+  /// Hides it for good.
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -831,7 +851,9 @@ class _Notice extends StatelessWidget {
       child: Semantics(
         liveRegion: danger,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: onDismiss == null
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           spacing: t.space2,
           children: [
             Icon(icon, size: style.fontSize! + t.space1, color: color),
@@ -842,6 +864,12 @@ class _Notice extends StatelessWidget {
                 onPressed: onRetry,
                 kind: PillButtonKind.secondary,
                 compact: true,
+              ),
+            if (onDismiss case final onDismiss?)
+              IconButton(
+                onPressed: onDismiss,
+                tooltip: context.l10n.reviewDone,
+                icon: Icon(Icons.check_rounded, color: t.sage),
               ),
           ],
         ),

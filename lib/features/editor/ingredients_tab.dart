@@ -5,6 +5,7 @@ import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_draft.dart';
+import '../../domain/services/draft_review.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
@@ -90,6 +91,7 @@ class IngredientsTab extends ConsumerWidget {
               isFirst: index == 0,
               isLast: index == step.ingredients.length - 1,
               enabled: enabled,
+              hint: draft.imported ? DraftReview.hintFor(ingredient) : null,
             ),
           ],
         ],
@@ -134,6 +136,7 @@ class _EditableRow extends ConsumerWidget {
     required this.isFirst,
     required this.isLast,
     required this.enabled,
+    required this.hint,
   });
 
   final int? recipeId;
@@ -145,6 +148,9 @@ class _EditableRow extends ConsumerWidget {
 
   /// Not while saving.
   final bool enabled;
+
+  /// What to check in it after an import.
+  final IngredientHint? hint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,7 +233,13 @@ class _EditableRow extends ConsumerWidget {
           child: InkWell(
             onTap: enabled ? edit : null,
             borderRadius: BorderRadius.circular(t.radiusM),
-            child: content,
+            child: switch (hint) {
+              null => content,
+              final hint => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [content, _Hint(hint)],
+              ),
+            },
           ),
         ),
         PopupMenuButton<_Action>(
@@ -261,6 +273,40 @@ class _EditableRow extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// What to check in an imported ingredient, below it.
+class _Hint extends StatelessWidget {
+  const _Hint(this.hint);
+
+  final IngredientHint hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.space2),
+      child: Row(
+        spacing: t.space1,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: t.body.fontSize,
+            color: t.inkMuted,
+          ),
+          Expanded(
+            child: Text(switch (hint) {
+              IngredientHint.noFood => l10n.reviewNoFood,
+              IngredientHint.amount => l10n.reviewAmount,
+              IngredientHint.newFood => l10n.reviewNewFood,
+              IngredientHint.newUnit => l10n.reviewNewUnit,
+            }, style: t.caption.copyWith(color: t.inkMuted)),
+          ),
+        ],
+      ),
     );
   }
 }

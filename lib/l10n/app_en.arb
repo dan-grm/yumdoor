@@ -210,9 +210,48 @@
   "searchPickTitle": "Recipe for {day}",
   "searchNewRecipe": "New recipe",
   "newRecipeCreate": "Create new",
+  "newRecipeImportUrl": "Import from a URL",
   "newRecipeImport": "Import from JSON-LD",
   "importTitle": "Import recipe",
   "importIntro": "Paste the JSON-LD of a recipe (schema.org “Recipe”). You can then check and change everything; it is only saved from the editor. Photos are not imported.",
+  "importUrlTitle": "Import from a URL",
+  "importUrlIntro": "Paste the address of the recipe page. You can then check and change everything; nothing is saved until you save it in the editor.",
+  "importUrlLabel": "URL",
+  "importUrlHint": "https://…",
+  "importUrlClear": "Clear URL",
+  "importUrlLoading": "Tandoor is reading the page…",
+  "importUrlInvalid": "That is not a web address. It starts with http:// or https://.",
+  "importUrlUnsupported": "Yumdoor can't import YouTube links and shared Tandoor recipes.",
+  "importUrlUnreachable": "Tandoor could not load the page. Check the address. Some sites also don't allow reading them.",
+  "importUrlNoRecipe": "No recipe was found on this page.",
+  "importUrlServerError": "Tandoor could not process the page. It may be too slow to answer.",
+  "importDuplicateTitle": "Recipe already there",
+  "importDuplicateBody": "\"{name}\" already exists.",
+  "@importDuplicateBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importDuplicateOpen": "Open existing",
+  "importDuplicateAnyway": "Import anyway",
+  "reviewCount": "{count, plural, =1{1 entry to check} other{{count} entries to check}}",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewNoIngredients": "No ingredients found.",
+  "reviewNoInstructions": "No instructions found.",
+  "reviewDone": "Mark as checked",
+  "reviewNoFood": "Ingredient not recognized",
+  "reviewAmount": "Check the amount",
+  "reviewNewFood": "New ingredient, created when saving",
+  "reviewNewUnit": "New unit, created when saving",
+  "editorImageImported": "The photo from the page is added when you save.",
   "importFieldLabel": "JSON-LD",
   "importFieldHint": "Paste it here",
   "importAction": "Import",

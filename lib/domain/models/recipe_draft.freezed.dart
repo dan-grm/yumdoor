@@ -18,7 +18,11 @@ mixin _$RecipeDraft {
 
  String get name; String get description; int get servings; String get servingsText;/// Whole minutes; seconds are dropped on save.
  Duration get workingTime; Duration get waitingTime; List<NamedRef> get keywords;/// See [Recipe.sourceUrl]; `null` for none.
- String? get sourceUrl; List<StepDraft> get steps;
+ String? get sourceUrl; List<StepDraft> get steps;/// The photo of the web page the recipe was imported from, added after
+/// saving with `RecipeRepository.importImage`.
+ String? get imageUrl;/// Whether it was imported and what is uncertain in it (`DraftReview`)
+/// is still to be checked.
+ bool get imported;
 /// Create a copy of RecipeDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +36,20 @@ $RecipeDraftCopyWith<RecipeDraft> get copyWith => _$RecipeDraftCopyWithImpl<Reci
 @override
 bool operator ==(Object other) {
   final _this = this as RecipeDraft;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeDraft&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.servings, _this.servings) || other.servings == _this.servings)&&(identical(other.servingsText, _this.servingsText) || other.servingsText == _this.servingsText)&&(identical(other.workingTime, _this.workingTime) || other.workingTime == _this.workingTime)&&(identical(other.waitingTime, _this.waitingTime) || other.waitingTime == _this.waitingTime)&&const DeepCollectionEquality().equals(other.keywords, _this.keywords)&&(identical(other.sourceUrl, _this.sourceUrl) || other.sourceUrl == _this.sourceUrl)&&const DeepCollectionEquality().equals(other.steps, _this.steps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecipeDraft&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.servings, _this.servings) || other.servings == _this.servings)&&(identical(other.servingsText, _this.servingsText) || other.servingsText == _this.servingsText)&&(identical(other.workingTime, _this.workingTime) || other.workingTime == _this.workingTime)&&(identical(other.waitingTime, _this.waitingTime) || other.waitingTime == _this.waitingTime)&&const DeepCollectionEquality().equals(other.keywords, _this.keywords)&&(identical(other.sourceUrl, _this.sourceUrl) || other.sourceUrl == _this.sourceUrl)&&const DeepCollectionEquality().equals(other.steps, _this.steps)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl)&&(identical(other.imported, _this.imported) || other.imported == _this.imported));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as RecipeDraft;
-  return Object.hash(runtimeType,_this.name,_this.description,_this.servings,_this.servingsText,_this.workingTime,_this.waitingTime,const DeepCollectionEquality().hash(_this.keywords),_this.sourceUrl,const DeepCollectionEquality().hash(_this.steps));
+  return Object.hash(runtimeType,_this.name,_this.description,_this.servings,_this.servingsText,_this.workingTime,_this.waitingTime,const DeepCollectionEquality().hash(_this.keywords),_this.sourceUrl,const DeepCollectionEquality().hash(_this.steps),_this.imageUrl,_this.imported);
 }
 
 @override
 String toString() {
   final _this = this as RecipeDraft;
-  return 'RecipeDraft(name: ${_this.name}, description: ${_this.description}, servings: ${_this.servings}, servingsText: ${_this.servingsText}, workingTime: ${_this.workingTime}, waitingTime: ${_this.waitingTime}, keywords: ${_this.keywords}, sourceUrl: ${_this.sourceUrl}, steps: ${_this.steps})';
+  return 'RecipeDraft(name: ${_this.name}, description: ${_this.description}, servings: ${_this.servings}, servingsText: ${_this.servingsText}, workingTime: ${_this.workingTime}, waitingTime: ${_this.waitingTime}, keywords: ${_this.keywords}, sourceUrl: ${_this.sourceUrl}, steps: ${_this.steps}, imageUrl: ${_this.imageUrl}, imported: ${_this.imported})';
 }
 
 
@@ -56,7 +60,7 @@ abstract mixin class $RecipeDraftCopyWith<$Res>  {
   factory $RecipeDraftCopyWith(RecipeDraft value, $Res Function(RecipeDraft) _then) = _$RecipeDraftCopyWithImpl;
 @useResult
 $Res call({
- String name, String description, int servings, String servingsText, Duration workingTime, Duration waitingTime, List<NamedRef> keywords, String? sourceUrl, List<StepDraft> steps
+ String name, String description, int servings, String servingsText, Duration workingTime, Duration waitingTime, List<NamedRef> keywords, String? sourceUrl, List<StepDraft> steps, String? imageUrl, bool imported
 });
 
 
@@ -73,7 +77,7 @@ class _$RecipeDraftCopyWithImpl<$Res>
 
 /// Create a copy of RecipeDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? servings = null,Object? servingsText = null,Object? workingTime = null,Object? waitingTime = null,Object? keywords = null,Object? sourceUrl = freezed,Object? steps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? servings = null,Object? servingsText = null,Object? workingTime = null,Object? waitingTime = null,Object? keywords = null,Object? sourceUrl = freezed,Object? steps = null,Object? imageUrl = freezed,Object? imported = null,}) {
   return _then(RecipeDraft(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -84,7 +88,9 @@ as Duration,waitingTime: null == waitingTime ? _self.waitingTime : waitingTime /
 as Duration,keywords: null == keywords ? _self.keywords : keywords // ignore: cast_nullable_to_non_nullable
 as List<NamedRef>,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
 as String?,steps: null == steps ? _self.steps : steps // ignore: cast_nullable_to_non_nullable
-as List<StepDraft>,
+as List<StepDraft>,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,imported: null == imported ? _self.imported : imported // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -169,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps,  String? imageUrl,  bool imported)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecipeDraft() when $default != null:
-return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps);case _:
+return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps,_that.imageUrl,_that.imported);case _:
   return orElse();
 
 }
@@ -190,10 +196,10 @@ return $default(_that.name,_that.description,_that.servings,_that.servingsText,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps,  String? imageUrl,  bool imported)  $default,) {final _that = this;
 switch (_that) {
 case _RecipeDraft():
-return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps);case _:
+return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps,_that.imageUrl,_that.imported);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -210,10 +216,10 @@ return $default(_that.name,_that.description,_that.servings,_that.servingsText,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description,  int servings,  String servingsText,  Duration workingTime,  Duration waitingTime,  List<NamedRef> keywords,  String? sourceUrl,  List<StepDraft> steps,  String? imageUrl,  bool imported)?  $default,) {final _that = this;
 switch (_that) {
 case _RecipeDraft() when $default != null:
-return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps);case _:
+return $default(_that.name,_that.description,_that.servings,_that.servingsText,_that.workingTime,_that.waitingTime,_that.keywords,_that.sourceUrl,_that.steps,_that.imageUrl,_that.imported);case _:
   return null;
 
 }
@@ -225,7 +231,7 @@ return $default(_that.name,_that.description,_that.servings,_that.servingsText,_
 @JsonSerializable()
 
 class _RecipeDraft extends RecipeDraft {
-  const _RecipeDraft({this.name = '', this.description = '', this.servings = 1, this.servingsText = '', this.workingTime = Duration.zero, this.waitingTime = Duration.zero,  List<NamedRef> keywords = const [], this.sourceUrl,  List<StepDraft> steps = const []}): _keywords = keywords,_steps = steps,super._();
+  const _RecipeDraft({this.name = '', this.description = '', this.servings = 1, this.servingsText = '', this.workingTime = Duration.zero, this.waitingTime = Duration.zero,  List<NamedRef> keywords = const [], this.sourceUrl,  List<StepDraft> steps = const [], this.imageUrl, this.imported = false}): _keywords = keywords,_steps = steps,super._();
   factory _RecipeDraft.fromJson(Map<String, dynamic> json) => _$RecipeDraftFromJson(json);
 
 @override@JsonKey() final  String name;
@@ -251,6 +257,12 @@ class _RecipeDraft extends RecipeDraft {
   return EqualUnmodifiableListView(_steps);
 }
 
+/// The photo of the web page the recipe was imported from, added after
+/// saving with `RecipeRepository.importImage`.
+@override final  String? imageUrl;
+/// Whether it was imported and what is uncertain in it (`DraftReview`)
+/// is still to be checked.
+@override@JsonKey() final  bool imported;
 
 /// Create a copy of RecipeDraft
 /// with the given fields replaced by the non-null parameter values.
@@ -265,18 +277,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.servingsText, servingsText) || other.servingsText == servingsText)&&(identical(other.workingTime, workingTime) || other.workingTime == workingTime)&&(identical(other.waitingTime, waitingTime) || other.waitingTime == waitingTime)&&const DeepCollectionEquality().equals(other.keywords, _keywords)&&(identical(other.sourceUrl, sourceUrl) || other.sourceUrl == sourceUrl)&&const DeepCollectionEquality().equals(other.steps, _steps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecipeDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.servings, servings) || other.servings == servings)&&(identical(other.servingsText, servingsText) || other.servingsText == servingsText)&&(identical(other.workingTime, workingTime) || other.workingTime == workingTime)&&(identical(other.waitingTime, waitingTime) || other.waitingTime == waitingTime)&&const DeepCollectionEquality().equals(other.keywords, _keywords)&&(identical(other.sourceUrl, sourceUrl) || other.sourceUrl == sourceUrl)&&const DeepCollectionEquality().equals(other.steps, _steps)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl)&&(identical(other.imported, imported) || other.imported == imported));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,description,servings,servingsText,workingTime,waitingTime,const DeepCollectionEquality().hash(_keywords),sourceUrl,const DeepCollectionEquality().hash(_steps));
+    return Object.hash(runtimeType,name,description,servings,servingsText,workingTime,waitingTime,const DeepCollectionEquality().hash(_keywords),sourceUrl,const DeepCollectionEquality().hash(_steps),imageUrl,imported);
 }
 
 @override
 String toString() {
-    return 'RecipeDraft(name: $name, description: $description, servings: $servings, servingsText: $servingsText, workingTime: $workingTime, waitingTime: $waitingTime, keywords: $keywords, sourceUrl: $sourceUrl, steps: $steps)';
+    return 'RecipeDraft(name: $name, description: $description, servings: $servings, servingsText: $servingsText, workingTime: $workingTime, waitingTime: $waitingTime, keywords: $keywords, sourceUrl: $sourceUrl, steps: $steps, imageUrl: $imageUrl, imported: $imported)';
 }
 
 
@@ -287,7 +299,7 @@ abstract mixin class _$RecipeDraftCopyWith<$Res> implements $RecipeDraftCopyWith
   factory _$RecipeDraftCopyWith(_RecipeDraft value, $Res Function(_RecipeDraft) _then) = __$RecipeDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String description, int servings, String servingsText, Duration workingTime, Duration waitingTime, List<NamedRef> keywords, String? sourceUrl, List<StepDraft> steps
+ String name, String description, int servings, String servingsText, Duration workingTime, Duration waitingTime, List<NamedRef> keywords, String? sourceUrl, List<StepDraft> steps, String? imageUrl, bool imported
 });
 
 
@@ -304,7 +316,7 @@ class __$RecipeDraftCopyWithImpl<$Res>
 
 /// Create a copy of RecipeDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,Object? servings = null,Object? servingsText = null,Object? workingTime = null,Object? waitingTime = null,Object? keywords = null,Object? sourceUrl = freezed,Object? steps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,Object? servings = null,Object? servingsText = null,Object? workingTime = null,Object? waitingTime = null,Object? keywords = null,Object? sourceUrl = freezed,Object? steps = null,Object? imageUrl = freezed,Object? imported = null,}) {
   return _then(_RecipeDraft(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -315,7 +327,9 @@ as Duration,waitingTime: null == waitingTime ? _self.waitingTime : waitingTime /
 as Duration,keywords: null == keywords ? _self._keywords : keywords // ignore: cast_nullable_to_non_nullable
 as List<NamedRef>,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
 as String?,steps: null == steps ? _self._steps : steps // ignore: cast_nullable_to_non_nullable
-as List<StepDraft>,
+as List<StepDraft>,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
+as String?,imported: null == imported ? _self.imported : imported // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

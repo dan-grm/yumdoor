@@ -84,12 +84,15 @@ class ImageArea extends StatelessWidget {
         SizedBox(height: t.space2),
         SizedBox(
           height: _previewHeight,
-          child: dragging || !state.hasImage
+          child: dragging || !state.hasImage || state.importsImage
               ? _EmptyFrame(
                   dragging: dragging,
                   enabled: enabled,
                   text: dragging
                       ? l10n.editorImageDropRelease
+                      // Not loaded by the app: a third-party request.
+                      : state.importsImage
+                      ? l10n.editorImageImported
                       // Offline a drop is ignored; the notice above says why.
                       : supportsDrop && enabled
                       ? l10n.editorImageDrop

@@ -17,6 +17,7 @@ import 'fake_meal_plan_repository.dart';
 import 'fake_meal_type_repository.dart';
 import 'fake_offline_cache.dart';
 import 'fake_page_background.dart';
+import 'fake_recipe_page_reader.dart';
 import 'fake_recipe_repository.dart';
 import 'fake_saved_filter_repository.dart';
 import 'fake_server_repository.dart';
@@ -48,6 +49,7 @@ List<Override> appOverrides({
   FakeKeywordRepository? keywords,
   FakeUnitRepository? units,
   FakeIngredientParser? ingredientParser,
+  FakeRecipePageReader? recipePages,
   FakeCookLogRepository? cookLogs,
   FakeBookRepository? books,
   FakeUserRepository? users,
@@ -76,6 +78,9 @@ List<Override> appOverrides({
     keywords ?? FakeKeywordRepository(),
   ),
   unitRepositoryProvider.overrideWithValue(units ?? FakeUnitRepository()),
+  recipePageReaderProvider.overrideWithValue(
+    recipePages ?? FakeRecipePageReader(),
+  ),
   ingredientParserProvider.overrideWithValue(
     ingredientParser ?? FakeIngredientParser(),
   ),

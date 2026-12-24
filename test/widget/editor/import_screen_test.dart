@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,12 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
 import 'package:yumdoor/domain/models/stored_draft.dart';
 import 'package:yumdoor/domain/models/unit.dart';
+import 'package:yumdoor/domain/repositories/recipe_page_reader.dart';
+import 'package:yumdoor/domain/services/recipe_json_ld.dart';
 import 'package:yumdoor/features/editor/editor_field.dart';
 import 'package:yumdoor/features/editor/editor_screen.dart';
 import 'package:yumdoor/features/editor/import_screen.dart';
@@ -18,6 +22,7 @@ import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_draft_store.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
+import '../../fakes/fake_recipe_page_reader.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../fonts.dart';
 import '../golden.dart';
@@ -42,12 +47,14 @@ void main() {
   late FakeRecipeRepository recipes;
   late FakeFoodRepository foods;
   late FakeDraftStore drafts;
+  late FakeRecipePageReader pages;
   late FakeConnectivityService connectivity;
 
   setUp(() {
     recipes = FakeRecipeRepository(const []);
     foods = FakeFoodRepository(const [Food(id: 1, name: 'Marone')]);
     drafts = FakeDraftStore();
+    pages = FakeRecipePageReader();
     connectivity = FakeConnectivityService();
   });
 
@@ -60,6 +67,7 @@ void main() {
       foods: foods,
       units: FakeUnitRepository(const [Unit(id: 5, name: 'g')]),
       drafts: drafts,
+      recipePages: pages,
       connectivity: connectivity,
     ),
     routes: [
@@ -80,6 +88,15 @@ void main() {
       GoRoute(
         path: importRecipeLocation,
         builder: (context, state) => const ImportScreen(),
+      ),
+      GoRoute(
+        path: importUrlLocation,
+        builder: (context, state) => const ImportScreen.url(),
+      ),
+      GoRoute(
+        path: '/recipe/:id',
+        builder: (context, state) =>
+            Scaffold(body: Text('recipe ${state.pathParameters['id']}')),
       ),
     ],
   );
@@ -209,6 +226,209 @@ void main() {
     expect(find.text('Entwurf wiederherstellen'), findsNothing);
     await tester.pump(const Duration(seconds: 2));
     expect(drafts.drafts[null]!.draft.name, 'Maronensuppe');
+  });
+
+  group('from a URL', () {
+    const address = 'https://example.org/suppe';
+    final urlField = find.descendant(
+      of: find.widgetWithText(EditorField, 'URL'),
+      matching: find.byType(TextField),
+    );
+
+    setUp(() {
+      pages.page = RecipePage(
+        recipe: const JsonLdRecipe(
+          name: 'Maronensuppe',
+          ingredients: ['400g Maronen', '1 Zwiebel', 'Salz'],
+          steps: [(name: '', instruction: 'Kochen.')],
+        ),
+        image: Uri.parse('https://example.org/a.jpg'),
+      );
+    });
+
+    Future<void> openUrl(WidgetTester tester, {ThemeData? theme}) async {
+      await pump(tester, theme: theme);
+      await tap(tester, 'search');
+      await tap(tester, 'Aus URL importieren');
+    }
+
+    Future<void> start(WidgetTester tester, String url) async {
+      await tester.enterText(urlField, url);
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pump();
+    }
+
+    testWidgets('fills in the editor and says what to check', (tester) async {
+      await openUrl(tester);
+      await start(tester, '  $address ');
+      await tester.pumpAndSettle();
+
+      expect(pages.urls, [Uri.parse(address)]);
+      expect(find.byType(EditorScreen), findsOneWidget);
+      expect(find.text('Maronensuppe'), findsOneWidget);
+      expect(find.textContaining('Foto der Seite'), findsOneWidget);
+      // Onion and salt are new.
+      expect(find.text('2 Angaben bitte prüfen'), findsOneWidget);
+      await tap(tester, 'Zutaten');
+      expect(find.textContaining('Neue Zutat'), findsNWidgets(2));
+      expect(recipes.saves, isEmpty);
+      expect(foods.created, isEmpty);
+
+      await tester.tap(find.byTooltip('Als geprüft markieren'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Neue Zutat'), findsNothing);
+      expect(find.textContaining('bitte prüfen'), findsNothing);
+    });
+
+    testWidgets('"Speichern" saves the source and the photo', (tester) async {
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Speichern');
+
+      expect(recipes.saves.single.draft.sourceUrl, address);
+      expect(recipes.importedImages.values, [
+        Uri.parse('https://example.org/a.jpg'),
+      ]);
+      expect(find.textContaining('recipe '), findsOneWidget);
+    });
+
+    testWidgets('the photo can be left out', (tester) async {
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Entfernen');
+      expect(find.textContaining('Foto der Seite'), findsNothing);
+      await tap(tester, 'Speichern');
+      expect(recipes.saves, hasLength(1));
+      expect(recipes.importedImages, isEmpty);
+    });
+
+    for (final (url, message) in [
+      ('chefkoch', 'Das ist keine Webadresse.'),
+      ('https://youtu.be/abc', 'YouTube-Links'),
+    ]) {
+      testWidgets('$url is refused at the field', (tester) async {
+        await openUrl(tester);
+        await start(tester, url);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+        expect(pages.urls, isEmpty);
+
+        await tester.tap(find.byTooltip('URL löschen'));
+        await tester.pump();
+        expect(find.textContaining(message), findsNothing);
+        expect(tester.widget<TextField>(urlField).controller!.text, '');
+      });
+    }
+
+    for (final (Exception error, message) in [
+      (const RecipePageException(RecipePageProblem.unreachable), 'nicht laden'),
+      (const RecipePageException(RecipePageProblem.noRecipe), 'kein Rezept'),
+      (
+        const RecipePageException(RecipePageProblem.serverError),
+        'nicht verarbeiten',
+      ),
+      (const OfflineFailure(), 'Nicht importiert.'),
+    ]) {
+      testWidgets('$error keeps the URL, to try again', (tester) async {
+        pages.error = error;
+        await openUrl(tester);
+        await start(tester, address);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+        expect(tester.widget<TextField>(urlField).controller!.text, address);
+
+        pages.error = null;
+        await tap(tester, 'Nochmal versuchen');
+        expect(find.byType(EditorScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('after an error, offers JSON-LD instead', (tester) async {
+      pages.error = const RecipePageException(RecipePageProblem.noRecipe);
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Aus JSON-LD importieren');
+      expect(field, findsOneWidget);
+    });
+
+    testWidgets('can be cancelled while loading, not sent twice', (
+      tester,
+    ) async {
+      pages.gate = Completer();
+      await openUrl(tester);
+      await start(tester, address);
+      expect(find.textContaining('liest die Seite'), findsOneWidget);
+      expect(
+        tester
+            .widget<PillButton>(find.widgetWithText(PillButton, 'Importiert …'))
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.text('Abbrechen'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('liest die Seite'), findsNothing);
+      expect(find.textContaining('Nicht importiert'), findsNothing);
+      expect(tester.widget<TextField>(urlField).controller!.text, address);
+      pages.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(EditorScreen), findsNothing);
+      expect(pages.urls, hasLength(1));
+    });
+
+    testWidgets('a recipe there already can be opened instead', (tester) async {
+      recipes.recipes[4] = const Recipe(id: 4, name: 'Maronensuppe');
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      expect(find.text('Rezept schon vorhanden'), findsOneWidget);
+      expect(find.textContaining('liest die Seite'), findsNothing);
+      expect(button, findsNothing);
+      await tap(tester, 'Vorhandenes öffnen');
+      expect(find.text('recipe 4'), findsOneWidget);
+    });
+
+    testWidgets('or imported anyway', (tester) async {
+      recipes.recipes[4] = const Recipe(id: 4, name: 'Maronensuppe');
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Trotzdem importieren');
+      expect(find.byType(EditorScreen), findsOneWidget);
+    });
+
+    group('goldens', skip: goldenSkip, () {
+      for (final (name, theme) in [
+        ('light', lightTheme),
+        ('dark', darkTheme),
+      ]) {
+        testWidgets('error in $name', tags: goldenTags, (tester) async {
+          pages.error = const RecipePageException(RecipePageProblem.noRecipe);
+          await openUrl(tester, theme: theme);
+          await start(tester, address);
+          await tester.pumpAndSettle();
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('../goldens/recipe_import_url_$name.png'),
+          );
+        });
+
+        testWidgets('review in $name', tags: goldenTags, (tester) async {
+          await openUrl(tester, theme: theme);
+          await start(tester, address);
+          await tester.pumpAndSettle();
+          await tap(tester, 'Zutaten');
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('../goldens/recipe_import_review_$name.png'),
+          );
+        });
+      }
+    });
   });
 
   group('goldens', skip: goldenSkip, () {

@@ -363,11 +363,22 @@ class TandoorRecipeRepository implements RecipeRepository {
       }),
       upload: true,
     );
-    if (path == null) throw const ServerFailure(cause: 'No image path');
-    // Relative to the server's origin (`/media/recipes/…`, or wherever
-    // `MEDIA_URL` puts it), like the absolute URL a fetch would give.
-    return Uri.parse(_dio.options.baseUrl).resolve(path);
+    return _imageUrl(path);
   }
+
+  @override
+  Future<Uri> importImage(int id, Uri url) async =>
+      // Without a photo if the server couldn't load it
+      // (docs/TANDOOR_API.md#recipe-images).
+      _imageUrl(
+        await _putImage(id, FormData.fromMap({'image_url': url.toString()})),
+      );
+
+  /// [path] is relative to the server's origin (`/media/recipes/…`, or
+  /// wherever `MEDIA_URL` puts it), like the absolute URL a fetch would give.
+  Uri _imageUrl(String? path) => path == null || path.isEmpty
+      ? throw const ServerFailure(cause: 'No image path')
+      : Uri.parse(_dio.options.baseUrl).resolve(path);
 
   @override
   Future<void> removeImage(int id) async {

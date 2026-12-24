@@ -68,6 +68,11 @@ abstract interface class RecipeRepository {
   /// Tandoor refuses the size.
   Future<Uri> uploadImage(int id, ImageUpload image);
 
+  /// Has the server load the photo at [url] and makes it the photo of the
+  /// recipe [id]; returns its URL on the server. Throws like [uploadImage],
+  /// and a [ServerFailure] if the server can't load it.
+  Future<Uri> importImage(int id, Uri url);
+
   /// Removes the photo of the recipe [id]. Throws like [uploadImage].
   Future<void> removeImage(int id);
 }

@@ -82,7 +82,12 @@ final class EditorState {
 
   /// Whether the recipe will have a photo after saving: [newImage], or
   /// [savedImage] unless it is removed.
-  bool get hasImage => newImage != null || (savedImage != null && !removeImage);
+  bool get hasImage =>
+      newImage != null || importsImage || (savedImage != null && !removeImage);
+
+  /// Whether saving adds the photo of the page the recipe was imported from
+  /// ([RecipeDraft.imageUrl]). A chosen one goes before it.
+  bool get importsImage => newImage == null && draft.imageUrl != null;
 
   /// The recipe's name as it was loaded, for the header; `null` for a new
   /// recipe.
@@ -136,7 +141,7 @@ final class EditorState {
   );
 }
 
-/// Hands a draft read from a pasted recipe to the editor for a new recipe,
+/// Hands the draft of an imported recipe to the editor for a new recipe,
 /// which takes it when it opens.
 class ImportedDraft {
   RecipeDraft? _draft;
@@ -153,12 +158,14 @@ class ImportedDraft {
 @Riverpod(keepAlive: true)
 ImportedDraft importedDraft(Ref ref) => ImportedDraft();
 
-/// Reads pasted recipes; without the shopping items among the foods.
+/// Reads recipes from elsewhere; without the shopping items among the foods.
 @riverpod
 RecipeImporter recipeImporter(Ref ref) => RecipeImporter(
   foods: ref.watch(ingredientFoodsProvider),
   units: ref.watch(unitRepositoryProvider),
   keywords: ref.watch(keywordRepositoryProvider),
+  recipes: ref.watch(recipeRepositoryProvider),
+  pages: ref.watch(recipePageReaderProvider),
 );
 
 /// The recipe editor's state: the single source for all its tabs.
@@ -352,13 +359,19 @@ class RecipeEditor extends _$RecipeEditor {
       _change((state) => state._copyWith(newImage: () => image));
 
   /// Drops the photo chosen with [setImage], back to what was there before
-  /// (the saved photo, or none if it was removed); without one, removes the
+  /// (the saved photo, that of the imported page, or none if it was removed);
+  /// without one, removes the
   /// saved photo when the recipe is saved. Ignored while loading or saving.
   void removeImage() => _change(
     (state) => state.newImage != null
         ? state._copyWith(newImage: () => null)
+        : state.importsImage
+        ? state._copyWith(draft: state.draft.copyWith(imageUrl: null))
         : state._copyWith(removeImage: state.savedImage != null),
   );
+
+  /// Hides what the import left to check, once the user has.
+  void finishReview() => edit((draft) => draft.copyWith(imported: false));
 
   /// Changes the state with [change]. Ignored while loading or saving;
   /// returns whether the change was made.
@@ -559,6 +572,12 @@ class RecipeEditor extends _$RecipeEditor {
     try {
       if (current.newImage case final image?) {
         final url = await repository.uploadImage(saved.id, image);
+        saved = saved.copyWith(image: url);
+      } else if (current.importsImage) {
+        final url = await repository.importImage(
+          saved.id,
+          Uri.parse(current.draft.imageUrl!),
+        );
         saved = saved.copyWith(image: url);
       } else if (current.removeImage && saved.image != null) {
         await repository.removeImage(saved.id);
