@@ -50,6 +50,14 @@ void main() {
     });
   }
 
+  test('the loading screen is as wide as the phone', () {
+    // Flutter sets its viewport only when the engine starts.
+    expect(
+      index,
+      contains('<meta name="viewport" content="width=device-width,'),
+    );
+  });
+
   test('the loading screen fades as long as its script waits', () {
     expect(index, contains('transition: opacity 200ms'));
     expect(script, contains('const fadeOut = 200;'));
