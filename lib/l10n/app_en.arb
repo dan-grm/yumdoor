@@ -435,6 +435,9 @@
   },
   "bookSearchReset": "Reset",
   "bookSearchEmpty": "Nothing in this book matches",
+  "webLoading": "Loading your favorite recipes …",
+  "webLoadingSlow": "Loading takes longer than usual.",
+  "webLoadingFailed": "Yumdoor couldn't be loaded. Check your connection and try again.",
   "bookNotFound": "This book doesn't exist.",
   "@bookNotFound": {
     "description": "Shown when the book that was opened does not exist or is not shared with the user."

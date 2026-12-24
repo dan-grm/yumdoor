@@ -2164,6 +2164,18 @@
   "@bookSearchEmpty": {
     "description": "Title when no recipe of the book matches the search and filters."
   },
+  "webLoading": "Deine Lieblingsrezepte werden geladen …",
+  "@webLoading": {
+    "description": "Shown by web/loading.js, which has its own copy, while the web app loads: under the progress bar."
+  },
+  "webLoadingSlow": "Das Laden dauert länger als sonst.",
+  "@webLoadingSlow": {
+    "description": "Shown by web/loading.js, which has its own copy, while the web app loads: when nothing has arrived for a while, above a retry button."
+  },
+  "webLoadingFailed": "Yumdoor konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.",
+  "@webLoadingFailed": {
+    "description": "Shown by web/loading.js, which has its own copy, while the web app loads: when a file failed, above a retry button."
+  },
   "bookNotFound": "Dieses Buch gibt es nicht.",
   "@bookNotFound": {
     "description": "Shown when the book that was opened does not exist or is not shared with the user."

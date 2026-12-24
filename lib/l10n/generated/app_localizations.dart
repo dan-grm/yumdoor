@@ -2504,6 +2504,24 @@ abstract class AppLocalizations {
   /// **'Nichts Passendes in diesem Buch'**
   String get bookSearchEmpty;
 
+  /// Shown by web/loading.js, which has its own copy, while the web app loads: under the progress bar.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Lieblingsrezepte werden geladen …'**
+  String get webLoading;
+
+  /// Shown by web/loading.js, which has its own copy, while the web app loads: when nothing has arrived for a while, above a retry button.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Laden dauert länger als sonst.'**
+  String get webLoadingSlow;
+
+  /// Shown by web/loading.js, which has its own copy, while the web app loads: when a file failed, above a retry button.
+  ///
+  /// In de, this message translates to:
+  /// **'Yumdoor konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.'**
+  String get webLoadingFailed;
+
   /// Shown when the book that was opened does not exist or is not shared with the user.
   ///
   /// In de, this message translates to:

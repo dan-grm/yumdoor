@@ -1592,6 +1592,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookSearchEmpty => 'Nichts Passendes in diesem Buch';
 
   @override
+  String get webLoading => 'Deine Lieblingsrezepte werden geladen …';
+
+  @override
+  String get webLoadingSlow => 'Das Laden dauert länger als sonst.';
+
+  @override
+  String get webLoadingFailed =>
+      'Yumdoor konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.';
+
+  @override
   String get bookNotFound => 'Dieses Buch gibt es nicht.';
 
   @override

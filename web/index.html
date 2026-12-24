@@ -18,6 +18,9 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <!-- For the loading screen: Flutter replaces it with its own, the same, but
+    only when the engine starts. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="description" content="A friendly client for self-hosted Tandoor Recipes.">
 
   <!-- iOS meta tags & icons -->
@@ -64,12 +67,112 @@
       -webkit-background-clip: text;
       background-clip: text;
     }
+
+    /* The loading screen (loading.js), until the app's first frame. The colors
+       are tokens, too; page_background.js sets data-theme. */
+    :root {
+      --loading-ink: #23261e;
+      --loading-muted: #5e6553;
+      --loading-accent: #4f6b3a;
+      --loading-on-accent: #ffffff;
+      --loading-track: #e3ead6;
+    }
+    :root[data-theme="dark"] {
+      --loading-ink: #ecefe3;
+      --loading-muted: #a7af99;
+      --loading-accent: #a3c285;
+      --loading-on-accent: #161913;
+      --loading-track: #2f3828;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483646;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 24px;
+      background-color: var(--page-background);
+      color: var(--loading-ink);
+      font: 600 16px/24px ui-rounded, system-ui, sans-serif;
+      text-align: center;
+      transition: opacity 200ms ease-out;
+    }
+    #loading.done { opacity: 0; pointer-events: none; }
+    /* A cached start is mostly over before this shows anything. */
+    #loading.cached > * { animation: loading-appear 150ms ease-out 500ms backwards; }
+    @keyframes loading-appear { from { opacity: 0; } }
+    #loading-logo { display: flex; gap: 6px; }
+    #loading-logo span {
+      box-sizing: border-box;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--loading-accent);
+      border-radius: 50%;
+      background-color: var(--loading-accent);
+    }
+    #loading-logo span:last-child { background-color: transparent; }
+    #loading-name {
+      margin-top: 12px;
+      font-size: 44px;
+      line-height: 46px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #loading-progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+      margin: 32px 0 12px;
+    }
+    #loading-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      background-color: var(--loading-track);
+    }
+    #loading-bar {
+      height: 100%;
+      border-radius: 4px;
+      background-color: var(--loading-accent);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    #loading-percent {
+      width: 48px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #loading-message { max-width: 320px; text-wrap: balance; color: var(--loading-muted); }
+    #loading-retry {
+      min-height: 48px;
+      margin-top: 24px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 24px;
+      background-color: var(--loading-accent);
+      color: var(--loading-on-accent);
+      font: inherit;
+      cursor: pointer;
+    }
+    #loading-retry[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #loading { transition: none; }
+      #loading.cached > * { animation-duration: 0s; }
+    }
   </style>
   <!-- Not async: it must run before the first paint. -->
   <script src="page_background.js"></script>
 </head>
 <body>
   <div id="status-bar-tint" aria-hidden="true"></div>
+  <!-- Not async either, so the loading screen is in the first paint. -->
+  <script src="loading.js"></script>
 
   <!--
     You can customize the "flutter_bootstrap.js" script.

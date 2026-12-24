@@ -12,11 +12,14 @@
     // Storage blocked: the system's theme applies.
   }
   const backgrounds = { light: '#faf6ee', dark: '#161913' };
-  const background =
-    backgrounds[theme] ??
-    (window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? backgrounds.dark
-      : backgrounds.light);
+  if (!Object.hasOwn(backgrounds, theme ?? '')) {
+    theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
+  const background = backgrounds[theme];
+  // For the loading screen's colors in index.html.
+  document.documentElement.dataset.theme = theme;
   document.documentElement.style.setProperty('--page-background', background);
   document
     .querySelector('meta[name="theme-color"]')
