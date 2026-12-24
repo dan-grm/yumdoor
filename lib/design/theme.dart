@@ -1,5 +1,7 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'page_transition.dart';
 import 'tokens.g.dart';
 
 /// The light app theme.
@@ -74,6 +76,16 @@ ThemeData themeFrom(YumdoorTokens tokens, Brightness brightness) {
     focusColor: t.focus,
     fontFamily: t.body.fontFamily,
     textTheme: textTheme,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        // Slides from the edge, and back with a swipe.
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: FadeSlidePageTransitionsBuilder(),
+        TargetPlatform.windows: FadeSlidePageTransitionsBuilder(),
+        TargetPlatform.linux: FadeSlidePageTransitionsBuilder(),
+      },
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: t.surface,
       elevation: 0,

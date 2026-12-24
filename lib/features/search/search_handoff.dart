@@ -117,6 +117,9 @@ class SearchHandoff extends State<SearchHandoffScope>
     _controller.forward(from: 0).ignore();
   }
 
+  /// Whether the bar is on its way, with the new screen fading in around it.
+  bool get moving => _controller.isAnimating;
+
   /// How far the bar has arrived at [place]: 1 while nothing moves there.
   double _progress(SearchBarPlace place) => _to == place ? _curve.value : 1;
 
