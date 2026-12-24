@@ -77,6 +77,10 @@ GoRouter router(Ref ref) {
         builder: (context, state) => const ImportScreen(),
       ),
       GoRoute(
+        path: importUrlLocation,
+        builder: (context, state) => const ImportScreen.url(),
+      ),
+      GoRoute(
         path: '/recipe/:id',
         redirect: (context, state) =>
             int.tryParse(state.pathParameters['id']!) == null ? '/' : null,

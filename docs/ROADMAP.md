@@ -51,6 +51,7 @@ An end-to-end slice through every layer, deployable as a PWA.
 - Desktop-friendly editor: keyboard navigation, unsaved-changes guard, autosave of drafts locally
 - Delete recipe with confirmation
 - Import a recipe from pasted JSON-LD (schema.org `Recipe`) into the editor (#221)
+- Import a recipe from its URL with Tandoor's importer; what to check is marked in the editor (#225)
 - Concurrent changes: the last save wins. No conflict check before saving; a save overwrites what was changed in
   Tandoor meanwhile, like Tandoor's own editor (decided 2026-11-16)
 - Zutaten tab: ingredients are grouped per step when more than one step has ingredients, otherwise one flat list;
@@ -106,7 +107,7 @@ Suggestions change from day to day, mix reasons, learn from what the user skips,
 
 ## Out of scope for now
 
-Native store builds, push notifications, LLM provider, recipe import from URLs or social media.
+Native store builds, push notifications, LLM provider, recipe import from social media.
 
 ## Open decisions
 

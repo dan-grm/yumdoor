@@ -101,4 +101,14 @@ void main() {
       throwsA(isA<NotFoundFailure>()),
     );
   });
+
+  test('a photo the server cannot load is a failure', () async {
+    await expectLater(
+      recipes.importImage(
+        recipe,
+        Uri.parse('https://yumdoor.invalid/foto.jpg'),
+      ),
+      throwsA(isA<ServerFailure>()),
+    );
+  });
 }

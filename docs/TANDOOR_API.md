@@ -284,6 +284,8 @@ is a text, since fuzzy ordering of a short text puts matches anywhere in the lis
   the server's origin (whatever `MEDIA_URL` makes it); `GET /api/recipe/{id}/` has the same path as an absolute URL
   (`build_absolute_uri`). Yumdoor resolves the path against the server URL instead of fetching the recipe again. Every upload gets a
   new file name, so cached copies never go stale. Media under `/media/` is served without authentication.
+- **From a URL:** with `image_url` the server loads the image itself. If it can't, it answers 200 with
+  `"image": null`, and the recipe has no photo afterwards (`TandoorRecipeRepository.importImage`).
 - **Removing:** a PUT with an empty form (no `image`, no `image_url`) sets the image to `null` (200). An `image`
   field with an empty value is a **500**.
 - **Permissions:** like a recipe update: 403 for a user who may not change the recipe (also for someone else's
@@ -741,6 +743,30 @@ keywords for books.
   search) and the last also with `books_and=<id>`, plus `GET /api/recipe-book/<id>/` for the filter's current
   `search`. `filter=<id>` would also count the filter (it works for someone a book is shared with, even if the filter
   isn't shared with them and is missing from their `/api/custom-filter/`), but can't be combined with `books_and`.
+
+## Recipe import
+
+`POST /api/recipe-from-source/` with `{"url": "…"}` reads the recipe on a web page
+(`RecipeUrlImportView`, `cookbook/views/api.py:2592`; `cookbook/helper/recipe_url_import.py`). Tandoor loads the page,
+not the client. With `{"data": "<html or JSON-LD>"}` it takes the page from the request. Verified on 2.6.15:
+
+- **200:** `{"recipe": …, "images": […], "duplicates": [{"id", "name"}], "recipe_id": null, "error": false, "msg": ""}`.
+  `duplicates` are the space's recipes with exactly this `source_url`; the recipe's own `source_url` is the page's
+  canonical address and may differ. All ingredients are at the first step; each has its line in `original_text`.
+- **The schema is wrong:** `unit`, `servings` and others are `null` where it says they are required, and a page
+  without servings gives the text `"None"` as `servings_text`. Yumdoor reads the answer as plain JSON
+  (`recipe_page_mapper.dart`), passes it through its JSON-LD reader and splits `original_text` itself, so both ways to
+  import give the same result.
+- `waiting_time` is the page's cooking time. A description of more than 256 characters is also put before the first
+  step, as `*…*`. The site's host and the author are added to `keywords`; those the space doesn't have come with
+  `import_keyword: false`.
+- **It writes nothing, with two exceptions:** a link to a shared Tandoor recipe (`/recipe/<id>/?share=<uuid>`,
+  `/view/recipe/<id>/<uuid>`) is **saved at once** (`recipe_id`), and a YouTube link creates the keyword "YouTube".
+  Yumdoor refuses both (`parseImportUrl`).
+- **Errors:** 400 with `error: true` and a `msg` in the request's language, without a code: the page couldn't be loaded
+  (also with the page's status), or it has no recipe. `TandoorRecipePageReader` tells them apart by the text. **500** for a page that
+  answers too slowly (10 s) and for addresses in the local network, which Tandoor doesn't open.
+- **Limit:** 60 requests per hour and user (`DRF_THROTTLE_RECIPE_URL_IMPORT`), then 429.
 
 ## Ingredient parser
 

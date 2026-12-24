@@ -161,6 +161,13 @@ class CachingRecipeRepository implements RecipeRepository {
   }
 
   @override
+  Future<Uri> importImage(int id, Uri url) async {
+    final image = await _forgetIfGone(id, () => _remote.importImage(id, url));
+    unawaited(_ignoreErrors(_storeImageChange(id, image)));
+    return image;
+  }
+
+  @override
   Future<void> removeImage(int id) async {
     await _forgetIfGone(id, () => _remote.removeImage(id));
     unawaited(_ignoreErrors(_storeImageChange(id, null)));

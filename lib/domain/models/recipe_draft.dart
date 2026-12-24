@@ -37,6 +37,14 @@ abstract class RecipeDraft with _$RecipeDraft {
     /// See [Recipe.sourceUrl]; `null` for none.
     String? sourceUrl,
     @Default([]) List<StepDraft> steps,
+
+    /// The photo of the web page the recipe was imported from, added after
+    /// saving with `RecipeRepository.importImage`.
+    String? imageUrl,
+
+    /// Whether it was imported and what is uncertain in it (`DraftReview`)
+    /// is still to be checked.
+    @Default(false) bool imported,
   }) = _RecipeDraft;
 
   const RecipeDraft._();

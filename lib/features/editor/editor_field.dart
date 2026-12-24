@@ -27,6 +27,8 @@ class EditorField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.sentences,
     this.maxLength,
     this.autofocus = false,
+    this.suffixIcon,
+    this.onSubmitted,
   }) : number = false;
 
   /// A field for a whole, non-negative number: only digits can be typed.
@@ -41,6 +43,8 @@ class EditorField extends StatelessWidget {
     this.enabled = true,
   }) : number = true,
        maxLength = null,
+       suffixIcon = null,
+       onSubmitted = null,
        autofocus = false,
        multiline = false,
        keyboardType = TextInputType.number,
@@ -66,6 +70,10 @@ class EditorField extends StatelessWidget {
   final int? maxLength;
   final bool autofocus;
 
+  /// A button at the end of the field.
+  final Widget? suffixIcon;
+  final ValueChanged<String>? onSubmitted;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -82,6 +90,7 @@ class EditorField extends StatelessWidget {
           child: TextField(
             controller: controller,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
             enabled: enabled,
             autofocus: autofocus,
             minLines: multiline ? 3 : 1,
@@ -104,6 +113,7 @@ class EditorField extends StatelessWidget {
               hint: hint,
               error: error,
               help: help,
+              suffixIcon: suffixIcon,
             ),
           ),
         ),

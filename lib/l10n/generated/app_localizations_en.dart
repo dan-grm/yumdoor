@@ -868,6 +868,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newRecipeCreate => 'Create new';
 
   @override
+  String get newRecipeImportUrl => 'Import from a URL';
+
+  @override
   String get newRecipeImport => 'Import from JSON-LD';
 
   @override
@@ -876,6 +879,94 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importIntro =>
       'Paste the JSON-LD of a recipe (schema.org “Recipe”). You can then check and change everything; it is only saved from the editor. Photos are not imported.';
+
+  @override
+  String get importUrlTitle => 'Import from a URL';
+
+  @override
+  String get importUrlIntro =>
+      'Paste the address of the recipe page. You can then check and change everything; nothing is saved until you save it in the editor.';
+
+  @override
+  String get importUrlLabel => 'URL';
+
+  @override
+  String get importUrlHint => 'https://…';
+
+  @override
+  String get importUrlClear => 'Clear URL';
+
+  @override
+  String get importUrlLoading => 'Tandoor is reading the page…';
+
+  @override
+  String get importUrlInvalid =>
+      'That is not a web address. It starts with http:// or https://.';
+
+  @override
+  String get importUrlUnsupported =>
+      'Yumdoor can\'t import YouTube links and shared Tandoor recipes.';
+
+  @override
+  String get importUrlUnreachable =>
+      'Tandoor could not load the page. Check the address. Some sites also don\'t allow reading them.';
+
+  @override
+  String get importUrlNoRecipe => 'No recipe was found on this page.';
+
+  @override
+  String get importUrlServerError =>
+      'Tandoor could not process the page. It may be too slow to answer.';
+
+  @override
+  String get importDuplicateTitle => 'Recipe already there';
+
+  @override
+  String importDuplicateBody(String name) {
+    return '\"$name\" already exists.';
+  }
+
+  @override
+  String get importDuplicateOpen => 'Open existing';
+
+  @override
+  String get importDuplicateAnyway => 'Import anyway';
+
+  @override
+  String reviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries to check',
+      one: '1 entry to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewNoIngredients => 'No ingredients found.';
+
+  @override
+  String get reviewNoInstructions => 'No instructions found.';
+
+  @override
+  String get reviewDone => 'Mark as checked';
+
+  @override
+  String get reviewNoFood => 'Ingredient not recognized';
+
+  @override
+  String get reviewAmount => 'Check the amount';
+
+  @override
+  String get reviewNewFood => 'New ingredient, created when saving';
+
+  @override
+  String get reviewNewUnit => 'New unit, created when saving';
+
+  @override
+  String get editorImageImported =>
+      'The photo from the page is added when you save.';
 
   @override
   String get importFieldLabel => 'JSON-LD';

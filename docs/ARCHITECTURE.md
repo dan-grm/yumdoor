@@ -332,6 +332,11 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
 - "Aus JSON-LD importieren" (`/recipe/import`, `ImportScreen`) reads a pasted schema.org `Recipe` in the app and
   opens the editor for a new recipe with it. The import becomes that editor's draft at once, so it replaces an older
   one (after asking). The photo is left out: fetching it would be a request to a third party.
+- "Aus URL importieren" (`/recipe/import-url`, `ImportScreen.url`) has Tandoor read the page (`RecipePageReader`) and
+  goes on the same way: both share the reading of texts, the splitting of ingredient lines and the warning about a
+  recipe that is there already (`RecipeImporter`). Tandoor also loads the photo, when the recipe is saved
+  (`RecipeDraft.imageUrl`); until then the editor only says so. What an import left missing or uncertain is marked in
+  the editor (`DraftReview`) until the user marks it as checked.
 - Logout (and so switching servers or users) clears the database, drafts and unsent check-offs included. Cache size is capped at 100 recipes (LRU by
   `lastOpenedAt`); images no cached recipe uses are dropped with them.
 - The seasonal keyword mapping (month → keyword ids, `SeasonalKeywordStore`) lives in the `LocalStore`, keyed by

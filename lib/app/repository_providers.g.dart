@@ -527,6 +527,52 @@ final class IngredientParserProvider
 
 String _$ingredientParserHash() => r'497df1a8bcf95b001f4489fc23ed722421222cec';
 
+@ProviderFor(recipePageReader)
+final recipePageReaderProvider = RecipePageReaderProvider._();
+
+final class RecipePageReaderProvider
+    extends
+        $FunctionalProvider<
+          RecipePageReader,
+          RecipePageReader,
+          RecipePageReader
+        >
+    with $Provider<RecipePageReader> {
+  RecipePageReaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recipePageReaderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recipePageReaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<RecipePageReader> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  RecipePageReader create(Ref ref) {
+    return recipePageReader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RecipePageReader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RecipePageReader>(value),
+    );
+  }
+}
+
+String _$recipePageReaderHash() => r'0ca8c1611044f1154f3f76dcc24b0ad39be44cce';
+
 @ProviderFor(cookLogRepository)
 final cookLogRepositoryProvider = CookLogRepositoryProvider._();
 

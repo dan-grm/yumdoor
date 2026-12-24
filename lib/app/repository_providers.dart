@@ -25,6 +25,7 @@ import '../domain/repositories/keyword_repository.dart';
 import '../domain/repositories/meal_plan_repository.dart';
 import '../domain/repositories/meal_type_repository.dart';
 import '../domain/repositories/offline_cache.dart';
+import '../domain/repositories/recipe_page_reader.dart';
 import '../domain/repositories/recipe_repository.dart';
 import '../domain/repositories/saved_filter_repository.dart';
 import '../domain/repositories/server_repository.dart';
@@ -130,6 +131,10 @@ UnitRepository unitRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 IngredientParser ingredientParser(Ref ref) =>
     ref.watch(_tandoorRepositoriesProvider).ingredientParser;
+
+@Riverpod(keepAlive: true)
+RecipePageReader recipePageReader(Ref ref) =>
+    ref.watch(_tandoorRepositoriesProvider).recipePages;
 
 @Riverpod(keepAlive: true)
 CookLogRepository cookLogRepository(Ref ref) =>
