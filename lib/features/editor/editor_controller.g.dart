@@ -8,6 +8,94 @@ part of 'editor_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+
+@ProviderFor(importedDraft)
+final importedDraftProvider = ImportedDraftProvider._();
+
+final class ImportedDraftProvider
+    extends $FunctionalProvider<ImportedDraft, ImportedDraft, ImportedDraft>
+    with $Provider<ImportedDraft> {
+  ImportedDraftProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'importedDraftProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$importedDraftHash();
+
+  @$internal
+  @override
+  $ProviderElement<ImportedDraft> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ImportedDraft create(Ref ref) {
+    return importedDraft(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ImportedDraft value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ImportedDraft>(value),
+    );
+  }
+}
+
+String _$importedDraftHash() => r'2aeb44ac1581cff6c24528e34a9ccc4ed7aebf5d';
+
+/// Reads pasted recipes; without the shopping items among the foods.
+
+@ProviderFor(recipeImporter)
+final recipeImporterProvider = RecipeImporterProvider._();
+
+/// Reads pasted recipes; without the shopping items among the foods.
+
+final class RecipeImporterProvider
+    extends $FunctionalProvider<RecipeImporter, RecipeImporter, RecipeImporter>
+    with $Provider<RecipeImporter> {
+  /// Reads pasted recipes; without the shopping items among the foods.
+  RecipeImporterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recipeImporterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recipeImporterHash();
+
+  @$internal
+  @override
+  $ProviderElement<RecipeImporter> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  RecipeImporter create(Ref ref) {
+    return recipeImporter(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RecipeImporter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RecipeImporter>(value),
+    );
+  }
+}
+
+String _$recipeImporterHash() => r'f95303f0f1b400a0db68e28726d7cb5dffd00462';
+
 /// The recipe editor's state: the single source for all its tabs.
 ///
 /// [recipeId] is the recipe to edit, `null` for a new one. Loading fetches
@@ -98,7 +186,7 @@ final class RecipeEditorProvider
   }
 }
 
-String _$recipeEditorHash() => r'1e89ebb3ec041a2a8d43f731390884ce7fc69539';
+String _$recipeEditorHash() => r'838075ef070c3e4cd2f527e4f26c40917126ea47';
 
 /// The recipe editor's state: the single source for all its tabs.
 ///

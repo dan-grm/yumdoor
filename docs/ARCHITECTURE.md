@@ -329,6 +329,9 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   editing and drafts go on; saving waits until the app is online. Leaving the editor with changes asks first
   (`GoRoute.onExit`, so back, "Abbrechen" and any other navigation), and `UnloadGuard` makes the browser ask
   before the tab is closed or reloaded.
+- "Aus JSON-LD importieren" (`/recipe/import`, `ImportScreen`) reads a pasted schema.org `Recipe` in the app and
+  opens the editor for a new recipe with it. The import becomes that editor's draft at once, so it replaces an older
+  one (after asking). The photo is left out: fetching it would be a request to a third party.
 - Logout (and so switching servers or users) clears the database, drafts and unsent check-offs included. Cache size is capped at 100 recipes (LRU by
   `lastOpenedAt`); images no cached recipe uses are dropped with them.
 - The seasonal keyword mapping (month → keyword ids, `SeasonalKeywordStore`) lives in the `LocalStore`, keyed by

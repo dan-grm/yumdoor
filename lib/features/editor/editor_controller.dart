@@ -13,6 +13,7 @@ import '../../domain/models/recipe_draft.dart';
 import '../../domain/models/stored_draft.dart';
 import '../../domain/repositories/draft_store.dart';
 import '../../domain/services/recipe_draft_validation.dart';
+import '../../domain/services/recipe_importer.dart';
 import '../planner/planner_providers.dart';
 import '../recipe/recipe_providers.dart';
 import '../search/search_providers.dart';
@@ -135,6 +136,31 @@ final class EditorState {
   );
 }
 
+/// Hands a draft read from a pasted recipe to the editor for a new recipe,
+/// which takes it when it opens.
+class ImportedDraft {
+  RecipeDraft? _draft;
+
+  void put(RecipeDraft draft) => _draft = draft;
+
+  RecipeDraft? take() {
+    final draft = _draft;
+    _draft = null;
+    return draft;
+  }
+}
+
+@Riverpod(keepAlive: true)
+ImportedDraft importedDraft(Ref ref) => ImportedDraft();
+
+/// Reads pasted recipes; without the shopping items among the foods.
+@riverpod
+RecipeImporter recipeImporter(Ref ref) => RecipeImporter(
+  foods: ref.watch(ingredientFoodsProvider),
+  units: ref.watch(unitRepositoryProvider),
+  keywords: ref.watch(keywordRepositoryProvider),
+);
+
 /// The recipe editor's state: the single source for all its tabs.
 ///
 /// [recipeId] is the recipe to edit, `null` for a new one. Loading fetches
@@ -176,6 +202,14 @@ class RecipeEditor extends _$RecipeEditor {
     _clock = ref.read(clockProvider);
     // Leaving the editor right after a change keeps it all the same.
     ref.onDispose(() => unawaited(flushDraft()));
+    if (recipeId == null) {
+      if (ref.read(importedDraftProvider).take() case final imported?) {
+        final state = EditorState(draft: imported);
+        // Kept like changes made here, in place of an older draft.
+        _scheduleDraft(state);
+        return state;
+      }
+    }
     final stored = _loadDraft(recipeId);
     if (recipeId == null) {
       return _offer(const EditorState(draft: RecipeDraft()), await stored);

@@ -865,6 +865,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchNewRecipe => 'New recipe';
 
   @override
+  String get newRecipeCreate => 'Create new';
+
+  @override
+  String get newRecipeImport => 'Import from JSON-LD';
+
+  @override
+  String get importTitle => 'Import recipe';
+
+  @override
+  String get importIntro =>
+      'Paste the JSON-LD of a recipe (schema.org “Recipe”). You can then check and change everything; it is only saved from the editor. Photos are not imported.';
+
+  @override
+  String get importFieldLabel => 'JSON-LD';
+
+  @override
+  String get importFieldHint => 'Paste it here';
+
+  @override
+  String get importAction => 'Import';
+
+  @override
+  String get importing => 'Importing …';
+
+  @override
+  String get importInvalidJson =>
+      'This is not valid JSON. Copy the whole text, from the first to the last bracket.';
+
+  @override
+  String get importNoRecipe =>
+      'There is no recipe (schema.org “Recipe”) in this JSON.';
+
+  @override
+  String importFailed(String reason) {
+    return 'Not imported. $reason';
+  }
+
+  @override
+  String get importReplaceTitle => 'Replace draft?';
+
+  @override
+  String get importReplaceBody =>
+      'You still have an unsaved draft of a new recipe. The import replaces it.';
+
+  @override
+  String get importReplace => 'Replace';
+
+  @override
   String get editorCancel => 'Cancel';
 
   @override

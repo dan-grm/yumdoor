@@ -1352,6 +1352,90 @@ abstract class AppLocalizations {
   /// **'Neues Rezept'**
   String get searchNewRecipe;
 
+  /// Choice when adding a recipe: write it in the editor.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu erstellen'**
+  String get newRecipeCreate;
+
+  /// Choice when adding a recipe: paste its JSON-LD (schema.org Recipe).
+  ///
+  /// In de, this message translates to:
+  /// **'Aus JSON-LD importieren'**
+  String get newRecipeImport;
+
+  /// Title of the screen that imports a recipe from JSON-LD.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept importieren'**
+  String get importTitle;
+
+  /// Explains the import screen.
+  ///
+  /// In de, this message translates to:
+  /// **'Füge das JSON-LD eines Rezepts ein (schema.org „Recipe“). Danach kannst du alles prüfen und ändern, gespeichert wird erst im Editor. Ein Foto wird nicht übernommen.'**
+  String get importIntro;
+
+  /// Label of the field for the pasted JSON-LD.
+  ///
+  /// In de, this message translates to:
+  /// **'JSON-LD'**
+  String get importFieldLabel;
+
+  /// Hint in the field for the pasted JSON-LD.
+  ///
+  /// In de, this message translates to:
+  /// **'Hier einfügen'**
+  String get importFieldHint;
+
+  /// Button that reads the pasted JSON-LD and opens the editor with it.
+  ///
+  /// In de, this message translates to:
+  /// **'Importieren'**
+  String get importAction;
+
+  /// The import button while importing.
+  ///
+  /// In de, this message translates to:
+  /// **'Importiert …'**
+  String get importing;
+
+  /// Error on the import screen when the text is no JSON.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ist kein gültiges JSON. Kopiere den ganzen Text, von der ersten bis zur letzten Klammer.'**
+  String get importInvalidJson;
+
+  /// Error on the import screen when the JSON has no recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem JSON steckt kein Rezept (schema.org „Recipe“).'**
+  String get importNoRecipe;
+
+  /// Error on the import screen when a request failed; reason is an error message.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht importiert. {reason}'**
+  String importFailed(String reason);
+
+  /// Title of the question whether an import replaces the unsaved draft of another new recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'Entwurf ersetzen?'**
+  String get importReplaceTitle;
+
+  /// Body of that question.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast noch einen ungespeicherten Entwurf für ein neues Rezept. Der Import ersetzt ihn.'**
+  String get importReplaceBody;
+
+  /// Confirms that the import replaces the draft.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzen'**
+  String get importReplace;
+
   /// Leaves the recipe editor without saving.
   ///
   /// In de, this message translates to:

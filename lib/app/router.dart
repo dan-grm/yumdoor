@@ -12,6 +12,7 @@ import '../features/books/books_screen.dart';
 import '../features/cook_log/cook_log_screen.dart';
 import '../features/cooking/cooking_screen.dart';
 import '../features/editor/editor_screen.dart';
+import '../features/editor/import_screen.dart';
 import '../features/feed/feed_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/planner/planner_screen.dart';
@@ -65,11 +66,15 @@ GoRouter router(Ref ref) {
       GoRoute(path: feedPath, builder: (context, state) => const FeedScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: loadingPath, builder: (context, state) => const Scaffold()),
-      // Before '/recipe/:id', which would take "new" for an id.
+      // Before '/recipe/:id', which would take "new" and "import" for ids.
       GoRoute(
         path: newRecipeLocation,
         builder: (context, state) => const EditorScreen(),
         onExit: confirmEditorExit,
+      ),
+      GoRoute(
+        path: importRecipeLocation,
+        builder: (context, state) => const ImportScreen(),
       ),
       GoRoute(
         path: '/recipe/:id',
