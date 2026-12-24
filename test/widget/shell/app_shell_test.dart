@@ -6,6 +6,7 @@ import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
+import 'package:yumdoor/features/search/search_handoff.dart';
 import 'package:yumdoor/features/search/search_providers.dart';
 import 'package:yumdoor/features/search/search_screen.dart';
 import 'package:yumdoor/features/shell/app_shell.dart';
@@ -94,6 +95,67 @@ void main() {
     expect(location(router), '/');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(selectedTab(tester), 0);
+  });
+
+  group('an opened tab', () {
+    /// How much of the tab with [content] shows.
+    double opacity(WidgetTester tester, Finder content) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: content,
+                matching: find.descendant(
+                  of: find.byType(TabStack),
+                  matching: find.byType(FadeTransition),
+                ),
+              )
+              .last,
+        )
+        .opacity
+        .value;
+
+    testWidgets('fades in', (tester) async {
+      await pumpShell(tester, location: '/plan');
+      await tester.tap(find.text('Bücher'));
+      await tester.pump();
+      await tester.pump(tabFadeDuration ~/ 4);
+      expect(opacity(tester, find.text('Kochbücher')), inExclusiveRange(0, 1));
+
+      await tester.pumpAndSettle();
+      expect(opacity(tester, find.text('Kochbücher')), 1);
+    });
+
+    testWidgets('is there at once with reduced motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpShell(tester, location: '/plan');
+      await tester.tap(find.text('Bücher'));
+      await tester.pump();
+
+      expect(opacity(tester, find.text('Kochbücher')), 1);
+    });
+
+    testWidgets('leaves the moving search bar alone', (tester) async {
+      await pumpShell(tester, location: '/');
+      await tester.tap(find.byType(SearchBarSlot).first);
+      await tester.pump();
+      await tester.pump(tabFadeDuration ~/ 4);
+
+      final fade = tester.widget<FadeTransition>(
+        find
+            .descendant(
+              of: find.byType(TabStack),
+              matching: find.byType(FadeTransition),
+            )
+            .at(0),
+      );
+      expect(fade.opacity.value, 1);
+      expect(find.byType(SearchScreen), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
   });
 
   testWidgets('a tab keeps its search and scroll position', (tester) async {

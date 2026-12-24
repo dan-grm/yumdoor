@@ -50,3 +50,11 @@ German first, English second. Short, friendly, du-form for messages ("Du hast no
 - **FilterChip**: selectable chips for search filters (ingredient, keyword, rating).
 - **ServingsPicker**: the stepper used before cooking starts.
 - **RecipeCard**: a recipe in lists, search results and the planner.
+
+## Motion
+
+- Screens: on Apple devices the system's slide, elsewhere a 250 ms fade with a short slide
+  (`FadeSlidePageTransitionsBuilder`).
+- Tabs: a 200 ms fade in place (`TabStack`). Between start and search the search bar moves instead
+  (`SearchHandoffScope`).
+- With reduced motion, tabs change at once and screens nearly so.

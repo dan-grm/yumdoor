@@ -168,10 +168,16 @@ class AppShell extends ConsumerWidget {
   }
 }
 
+/// How long a tab takes to appear.
+const tabFadeDuration = Duration(milliseconds: 200);
+
 /// The tabs' navigators, only [currentIndex] shown. The others keep their
 /// state but don't animate, and can't hold the keyboard focus: typing into a
 /// hidden search field would change a tab the user can't see.
-class TabStack extends StatelessWidget {
+///
+/// A tab that is opened fades in, in its place. Not with reduced motion, nor while the search bar moves between two tabs, which
+/// brings its own fade ([SearchHandoffScope]).
+class TabStack extends StatefulWidget {
   const TabStack({
     super.key,
     required this.currentIndex,
@@ -182,15 +188,59 @@ class TabStack extends StatelessWidget {
   final List<Widget> children;
 
   @override
+  State<TabStack> createState() => _TabStackState();
+}
+
+class _TabStackState extends State<TabStack>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: tabFadeDuration,
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+
+  @override
+  void didUpdateWidget(TabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.currentIndex == oldWidget.currentIndex) return;
+    if (MediaQuery.disableAnimationsOf(context) ||
+        (SearchHandoff.maybeOf(context)?.moving ?? false)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0).ignore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => IndexedStack(
-    index: currentIndex,
+    index: widget.currentIndex,
     children: [
-      for (final (index, child) in children.indexed)
+      for (final (index, child) in widget.children.indexed)
         Offstage(
-          offstage: index != currentIndex,
+          offstage: index != widget.currentIndex,
           child: TickerMode(
-            enabled: index == currentIndex,
-            child: ExcludeFocus(excluding: index != currentIndex, child: child),
+            enabled: index == widget.currentIndex,
+            child: ExcludeFocus(
+              excluding: index != widget.currentIndex,
+              // Around every tab, so opening one doesn't rebuild it.
+              child: FadeTransition(
+                opacity: index == widget.currentIndex
+                    ? _curve
+                    : kAlwaysCompleteAnimation,
+                child: child,
+              ),
+            ),
           ),
         ),
     ],
