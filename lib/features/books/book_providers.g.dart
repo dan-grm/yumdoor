@@ -287,55 +287,56 @@ final class BookCoversFamily extends $Family
   String toString() => r'bookCoversProvider';
 }
 
-/// Whether the recipe was added to the book, as opposed to only found by its
-/// saved search. For recipes a search in the book found, which doesn't say.
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
 
-@ProviderFor(isBookEntry)
-final isBookEntryProvider = IsBookEntryFamily._();
+@ProviderFor(bookEntryIds)
+final bookEntryIdsProvider = BookEntryIdsFamily._();
 
-/// Whether the recipe was added to the book, as opposed to only found by its
-/// saved search. For recipes a search in the book found, which doesn't say.
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
 
-final class IsBookEntryProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
-    with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// Whether the recipe was added to the book, as opposed to only found by its
-  /// saved search. For recipes a search in the book found, which doesn't say.
-  IsBookEntryProvider._({
-    required IsBookEntryFamily super.from,
-    required (int, int) super.argument,
+final class BookEntryIdsProvider
+    extends
+        $FunctionalProvider<AsyncValue<Set<int>>, Set<int>, FutureOr<Set<int>>>
+    with $FutureModifier<Set<int>>, $FutureProvider<Set<int>> {
+  /// The ids of all recipes added to the book [bookId], as opposed to those only
+  /// its saved search finds. For recipes found by a search, which doesn't say.
+  BookEntryIdsProvider._({
+    required BookEntryIdsFamily super.from,
+    required int super.argument,
   }) : super(
          retry: _noRetry,
-         name: r'isBookEntryProvider',
+         name: r'bookEntryIdsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$isBookEntryHash();
+  String debugGetCreateSourceHash() => _$bookEntryIdsHash();
 
   @override
   String toString() {
-    return r'isBookEntryProvider'
+    return r'bookEntryIdsProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
   @override
-  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<Set<int>> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<bool> create(Ref ref) {
-    final argument = this.argument as (int, int);
-    return isBookEntry(ref, argument.$1, argument.$2);
+  FutureOr<Set<int>> create(Ref ref) {
+    final argument = this.argument as int;
+    return bookEntryIds(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is IsBookEntryProvider && other.argument == argument;
+    return other is BookEntryIdsProvider && other.argument == argument;
   }
 
   @override
@@ -344,30 +345,30 @@ final class IsBookEntryProvider
   }
 }
 
-String _$isBookEntryHash() => r'2986027251898650078e4ee5f03306ed88a2720e';
+String _$bookEntryIdsHash() => r'295ecfe1856bb869545de12eaf7f988384472b87';
 
-/// Whether the recipe was added to the book, as opposed to only found by its
-/// saved search. For recipes a search in the book found, which doesn't say.
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
 
-final class IsBookEntryFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<bool>, (int, int)> {
-  IsBookEntryFamily._()
+final class BookEntryIdsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Set<int>>, int> {
+  BookEntryIdsFamily._()
     : super(
         retry: _noRetry,
-        name: r'isBookEntryProvider',
+        name: r'bookEntryIdsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Whether the recipe was added to the book, as opposed to only found by its
-  /// saved search. For recipes a search in the book found, which doesn't say.
+  /// The ids of all recipes added to the book [bookId], as opposed to those only
+  /// its saved search finds. For recipes found by a search, which doesn't say.
 
-  IsBookEntryProvider call(int bookId, int recipeId) =>
-      IsBookEntryProvider._(argument: (bookId, recipeId), from: this);
+  BookEntryIdsProvider call(int bookId) =>
+      BookEntryIdsProvider._(argument: bookId, from: this);
 
   @override
-  String toString() => r'isBookEntryProvider';
+  String toString() => r'bookEntryIdsProvider';
 }
 
 /// The recipes of [book], one page at a time: first the ones added to it, in

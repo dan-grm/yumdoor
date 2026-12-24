@@ -85,10 +85,10 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
     final t = context.tokens;
     final l10n = context.l10n;
     final provider = searchResultsProvider(_query);
-    // Those the screen has loaded. Adding one of the others again does no
-    // harm (docs/TANDOOR_API.md#recipe-books).
+    // Until they are known, adding one of them again does no harm
+    // (docs/TANDOOR_API.md#recipe-books).
     final contained = {
-      ...?ref.watch(bookRecipesProvider(widget.book)).value?.entryIds,
+      ...?ref.watch(bookEntryIdsProvider(widget.book.id)).value,
       ..._added,
     };
 

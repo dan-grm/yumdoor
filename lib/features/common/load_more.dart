@@ -6,7 +6,7 @@ import '../../l10n/l10n.dart';
 
 /// The end of the recipes loaded so far: loads the next page as soon as it is
 /// built, or offers to retry when that [failed]. Needs a new key for every
-/// page, so each loads the next one once.
+/// page.
 class LoadMore extends StatefulWidget {
   const LoadMore({super.key, required this.failed, required this.onLoadMore});
 
@@ -21,6 +21,18 @@ class _LoadMoreState extends State<LoadMore> {
   @override
   void initState() {
     super.initState();
+    _loadAfterFrame();
+  }
+
+  @override
+  void didUpdateWidget(LoadMore oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The list may have been loading again, which ignores the first call.
+    if (!widget.failed) _loadAfterFrame();
+  }
+
+  /// [LoadMore.onLoadMore] does nothing while a page is loading.
+  void _loadAfterFrame() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onLoadMore();
     });

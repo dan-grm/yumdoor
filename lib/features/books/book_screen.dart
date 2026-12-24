@@ -238,7 +238,10 @@ class _RecipesState extends ConsumerState<_Recipes> {
       ref.invalidate(provider);
       ref.invalidate(bookRecipeCountProvider(book));
       ref.invalidate(storedRecipeIdsProvider);
-      if (search != null) ref.invalidate(search);
+      if (search != null) {
+        ref.invalidate(search);
+        ref.invalidate(bookEntryIdsProvider(book.id));
+      }
       try {
         await ref.read(provider.future);
         if (search != null) await ref.read(search.future);
@@ -307,6 +310,8 @@ class _RecipesState extends ConsumerState<_Recipes> {
                     ],
                     SizedBox(height: t.space3),
                     SearchField(
+                      // Keeps its focus when a line above comes or goes.
+                      key: const ValueKey('search'),
                       controller: _text,
                       label: l10n.bookSearchLabel,
                       hint: l10n.bookSearchHint,
@@ -343,7 +348,7 @@ class _RecipesState extends ConsumerState<_Recipes> {
               if (search == null)
                 ..._all(recipes, provider, fromCache)
               else
-                ..._found(recipes.value, search, fromCache),
+                ..._found(search, fromCache),
             ],
           ),
         ),
@@ -388,16 +393,13 @@ class _RecipesState extends ConsumerState<_Recipes> {
   ];
 
   /// The recipes of the book that match the search, with their number and a
-  /// way back to all. [recipes] are those of the book loaded so far.
-  List<Widget> _found(
-    BookRecipesState? recipes,
-    SearchResultsProvider provider,
-    bool fromCache,
-  ) {
+  /// way back to all.
+  List<Widget> _found(SearchResultsProvider provider, bool fromCache) {
     final t = context.tokens;
     final l10n = context.l10n;
     final results = ref.watch(provider);
-    final found = results.isLoading ? null : results.value;
+    // Also while the same search runs again, so the list stays where it is.
+    final found = results.value;
     if (found != null && found.items.isEmpty) {
       return [
         SliverFillRemaining(
@@ -412,6 +414,11 @@ class _RecipesState extends ConsumerState<_Recipes> {
         ),
       ];
     }
+    // Only what was added can be removed, and only by the owner; all of a
+    // plain book was.
+    final entries = widget.book.own && widget.book.isDynamic
+        ? ref.watch(bookEntryIdsProvider(widget.book.id))
+        : null;
     final foods = [
       for (final id in _query.foodIds) ?ref.watch(foodProvider(id)).value,
     ];
@@ -454,29 +461,18 @@ class _RecipesState extends ConsumerState<_Recipes> {
               : null,
           card: (index) {
             final match = found.items[index];
-            final known =
-                !widget.book.isDynamic ||
-                (recipes?.entryIds.contains(match.recipe.id) ?? false);
-            return Consumer(
-              builder: (context, ref, _) => _Card(
-                book: widget.book,
-                recipe: match.recipe,
-                match: matchLabel(l10n, match, foods),
-                isEntry:
-                    known ||
-                        // Only the owner can remove it.
-                        !widget.book.own
-                    ? true
-                    : ref
-                          .watch(
-                            isBookEntryProvider(
-                              widget.book.id,
-                              match.recipe.id,
-                            ),
-                          )
-                          .value,
-                fromCache: fromCache,
-              ),
+            return _Card(
+              book: widget.book,
+              recipe: match.recipe,
+              match: matchLabel(l10n, match, foods),
+              isEntry: entries == null
+                  ? true
+                  : entries.value?.contains(match.recipe.id),
+              onRetryEntry:
+                  entries != null && entries.hasError && !entries.isLoading
+                  ? () => ref.invalidate(bookEntryIdsProvider(widget.book.id))
+                  : null,
+              fromCache: fromCache,
             );
           },
         )
@@ -525,6 +521,7 @@ class _Card extends ConsumerWidget {
     required this.recipe,
     required this.isEntry,
     required this.fromCache,
+    this.onRetryEntry,
     this.match,
   });
 
@@ -533,6 +530,7 @@ class _Card extends ConsumerWidget {
 
   /// See [_RecipeMenu.isEntry].
   final bool? isEntry;
+  final VoidCallback? onRetryEntry;
   final bool fromCache;
 
   /// Why the recipe matches the search in the book.
@@ -564,6 +562,7 @@ class _Card extends ConsumerWidget {
         book: book,
         recipe: recipe,
         isEntry: isEntry,
+        onRetryEntry: onRetryEntry,
         fromCache: fromCache,
       ),
     );
@@ -670,7 +669,7 @@ void _sayNotStored(BuildContext context) {
 const bookSnackBarDuration = Duration(seconds: 4);
 const bookFailureSnackBarDuration = Duration(seconds: 8);
 
-enum _RecipeAction { remove }
+enum _RecipeAction { remove, retry }
 
 /// The menu of a recipe in a book: remove it, with undo. Disabled, with the
 /// reason as the only entry, where the user can't: the recipe is only in the
@@ -682,6 +681,7 @@ class _RecipeMenu extends ConsumerWidget {
     required this.recipe,
     required this.isEntry,
     required this.fromCache,
+    this.onRetryEntry,
   });
 
   final RecipeBook book;
@@ -689,6 +689,9 @@ class _RecipeMenu extends ConsumerWidget {
 
   /// Whether the recipe was added to the book; `null` while that isn't known.
   final bool? isEntry;
+
+  /// Finds out [isEntry] again; set when that failed.
+  final VoidCallback? onRetryEntry;
 
   /// Whether the book is shown from the offline cache, which is read-only.
   final bool fromCache;
@@ -754,17 +757,26 @@ class _RecipeMenu extends ConsumerWidget {
     return OfflineDisabled(
       fromCache: fromCache,
       builder: (context, enabled) => PopupMenuButton<_RecipeAction>(
-        enabled: enabled && (!book.own || isEntry != null),
+        enabled:
+            enabled && (!book.own || isEntry != null || onRetryEntry != null),
         tooltip: l10n.bookRecipeMenu(recipe.name),
         icon: const Icon(Icons.more_vert_rounded),
         iconColor: t.inkMuted,
         color: t.surface,
-        onSelected: (_) => unawaited(_remove(context, ref)),
+        onSelected: (action) => switch (action) {
+          _RecipeAction.remove => unawaited(_remove(context, ref)),
+          _RecipeAction.retry => onRetryEntry?.call(),
+        },
         itemBuilder: (context) => [
           if (reason != null)
             PopupMenuItem<_RecipeAction>(
               enabled: false,
               child: Text(reason, style: t.body.copyWith(color: t.inkMuted)),
+            )
+          else if (isEntry == null)
+            PopupMenuItem<_RecipeAction>(
+              value: _RecipeAction.retry,
+              child: Text(l10n.retry, style: t.body.copyWith(color: t.ink)),
             )
           else
             PopupMenuItem<_RecipeAction>(

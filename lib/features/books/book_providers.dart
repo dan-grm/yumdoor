@@ -4,6 +4,7 @@ import '../../app/repository_providers.dart';
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
 import '../../domain/models/recipe_book.dart';
+import '../../domain/models/recipe_query.dart';
 import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/book_repository.dart';
@@ -88,16 +89,44 @@ void bookContentsChanged(ProviderContainer container) => container
   ..invalidate(bookRecipeCountProvider)
   ..invalidate(bookContentsProvider);
 
-/// Whether the recipe was added to the book, as opposed to only found by its
-/// saved search. For recipes a search in the book found, which doesn't say.
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
 @Riverpod(retry: _noRetry)
-Future<bool> isBookEntry(Ref ref, int bookId, int recipeId) async {
+Future<Set<int>> bookEntryIds(Ref ref, int bookId) async {
   ref.watch(bookContentsProvider);
-  final books = await ref
-      .watch(bookRepositoryProvider)
-      .booksContaining(recipeId);
-  return books.any((book) => book.id == bookId);
+  final cancel = CancelSignal();
+  ref.onDispose(cancel.cancel);
+  final repository = ref.watch(recipeRepositoryProvider);
+  final ids = <int>{};
+  for (var page = 1; ; page++) {
+    final ResultPage<RecipeSummary> found;
+    try {
+      found = await reloadOnline(
+        ref,
+        repository.search(
+          RecipeQuery(bookIds: {bookId}),
+          page: page,
+          pageSize: _entryIdsPageSize,
+          cancel: cancel,
+        ),
+      );
+    } on NotFoundFailure {
+      // Recipes were removed since the last page, which is gone now.
+      if (page == 1) rethrow;
+      return ids;
+    }
+    if (found.fromCache) {
+      // Not known offline.
+      reloadWhenOnline(ref);
+      throw const OfflineFailure();
+    }
+    ids.addAll([for (final recipe in found.items) recipe.id]);
+    if (!found.hasMore) return ids;
+  }
 }
+
+/// The most recipes Tandoor gives per request.
+const _entryIdsPageSize = 100;
 
 /// The recipes of a book loaded so far.
 class BookRecipesState {

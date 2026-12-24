@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -243,6 +245,21 @@ void main() {
       );
     });
 
+    testWidgets('keeps the focus when the count arrives', (tester) async {
+      final count = Completer<void>();
+      books.countGate = count.future;
+      await pumpBook(tester, 1);
+      expect(find.text('3 Rezepte'), findsNothing);
+      await tester.showKeyboard(find.byType(TextField));
+      final focus = FocusManager.instance.primaryFocus;
+
+      count.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 Rezepte'), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+    });
+
     testWidgets('says why it finds nothing offline', (tester) async {
       recipes.fromCache = true;
       recipes.bookEntries.clear();
@@ -261,6 +278,7 @@ void main() {
 
     testWidgets('adds several from the sheet', (tester) async {
       addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
       books.summaries[3] = _summary(3, 'Bohneneintopf');
       await pumpBook(tester, 1);
       await open(tester);
@@ -297,6 +315,7 @@ void main() {
       tester,
     ) async {
       addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
       await pumpBook(tester, 1);
       await open(tester);
       await expectLater(
