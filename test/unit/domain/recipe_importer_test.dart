@@ -133,6 +133,7 @@ void main() {
       pages.page = RecipePage(
         recipe: const JsonLdRecipe(
           name: 'Maronensuppe',
+          sourceUrl: 'https://example.org/canonical',
           ingredients: ['400g geschälte und gegarte Maronen'],
         ),
         image: Uri.parse('https://example.org/a.jpg'),
@@ -160,6 +161,22 @@ void main() {
         duplicates: [(id: 9, name: 'Omas Suppe')],
       );
       expect((await importer.fromPage(url)).duplicate?.id, 9);
+    });
+
+    test('takes the keywords there are, whole', () async {
+      keywords.keywords.addAll(const [Keyword(id: 12, name: 'Süßspeise')]);
+      pages.page = const RecipePage(
+        recipe: JsonLdRecipe(name: 'Suppe'),
+        keywords: [
+          NamedRef(id: 11, name: 'Obst, Gemüse'),
+          NamedRef(name: 'süssspeise'),
+          NamedRef(name: 'example.org'),
+        ],
+      );
+      expect((await importer.fromPage(url)).draft.keywords, const [
+        NamedRef(id: 11, name: 'Obst, Gemüse'),
+        NamedRef(id: 12, name: 'Süßspeise'),
+      ]);
     });
 
     test('a failed look for duplicates does not stop the import', () async {

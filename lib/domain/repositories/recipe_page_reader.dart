@@ -1,4 +1,5 @@
 import '../../core/cancellation.dart';
+import '../models/recipe_draft.dart';
 import '../services/recipe_json_ld.dart';
 
 /// Reads recipes from web pages, through the server: the app itself sends no
@@ -17,11 +18,17 @@ abstract interface class RecipePageReader {
 class RecipePage {
   const RecipePage({
     required this.recipe,
+    this.keywords = const [],
     this.image,
     this.duplicates = const [],
   });
 
+  /// Without keywords, which are in [keywords].
   final JsonLdRecipe recipe;
+
+  /// Those the space has, with their id, and others, among them the page's
+  /// site and author, without.
+  final List<NamedRef> keywords;
 
   /// The photo on the page, for `RecipeRepository.importImage`. Not to be
   /// loaded by the app: that would be a request to a third party.

@@ -4,6 +4,7 @@ import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/repositories/tandoor_recipe_page_reader.dart';
+import 'package:yumdoor/domain/models/recipe_draft.dart';
 import 'package:yumdoor/domain/repositories/recipe_page_reader.dart';
 
 import '../../../fakes/fake_http_adapter.dart';
@@ -81,6 +82,10 @@ void main() {
       ..httpClientAdapter = FakeHttpAdapter(answer),
   ).read(url, cancel: cancel);
 
+  Matcher throwsProblem(RecipePageProblem problem) => throwsA(
+    isA<RecipePageException>().having((e) => e.problem, 'problem', problem),
+  );
+
   test('reads the recipe', () async {
     final page = await read((request) {
       expect(request.uri.path, '/tandoor/api/recipe-from-source/');
@@ -93,7 +98,10 @@ void main() {
     expect((recipe.servings, recipe.servingsText), (4, ''));
     expect(recipe.workingTime, const Duration(minutes: 15));
     expect(recipe.waitingTime, const Duration(minutes: 30));
-    expect(recipe.keywords, ['Herbst']);
+    expect(page.keywords, const [
+      NamedRef(id: 3, name: 'Herbst'),
+      NamedRef(name: 'example.org'),
+    ]);
     expect(recipe.sourceUrl, '$url');
     expect(recipe.ingredients, [
       '400g geschälte und gegarte Maronen',
@@ -123,6 +131,51 @@ void main() {
     expect(page.image, isNull);
   });
 
+  for (final text in ['4', "['4 Portionen']", '[4]']) {
+    test('"$text" is no name for servings', () async {
+      final page = await read(
+        (_) => jsonResponse(_answer({'servings_text': text})),
+      );
+      expect((page.recipe.servings, page.recipe.servingsText), (4, ''));
+    });
+  }
+
+  test('a step with several lines stays one', () async {
+    final page = await read(
+      (_) => jsonResponse(
+        _answer({
+          'steps': [
+            {'instruction': 'Kochen.  \nRühren.', 'ingredients': <Object?>[]},
+            {'instruction': 'Essen.', 'ingredients': <Object?>[]},
+          ],
+        }),
+      ),
+    );
+    expect(page.recipe.steps.map((s) => s.instruction), [
+      'Kochen.\nRühren.',
+      'Essen.',
+    ]);
+  });
+
+  test('an error in another language is asked for in English', () async {
+    final languages = <Object?>[];
+    await expectLater(
+      read((request) {
+        final language = request.headers['Accept-Language'];
+        languages.add(language);
+        return jsonResponse({
+          'recipe': null,
+          'error': true,
+          'msg': language == 'en'
+              ? 'No usable data could be found.'
+              : "Aucune information utilisable n'a été trouvée.",
+        }, status: 400);
+      }),
+      throwsProblem(RecipePageProblem.noRecipe),
+    );
+    expect(languages, [null, 'en']);
+  });
+
   test('a long description is not a step, too', () async {
     final description = List.filled(60, 'lecker').join(' ');
     final page = await read(
@@ -141,10 +194,6 @@ void main() {
     expect(page.recipe.description, description);
     expect(page.recipe.steps.single.instruction, 'Kochen.');
   });
-
-  Matcher throwsProblem(RecipePageProblem problem) => throwsA(
-    isA<RecipePageException>().having((e) => e.problem, 'problem', problem),
-  );
 
   for (final (message, problem) in [
     ('No usable data could be found.', RecipePageProblem.noRecipe),

@@ -64,6 +64,10 @@ class ImportScreen extends ConsumerStatefulWidget {
 class _ImportScreenState extends ConsumerState<ImportScreen> {
   final _text = TextEditingController();
   var _importing = false;
+
+  /// Whether the recipe has been read and only questions about it may be
+  /// left.
+  var _asking = false;
   String? _error;
 
   /// What is wrong with the address itself, shown at the field.
@@ -111,6 +115,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final running = _running = CancelSignal();
     setState(() {
       _importing = true;
+      _asking = false;
       _error = null;
       _fieldError = null;
     });
@@ -121,8 +126,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ? await importer.fromJsonLd(_text.text)
           : await importer.fromPage(url, cancel: running);
       if (running.isCancelled || !mounted) return;
-      // Read; what comes now are questions.
-      setState(() => _importing = false);
+      setState(() => _asking = true);
       if (imported.duplicate case final duplicate?) {
         final open = await _askAboutDuplicate(duplicate.name);
         if (open == null || !mounted) return;
@@ -327,7 +331,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                           style: t.body.copyWith(color: t.danger),
                         ),
                       ),
-                    if (fromUrl && _importing)
+                    if (fromUrl && _importing && !_asking)
                       Semantics(
                         liveRegion: true,
                         child: Row(
@@ -356,7 +360,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                         onPressed: enabled && canImport ? _import : null,
                       ),
                     ),
-                    if (fromUrl && _importing)
+                    if (fromUrl && _importing && !_asking)
                       PillButton(
                         label: l10n.editorCancel,
                         kind: PillButtonKind.secondary,

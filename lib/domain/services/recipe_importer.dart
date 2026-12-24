@@ -49,7 +49,7 @@ class RecipeImporter {
 
   /// Enough to have the food among those that only contain its name ("Ei").
   static const _foodLimit = 100;
-  static const _keywordLimit = 20;
+  static const _keywordLimit = 50;
 
   /// Requests at the same time.
   static const _parallel = 6;
@@ -66,9 +66,25 @@ class RecipeImporter {
   Future<ImportedRecipe> fromPage(Uri url, {CancelSignal? cancel}) async {
     final page = await _pages.read(url, cancel: cancel);
     final draft = await _draft(page.recipe);
+    // Only those the space has, as in Tandoor's own importer. It misses some
+    // of them ("ß").
+    final others = await _lookUp<NamedRef>([
+      for (final keyword in page.keywords)
+        if (keyword.id == null) keyword.name,
+    ], _keyword);
     return ImportedRecipe(
       draft.copyWith(
-        sourceUrl: draft.sourceUrl ?? url.toString(),
+        keywords: _unique([
+          for (final keyword in page.keywords)
+            if (keyword.id != null)
+              keyword
+            else if (others[keyword.name] case final found?
+                when found.id != null)
+              found,
+        ]),
+        // As entered, not the page's canonical address: Tandoor compares it
+        // with what is entered the next time.
+        sourceUrl: url.toString(),
         imageUrl: page.image?.toString(),
       ),
       page.duplicates.firstOrNull ?? await _sameName(draft.name),
@@ -132,7 +148,15 @@ class RecipeImporter {
 
   Future<NamedRef> _keyword(String name) async {
     final folded = foldText(name);
-    final found = await _keywords.autocomplete(name, limit: _keywordLimit);
+    // The server doesn't find "ß" with "ss"; the names are compared here.
+    final part = name
+        .split(RegExp('ss|ß', caseSensitive: false))
+        .reduce((a, b) => b.length > a.length ? b : a)
+        .trim();
+    final found = await _keywords.autocomplete(
+      part.length < 3 ? name : part,
+      limit: _keywordLimit,
+    );
     final Keyword? keyword = found
         .where((keyword) => foldText(keyword.name) == folded)
         .firstOrNull;

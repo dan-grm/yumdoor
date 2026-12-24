@@ -19,6 +19,11 @@ void main() {
       IngredientHint.amount,
     ),
     (
+      'an unusual fraction',
+      const IngredientDraft(food: salt, originalText: '⅞ l Salz'),
+      IngredientHint.amount,
+    ),
+    (
       'a new food',
       const IngredientDraft(food: NamedRef(name: 'Sumach'), amount: 1),
       IngredientHint.newFood,

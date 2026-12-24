@@ -112,8 +112,14 @@ void main() {
     expect((page.recipe.servings, page.recipe.servingsText), (4, ''));
     expect(page.recipe.workingTime, const Duration(minutes: 15));
     expect(page.recipe.waitingTime, const Duration(minutes: 30));
-    // Without the site, the author and those the space doesn't have.
-    expect(page.recipe.keywords, ['Vegetarisch']);
+    // The site, the author and those the space doesn't have have no id.
+    expect(
+      [
+        for (final keyword in page.keywords)
+          if (keyword.id != null) keyword.name,
+      ],
+      ['Vegetarisch'],
+    );
     expect(page.recipe.sourceUrl, 'https://example.org/suppe');
     expect(page.recipe.ingredients, ['500g geschälte Karotten', '1 $tag']);
     expect(page.recipe.steps.map((s) => s.instruction), [

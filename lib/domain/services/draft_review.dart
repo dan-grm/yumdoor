@@ -52,7 +52,9 @@ class DraftReview {
     final food = ingredient.food;
     if (food == null) return IngredientHint.noFood;
     if (ingredient.amount == 0 &&
-        (ingredient.originalText ?? '').contains(RegExp(r'[\d½⅓⅔¼¾⅛]'))) {
+        (ingredient.originalText ?? '').contains(
+          RegExp(r'\p{N}', unicode: true),
+        )) {
       return IngredientHint.amount;
     }
     if (food.id == null) return IngredientHint.newFood;

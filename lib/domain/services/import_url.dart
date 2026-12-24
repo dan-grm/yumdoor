@@ -24,17 +24,26 @@ enum ImportUrlProblem {
     'youtube.com',
     'youtu.be',
   ].any((site) => host == site || host.endsWith('.$site'));
-  final shared = [
-    url.toString(),
-    Uri.decodeFull(url.toString()),
-  ].any((link) => _sharedRecipe.hasMatch(link));
+  final shared = _sharedRecipe.hasMatch(_decoded(url.toString()));
   return video || shared
       ? (url: null, problem: ImportUrlProblem.unsupported)
       : (url: url, problem: null);
 }
 
+/// [link] without percent-encoding, or as it is if that isn't UTF-8
+/// (`K%E4se`).
+String _decoded(String link) {
+  try {
+    return Uri.decodeFull(link);
+  } on FormatException {
+    return link;
+  } on ArgumentError {
+    return link;
+  }
+}
+
 /// `…/recipe/12/?share=<uuid>` and `…/view/recipe/12/<uuid>`.
 final _sharedRecipe = RegExp(
-  r'/recipe/\d+/?(?:\?(?:.*&)?share=|[0-9a-f]{8}-[0-9a-f]{4}-)',
+  r'/recipe/\d+/?(?:\?(?:.*&)?share=)?[0-9a-f]{8}-[0-9a-f]{4}-',
   caseSensitive: false,
 );

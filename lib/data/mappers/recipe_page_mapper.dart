@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../domain/models/recipe_draft.dart';
 import '../../domain/repositories/recipe_page_reader.dart';
 import '../../domain/services/recipe_json_ld.dart';
 import 'mapping.dart';
@@ -34,9 +35,10 @@ RecipePage recipePageFromJson(Map<String, Object?> json) {
     throw const RecipePageException(RecipePageProblem.noRecipe);
   }
   final servings = recipe['servings'];
-  // Python's None as text, for a page that doesn't say.
-  final servingsText = switch (_text(recipe['servings_text'])) {
-    'None' => '',
+  // For a page that only has a number, a list or nothing, Tandoor sends that
+  // as Python writes it: "4", "['4 Portionen']", "None".
+  final servingsText = switch (_text(recipe['servings_text']).trim()) {
+    final text when RegExp(r'^(?:None|\[.*|\d+)$').hasMatch(text) => '',
     final text => text,
   };
   final read = parseRecipeJsonLd(
@@ -47,20 +49,25 @@ RecipePage recipePageFromJson(Map<String, Object?> json) {
       if (servings is int) 'recipeYield': '$servings $servingsText',
       'prepTime': _duration(recipe['working_time']),
       'cookTime': _duration(recipe['waiting_time']),
-      // Tandoor adds the site and the author to the keywords. Only those the
-      // space has are suggested for import, as in its own importer.
-      'keywords': [
-        for (final keyword in _maps(recipe['keywords']))
-          if (keyword['import_keyword'] == true) _text(keyword['name']),
-      ],
       'url': _text(recipe['source_url']),
       'recipeIngredient': lines,
-      'recipeInstructions': instructions,
+      // One step per line only for a page without steps of its own.
+      'recipeInstructions': instructions.length == 1
+          ? instructions
+          : [
+              for (final text in instructions)
+                {'@type': 'HowToStep', 'text': text},
+            ],
     }),
   );
   final image = optionalUri(_text(recipe['image_url']));
   return RecipePage(
     recipe: read,
+    keywords: [
+      for (final keyword in _maps(recipe['keywords']))
+        if (keyword['name'] case final String name when name.isNotEmpty)
+          NamedRef(id: keyword['id'] as int?, name: name),
+    ],
     image: image != null && (image.isScheme('https') || image.isScheme('http'))
         ? image
         : null,

@@ -754,17 +754,18 @@ not the client. With `{"data": "<html or JSON-LD>"}` it takes the page from the 
   `duplicates` are the space's recipes with exactly this `source_url`; the recipe's own `source_url` is the page's
   canonical address and may differ. All ingredients are at the first step; each has its line in `original_text`.
 - **The schema is wrong:** `unit`, `servings` and others are `null` where it says they are required, and a page
-  without servings gives the text `"None"` as `servings_text`. Yumdoor reads the answer as plain JSON
+  without servings gives the text `"None"` as `servings_text` (a number `"4"`, a list `"['4 Portionen']"`). Yumdoor reads the answer as plain JSON
   (`recipe_page_mapper.dart`), passes it through its JSON-LD reader and splits `original_text` itself, so both ways to
   import give the same result.
 - `waiting_time` is the page's cooking time. A description of more than 256 characters is also put before the first
   step, as `*…*`. The site's host and the author are added to `keywords`; those the space doesn't have come with
-  `import_keyword: false`.
+  `import_keyword: false`. It folds their case before looking them up, so it misses those with an "ß".
 - **It writes nothing, with two exceptions:** a link to a shared Tandoor recipe (`/recipe/<id>/?share=<uuid>`,
   `/view/recipe/<id>/<uuid>`) is **saved at once** (`recipe_id`), and a YouTube link creates the keyword "YouTube".
   Yumdoor refuses both (`parseImportUrl`).
 - **Errors:** 400 with `error: true` and a `msg` in the request's language, without a code: the page couldn't be loaded
-  (also with the page's status), or it has no recipe. `TandoorRecipePageReader` tells them apart by the text. **500** for a page that
+  (also with the page's status), or it has no recipe. `TandoorRecipePageReader` tells them apart by the text, asking again in English for one in
+  another language than German and English. **500** for a page that
   answers too slowly (10 s) and for addresses in the local network, which Tandoor doesn't open.
 - **Limit:** 60 requests per hour and user (`DRF_THROTTLE_RECIPE_URL_IMPORT`), then 429.
 

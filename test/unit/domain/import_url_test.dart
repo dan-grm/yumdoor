@@ -7,6 +7,11 @@ void main() {
     ('http://example.org/a?b=c#d', 'http://example.org/a?b=c#d'),
     ('HTTPS://Example.org/Käse', 'https://example.org/K%C3%A4se'),
     ('https://example.org/recipe/12/', 'https://example.org/recipe/12/'),
+    ('https://example.org/K%E4se', 'https://example.org/K%E4se'),
+    (
+      'https://example.org/recipe/12/?share=facebook',
+      'https://example.org/recipe/12/?share=facebook',
+    ),
     ('https://example.org/100%', 'https://example.org/100%25'),
   ]) {
     test('takes "$input"', () {
@@ -37,6 +42,7 @@ void main() {
     'https://tandoor.example/recipe/12/?share=$uuid',
     'https://example.org/tandoor/recipe/12/?share=$uuid',
     'https://tandoor.example/view/recipe/12/$uuid',
+    'https://tandoor.example/recipe/12/%3Fshare=$uuid',
   ]) {
     test('refuses $input, which Tandoor would save from', () {
       expect(parseImportUrl(input).problem, ImportUrlProblem.unsupported);

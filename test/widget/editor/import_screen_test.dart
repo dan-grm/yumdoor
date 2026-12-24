@@ -386,6 +386,8 @@ void main() {
       await start(tester, address);
       await tester.pumpAndSettle();
       expect(find.text('Rezept schon vorhanden'), findsOneWidget);
+      expect(find.textContaining('liest die Seite'), findsNothing);
+      expect(button, findsNothing);
       await tap(tester, 'Vorhandenes öffnen');
       expect(find.text('recipe 4'), findsOneWidget);
     });
