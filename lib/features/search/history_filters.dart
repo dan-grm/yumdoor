@@ -39,25 +39,7 @@ List<Widget> historyFilterChips(
   );
 
   return [
-    if (query.minRating case final stars?)
-      selected(l10n.searchRatingFilter(stars), query.copyWith(minRating: null))
-    else
-      AddFilterChip(
-        label: l10n.searchAddRating,
-        tooltip: l10n.searchRatingTitle,
-        onPressed: () async {
-          final stars = await showOptionSheet<int>(
-            context,
-            title: l10n.searchRatingTitle,
-            hint: l10n.searchHistoryHint,
-            options: [
-              for (var stars = 1; stars <= _maxStars; stars++)
-                (l10n.searchRatingOption(stars), stars),
-            ],
-          );
-          if (stars != null) onChange(query.copyWith(minRating: stars));
-        },
-      ),
+    ratingFilterChip(context, query: query, onChange: onChange),
     if (query.lastCookedBefore case final day?)
       selected(
         l10n.searchLastCookedFilter(format.date(day)),
@@ -112,4 +94,37 @@ List<Widget> historyFilterChips(
         },
       ),
   ];
+}
+
+/// The chip for the minimum rating, one of [historyFilterChips].
+Widget ratingFilterChip(
+  BuildContext context, {
+  required RecipeQuery query,
+  required void Function(RecipeQuery query) onChange,
+}) {
+  final l10n = context.l10n;
+  if (query.minRating case final stars?) {
+    final label = l10n.searchRatingFilter(stars);
+    return SelectedFilterChip(
+      label: label,
+      removeLabel: l10n.searchRemoveFilter(label),
+      onRemove: () => onChange(query.copyWith(minRating: null)),
+    );
+  }
+  return AddFilterChip(
+    label: l10n.searchAddRating,
+    tooltip: l10n.searchRatingTitle,
+    onPressed: () async {
+      final stars = await showOptionSheet<int>(
+        context,
+        title: l10n.searchRatingTitle,
+        hint: l10n.searchHistoryHint,
+        options: [
+          for (var stars = 1; stars <= _maxStars; stars++)
+            (l10n.searchRatingOption(stars), stars),
+        ],
+      );
+      if (stars != null) onChange(query.copyWith(minRating: stars));
+    },
+  );
 }

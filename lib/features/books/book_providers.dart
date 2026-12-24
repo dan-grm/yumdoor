@@ -81,6 +81,24 @@ Future<List<Uri>> bookCovers(Ref ref, RecipeBook book) async {
   return images.take(bookCoverCount).toList();
 }
 
+/// Reads again what depends on which recipes the books hold.
+void bookContentsChanged(ProviderContainer container) => container
+  ..invalidate(bookRecipesProvider)
+  ..invalidate(bookCoversProvider)
+  ..invalidate(bookRecipeCountProvider)
+  ..invalidate(bookContentsProvider);
+
+/// Whether the recipe was added to the book, as opposed to only found by its
+/// saved search. For recipes a search in the book found, which doesn't say.
+@Riverpod(retry: _noRetry)
+Future<bool> isBookEntry(Ref ref, int bookId, int recipeId) async {
+  ref.watch(bookContentsProvider);
+  final books = await ref
+      .watch(bookRepositoryProvider)
+      .booksContaining(recipeId);
+  return books.any((book) => book.id == bookId);
+}
+
 /// The recipes of a book loaded so far.
 class BookRecipesState {
   const BookRecipesState({

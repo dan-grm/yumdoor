@@ -127,10 +127,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
       } else {
         await repository.remove(book.id, widget.recipeId);
       }
-      container
-        ..invalidate(bookRecipesProvider)
-        ..invalidate(bookCoversProvider)
-        ..invalidate(bookRecipeCountProvider);
+      bookContentsChanged(container);
       if (mounted) {
         setState(
           () => add ? _containing?.add(book.id) : _containing?.remove(book.id),
@@ -171,11 +168,8 @@ class _BookSheetState extends ConsumerState<BookSheet> {
       setState(() => _saving = false);
       return;
     }
-    container
-      ..invalidate(booksProvider)
-      ..invalidate(bookRecipesProvider)
-      ..invalidate(bookCoversProvider)
-      ..invalidate(bookRecipeCountProvider);
+    container.invalidate(booksProvider);
+    bookContentsChanged(container);
     onCreated?.call(book);
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
       navigator.pop();

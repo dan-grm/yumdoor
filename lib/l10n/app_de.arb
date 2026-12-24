@@ -2118,24 +2118,6 @@
   "@booksEmptyHint": {
     "description": "Hint under the empty books heading. \"Neues Buch\" is the name of the button that creates a book."
   },
-  "bookSharedWith": "geteilt mit {names}",
-  "@bookSharedWith": {
-    "description": "On a book screen, under the name of a book of the user: who it is shared with.",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
-  },
-  "bookDynamicSearch": "Dynamisch: {name}",
-  "@bookDynamicSearch": {
-    "description": "On a book screen: the name of the saved search whose recipes the book also holds.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "bookEmptyTitle": "Noch keine Rezepte in diesem Buch",
   "@bookEmptyTitle": {
     "description": "Heading of a book screen when the book holds no recipes."
@@ -2143,6 +2125,44 @@
   "bookEmptyHint": "Rezepte, die zu diesem Buch hinzugefügt werden, erscheinen hier.",
   "@bookEmptyHint": {
     "description": "Hint under the empty book heading."
+  },
+  "bookAddRecipe": "Rezept hinzufügen",
+  "@bookAddRecipe": {
+    "description": "Button on a book that opens the sheet to add recipes to it, and that sheet's title."
+  },
+  "bookAddHint": "Rezept suchen…",
+  "@bookAddHint": {
+    "description": "Hint in the search field of the sheet that adds recipes to a book."
+  },
+  "bookAddContained": "Im Buch",
+  "@bookAddContained": {
+    "description": "Accessible label of the check mark on a recipe that is in the book already."
+  },
+  "bookSearchLabel": "Im Buch suchen",
+  "@bookSearchLabel": {
+    "description": "Accessible label of the search field on a book."
+  },
+  "bookSearchHint": "Im Buch suchen…",
+  "@bookSearchHint": {
+    "description": "Hint in the search field on a book."
+  },
+  "bookSearchCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
+  "@bookSearchCount": {
+    "description": "How many recipes of the book match the search and filters.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "bookSearchReset": "Zurücksetzen",
+  "@bookSearchReset": {
+    "description": "Button that clears the search text and filters on a book."
+  },
+  "bookSearchEmpty": "Nichts Passendes in diesem Buch",
+  "@bookSearchEmpty": {
+    "description": "Title when no recipe of the book matches the search and filters."
   },
   "bookNotFound": "Dieses Buch gibt es nicht.",
   "@bookNotFound": {

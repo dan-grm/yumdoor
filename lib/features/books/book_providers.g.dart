@@ -287,6 +287,89 @@ final class BookCoversFamily extends $Family
   String toString() => r'bookCoversProvider';
 }
 
+/// Whether the recipe was added to the book, as opposed to only found by its
+/// saved search. For recipes a search in the book found, which doesn't say.
+
+@ProviderFor(isBookEntry)
+final isBookEntryProvider = IsBookEntryFamily._();
+
+/// Whether the recipe was added to the book, as opposed to only found by its
+/// saved search. For recipes a search in the book found, which doesn't say.
+
+final class IsBookEntryProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether the recipe was added to the book, as opposed to only found by its
+  /// saved search. For recipes a search in the book found, which doesn't say.
+  IsBookEntryProvider._({
+    required IsBookEntryFamily super.from,
+    required (int, int) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'isBookEntryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$isBookEntryHash();
+
+  @override
+  String toString() {
+    return r'isBookEntryProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    final argument = this.argument as (int, int);
+    return isBookEntry(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is IsBookEntryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$isBookEntryHash() => r'2986027251898650078e4ee5f03306ed88a2720e';
+
+/// Whether the recipe was added to the book, as opposed to only found by its
+/// saved search. For recipes a search in the book found, which doesn't say.
+
+final class IsBookEntryFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<bool>, (int, int)> {
+  IsBookEntryFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'isBookEntryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the recipe was added to the book, as opposed to only found by its
+  /// saved search. For recipes a search in the book found, which doesn't say.
+
+  IsBookEntryProvider call(int bookId, int recipeId) =>
+      IsBookEntryProvider._(argument: (bookId, recipeId), from: this);
+
+  @override
+  String toString() => r'isBookEntryProvider';
+}
+
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved
 /// search finds (by name) that weren't added.

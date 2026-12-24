@@ -63,6 +63,11 @@ UniversalSearch universalSearch(Ref ref) => UniversalSearch(
   keywords: ref.watch(keywordRepositoryProvider),
 );
 
+/// Changes whenever recipes were added to or removed from a book
+/// (`bookContentsChanged`), so searches in books run again.
+@Riverpod(keepAlive: true)
+Object bookContents(Ref ref) => Object();
+
 /// Results for [query], one page at a time.
 ///
 /// A new query is a new provider; the old one is disposed and its requests
@@ -73,6 +78,7 @@ class SearchResults extends _$SearchResults {
 
   @override
   Future<RecipeResults> build(RecipeQuery query) async {
+    if (query.bookIds.isNotEmpty) ref.watch(bookContentsProvider);
     final cancel = CancelSignal();
     ref.onDispose(cancel.cancel);
     final search = _search = ref

@@ -737,6 +737,8 @@ keywords for books.
   screen then pages through the search with the book's saved search (`RecipeQuery.savedSearchOfBook`, by name) and
   leaves out the recipes already shown as entries. The entry list isn't limited to recipes the user can see (see
   Counting below), so the count in the header can be lower than the cards shown.
+- **Searching in a book** is the normal search with the book's id (`RecipeQuery.bookIds`), so it isn't possible offline.
+  It doesn't say which recipes of a dynamic book are entries; `BookRepository.booksContaining` does.
 - **Counting** (`BookRepository.recipeCount`): a plain book is one `GET /api/recipe/?books_or=<id>&page_size=1`
   (`count`; only recipes the user can see, unlike the entry list). A dynamic book is the entries plus what the filter
   finds minus both: three such searches, the last two with the filter's own parameters (as for a dynamic book in

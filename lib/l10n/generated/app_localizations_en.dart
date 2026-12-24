@@ -1545,20 +1545,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use \"New book\" to create your first cookbook.';
 
   @override
-  String bookSharedWith(String names) {
-    return 'shared with $names';
-  }
-
-  @override
-  String bookDynamicSearch(String name) {
-    return 'Dynamic: $name';
-  }
-
-  @override
   String get bookEmptyTitle => 'No recipes in this book yet';
 
   @override
   String get bookEmptyHint => 'Recipes added to this book show up here.';
+
+  @override
+  String get bookAddRecipe => 'Add recipe';
+
+  @override
+  String get bookAddHint => 'Search recipes…';
+
+  @override
+  String get bookAddContained => 'In the book';
+
+  @override
+  String get bookSearchLabel => 'Search in this book';
+
+  @override
+  String get bookSearchHint => 'Search in this book…';
+
+  @override
+  String bookSearchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookSearchReset => 'Reset';
+
+  @override
+  String get bookSearchEmpty => 'Nothing in this book matches';
 
   @override
   String get bookNotFound => 'This book doesn\'t exist.';

@@ -6,18 +6,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/platform_providers.dart';
 import '../../design/components/buttons.dart';
-import '../../design/components/filter_chips.dart';
 import '../../design/components/recipe_card.dart';
 import '../../design/components/search_field.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
-import '../../domain/models/food.dart';
-import '../../domain/models/recipe_match.dart';
 import '../../domain/models/recipe_query.dart';
 import '../../domain/models/recipe_sort.dart';
-import '../../domain/services/scaling_service.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/load_more.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../editor/import_screen.dart';
@@ -26,6 +23,8 @@ import '../planner/week_labels.dart';
 import '../recipe/recipe_meta.dart';
 import 'filter_picker_sheet.dart';
 import 'history_filters.dart';
+import 'ingredient_filters.dart';
+import 'match_label.dart';
 import 'option_sheet.dart';
 import 'saved_filters.dart';
 import 'search_handoff.dart';
@@ -149,18 +148,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Future<void> _addFilter(FilterKind kind) async {
-    final query = widget.query;
-    final id = await showFilterPicker(
-      context,
-      kind: kind,
-      exclude: kind == FilterKind.food ? query.foodIds : query.keywordIds,
-    );
-    if (id == null || !mounted) return;
-    _show(
-      kind == FilterKind.food
-          ? widget.query.copyWith(foodIds: {...widget.query.foodIds, id})
-          : widget.query.copyWith(keywordIds: {...widget.query.keywordIds, id}),
-    );
+    final add = await pickIngredientFilter(context, kind, widget.query);
+    if (add != null && mounted) _show(add(widget.query));
   }
 
   /// From the picker opened directly, to the planner at the week of [day].
@@ -267,36 +256,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             padding: EdgeInsets.symmetric(horizontal: t.space5),
                             child: Row(
                               spacing: t.space2,
-                              children: _selectedFirst([
-                                for (final id in query.foodIds)
-                                  _FoodChip(
-                                    id: id,
-                                    onRemove: () => _show(
-                                      query.copyWith(
-                                        foodIds: {...query.foodIds}..remove(id),
-                                      ),
-                                    ),
-                                  ),
-                                for (final id in query.keywordIds)
-                                  _KeywordChip(
-                                    id: id,
-                                    onRemove: () => _show(
-                                      query.copyWith(
-                                        keywordIds: {...query.keywordIds}
-                                          ..remove(id),
-                                      ),
-                                    ),
-                                  ),
-                                AddFilterChip(
-                                  label: l10n.searchAddFood,
-                                  tooltip: l10n.pickerFoodTitle,
-                                  onPressed: () => _addFilter(FilterKind.food),
-                                ),
-                                AddFilterChip(
-                                  label: l10n.searchAddKeyword,
-                                  tooltip: l10n.pickerKeywordTitle,
-                                  onPressed: () =>
-                                      _addFilter(FilterKind.keyword),
+                              children: selectedFirst([
+                                ...ingredientFilterChips(
+                                  context,
+                                  query: query,
+                                  onAdd: _addFilter,
+                                  onChange: _show,
                                 ),
                                 ...historyFilterChips(
                                   context,
@@ -342,105 +307,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return widget.pickDay == null
         ? screen
         : UpScope(onUp: () => _upToPlanner(widget.pickDay!), child: screen);
-  }
-}
-
-/// The filters that are set before the "+" chips, so they show without
-/// scrolling the row.
-List<Widget> _selectedFirst(List<Widget> chips) => [
-  ...chips.where((chip) => chip is! AddFilterChip),
-  ...chips.whereType<AddFilterChip>(),
-];
-
-/// "enthält Karotten": the plural if the food has one.
-String _foodLabel(BuildContext context, Food food) =>
-    context.l10n.searchFoodFilter(_plural(food));
-
-String _plural(Food food) =>
-    ScalingService.pickName(food.name, food.pluralName, plural: true);
-
-/// Why a result matched, for its pill: "enthält Karotten oder Möhren ·
-/// Stichwort: Vegetarisch". Also echoes the [filterFoods], which every
-/// result contains, as server results don't say which ingredient matched.
-String? _matchLabel(
-  AppLocalizations l10n,
-  RecipeMatch match,
-  List<Food> filterFoods,
-) {
-  final matchedIds = {for (final food in match.foods) food.id};
-  final echoed = [
-    for (final food in filterFoods)
-      if (!matchedIds.contains(food.id)) _plural(food),
-  ];
-  final parts = [
-    // The recipe contains at least one of these; server results don't say
-    // which.
-    if (match.foods.isNotEmpty)
-      l10n.searchFoodFilter(
-        _list(l10n, [for (final f in match.foods) _plural(f)], or: true),
-      ),
-    // Like foods: a child keyword may be what matched.
-    if (match.keywords.isNotEmpty)
-      l10n.searchMatchKeyword(
-        _list(l10n, [for (final k in match.keywords) k.name], or: true),
-      ),
-    if (echoed.isNotEmpty) l10n.searchFoodFilter(_list(l10n, echoed)),
-  ];
-  return parts.isEmpty ? null : parts.reduce(l10n.searchMatchJoin);
-}
-
-/// "Karotten, Kartoffeln", or with [or] "Karotten oder Kartoffeln"; at most
-/// three names, so a pill stays short.
-String _list(AppLocalizations l10n, List<String> names, {bool or = false}) {
-  final shown = [...names.take(3), if (names.length > 3) l10n.searchMatchMore];
-  if (shown.length == 1) return shown.single;
-  final head = shown.sublist(0, shown.length - 1).reduce(l10n.searchMatchList);
-  return or
-      ? l10n.searchMatchOr(head, shown.last)
-      : l10n.searchMatchList(head, shown.last);
-}
-
-class _FoodChip extends ConsumerWidget {
-  const _FoodChip({required this.id, required this.onRemove});
-
-  final int id;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final label = switch (ref.watch(foodProvider(id))) {
-      AsyncData(:final value) => _foodLabel(context, value),
-      AsyncError() => l10n.searchFilterUnknown,
-      _ => l10n.searchFilterLoading,
-    };
-    return SelectedFilterChip(
-      label: label,
-      removeLabel: l10n.searchRemoveFilter(label),
-      onRemove: onRemove,
-    );
-  }
-}
-
-class _KeywordChip extends ConsumerWidget {
-  const _KeywordChip({required this.id, required this.onRemove});
-
-  final int id;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final label = switch (ref.watch(keywordProvider(id))) {
-      AsyncData(:final value) => value.name,
-      AsyncError() => l10n.searchFilterUnknown,
-      _ => l10n.searchFilterLoading,
-    };
-    return SelectedFilterChip(
-      label: label,
-      removeLabel: l10n.searchRemoveFilter(label),
-      onRemove: onRemove,
-    );
   }
 }
 
@@ -566,10 +432,9 @@ class _ResultList extends ConsumerWidget {
           );
         }
         if (index > items.length) {
-          return _LoadMore(
-            // A new trigger for every page, so each loads the next one once.
+          return LoadMore(
             key: ValueKey(items.length),
-            results: results,
+            failed: results.loadMoreError != null,
             onLoadMore: onLoadMore,
           );
         }
@@ -585,7 +450,7 @@ class _ResultList extends ConsumerWidget {
               rating: recipe.rating,
               lastCooked: recipe.lastCooked,
             ),
-            match: _matchLabel(l10n, match, foods),
+            match: matchLabel(l10n, match, foods),
             onTap: switch (pickDay) {
               final day? =>
                 () =>
@@ -666,55 +531,6 @@ class _SortButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The end of the loaded results: loads the next page as soon as it is
-/// built, or offers to retry when that failed.
-class _LoadMore extends StatefulWidget {
-  const _LoadMore({super.key, required this.results, required this.onLoadMore});
-
-  final RecipeResults results;
-  final VoidCallback onLoadMore;
-
-  @override
-  State<_LoadMore> createState() => _LoadMoreState();
-}
-
-class _LoadMoreState extends State<_LoadMore> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onLoadMore();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: t.space4),
-      child: widget.results.loadMoreError == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Text(
-                  l10n.searchLoadMoreFailed,
-                  textAlign: TextAlign.center,
-                  style: t.body.copyWith(color: t.ink),
-                ),
-                SizedBox(height: t.space2),
-                PillButton(
-                  label: l10n.retry,
-                  onPressed: widget.onLoadMore,
-                  kind: PillButtonKind.secondary,
-                  compact: true,
-                ),
-              ],
-            ),
     );
   }
 }
