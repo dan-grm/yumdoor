@@ -65,6 +65,8 @@
       background-clip: text;
     }
   </style>
+  <!-- Not async: it must run before the first paint. -->
+  <script src="page_background.js"></script>
 </head>
 <body>
   <div id="status-bar-tint" aria-hidden="true"></div>

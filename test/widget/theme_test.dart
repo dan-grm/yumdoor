@@ -104,7 +104,7 @@ void main() {
       ),
     );
     expect(
-      File('web/flutter_bootstrap.js').readAsStringSync(),
+      File('web/page_background.js').readAsStringSync(),
       contains("{ light: '$light', dark: '$dark' }"),
     );
   });
