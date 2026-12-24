@@ -28,6 +28,7 @@ import 'filter_picker_sheet.dart';
 import 'history_filters.dart';
 import 'option_sheet.dart';
 import 'saved_filters.dart';
+import 'search_handoff.dart';
 import 'search_location.dart';
 import 'search_providers.dart';
 import 'space_filters.dart';
@@ -55,7 +56,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   /// Whether this screen is in front: not behind another tab of the main
   /// navigation, nor below a screen opened from it.
-  bool _inFront = true;
+  bool? _inFront;
+
+  /// Whether it has been in front. The tab is built before it is opened
+  /// (see [SearchHandoffScope]), but then has only its field.
+  var _opened = false;
 
   @override
   void didChangeDependencies() {
@@ -65,7 +70,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // the screen is in front again.
     final inFront = TickerMode.valuesOf(context).enabled;
     if (inFront == _inFront) return;
+    final wasInFront = _inFront;
     _inFront = inFront;
+    if (inFront) _opened = true;
+    // Built behind another tab.
+    if (wasInFront == null && !inFront) return;
     _debounce?.cancel();
     if (!inFront) {
       // Browser back can change the tab while a search sheet is open, which
@@ -111,7 +120,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // the wait and searches on return.
     final path = widget.pickDay == null ? searchPath : pickRecipePath;
     if (GoRouter.of(context).state.uri.path != path) {
-      if (_inFront) _debounce = Timer(searchDebounce, () => _show(query));
+      if (_inFront ?? false) {
+        _debounce = Timer(searchDebounce, () => _show(query));
+      }
       return;
     }
     final location = searchLocation(
@@ -163,6 +174,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final l10n = context.l10n;
     final query = widget.query;
 
+    final field = SearchField(
+      controller: _text,
+      focusNode: widget.pickDay == null
+          ? SearchHandoff.maybeOf(context)?.fieldFocus
+          : null,
+      label: l10n.searchFieldLabel,
+      hint: l10n.searchFieldHint,
+      clearLabel: l10n.searchClear,
+      onChanged: _onTextChanged,
+      onSubmitted: (_) => _show(query),
+    );
+
     final screen = Scaffold(
       body: SafeArea(
         bottom: false,
@@ -197,90 +220,118 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ],
                     )
                   else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              l10n.searchTitle,
-                              style: t.titleL.copyWith(color: t.ink),
+                    SearchFlightFade(
+                      place: SearchBarPlace.search,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.searchTitle,
+                                style: t.titleL.copyWith(color: t.ink),
+                              ),
                             ),
                           ),
-                        ),
-                        OfflineDisabled(
-                          builder: (context, enabled) => RoundIconButton(
-                            icon: Icons.add_rounded,
-                            label: l10n.searchNewRecipe,
-                            onPressed: enabled
-                                ? () => unawaited(addRecipe(context))
-                                : null,
+                          OfflineDisabled(
+                            builder: (context, enabled) => RoundIconButton(
+                              icon: Icons.add_rounded,
+                              label: l10n.searchNewRecipe,
+                              onPressed: enabled
+                                  ? () => unawaited(addRecipe(context))
+                                  : null,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   SizedBox(height: t.space3),
-                  SearchField(
-                    controller: _text,
-                    label: l10n.searchFieldLabel,
-                    hint: l10n.searchFieldHint,
-                    clearLabel: l10n.searchClear,
-                    onChanged: _onTextChanged,
-                    onSubmitted: (_) => _show(query),
-                  ),
+                  if (widget.pickDay == null)
+                    SearchBarSlot(place: SearchBarPlace.search, child: field)
+                  else
+                    field,
                 ],
               ),
             ),
-            SizedBox(height: t.space1),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: t.space5),
-              child: Row(
-                spacing: t.space2,
-                children: _selectedFirst([
-                  for (final id in query.foodIds)
-                    _FoodChip(
-                      id: id,
-                      onRemove: () => _show(
-                        query.copyWith(foodIds: {...query.foodIds}..remove(id)),
-                      ),
-                    ),
-                  for (final id in query.keywordIds)
-                    _KeywordChip(
-                      id: id,
-                      onRemove: () => _show(
-                        query.copyWith(
-                          keywordIds: {...query.keywordIds}..remove(id),
-                        ),
-                      ),
-                    ),
-                  AddFilterChip(
-                    label: l10n.searchAddFood,
-                    tooltip: l10n.pickerFoodTitle,
-                    onPressed: () => _addFilter(FilterKind.food),
-                  ),
-                  AddFilterChip(
-                    label: l10n.searchAddKeyword,
-                    tooltip: l10n.pickerKeywordTitle,
-                    onPressed: () => _addFilter(FilterKind.keyword),
-                  ),
-                  ...historyFilterChips(context, query: query, onChange: _show),
-                  ...spaceFilterChips(context, query: query, onChange: _show),
-                  ...savedFilterChips(context, query: query, onChange: _show),
-                ]),
-              ),
-            ),
-            SavedFilterRow(
-              query: query,
-              onChange: _replace,
-              current: () => query.copyWith(text: _text.text.trim()),
-            ),
             Expanded(
-              child: _Results(
-                query: query,
-                onChange: _show,
-                pickDay: widget.pickDay,
-              ),
+              child: !_opened
+                  ? const SizedBox.shrink()
+                  : SearchFlightFade(
+                      place: SearchBarPlace.search,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(height: t.space1),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.symmetric(horizontal: t.space5),
+                            child: Row(
+                              spacing: t.space2,
+                              children: _selectedFirst([
+                                for (final id in query.foodIds)
+                                  _FoodChip(
+                                    id: id,
+                                    onRemove: () => _show(
+                                      query.copyWith(
+                                        foodIds: {...query.foodIds}..remove(id),
+                                      ),
+                                    ),
+                                  ),
+                                for (final id in query.keywordIds)
+                                  _KeywordChip(
+                                    id: id,
+                                    onRemove: () => _show(
+                                      query.copyWith(
+                                        keywordIds: {...query.keywordIds}
+                                          ..remove(id),
+                                      ),
+                                    ),
+                                  ),
+                                AddFilterChip(
+                                  label: l10n.searchAddFood,
+                                  tooltip: l10n.pickerFoodTitle,
+                                  onPressed: () => _addFilter(FilterKind.food),
+                                ),
+                                AddFilterChip(
+                                  label: l10n.searchAddKeyword,
+                                  tooltip: l10n.pickerKeywordTitle,
+                                  onPressed: () =>
+                                      _addFilter(FilterKind.keyword),
+                                ),
+                                ...historyFilterChips(
+                                  context,
+                                  query: query,
+                                  onChange: _show,
+                                ),
+                                ...spaceFilterChips(
+                                  context,
+                                  query: query,
+                                  onChange: _show,
+                                ),
+                                ...savedFilterChips(
+                                  context,
+                                  query: query,
+                                  onChange: _show,
+                                ),
+                              ]),
+                            ),
+                          ),
+                          SavedFilterRow(
+                            query: query,
+                            onChange: _replace,
+                            current: () =>
+                                query.copyWith(text: _text.text.trim()),
+                          ),
+                          Expanded(
+                            child: _Results(
+                              query: query,
+                              onChange: _show,
+                              pickDay: widget.pickDay,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),

@@ -2239,6 +2239,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsSeasonalCopyApply => 'Übernehmen';
 
   @override
+  String get homeSearch => 'Rezepte suchen';
+
+  @override
+  String get homeBooks => 'Eure Bücher';
+
+  @override
+  String get homeBooksAll => 'Alle ansehen';
+
+  @override
+  String get homeBooksEmpty =>
+      'Noch keine Kochbücher. Sammelt eure Rezepte in einem Buch.';
+
+  @override
+  String get homeBooksFailed => 'Bücher konnten nicht geladen werden.';
+
+  @override
   String get homeSuggestions => 'Vorschläge für dich';
 
   @override

@@ -3434,6 +3434,36 @@ abstract class AppLocalizations {
   /// **'Übernehmen'**
   String get settingsSeasonalCopyApply;
 
+  /// Text in the search bar on the start screen, which opens the search.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezepte suchen'**
+  String get homeSearch;
+
+  /// Title of the section with recipe books on the start screen.
+  ///
+  /// In de, this message translates to:
+  /// **'Eure Bücher'**
+  String get homeBooks;
+
+  /// Opens the books tab from the start screen.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle ansehen'**
+  String get homeBooksAll;
+
+  /// Shown on the start screen instead of books while there are none, above a button to add one.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Kochbücher. Sammelt eure Rezepte in einem Buch.'**
+  String get homeBooksEmpty;
+
+  /// Shown on the start screen when the books failed to load, followed by the reason.
+  ///
+  /// In de, this message translates to:
+  /// **'Bücher konnten nicht geladen werden.'**
+  String get homeBooksFailed;
+
   /// Heading of the recommendations section on the start screen.
   ///
   /// In de, this message translates to:

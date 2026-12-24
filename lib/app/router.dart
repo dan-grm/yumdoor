@@ -158,6 +158,9 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       ],
     ),
     StatefulShellBranch(
+      // Its field must exist when the start screen's search bar is tapped
+      // (SearchHandoff). It loads nothing before it is shown.
+      preload: true,
       routes: [
         GoRoute(
           path: searchPath,

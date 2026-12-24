@@ -209,11 +209,15 @@ void main() {
       );
     });
 
-    test('a first page drops the later ones of the same kind', () async {
-      Future<void> put(BookPageKind kind, int number) => cache.putPage(
+    test('a changed first page drops the later ones of its kind', () async {
+      Future<void> put(
+        BookPageKind kind,
+        int number, [
+        RecipeSummary? recipe,
+      ]) => cache.putPage(
         1,
         kind,
-        page([_soup], hasMore: true),
+        page([recipe ?? _soup], hasMore: true),
         page: number,
         pageSize: 1,
         epoch: cache.epoch,
@@ -222,7 +226,14 @@ void main() {
       await put(BookPageKind.added, 2);
       await put(BookPageKind.found, 2);
 
+      // The start screen reads the first page often.
       await put(BookPageKind.added, 1);
+      expect(
+        await cache.page(1, BookPageKind.added, page: 2, pageSize: 1),
+        isNotNull,
+      );
+
+      await put(BookPageKind.added, 1, _cake);
 
       expect(
         await cache.page(1, BookPageKind.added, page: 2, pageSize: 1),

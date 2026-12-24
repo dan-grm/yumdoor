@@ -921,6 +921,11 @@
   "@settingsSeasonalCopyApply": {
     "description": "Button that copies the keywords to the chosen months."
   },
+  "homeSearch": "Search recipes",
+  "homeBooks": "Your books",
+  "homeBooksAll": "See all",
+  "homeBooksEmpty": "No cookbooks yet. Collect your recipes in a book.",
+  "homeBooksFailed": "Could not load the books.",
   "homeSuggestions": "Suggestions for you",
   "homeSuggestionsMore": "More",
   "homeSuggestionsOffline": "Suggestions need a connection to the server.",

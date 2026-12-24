@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
 import '../../design/components/buttons.dart';
+import '../../design/components/search_field.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../domain/models/meal_plan.dart';
@@ -14,6 +17,7 @@ import '../../domain/services/recipe_shopping.dart';
 import '../../domain/services/week_plan.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
+import '../books/book_providers.dart';
 import '../common/failure_view.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
@@ -24,14 +28,18 @@ import '../planner/week_labels.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_screen.dart';
 import '../recommendations/recommendation_providers.dart';
+import '../search/search_handoff.dart';
 import '../search/search_location.dart';
 import '../settings/settings_screen.dart';
+import '../shell/app_shell.dart';
 import 'home_providers.dart';
 import 'activity_section.dart';
+import 'books_section.dart';
 import 'recommendation_section.dart';
 
-/// The start screen (mockup 02-start): a greeting, today's date and what is
-/// planned for today. The next meal ([todaysMeals]) is shown large, with
+/// The start screen (mockup 02-start, order as decided in #223): a greeting,
+/// today's date, a search bar that opens the search tab, what is planned for
+/// today, recipe books and suggestions. The next meal ([todaysMeals]) is shown large, with
 /// buttons that open its recipe and cooking mode for the planned servings;
 /// the day's other meals are listed below it.
 ///
@@ -55,6 +63,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Whether the tab was shown at the last change of dependencies.
   bool? _shown;
 
+  /// Whether the activity section has been shown. It then stays, also while
+  /// suggestions load for the first time after a start offline.
+  var _activityShown = false;
+
   @override
   void initState() {
     super.initState();
@@ -77,7 +89,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref
           ..invalidate(weekPlansProvider)
           ..invalidate(plannedRecipeProvider)
-          ..invalidate(othersActivityProvider);
+          ..invalidate(othersActivityProvider)
+          ..invalidate(booksProvider)
+          ..invalidate(bookCoversProvider)
+          ..invalidate(bookRecipeCountProvider);
       });
     }
     _shown = shown;
@@ -102,11 +117,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..invalidate(weekPlansProvider(week))
         ..invalidate(plannedRecipeProvider)
         ..invalidate(recommendationsProvider(today))
-        ..invalidate(othersActivityProvider);
+        ..invalidate(othersActivityProvider)
+        ..invalidate(booksProvider)
+        ..invalidate(bookCoversProvider)
+        ..invalidate(bookRecipeCountProvider);
       try {
         await Future.wait([
           ref.read(weekPlansProvider(week).future),
           ref.read(othersActivityProvider.future),
+          ref.read(booksProvider.future),
         ]);
       } on Object {
         // The screen shows the failure.
@@ -135,43 +154,96 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
     };
 
+    // All load at once, but each shows only once what is above it has its
+    // final height, so nothing on the screen moves.
+    bool settled(AsyncValue<Object?> value) => value.hasValue || value.hasError;
+    final showBooks = settled(plans);
+    final showSuggestions = settled(ref.watch(booksProvider)) && showBooks;
+    ref.watch(othersActivityProvider);
+    final showActivity = _activityShown |=
+        (ref.watch(isOfflineProvider) ||
+            settled(ref.watch(recommendationsProvider(today)))) &&
+        showSuggestions;
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: refresh,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              t.space5,
-              t.space3,
-              t.space5,
-              t.space6,
-            ),
-            children: [
+          child: LayoutBuilder(
+            builder: (context, constraints) {
               // On wide layouts, a column in the middle.
-              Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: t.sizeWide),
-                  child: Column(
+              final side = max(
+                t.space5,
+                (constraints.maxWidth - t.sizeWide) / 2,
+              );
+              Widget inset(Widget child) => Padding(
+                padding: EdgeInsets.symmetric(horizontal: side),
+                child: child,
+              );
+              return ListView(
+                padding: EdgeInsets.only(top: t.space3, bottom: t.space6),
+                children: [
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Header(now: now),
-                      SizedBox(height: t.space5),
-                      ...content,
-                      SizedBox(height: t.space6),
-                      RecommendationSection(today: today),
-                      SizedBox(height: t.space6),
-                      ActivitySection(now: now),
+                      SearchFlightFade(
+                        place: SearchBarPlace.home,
+                        child: inset(_Header(now: now)),
+                      ),
+                      SizedBox(height: t.space4),
+                      inset(
+                        SearchBarSlot(
+                          place: SearchBarPlace.home,
+                          child: SearchBarButton(
+                            label: context.l10n.searchFieldLabel,
+                            hint: context.l10n.homeSearch,
+                            onPressed: _openSearch,
+                          ),
+                        ),
+                      ),
+                      SearchFlightFade(
+                        place: SearchBarPlace.home,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(height: t.space5),
+                            ...content.map(inset),
+                            if (showBooks) ...[
+                              SizedBox(height: t.space5),
+                              BooksSection(side: side),
+                            ],
+                            if (showSuggestions) ...[
+                              SizedBox(height: t.space5),
+                              RecommendationSection(today: today, side: side),
+                            ],
+                            if (showActivity) ...[
+                              SizedBox(height: t.space6),
+                              inset(ActivitySection(now: now)),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),
     );
+  }
+
+  /// Opens the search tab as the user left it, with the keyboard, the bar
+  /// moving there.
+  void _openSearch() {
+    SearchHandoff.maybeOf(context)?.toSearch();
+    if (StatefulNavigationShell.maybeOf(context) case final shell?) {
+      shell.goBranch(searchBranch);
+    } else {
+      context.go(searchPath);
+    }
   }
 
   List<Widget> _today(TodaysMeals? meals, CalendarDay today) {

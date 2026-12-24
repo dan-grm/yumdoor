@@ -256,6 +256,7 @@ void main() {
 
       expect(find.textContaining('Sag uns in den Einstellungen'), findsOne);
       await tester.ensureVisible(find.text('Saison einrichten'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Saison einrichten'));
       await tester.pumpAndSettle();
 
@@ -266,6 +267,7 @@ void main() {
       await pumpHome(tester);
 
       await tester.ensureVisible(find.byTooltip('Hinweis schließen'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Hinweis schließen'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Sag uns in den Einstellungen'), findsNothing);
@@ -302,6 +304,34 @@ void main() {
     expect(find.byType(DecoratedBox), findsWidgets);
     expect(find.text('Mehr'), findsNothing);
 
+    recommender.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Linseneintopf'), findsOneWidget);
+  });
+
+  testWidgets('what others cooked waits for the cards, but stays once shown', (
+    tester,
+  ) async {
+    recommender.gate = Completer();
+    await pumpHome(tester, seasonal: withSeason);
+    expect(find.text('Was andere kochen'), findsNothing);
+    recommender.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Was andere kochen'), findsOneWidget);
+  });
+
+  testWidgets('back online, what others cooked stays while cards load', (
+    tester,
+  ) async {
+    recommender.gate = Completer();
+    final connectivity = FakeConnectivityService(isOnline: false);
+    await pumpHome(tester, seasonal: withSeason, connectivity: connectivity);
+    expect(find.text('Was andere kochen'), findsOneWidget);
+
+    connectivity.isOnline = true;
+    await tester.pumpAndSettle();
+    expect(find.text('Linseneintopf'), findsNothing);
+    expect(find.text('Was andere kochen'), findsOneWidget);
     recommender.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Linseneintopf'), findsOneWidget);

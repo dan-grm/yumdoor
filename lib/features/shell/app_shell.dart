@@ -6,6 +6,7 @@ import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../l10n/l10n.dart';
 import '../common/layout.dart';
+import '../search/search_handoff.dart';
 import '../shopping/shopping_providers.dart';
 
 /// The path of the start screen, the first tab and home of the app.
@@ -23,6 +24,9 @@ const shoppingPath = '/shopping';
 
 /// The path of the recipe books tab.
 const booksPath = '/books';
+
+/// The place of the search among the tabs.
+const searchBranch = 1;
 
 /// One tab of the main navigation.
 typedef _Tab = ({IconData icon, IconData selectedIcon, String label});
@@ -58,7 +62,14 @@ class AppShell extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) shell.goBranch(0);
       },
-      child: _navigation(context),
+      child: SearchHandoffScope(
+        current: switch (shell.currentIndex) {
+          0 => SearchBarPlace.home,
+          searchBranch => SearchBarPlace.search,
+          _ => null,
+        },
+        child: Builder(builder: _navigation),
+      ),
     );
   }
 
