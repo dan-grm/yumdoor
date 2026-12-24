@@ -197,6 +197,9 @@ class FakeShoppingRepository implements ShoppingRepository {
   /// Set to make [addItem] or [deleteEntries] throw.
   Failure? editFailure;
 
+  /// When set, [addItem] answers only once it completes.
+  Future<void>? addGate;
+
   /// The [addItem] calls that succeeded.
   final addedItems = <({int foodId, double amount, int? unitId})>[];
 
@@ -211,6 +214,7 @@ class FakeShoppingRepository implements ShoppingRepository {
     double amount, {
     int? unitId,
   }) async {
+    if (addGate case final gate?) await gate;
     if (editFailure case final failure?) throw failure;
     addedItems.add((foodId: foodId, amount: amount, unitId: unitId));
     final entry = ShoppingEntry(

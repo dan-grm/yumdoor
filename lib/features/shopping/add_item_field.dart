@@ -25,7 +25,8 @@ final _leadingAmount = RegExp(r'^[\d.,/½¼¾⅓⅔\s-]+');
 /// The button is always there; while the field is empty it is subdued and
 /// focuses the field.
 ///
-/// [onAdd] answers whether the line was added; the field is emptied then.
+/// The field is emptied at once; [onAdd] answers whether the line was added,
+/// if not it goes back into the field.
 /// With [enabled] false (offline) the field is read-only and a tap on it
 /// calls [onDisabledTap].
 class AddItemField extends ConsumerStatefulWidget {
@@ -49,7 +50,9 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   final _focus = FocusNode();
   List<Food> _suggestions = const [];
   var _queries = 0;
-  var _busy = false;
+
+  /// Completes when the lines submitted so far are added (or failed).
+  Future<void> _adding = Future.value();
 
   @override
   void dispose() {
@@ -95,13 +98,7 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
         ? query
         : query.split(RegExp(r'\s+')).last;
     final keep = text.substring(0, text.length - typed.length);
-    final picked = '$keep${food.name}';
-    _controller.value = TextEditingValue(
-      text: picked,
-      selection: TextSelection.collapsed(offset: picked.length),
-    );
-    setState(() => _suggestions = const []);
-    unawaited(_submit(picked));
+    unawaited(_submit('$keep${food.name}'));
   }
 
   void _pressed() {
@@ -112,24 +109,36 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     unawaited(_submit(_controller.text));
   }
 
+  /// Takes [text] out of the field and adds it once the lines before it are
+  /// added, so the next one can be typed meanwhile.
   Future<void> _submit(String text) async {
     if (!widget.enabled) return;
     // At once, not after adding: iOS opens the keyboard only within a tap.
     _focus.requestFocus();
-    if (_busy || text.trim().isEmpty) return;
-    setState(() {
-      _busy = true;
-      _suggestions = const [];
-    });
+    final line = text.trim();
+    if (line.isEmpty) return;
     ++_queries;
+    _controller.clear();
+    setState(() => _suggestions = const []);
+    final before = _adding;
+    final done = Completer<void>();
+    _adding = done.future;
     var added = false;
     try {
-      added = await widget.onAdd(text.trim());
+      await before;
+      // Closed meanwhile (another login): not for the list shown now.
+      if (!mounted) return;
+      added = await widget.onAdd(line);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      done.complete();
     }
-    if (added && mounted && _controller.text.trim() == text.trim()) {
-      _controller.clear();
+    // Back into the field to correct or try again, unless the next one is
+    // already there; the message names the line, too.
+    if (!added && mounted && _controller.text.isEmpty) {
+      _controller.value = TextEditingValue(
+        text: line,
+        selection: TextSelection.collapsed(offset: line.length),
+      );
     }
   }
 

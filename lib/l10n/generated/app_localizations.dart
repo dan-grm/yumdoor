@@ -2879,8 +2879,8 @@ abstract class AppLocalizations {
   /// Snackbar when adding an item by hand failed.
   ///
   /// In de, this message translates to:
-  /// **'Nicht hinzugefügt. {reason}'**
-  String shoppingAddFailed(String reason);
+  /// **'„{name}“ nicht hinzugefügt. {reason}'**
+  String shoppingAddFailed(String name, String reason);
 
   /// Snackbar when the typed line has no food, such as only an amount.
   ///

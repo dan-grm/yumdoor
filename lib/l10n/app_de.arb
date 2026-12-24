@@ -2694,10 +2694,13 @@
       }
     }
   },
-  "shoppingAddFailed": "Nicht hinzugefügt. {reason}",
+  "shoppingAddFailed": "„{name}“ nicht hinzugefügt. {reason}",
   "@shoppingAddFailed": {
     "description": "Snackbar when adding an item by hand failed.",
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "reason": {
         "type": "String",
         "example": "Der Server ist nicht erreichbar."

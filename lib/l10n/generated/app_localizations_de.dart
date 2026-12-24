@@ -1886,8 +1886,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String shoppingAddFailed(String reason) {
-    return 'Nicht hinzugefügt. $reason';
+  String shoppingAddFailed(String name, String reason) {
+    return '„$name“ nicht hinzugefügt. $reason';
   }
 
   @override

@@ -343,8 +343,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     if (failure case final failure?) {
       _show(
         messenger,
-        (context) =>
-            context.l10n.shoppingAddFailed(failureMessage(context, failure)),
+        (context) => context.l10n.shoppingAddFailed(
+          line,
+          failureMessage(context, failure),
+        ),
         failed: true,
       );
       return false;

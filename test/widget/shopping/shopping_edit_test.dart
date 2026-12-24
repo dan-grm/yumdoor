@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,6 +108,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.addedItems, hasLength(2));
     expectReadyForNext(tester);
+  });
+
+  testWidgets('the next item can be typed and added while one is added', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    repository.addGate = gate.future;
+    await pumpList(tester);
+
+    await type(tester, '2 Zitronen');
+    await tester.tap(addButton);
+    await tester.pump();
+    expectReadyForNext(tester);
+    await type(tester, '3 Karotte');
+    await tester.tap(addButton);
+    await tester.pump();
+    await type(tester, 'Mil');
+    expect(repository.addedItems, isEmpty);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(repository.addedItems.map((item) => item.foodId), [20, 1]);
+    expect(field(tester).controller.text, 'Mil');
+  });
+
+  testWidgets('a failed line does not replace what is typed meanwhile', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    repository
+      ..addGate = gate.future
+      ..editFailure = const OfflineFailure();
+    await pumpList(tester);
+
+    await type(tester, '2 Zitronen');
+    await tester.tap(addButton);
+    await tester.pump();
+    await type(tester, 'Mil');
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(field(tester).controller.text, 'Mil');
+    expect(
+      find.textContaining('„2 Zitronen“ nicht hinzugefügt.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the button of an empty field focuses it and adds nothing', (
@@ -378,8 +426,11 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Nicht hinzugefügt.'), findsOneWidget);
-    expect(find.text('2 Zitronen'), findsOneWidget);
+    expect(
+      find.textContaining('„2 Zitronen“ nicht hinzugefügt.'),
+      findsOneWidget,
+    );
+    expect(field(tester).controller.text, '2 Zitronen');
   });
 
   testWidgets('"Habe ich da" marks the food on hand and checks the row off', (
