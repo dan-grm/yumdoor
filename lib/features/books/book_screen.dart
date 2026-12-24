@@ -10,18 +10,25 @@ import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/recipe_card.dart';
+import '../../design/components/search_field.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
+import '../../domain/models/recipe_query.dart';
 import '../../domain/models/recipe_summary.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
-import '../common/markdown_text.dart';
+import '../common/load_more.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
 import '../shell/app_shell.dart';
+import '../search/filter_picker_sheet.dart';
+import '../search/history_filters.dart';
+import '../search/ingredient_filters.dart';
+import '../search/match_label.dart';
 import '../search/search_providers.dart';
+import 'book_add_sheet.dart';
 import 'book_editor_sheet.dart';
 import 'book_providers.dart';
 
@@ -31,6 +38,9 @@ String bookLocation(int id) => '/books/$id';
 /// One recipe book with its recipes: the ones added to it in the order they
 /// were added, then, for a dynamic book, what its saved search finds. Cards
 /// are the same as in search results; a tap opens the recipe.
+///
+/// The field and the chips below the name search in the book like the search
+/// does everywhere; "+" adds recipes to it.
 ///
 /// Offline, the book as last loaded, read-only; recipes that aren't stored
 /// for offline use say so instead of opening.
@@ -71,6 +81,7 @@ class BookScreen extends ConsumerWidget {
               ),
             ),
             AsyncValue(:final value?) => _Recipes(
+              key: ValueKey(bookId),
               book: book!,
               booksCachedAt: value.cachedAt,
             ),
@@ -160,8 +171,8 @@ class _EditButton extends StatelessWidget {
   }
 }
 
-class _Recipes extends ConsumerWidget {
-  const _Recipes({required this.book, required this.booksCachedAt});
+class _Recipes extends ConsumerStatefulWidget {
+  const _Recipes({super.key, required this.book, required this.booksCachedAt});
 
   final RecipeBook book;
 
@@ -170,37 +181,75 @@ class _Recipes extends ConsumerWidget {
   final DateTime? booksCachedAt;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Recipes> createState() => _RecipesState();
+}
+
+class _RecipesState extends ConsumerState<_Recipes> {
+  final _text = TextEditingController();
+  Timer? _debounce;
+
+  /// The search in the book, without the book itself; empty shows all.
+  var _query = const RecipeQuery();
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _text.dispose();
+    super.dispose();
+  }
+
+  /// Searches for [query] with the text as typed.
+  void _show(RecipeQuery query) {
+    if (!mounted) return;
+    _debounce?.cancel();
+    setState(() => _query = query.copyWith(text: _text.text.trim()));
+  }
+
+  void _reset() {
+    _text.clear();
+    _show(const RecipeQuery());
+  }
+
+  Future<void> _addFilter(FilterKind kind) async {
+    final add = await pickIngredientFilter(context, kind, _query);
+    if (add != null && mounted) _show(add(_query));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = context.tokens;
+    final l10n = context.l10n;
+    final book = widget.book;
     final provider = bookRecipesProvider(book);
     final recipes = ref.watch(provider);
+    final search = _query.isEmpty
+        ? null
+        : searchResultsProvider(_query.copyWith(bookIds: {book.id}));
     // The book or its recipes come from the offline cache: read-only, with
     // when the oldest part was loaded.
-    final cachedAt = switch ((recipes.value?.cachedAt, booksCachedAt)) {
+    final cachedAt = switch ((recipes.value?.cachedAt, widget.booksCachedAt)) {
       (final a?, final b?) => a.isBefore(b) ? a : b,
       (final a, final b) => a ?? b,
     };
     final fromCache = cachedAt != null;
-    // Offline, only stored recipes open; until they are known, all do. After
-    // a mere timeout the server may answer, so all of them try.
-    final stored = ref.watch(isOfflineProvider)
-        ? ref.watch(storedRecipeIdsProvider).value
-        : null;
+    final count = ref.watch(bookRecipeCountProvider(book)).value;
 
     Future<void> refresh() async {
       ref.invalidate(provider);
       ref.invalidate(bookRecipeCountProvider(book));
       ref.invalidate(storedRecipeIdsProvider);
+      if (search != null) {
+        ref.invalidate(search);
+        ref.invalidate(bookEntryIdsProvider(book.id));
+      }
       try {
         await ref.read(provider.future);
+        if (search != null) await ref.read(search.future);
       } on Object {
         // Shown by the screen.
       }
     }
 
-    final state = recipes.value;
-    final items = state?.items ?? const [];
-    final footer = state != null && state.hasMore ? 1 : 0;
     return RefreshIndicator(
       onRefresh: refresh,
       child: Center(
@@ -209,20 +258,28 @@ class _Recipes extends ConsumerWidget {
           child: CustomScrollView(
             // So a short list or an empty book can still be refreshed.
             physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  t.space5,
-                  t.space3,
-                  t.space5,
-                  t.space2,
-                ),
+                padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
                 sliver: SliverList.list(
                   children: [
                     Row(
+                      spacing: t.space2,
                       children: [
                         const _BackButton(),
                         const Spacer(),
+                        OfflineDisabled(
+                          fromCache: fromCache,
+                          builder: (context, enabled) => RoundIconButton(
+                            icon: Icons.add_rounded,
+                            label: l10n.bookAddRecipe,
+                            onPressed: enabled
+                                ? () =>
+                                      unawaited(showBookAddSheet(context, book))
+                                : null,
+                          ),
+                        ),
                         // Only the owner can edit a book
                         // (docs/TANDOOR_API.md#recipe-books).
                         if (book.own)
@@ -230,7 +287,18 @@ class _Recipes extends ConsumerWidget {
                       ],
                     ),
                     SizedBox(height: t.space3),
-                    _Header(book: book),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        book.name,
+                        style: t.titleL.copyWith(color: t.ink),
+                      ),
+                    ),
+                    if (count != null)
+                      Text(
+                        l10n.bookRecipeCount(count),
+                        style: t.label.copyWith(color: t.inkMuted),
+                      ),
                     // Also while reloading: what is shown is still the
                     // cached book.
                     if (cachedAt != null) ...[
@@ -241,75 +309,342 @@ class _Recipes extends ConsumerWidget {
                       ),
                     ],
                     SizedBox(height: t.space3),
+                    SearchField(
+                      // Keeps its focus when a line above comes or goes.
+                      key: const ValueKey('search'),
+                      controller: _text,
+                      label: l10n.bookSearchLabel,
+                      hint: l10n.bookSearchHint,
+                      clearLabel: l10n.searchClear,
+                      onChanged: (_) {
+                        _debounce?.cancel();
+                        _debounce = Timer(searchDebounce, () => _show(_query));
+                      },
+                      onSubmitted: (_) => _show(_query),
+                    ),
+                    SizedBox(height: t.space1),
                   ],
                 ),
               ),
-              switch (recipes) {
-                AsyncValue(value: final state?) when state.items.isEmpty =>
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _Empty(),
-                  ),
-                AsyncValue(value: final state?) => SliverPadding(
-                  padding: EdgeInsets.fromLTRB(t.space5, 0, t.space5, t.space6),
-                  sliver: SliverList.builder(
-                    itemCount: items.length + footer,
-                    itemBuilder: (context, index) {
-                      if (index == items.length) {
-                        return _LoadMore(
-                          // A new trigger for every page, so each loads the
-                          // next one once.
-                          key: ValueKey(items.length),
-                          state: state,
-                          onLoadMore: () =>
-                              ref.read(provider.notifier).loadMore(),
-                        );
-                      }
-                      final recipe = items[index];
-                      final notStored =
-                          stored != null && !stored.contains(recipe.id);
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: t.space2),
-                        child: RecipeCard(
-                          title: recipe.name,
-                          image: recipe.image,
-                          meta: notStored
-                              ? Text(context.l10n.bookRecipeNotStored)
-                              : RecipeMetaLine(
-                                  time: recipe.workingTime + recipe.waitingTime,
-                                  rating: recipe.rating,
-                                  lastCooked: recipe.lastCooked,
-                                ),
-                          onTap: notStored
-                              ? () => _sayNotStored(context)
-                              : () => unawaited(
-                                  context.push('/recipe/${recipe.id}'),
-                                ),
-                          trailing: _RecipeMenu(
-                            book: book,
-                            recipe: recipe,
-                            isEntry: state.entryIds.contains(recipe.id),
-                            fromCache: fromCache,
-                          ),
-                        ),
-                      );
-                    },
+              SliverToBoxAdapter(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: t.space5),
+                  child: Row(
+                    spacing: t.space2,
+                    children: selectedFirst([
+                      ...ingredientFilterChips(
+                        context,
+                        query: _query,
+                        onAdd: _addFilter,
+                        onChange: _show,
+                      ),
+                      ratingFilterChip(context, query: _query, onChange: _show),
+                    ]),
                   ),
                 ),
-                AsyncError(:final error) => SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: FailureView(
-                    error: error,
-                    onRetry: () => ref.invalidate(provider),
-                  ),
-                ),
-                _ => const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              },
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: t.space2)),
+              if (search == null)
+                ..._all(recipes, provider, fromCache)
+              else
+                ..._found(search, fromCache),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// All recipes of the book.
+  List<Widget> _all(
+    AsyncValue<BookRecipesState> recipes,
+    BookRecipesProvider provider,
+    bool fromCache,
+  ) => [
+    switch (recipes) {
+      AsyncValue(value: final state?) when state.items.isEmpty =>
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _Empty(book: widget.book, fromCache: fromCache),
+        ),
+      AsyncValue(value: final state?) => _cards(
+        count: state.items.length,
+        more: state.hasMore
+            ? LoadMore(
+                key: ValueKey(state.items.length),
+                failed: state.loadMoreError != null,
+                onLoadMore: () => ref.read(provider.notifier).loadMore(),
+              )
+            : null,
+        card: (index) => _Card(
+          book: widget.book,
+          recipe: state.items[index],
+          isEntry: state.entryIds.contains(state.items[index].id),
+          fromCache: fromCache,
+        ),
+      ),
+      AsyncError(:final error) => _failure(
+        error,
+        () => ref.invalidate(provider),
+      ),
+      _ => _loading,
+    },
+  ];
+
+  /// The recipes of the book that match the search, with their number and a
+  /// way back to all.
+  List<Widget> _found(SearchResultsProvider provider, bool fromCache) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final results = ref.watch(provider);
+    // Also while the same search runs again, so the list stays where it is.
+    final found = results.value;
+    if (found != null && found.items.isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _Empty(
+            book: widget.book,
+            fromCache: fromCache,
+            onReset: _reset,
+            // The offline cache can't be searched by book.
+            offline: found.fromCache,
+          ),
+        ),
+      ];
+    }
+    // Only what was added can be removed, and only by the owner; all of a
+    // plain book was.
+    final entries = widget.book.own && widget.book.isDynamic
+        ? ref.watch(bookEntryIdsProvider(widget.book.id))
+        : null;
+    final foods = [
+      for (final id in _query.foodIds) ?ref.watch(foodProvider(id)).value,
+    ];
+    return [
+      SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: t.space5),
+        sliver: SliverToBoxAdapter(
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    found == null ? '' : l10n.bookSearchCount(found.totalCount),
+                    style: t.label.copyWith(color: t.ink),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: _reset,
+                style: TextButton.styleFrom(
+                  foregroundColor: t.sage,
+                  textStyle: t.label,
+                ),
+                child: Text(l10n.bookSearchReset),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (found != null)
+        _cards(
+          count: found.items.length,
+          more: found.hasMore
+              ? LoadMore(
+                  key: ValueKey(found.items.length),
+                  failed: found.loadMoreError != null,
+                  onLoadMore: () => ref.read(provider.notifier).loadMore(),
+                )
+              : null,
+          card: (index) {
+            final match = found.items[index];
+            return _Card(
+              book: widget.book,
+              recipe: match.recipe,
+              match: matchLabel(l10n, match, foods),
+              isEntry: entries == null
+                  ? true
+                  : entries.value?.contains(match.recipe.id),
+              onRetryEntry:
+                  entries != null && entries.hasError && !entries.isLoading
+                  ? () => ref.invalidate(bookEntryIdsProvider(widget.book.id))
+                  : null,
+              fromCache: fromCache,
+            );
+          },
+        )
+      else if (results.hasError && !results.isLoading)
+        _failure(results.error!, () => ref.invalidate(provider))
+      else
+        _loading,
+    ];
+  }
+
+  Widget _cards({
+    required int count,
+    required Widget? more,
+    required Widget Function(int index) card,
+  }) {
+    final t = context.tokens;
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(t.space5, 0, t.space5, t.space6),
+      sliver: SliverList.builder(
+        itemCount: count + (more == null ? 0 : 1),
+        itemBuilder: (context, index) => index == count
+            ? more
+            : Padding(
+                padding: EdgeInsets.only(bottom: t.space2),
+                child: card(index),
+              ),
+      ),
+    );
+  }
+
+  Widget _failure(Object error, VoidCallback onRetry) => SliverFillRemaining(
+    hasScrollBody: false,
+    child: FailureView(error: error, onRetry: onRetry),
+  );
+
+  static const _loading = SliverFillRemaining(
+    hasScrollBody: false,
+    child: Center(child: CircularProgressIndicator()),
+  );
+}
+
+/// A recipe of the book, with the menu to remove it.
+class _Card extends ConsumerWidget {
+  const _Card({
+    required this.book,
+    required this.recipe,
+    required this.isEntry,
+    required this.fromCache,
+    this.onRetryEntry,
+    this.match,
+  });
+
+  final RecipeBook book;
+  final RecipeSummary recipe;
+
+  /// See [_RecipeMenu.isEntry].
+  final bool? isEntry;
+  final VoidCallback? onRetryEntry;
+  final bool fromCache;
+
+  /// Why the recipe matches the search in the book.
+  final String? match;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Offline, only stored recipes open; until they are known, all do. After
+    // a mere timeout the server may answer, so all of them try.
+    final stored = ref.watch(isOfflineProvider)
+        ? ref.watch(storedRecipeIdsProvider).value
+        : null;
+    final notStored = stored != null && !stored.contains(recipe.id);
+    return RecipeCard(
+      title: recipe.name,
+      image: recipe.image,
+      match: match,
+      meta: notStored
+          ? Text(context.l10n.bookRecipeNotStored)
+          : RecipeMetaLine(
+              time: recipe.workingTime + recipe.waitingTime,
+              rating: recipe.rating,
+              lastCooked: recipe.lastCooked,
+            ),
+      onTap: notStored
+          ? () => _sayNotStored(context)
+          : () => unawaited(context.push('/recipe/${recipe.id}')),
+      trailing: _RecipeMenu(
+        book: book,
+        recipe: recipe,
+        isEntry: isEntry,
+        onRetryEntry: onRetryEntry,
+        fromCache: fromCache,
+      ),
+    );
+  }
+}
+
+/// A book without recipes or, with [onReset], without any that match the
+/// search.
+class _Empty extends StatelessWidget {
+  const _Empty({
+    required this.book,
+    required this.fromCache,
+    this.onReset,
+    this.offline = false,
+  });
+
+  final RecipeBook book;
+  final bool fromCache;
+  final VoidCallback? onReset;
+
+  /// Whether nothing matches because the server can't be reached.
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final onReset = this.onReset;
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(t.space5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              onReset == null
+                  ? Icons.menu_book_outlined
+                  : Icons.search_off_rounded,
+              size: t.space8,
+              color: t.inkMuted,
+            ),
+            SizedBox(height: t.space3),
+            Text(
+              onReset == null
+                  ? l10n.bookEmptyTitle
+                  : offline
+                  ? l10n.searchOfflineEmpty
+                  : l10n.bookSearchEmpty,
+              style: t.titleS.copyWith(color: t.ink),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: t.space2),
+            Text(
+              onReset == null
+                  ? l10n.bookEmptyHint
+                  : offline
+                  ? l10n.searchOfflineBookNote
+                  : l10n.searchEmptyHint,
+              style: t.body.copyWith(color: t.inkMuted),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: t.space4),
+            if (onReset != null) ...[
+              PillButton(
+                label: l10n.bookSearchReset,
+                onPressed: onReset,
+                compact: true,
+              ),
+              SizedBox(height: t.space2),
+            ],
+            OfflineDisabled(
+              fromCache: fromCache,
+              builder: (context, enabled) => PillButton(
+                label: l10n.bookAddRecipe,
+                onPressed: enabled
+                    ? () => unawaited(showBookAddSheet(context, book))
+                    : null,
+                kind: PillButtonKind.secondary,
+                compact: true,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -330,150 +665,11 @@ void _sayNotStored(BuildContext context) {
     );
 }
 
-/// Name, description, who it is from and, for a dynamic book, its saved
-/// search.
-class _Header extends ConsumerWidget {
-  const _Header({required this.book});
-
-  final RecipeBook book;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    final count = ref.watch(bookRecipeCountProvider(book)).value;
-    final from = book.own
-        ? [
-            l10n.bookOwn,
-            if (book.sharedWith.isNotEmpty)
-              l10n.bookSharedWith(
-                book.sharedWith.map((user) => user.name).join(', '),
-              ),
-          ].join(' · ')
-        : l10n.bookSharedBy(book.owner.name);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(book.name, style: t.titleL.copyWith(color: t.ink)),
-        ),
-        if (book.description.trim().isNotEmpty) ...[
-          SizedBox(height: t.space2),
-          MarkdownText(book.description, style: t.body.copyWith(color: t.ink)),
-        ],
-        SizedBox(height: t.space2),
-        Text(from, style: t.label.copyWith(color: t.inkMuted)),
-        if (book.savedSearch case final search?)
-          Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: t.space4, color: t.sage),
-              SizedBox(width: t.space1),
-              Expanded(
-                child: Text(
-                  l10n.bookDynamicSearch(search.name),
-                  style: t.label.copyWith(color: t.inkMuted),
-                ),
-              ),
-            ],
-          ),
-        if (count != null)
-          Text(
-            l10n.bookRecipeCount(count),
-            style: t.label.copyWith(color: t.ink),
-          ),
-      ],
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(t.space5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.menu_book_outlined, size: t.space8, color: t.inkMuted),
-            SizedBox(height: t.space3),
-            Text(
-              l10n.bookEmptyTitle,
-              style: t.titleS.copyWith(color: t.ink),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: t.space2),
-            Text(
-              l10n.bookEmptyHint,
-              style: t.body.copyWith(color: t.inkMuted),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The end of the loaded recipes: loads the next page as soon as it is
-/// built, or offers to retry when that failed.
-class _LoadMore extends StatefulWidget {
-  const _LoadMore({super.key, required this.state, required this.onLoadMore});
-
-  final BookRecipesState state;
-  final VoidCallback onLoadMore;
-
-  @override
-  State<_LoadMore> createState() => _LoadMoreState();
-}
-
-class _LoadMoreState extends State<_LoadMore> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onLoadMore();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: t.space4),
-      child: widget.state.loadMoreError == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Text(
-                  l10n.searchLoadMoreFailed,
-                  textAlign: TextAlign.center,
-                  style: t.body.copyWith(color: t.ink),
-                ),
-                SizedBox(height: t.space2),
-                PillButton(
-                  label: l10n.retry,
-                  onPressed: widget.onLoadMore,
-                  kind: PillButtonKind.secondary,
-                  compact: true,
-                ),
-              ],
-            ),
-    );
-  }
-}
-
 /// How long the snackbar with the undo stays, and how long an error does.
 const bookSnackBarDuration = Duration(seconds: 4);
 const bookFailureSnackBarDuration = Duration(seconds: 8);
 
-enum _RecipeAction { remove }
+enum _RecipeAction { remove, retry }
 
 /// The menu of a recipe in a book: remove it, with undo. Disabled, with the
 /// reason as the only entry, where the user can't: the recipe is only in the
@@ -485,11 +681,17 @@ class _RecipeMenu extends ConsumerWidget {
     required this.recipe,
     required this.isEntry,
     required this.fromCache,
+    this.onRetryEntry,
   });
 
   final RecipeBook book;
   final RecipeSummary recipe;
-  final bool isEntry;
+
+  /// Whether the recipe was added to the book; `null` while that isn't known.
+  final bool? isEntry;
+
+  /// Finds out [isEntry] again; set when that failed.
+  final VoidCallback? onRetryEntry;
 
   /// Whether the book is shown from the offline cache, which is read-only.
   final bool fromCache;
@@ -498,10 +700,7 @@ class _RecipeMenu extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(bookRepositoryProvider);
     final container = ProviderScope.containerOf(context, listen: false);
-    void reload() => container
-      ..invalidate(bookRecipesProvider)
-      ..invalidate(bookCoversProvider)
-      ..invalidate(bookRecipeCountProvider);
+    void reload() => bookContentsChanged(container);
 
     void say(String Function(BuildContext) text, {SnackBarAction? action}) {
       if (!messenger.mounted) return;
@@ -552,23 +751,32 @@ class _RecipeMenu extends ConsumerWidget {
     final l10n = context.l10n;
     final reason = !book.own
         ? l10n.bookRemoveOwnerOnly(book.owner.name)
-        : !isEntry
+        : isEntry == false
         ? l10n.bookRemoveDynamicOnly
         : null;
     return OfflineDisabled(
       fromCache: fromCache,
       builder: (context, enabled) => PopupMenuButton<_RecipeAction>(
-        enabled: enabled,
+        enabled:
+            enabled && (!book.own || isEntry != null || onRetryEntry != null),
         tooltip: l10n.bookRecipeMenu(recipe.name),
         icon: const Icon(Icons.more_vert_rounded),
         iconColor: t.inkMuted,
         color: t.surface,
-        onSelected: (_) => unawaited(_remove(context, ref)),
+        onSelected: (action) => switch (action) {
+          _RecipeAction.remove => unawaited(_remove(context, ref)),
+          _RecipeAction.retry => onRetryEntry?.call(),
+        },
         itemBuilder: (context) => [
           if (reason != null)
             PopupMenuItem<_RecipeAction>(
               enabled: false,
               child: Text(reason, style: t.body.copyWith(color: t.inkMuted)),
+            )
+          else if (isEntry == null)
+            PopupMenuItem<_RecipeAction>(
+              value: _RecipeAction.retry,
+              child: Text(l10n.retry, style: t.body.copyWith(color: t.ink)),
             )
           else
             PopupMenuItem<_RecipeAction>(

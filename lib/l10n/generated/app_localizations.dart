@@ -2444,18 +2444,6 @@ abstract class AppLocalizations {
   /// **'Mit \"Neues Buch\" legst du dein erstes Kochbuch an.'**
   String get booksEmptyHint;
 
-  /// On a book screen, under the name of a book of the user: who it is shared with.
-  ///
-  /// In de, this message translates to:
-  /// **'geteilt mit {names}'**
-  String bookSharedWith(String names);
-
-  /// On a book screen: the name of the saved search whose recipes the book also holds.
-  ///
-  /// In de, this message translates to:
-  /// **'Dynamisch: {name}'**
-  String bookDynamicSearch(String name);
-
   /// Heading of a book screen when the book holds no recipes.
   ///
   /// In de, this message translates to:
@@ -2467,6 +2455,54 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Rezepte, die zu diesem Buch hinzugefügt werden, erscheinen hier.'**
   String get bookEmptyHint;
+
+  /// Button on a book that opens the sheet to add recipes to it, and that sheet's title.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept hinzufügen'**
+  String get bookAddRecipe;
+
+  /// Hint in the search field of the sheet that adds recipes to a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept suchen…'**
+  String get bookAddHint;
+
+  /// Accessible label of the check mark on a recipe that is in the book already.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Buch'**
+  String get bookAddContained;
+
+  /// Accessible label of the search field on a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Buch suchen'**
+  String get bookSearchLabel;
+
+  /// Hint in the search field on a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Buch suchen…'**
+  String get bookSearchHint;
+
+  /// How many recipes of the book match the search and filters.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Treffer} other{{count} Treffer}}'**
+  String bookSearchCount(int count);
+
+  /// Button that clears the search text and filters on a book.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get bookSearchReset;
+
+  /// Title when no recipe of the book matches the search and filters.
+  ///
+  /// In de, this message translates to:
+  /// **'Nichts Passendes in diesem Buch'**
+  String get bookSearchEmpty;
 
   /// Shown when the book that was opened does not exist or is not shared with the user.
   ///

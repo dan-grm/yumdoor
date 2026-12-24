@@ -55,6 +55,55 @@ final class UniversalSearchProvider
 
 String _$universalSearchHash() => r'0043dfc16b9c91bf5baa6f90515998f9c27c6e4d';
 
+/// Changes whenever recipes were added to or removed from a book
+/// (`bookContentsChanged`), so searches in books run again.
+
+@ProviderFor(bookContents)
+final bookContentsProvider = BookContentsProvider._();
+
+/// Changes whenever recipes were added to or removed from a book
+/// (`bookContentsChanged`), so searches in books run again.
+
+final class BookContentsProvider
+    extends $FunctionalProvider<Object, Object, Object>
+    with $Provider<Object> {
+  /// Changes whenever recipes were added to or removed from a book
+  /// (`bookContentsChanged`), so searches in books run again.
+  BookContentsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bookContentsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookContentsHash();
+
+  @$internal
+  @override
+  $ProviderElement<Object> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Object create(Ref ref) {
+    return bookContents(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Object value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Object>(value),
+    );
+  }
+}
+
+String _$bookContentsHash() => r'44ad08f9b05a618c914d8ca5905cfa5e8a50db40';
+
 /// Results for [query], one page at a time.
 ///
 /// A new query is a new provider; the old one is disposed and its requests
@@ -109,7 +158,7 @@ final class SearchResultsProvider
   }
 }
 
-String _$searchResultsHash() => r'c5ed7a4dac58ef86f09a55942da1c1cb86de2a15';
+String _$searchResultsHash() => r'be4956c635837ed92d73449fdd62f677bfabf184';
 
 /// Results for [query], one page at a time.
 ///

@@ -12,6 +12,9 @@ import 'package:yumdoor/domain/repositories/user_repository.dart';
 /// A dynamic book counts only its [entries]; set [savedSearchCounts] for
 /// what its saved search adds.
 class FakeBookRepository implements BookRepository {
+  /// Holds back [recipeCount] until it completes.
+  Future<void>? countGate;
+
   FakeBookRepository([List<RecipeBook> list = const []]) : list = [...list];
 
   final List<RecipeBook> list;
@@ -159,6 +162,7 @@ class FakeBookRepository implements BookRepository {
   @override
   Future<BookRecipeCount> recipeCount(RecipeBook book) async {
     _check();
+    await countGate;
     return (
       count:
           (entries[book.id]?.length ?? 0) +

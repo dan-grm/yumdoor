@@ -96,8 +96,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder nameField() => find.byType(TextField).first;
-  Finder descriptionField() => find.byType(TextField).last;
+  // Not the search field of the book below the sheet.
+  Finder fields() => find.descendant(
+    of: find.byType(BottomSheet),
+    matching: find.byType(TextField),
+  );
+  Finder nameField() => fields().first;
+  Finder descriptionField() => fields().last;
 
   Finder userBox(String name) => find.widgetWithText(CheckboxListTile, name);
 
@@ -259,7 +264,6 @@ void main() {
       await tick(tester, find.text('Neue Rezepte'));
       await tapButton(tester, 'Speichern');
       expect(books.list.first.savedSearch, _fresh);
-      expect(find.text('Dynamisch: Neue Rezepte'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Bearbeiten'));
       await tester.pumpAndSettle();

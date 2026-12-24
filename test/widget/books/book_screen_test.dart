@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
+import 'package:yumdoor/design/theme.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
@@ -12,6 +15,7 @@ import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/books/book_screen.dart';
 import 'package:yumdoor/features/books/books_screen.dart';
+import 'package:yumdoor/features/search/search_providers.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
@@ -121,13 +125,10 @@ void main() {
     await pumpBook(tester, 1);
 
     expect(find.text('Schnell unter der Woche'), findsOneWidget);
-    expect(
-      find.textContaining('30 Minuten', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('von dir · geteilt mit Lena'), findsOneWidget);
     expect(find.text('3 Rezepte'), findsOneWidget);
-    expect(find.textContaining('Dynamisch'), findsNothing);
+    // Not who it is from or its description.
+    expect(find.textContaining('Lena'), findsNothing);
+    expect(find.textContaining('30 Minuten', findRichText: true), findsNothing);
     final order = [
       for (final name in ['Zucchinipfanne', 'Linsensuppe', 'Brokkoli-Nudeln'])
         tester.getTopLeft(find.text(name)).dy,
@@ -135,10 +136,193 @@ void main() {
     expect(order, [...order]..sort());
   });
 
-  testWidgets('names who shared a book', (tester) async {
+  testWidgets('a shared book can get recipes but not be edited', (
+    tester,
+  ) async {
     await pumpBook(tester, 3);
 
-    expect(find.text('geteilt von Lena'), findsOneWidget);
+    expect(find.byTooltip('Rezept hinzufügen'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+  });
+
+  group('search in the book', () {
+    Recipe rated(int id, String name, double rating) =>
+        _recipe(id, name).copyWith(rating: rating);
+
+    setUp(() {
+      addEntries(1, {7: 'Linsensuppe', 8: 'Kürbissuppe', 9: 'Brot'});
+      recipes = FakeRecipeRepository([
+        rated(7, 'Linsensuppe', 5),
+        rated(8, 'Kürbissuppe', 2),
+        rated(9, 'Brot', 5),
+        rated(10, 'Nudelsuppe', 5),
+      ])..bookEntries[1] = {7, 8, 9};
+    });
+
+    Future<void> search(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(searchDebounce);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('finds only recipes of the book', (tester) async {
+      await pumpBook(tester, 1);
+      await search(tester, 'suppe');
+
+      expect(find.text('2 Treffer'), findsOneWidget);
+      expect(find.text('3 Rezepte'), findsOneWidget);
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Kürbissuppe'), findsOneWidget);
+      expect(find.text('Brot'), findsNothing);
+      expect(find.text('Nudelsuppe'), findsNothing);
+
+      await tester.tap(find.text('Zurücksetzen'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Brot'), findsOneWidget);
+      expect(find.textContaining('Treffer'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+    });
+
+    testWidgets('filters by rating, with the text', (tester) async {
+      await pumpBook(tester, 1);
+      await search(tester, 'suppe');
+      await tester.ensureVisible(find.text('Bewertung'));
+      await tester.tap(find.text('Bewertung'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('4').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Treffer'), findsOneWidget);
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Kürbissuppe'), findsNothing);
+    });
+
+    testWidgets('offers to reset or add when nothing matches', (tester) async {
+      await pumpBook(tester, 1);
+      await search(tester, 'pizza');
+
+      expect(find.text('Nichts Passendes in diesem Buch'), findsOneWidget);
+      expect(find.text('Rezept hinzufügen'), findsOneWidget);
+
+      await tester.tap(find.text('Zurücksetzen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Brot'), findsOneWidget);
+    });
+
+    testWidgets('removing a recipe updates what is found', (tester) async {
+      await pumpBook(tester, 1);
+      await search(tester, 'suppe');
+      await tester.tap(find.byTooltip('Menü für Linsensuppe'));
+      await tester.pumpAndSettle();
+      recipes.bookEntries[1] = {8, 9};
+      await tester.tap(find.text('Aus Buch entfernen'));
+      await tester.pumpAndSettle();
+
+      expect(books.entries[1], {8, 9});
+      expect(find.text('1 Treffer'), findsOneWidget);
+      expect(find.text('Linsensuppe'), findsNothing);
+    });
+
+    testWidgets('what only the saved search finds cannot be removed', (
+      tester,
+    ) async {
+      books.found[4] = [_summary(7, 'Linsensuppe')];
+      recipes.savedSearches[4] = {7};
+      await pumpBook(tester, 4);
+      await search(tester, 'suppe');
+
+      expect(find.text('1 Treffer'), findsOneWidget);
+      await tester.tap(find.byTooltip('Menü für Linsensuppe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aus Buch entfernen'), findsNothing);
+      expect(
+        find.textContaining('Nur über die gespeicherte Suche'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps the focus when the count arrives', (tester) async {
+      final count = Completer<void>();
+      books.countGate = count.future;
+      await pumpBook(tester, 1);
+      expect(find.text('3 Rezepte'), findsNothing);
+      await tester.showKeyboard(find.byType(TextField));
+      final focus = FocusManager.instance.primaryFocus;
+
+      count.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 Rezepte'), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+    });
+
+    testWidgets('says why it finds nothing offline', (tester) async {
+      recipes.fromCache = true;
+      recipes.bookEntries.clear();
+      await pumpBook(tester, 1);
+      await search(tester, 'suppe');
+
+      expect(find.textContaining('Offline ist nicht bekannt'), findsOneWidget);
+    });
+  });
+
+  group('add recipes', () {
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Rezept hinzufügen'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('adds several from the sheet', (tester) async {
+      addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
+      books.summaries[3] = _summary(3, 'Bohneneintopf');
+      await pumpBook(tester, 1);
+      await open(tester);
+
+      // The one in the book has a check mark and can't be added again.
+      expect(find.bySemanticsLabel(RegExp('Im Buch\$')), findsOneWidget);
+      await tester.tap(find.text('Bohneneintopf').last);
+      await tester.pumpAndSettle();
+
+      expect(books.entries[1], {2, 3});
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(2));
+
+      Navigator.of(tester.element(find.text('Bohneneintopf').last)).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Bohneneintopf'), findsOneWidget);
+      expect(find.text('2 Rezepte'), findsOneWidget);
+    });
+
+    testWidgets('says when adding failed', (tester) async {
+      await pumpBook(tester, 1);
+      await open(tester);
+      books.failure = const ServerFailure();
+      await tester.tap(find.text('Bohneneintopf'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Das Buch konnte nicht geändert werden'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+    });
+
+    testWidgets('sheet in light', tags: goldenTags, skip: goldenSkip != null, (
+      tester,
+    ) async {
+      addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
+      await pumpBook(tester, 1);
+      await open(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../goldens/book_add_light.png'),
+      );
+    });
   });
 
   testWidgets('a dynamic book adds what its saved search finds', (
@@ -150,7 +334,6 @@ void main() {
 
     await pumpBook(tester, 4);
 
-    expect(find.text('Dynamisch: Neue Rezepte'), findsOneWidget);
     expect(find.text('3 Rezepte'), findsOneWidget);
     // Added recipes first, then the others; the one found twice shows once.
     expect(find.text('Apfelkuchen'), findsOneWidget);
@@ -196,6 +379,7 @@ void main() {
     await pumpBook(tester, 1);
 
     expect(find.text('Noch keine Rezepte in diesem Buch'), findsOneWidget);
+    expect(find.text('Rezept hinzufügen'), findsOneWidget);
   });
 
   testWidgets('shows the error and retries', (tester) async {
@@ -449,6 +633,20 @@ void main() {
       await expectLater(
         find.byType(BookScreen),
         matchesGoldenFile('../goldens/book_dynamic_light.png'),
+      );
+    });
+
+    testWidgets('search in a book in dark', tags: goldenTags, (tester) async {
+      addEntries(1, {2: 'Apfelkuchen', 3: 'Bohneneintopf'});
+      recipes.bookEntries[1] = {2, 3};
+      await pumpBook(tester, 1, theme: darkTheme);
+      await tester.enterText(find.byType(TextField), 'eintopf');
+      await tester.pump(searchDebounce);
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(BookScreen),
+        matchesGoldenFile('../goldens/book_search_dark.png'),
       );
     });
 

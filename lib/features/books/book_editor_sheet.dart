@@ -186,10 +186,8 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
     }
     container
       ..invalidate(booksProvider)
-      ..invalidate(recipeBooksProvider)
-      ..invalidate(bookRecipesProvider)
-      ..invalidate(bookCoversProvider)
-      ..invalidate(bookRecipeCountProvider);
+      ..invalidate(recipeBooksProvider);
+    bookContentsChanged(container);
     if (!mounted) return;
     navigator.pop((
       existing == null ? BookEditOutcome.created : BookEditOutcome.saved,

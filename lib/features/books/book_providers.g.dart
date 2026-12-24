@@ -287,6 +287,90 @@ final class BookCoversFamily extends $Family
   String toString() => r'bookCoversProvider';
 }
 
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
+
+@ProviderFor(bookEntryIds)
+final bookEntryIdsProvider = BookEntryIdsFamily._();
+
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
+
+final class BookEntryIdsProvider
+    extends
+        $FunctionalProvider<AsyncValue<Set<int>>, Set<int>, FutureOr<Set<int>>>
+    with $FutureModifier<Set<int>>, $FutureProvider<Set<int>> {
+  /// The ids of all recipes added to the book [bookId], as opposed to those only
+  /// its saved search finds. For recipes found by a search, which doesn't say.
+  BookEntryIdsProvider._({
+    required BookEntryIdsFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'bookEntryIdsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookEntryIdsHash();
+
+  @override
+  String toString() {
+    return r'bookEntryIdsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Set<int>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Set<int>> create(Ref ref) {
+    final argument = this.argument as int;
+    return bookEntryIds(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookEntryIdsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookEntryIdsHash() => r'295ecfe1856bb869545de12eaf7f988384472b87';
+
+/// The ids of all recipes added to the book [bookId], as opposed to those only
+/// its saved search finds. For recipes found by a search, which doesn't say.
+
+final class BookEntryIdsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Set<int>>, int> {
+  BookEntryIdsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'bookEntryIdsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The ids of all recipes added to the book [bookId], as opposed to those only
+  /// its saved search finds. For recipes found by a search, which doesn't say.
+
+  BookEntryIdsProvider call(int bookId) =>
+      BookEntryIdsProvider._(argument: bookId, from: this);
+
+  @override
+  String toString() => r'bookEntryIdsProvider';
+}
+
 /// The recipes of [book], one page at a time: first the ones added to it, in
 /// the order they were added, then, for a dynamic book, those its saved
 /// search finds (by name) that weren't added.

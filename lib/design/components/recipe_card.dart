@@ -20,7 +20,9 @@ class RecipeCard extends StatelessWidget {
   });
 
   final String title;
-  final VoidCallback onTap;
+
+  /// `null` for a card that does nothing.
+  final VoidCallback? onTap;
 
   /// Only `http` and `https` images load; others show the placeholder.
   final Uri? image;
