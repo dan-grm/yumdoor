@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/repository_providers.dart';
+import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/food.dart';
 import '../../l10n/l10n.dart';
@@ -16,11 +17,16 @@ const _maxSuggestions = 4;
 final _leadingAmount = RegExp(r'^[\d.,/½¼¾⅓⅔\s-]+');
 
 /// The "Artikel hinzufügen" field at the top of the shopping list: a line
-/// such as "2 Zitronen", added on Enter with [onAdd], and food suggestions
-/// for what is typed after the amount. Picking a suggestion adds the line
-/// at once, keeping amount and unit, and the field keeps focus.
+/// such as "2 Zitronen", added with [onAdd] on Enter or with the button at
+/// its end, and food suggestions for what is typed after the amount. Picking a
+/// suggestion adds the line at once, keeping amount and unit. The field keeps
+/// focus, so the keyboard stays open for the next item.
 ///
-/// [onAdd] answers whether the line was added; the field is emptied then.
+/// The button is always there; while the field is empty it is subdued and
+/// focuses the field.
+///
+/// The field is emptied at once; [onAdd] answers whether the line was added,
+/// if not it goes back into the field.
 /// With [enabled] false (offline) the field is read-only and a tap on it
 /// calls [onDisabledTap].
 class AddItemField extends ConsumerStatefulWidget {
@@ -44,7 +50,9 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   final _focus = FocusNode();
   List<Food> _suggestions = const [];
   var _queries = 0;
-  var _busy = false;
+
+  /// Completes when the lines submitted so far are added (or failed).
+  Future<void> _adding = Future.value();
 
   @override
   void dispose() {
@@ -90,32 +98,48 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
         ? query
         : query.split(RegExp(r'\s+')).last;
     final keep = text.substring(0, text.length - typed.length);
-    final picked = '$keep${food.name}';
-    _controller.value = TextEditingValue(
-      text: picked,
-      selection: TextSelection.collapsed(offset: picked.length),
-    );
-    setState(() => _suggestions = const []);
-    unawaited(_submit(picked, refocus: true));
+    unawaited(_submit('$keep${food.name}'));
   }
 
-  Future<void> _submit(String text, {bool refocus = false}) async {
-    if (!widget.enabled || _busy || text.trim().isEmpty) return;
-    setState(() {
-      _busy = true;
-      _suggestions = const [];
-    });
+  void _pressed() {
+    if (!widget.enabled) {
+      widget.onDisabledTap();
+      return;
+    }
+    unawaited(_submit(_controller.text));
+  }
+
+  /// Takes [text] out of the field and adds it once the lines before it are
+  /// added, so the next one can be typed meanwhile.
+  Future<void> _submit(String text) async {
+    if (!widget.enabled) return;
+    // At once, not after adding: iOS opens the keyboard only within a tap.
+    _focus.requestFocus();
+    final line = text.trim();
+    if (line.isEmpty) return;
     ++_queries;
+    _controller.clear();
+    setState(() => _suggestions = const []);
+    final before = _adding;
+    final done = Completer<void>();
+    _adding = done.future;
     var added = false;
     try {
-      added = await widget.onAdd(text.trim());
+      await before;
+      // Closed meanwhile (another login): not for the list shown now.
+      if (!mounted) return;
+      added = await widget.onAdd(line);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      done.complete();
     }
-    if (added && mounted && _controller.text.trim() == text.trim()) {
-      _controller.clear();
+    // Back into the field to correct or try again, unless the next one is
+    // already there; the message names the line, too.
+    if (!added && mounted && _controller.text.isEmpty) {
+      _controller.value = TextEditingValue(
+        text: line,
+        selection: TextSelection.collapsed(offset: line.length),
+      );
     }
-    if (refocus && mounted) _focus.requestFocus();
   }
 
   @override
@@ -126,56 +150,84 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
       borderRadius: BorderRadius.circular(t.radiusFull),
       borderSide: BorderSide(color: color, width: 2),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          label: l10n.shoppingAddLabel,
-          textField: true,
-          child: TextField(
-            controller: _controller,
-            focusNode: _focus,
-            readOnly: !widget.enabled,
-            onTap: widget.enabled ? null : widget.onDisabledTap,
-            onChanged: (text) => unawaited(_changed(text)),
-            onSubmitted: (text) => unawaited(_submit(text)),
-            textInputAction: TextInputAction.done,
-            style: t.bodyL.copyWith(color: widget.enabled ? t.ink : t.inkMuted),
-            cursorColor: t.sage,
-            decoration: InputDecoration(
-              hintText: l10n.shoppingAddHint,
-              hintStyle: t.bodyL.copyWith(color: t.inkMuted),
-              filled: true,
-              fillColor: t.surface,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: t.space4,
-                vertical: t.space3,
+    // The same gap around the button on all sides.
+    final buttonGap = (t.sizeButton - t.sizeTouch) / 2;
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: l10n.shoppingAddLabel,
+            textField: true,
+            child: TextField(
+              controller: _controller,
+              focusNode: _focus,
+              readOnly: !widget.enabled,
+              onTap: widget.enabled ? null : widget.onDisabledTap,
+              onChanged: (text) => unawaited(_changed(text)),
+              // Without this, "done" would close the keyboard.
+              onEditingComplete: () {},
+              onSubmitted: (text) => unawaited(_submit(text)),
+              textInputAction: TextInputAction.done,
+              style: t.bodyL.copyWith(
+                color: widget.enabled ? t.ink : t.inkMuted,
               ),
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: t.space4, right: t.space2),
-                child: Icon(Icons.add_rounded, color: t.inkMuted),
+              cursorColor: t.sage,
+              decoration: InputDecoration(
+                hintText: l10n.shoppingAddHint,
+                hintStyle: t.bodyL.copyWith(color: t.inkMuted),
+                filled: true,
+                fillColor: t.surface,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: t.space4,
+                  vertical: t.space3,
+                ),
+                constraints: BoxConstraints(minHeight: t.sizeButton),
+                suffixIcon: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: buttonGap),
+                  child: Center(
+                    widthFactor: 1,
+                    child: ValueListenableBuilder(
+                      valueListenable: _controller,
+                      builder: (context, value, _) => PillButton(
+                        label: l10n.shoppingAddButton,
+                        compact: true,
+                        kind: widget.enabled && value.text.trim().isNotEmpty
+                            ? PillButtonKind.accent
+                            : PillButtonKind.subdued,
+                        onPressed: _pressed,
+                      ),
+                    ),
+                  ),
+                ),
+                suffixIconConstraints: BoxConstraints(
+                  minHeight: t.sizeButton,
+                  maxWidth: constraints.maxWidth / 2,
+                ),
+                enabledBorder: border(t.controlBorder),
+                focusedBorder: border(t.sage),
               ),
-              prefixIconConstraints: BoxConstraints(minHeight: t.sizeTouch),
-              enabledBorder: border(t.controlBorder),
-              focusedBorder: border(t.sage),
             ),
           ),
-        ),
-        for (final food in _suggestions)
-          InkWell(
-            onTap: () => _pick(food),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: t.sizeTouch),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: t.space4),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(food.name, style: t.body.copyWith(color: t.ink)),
+          for (final food in _suggestions)
+            InkWell(
+              onTap: () => _pick(food),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: t.sizeTouch),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: t.space4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      food.name,
+                      style: t.body.copyWith(color: t.ink),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -15,6 +15,10 @@ enum PillButtonKind {
 
   /// Transparent with a `control-border` outline.
   secondary,
+
+  /// `surface-sunken` fill: a main action that has nothing to do yet, but
+  /// still reacts (the empty "Artikel hinzufügen" field).
+  subdued,
 }
 
 /// A pill-shaped button with a text label and optional icons.
@@ -48,6 +52,7 @@ class PillButton extends StatelessWidget {
       PillButtonKind.accent => (t.sage, t.onSage),
       PillButtonKind.primary => (t.ink, t.onInk),
       PillButtonKind.secondary => (Colors.transparent, t.ink),
+      PillButtonKind.subdued => (t.surfaceSunken, t.inkMuted),
     };
     final secondary = kind == PillButtonKind.secondary;
     final height = compact ? t.sizeTouch : t.sizeButton;
@@ -80,7 +85,11 @@ class PillButton extends StatelessWidget {
         ),
         shape: WidgetStateProperty.resolveWith(
           (states) => StadiumBorder(
-            side: secondary
+            side: states.contains(WidgetState.focused)
+                // Reached with the keyboard. Drawn on the edge, so it needs
+                // a color that stands out from the fill as well.
+                ? BorderSide(color: t.ink, width: _outlineWidth)
+                : secondary
                 ? BorderSide(
                     color: states.contains(WidgetState.disabled)
                         ? t.line

@@ -1867,7 +1867,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingAddLabel => 'Add item';
 
   @override
-  String get shoppingAddHint => 'Add item';
+  String get shoppingAddButton => 'Add';
+
+  @override
+  String get shoppingAddHint => 'e.g. 500 g flour, no. 405';
 
   @override
   String shoppingAdded(String name) {
@@ -1875,8 +1878,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingAddFailed(String reason) {
-    return 'Not added. $reason';
+  String shoppingAddFailed(String name, String reason) {
+    return '“$name” not added. $reason';
   }
 
   @override

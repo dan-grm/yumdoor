@@ -488,9 +488,13 @@
   "@shoppingAddLabel": {
     "description": "Accessible name of the field that adds a shopping item by hand."
   },
-  "shoppingAddHint": "Add item",
+  "shoppingAddButton": "Add",
+  "@shoppingAddButton": {
+    "description": "Button inside the field that adds a shopping item by hand."
+  },
+  "shoppingAddHint": "e.g. 500 g flour, no. 405",
   "@shoppingAddHint": {
-    "description": "Hint of the field that adds a shopping item by hand."
+    "description": "Hint of the field that adds a shopping item by hand: an example with amount, unit, food and a note after a comma."
   },
   "shoppingAdded": "{name} added to the list",
   "@shoppingAdded": {
@@ -502,10 +506,13 @@
       }
     }
   },
-  "shoppingAddFailed": "Not added. {reason}",
+  "shoppingAddFailed": "“{name}” not added. {reason}",
   "@shoppingAddFailed": {
     "description": "Snackbar when adding an item by hand failed.",
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "reason": {
         "type": "String",
         "example": "Der Server ist nicht erreichbar."

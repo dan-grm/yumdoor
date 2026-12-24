@@ -540,6 +540,23 @@ void main() {
       );
     });
 
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('typing an item in $name', tags: goldenTags, (tester) async {
+        await pumpList(
+          tester,
+          theme: theme,
+          foods: FakeFoodRepository(const [Food(id: 30, name: 'Maronen')]),
+        );
+        await tester.enterText(find.byType(TextField), '200 g Maro');
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(ShoppingScreen),
+          matchesGoldenFile('../goldens/shopping_add_$name.png'),
+        );
+      });
+    }
+
     testWidgets('selecting in light', tags: goldenTags, (tester) async {
       store.write('shopping.supermarket', storedChoice);
       await pumpList(tester, theme: lightTheme);
