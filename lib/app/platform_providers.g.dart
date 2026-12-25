@@ -322,6 +322,47 @@ final class ImagePickerServiceProvider
 String _$imagePickerServiceHash() =>
     r'a47c0836f38a5cdd70a2cd4d912cb6b5cc7f2ad9';
 
+@ProviderFor(imageProcessor)
+final imageProcessorProvider = ImageProcessorProvider._();
+
+final class ImageProcessorProvider
+    extends $FunctionalProvider<ImageProcessor, ImageProcessor, ImageProcessor>
+    with $Provider<ImageProcessor> {
+  ImageProcessorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'imageProcessorProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$imageProcessorHash();
+
+  @$internal
+  @override
+  $ProviderElement<ImageProcessor> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ImageProcessor create(Ref ref) {
+    return imageProcessor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ImageProcessor value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ImageProcessor>(value),
+    );
+  }
+}
+
+String _$imageProcessorHash() => r'9aeaaeae6c33fe967cffc97010f7564655bfda30';
+
 @ProviderFor(localStore)
 final localStoreProvider = LocalStoreProvider._();
 

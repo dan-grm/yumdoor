@@ -8,7 +8,9 @@ import 'image_picker_service_stub.dart'
 ///
 /// Every file is checked with [checkImage]: only JPEG, PNG, WebP and GIF up to
 /// [maxImageBytes] become a [PickedImage]; anything else is a [RejectedImage]
-/// the UI can explain.
+/// the UI can explain. On the web, photos are shrunk and lose their metadata
+/// (`ImageProcessor`), and HEIC ones become JPEG where the browser can read
+/// them; an animation stays as it is.
 abstract interface class ImagePickerService {
   /// The image picker for the current platform.
   factory ImagePickerService() = PlatformImagePickerService;
@@ -115,11 +117,10 @@ final class ImageDropped extends ImageDropEvent {
   final ImagePickResult result;
 }
 
-/// The largest image accepted: 20 MiB. Phone camera photos are 2–8 MB.
-///
-/// Tandoor has no limit of its own and scales large images down; a proxy in
-/// front of it may allow less (docs/TANDOOR_API.md#recipe-images).
-const maxImageBytes = 20 * 1024 * 1024;
+/// The largest image accepted: 50 MiB. Phone camera photos are 2–8 MB, at
+/// full resolution up to 30 MB. They are shrunk before the upload
+/// (`ImageProcessor`).
+const maxImageBytes = 50 * 1024 * 1024;
 
 /// The image types accepted, as a file picker should list them.
 final acceptedImageTypes = List<String>.unmodifiable(_extensions.keys);
@@ -147,6 +148,21 @@ ImagePickResult checkImage({required String name, required Uint8List bytes}) {
   }
   return PickedImage(name: name, bytes: bytes, mimeType: mimeType);
 }
+
+/// Whether [bytes] are a HEIC photo, as iPhones take them. Only Safari can
+/// read those; they become JPEG when picked.
+bool isHeic(Uint8List bytes) =>
+    bytes.length >= 12 &&
+    String.fromCharCodes(bytes, 4, 8) == 'ftyp' &&
+    const {
+      'heic',
+      'heix',
+      'heim',
+      'heis',
+      'hevc',
+      'mif1',
+      'msf1',
+    }.contains(String.fromCharCodes(bytes, 8, 12));
 
 /// The type of image [bytes] start with, if one of [acceptedImageTypes].
 String? sniffImageType(Uint8List bytes) {

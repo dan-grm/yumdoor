@@ -16,6 +16,8 @@ import '../../l10n/l10n.dart';
 import '../auth/logout.dart';
 import '../common/up_scope.dart';
 import 'hidden_suggestions_settings.dart';
+import 'link_row.dart';
+import 'profile_screen.dart';
 import 'season_screen.dart';
 import 'settings_providers.dart';
 
@@ -83,6 +85,11 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  ),
+                  SizedBox(height: t.space4),
+                  LinkRow(
+                    label: l10n.profileTitle,
+                    onTap: () => unawaited(context.push(profilePath)),
                   ),
                   _Section(
                     title: l10n.settingsAccount,
@@ -156,7 +163,7 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   SizedBox(height: t.space6),
-                  _LinkRow(
+                  LinkRow(
                     label: l10n.seasonTitle,
                     onTap: () => unawaited(context.push(seasonPath)),
                   ),
@@ -220,37 +227,6 @@ class _Section extends StatelessWidget {
           SizedBox(height: t.space2),
           ...children,
         ],
-      ),
-    );
-  }
-}
-
-/// Opens a screen with more settings.
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(t.radiusS),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: t.sizeTouch),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(label, style: t.titleS.copyWith(color: t.ink)),
-              ),
-              Icon(Icons.chevron_right_rounded, color: t.inkMuted),
-            ],
-          ),
-        ),
       ),
     );
   }

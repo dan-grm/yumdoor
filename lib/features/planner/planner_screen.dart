@@ -22,6 +22,7 @@ import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
+import '../common/user_avatar.dart';
 import '../recipe/recipe_screen.dart';
 import '../search/search_location.dart';
 import '../shell/app_shell.dart';
@@ -1056,13 +1057,25 @@ class _PlanTile extends StatelessWidget {
                         style: t.label.copyWith(color: t.ink),
                       ),
                       if (plannedBy case final name?)
-                        Text(
-                          name.isEmpty
-                              ? l10n.planPlannedByOther
-                              : l10n.planPlannedBy(name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.caption.copyWith(color: t.inkMuted),
+                        Row(
+                          spacing: t.space1,
+                          children: [
+                            UserAvatar(
+                              userId: plan.createdBy,
+                              name: name,
+                              size: t.space5,
+                            ),
+                            Expanded(
+                              child: Text(
+                                name.isEmpty
+                                    ? l10n.planPlannedByOther
+                                    : l10n.planPlannedBy(name),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.caption.copyWith(color: t.inkMuted),
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                   ),

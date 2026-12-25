@@ -23,6 +23,7 @@ import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
+import '../common/user_avatar.dart';
 import '../cooking/cooking_screen.dart';
 import '../editor/import_screen.dart';
 import '../planner/planner_providers.dart';
@@ -33,7 +34,8 @@ import '../recommendations/recommendation_providers.dart';
 import '../recommendations/season_providers.dart';
 import '../search/search_handoff.dart';
 import '../search/search_location.dart';
-import '../settings/settings_screen.dart';
+import '../settings/profile_screen.dart';
+import '../settings/settings_providers.dart';
 import '../shell/app_shell.dart';
 import 'activity_section.dart';
 import 'books_section.dart';
@@ -93,6 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ..invalidate(weekPlansProvider)
           ..invalidate(plannedRecipeProvider)
           ..invalidate(othersActivityProvider)
+          ..invalidate(userPicturesProvider)
           ..invalidate(booksProvider)
           ..invalidate(bookCoversProvider)
           ..invalidate(bookRecipeCountProvider);
@@ -316,12 +319,42 @@ class _Header extends StatelessWidget {
         SizedBox(width: t.space3),
         const AddRecipeButton(),
         SizedBox(width: t.space2),
-        RoundIconButton(
-          icon: Icons.person_outline_rounded,
-          label: l10n.settingsOpen,
-          onPressed: () => unawaited(context.push(settingsPath)),
-        ),
+        const _ProfileButton(),
       ],
+    );
+  }
+}
+
+/// The user's picture, leading to the profile settings.
+class _ProfileButton extends ConsumerWidget {
+  const _ProfileButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final account = ref.watch(currentAccountProvider).value;
+    return Tooltip(
+      message: context.l10n.profileTitle,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: context.l10n.profileTitle,
+        child: InkResponse(
+          radius: t.sizeTouch / 2,
+          onTap: () => unawaited(context.push(profilePath)),
+          // As much space as the button next to it takes.
+          child: SizedBox.square(
+            dimension: kMinInteractiveDimension,
+            child: Center(
+              child: UserAvatar(
+                userId: account?.id,
+                name: account?.name ?? '',
+                size: t.sizeTouch,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

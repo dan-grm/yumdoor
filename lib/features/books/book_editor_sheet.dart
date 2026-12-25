@@ -14,6 +14,7 @@ import '../../domain/models/user_ref.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
+import '../common/user_avatar.dart';
 import '../editor/editor_field.dart';
 import '../planner/plan_sheet.dart';
 import '../search/search_providers.dart';
@@ -330,9 +331,21 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
                                   ? _shared.add(user.id)
                                   : _shared.remove(user.id),
                             ),
-                      title: Text(
-                        user.name.isEmpty ? user.username : user.name,
-                        style: t.label.copyWith(color: t.ink),
+                      title: Row(
+                        spacing: t.space3,
+                        children: [
+                          UserAvatar(
+                            userId: user.id,
+                            name: user.name.isEmpty ? user.username : user.name,
+                            size: t.space6,
+                          ),
+                          Expanded(
+                            child: Text(
+                              user.name.isEmpty ? user.username : user.name,
+                              style: t.label.copyWith(color: t.ink),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 SizedBox(height: t.space4),

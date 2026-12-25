@@ -3385,9 +3385,54 @@
       }
     }
   },
-  "settingsOpen": "Einstellungen",
-  "@settingsOpen": {
-    "description": "Button label that opens the settings screen."
+  "cropTitle": "Zuschneiden",
+  "@cropTitle": {
+    "description": "Title of the screen that crops a photo."
+  },
+  "cropHint": "Verschieb und vergrößere das Bild, bis der Ausschnitt passt.",
+  "@cropHint": {
+    "description": "Below the photo being cropped."
+  },
+  "cropZoom": "Vergrößerung",
+  "@cropZoom": {
+    "description": "Accessible name of the zoom slider when cropping a photo."
+  },
+  "cropImage": "Bildausschnitt",
+  "@cropImage": {
+    "description": "Accessible name of the photo being cropped."
+  },
+  "cropApply": "Übernehmen",
+  "@cropApply": {
+    "description": "Button that applies the chosen section of a photo."
+  },
+  "profileTitle": "Profil",
+  "@profileTitle": {
+    "description": "Title of the profile settings and accessible name of the button to them."
+  },
+  "profileChange": "Foto ändern",
+  "@profileChange": {
+    "description": "Button that chooses a new profile picture."
+  },
+  "profileRemove": "Foto entfernen",
+  "@profileRemove": {
+    "description": "Button that removes the profile picture."
+  },
+  "profileNote": "Alle in eurem Tandoor-Space sehen dein Foto, zum Beispiel neben deinen Kommentaren.",
+  "@profileNote": {
+    "description": "Explains who sees the profile picture."
+  },
+  "profileNotSaved": "Nicht gespeichert. {reason}",
+  "@profileNotSaved": {
+    "description": "Shown when the profile picture could not be changed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadRefused": "Der Server nimmt das Foto nicht an. Vielleicht sind Uploads abgeschaltet oder der Speicher ist voll.",
+  "@uploadRefused": {
+    "description": "Shown when Tandoor refuses a file."
   },
   "settingsTitle": "Einstellungen",
   "@settingsTitle": {

@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import '../image_processor/image_processor_web.dart';
 import 'image_picker_service.dart';
 
 /// A hidden `<input type="file">` for picking (with `capture` for the camera)
@@ -214,7 +215,21 @@ class PlatformImagePickerService implements ImagePickerService {
     }
     try {
       final buffer = await file.arrayBuffer().toDart;
-      return checkImage(name: file.name, bytes: buffer.toDart.asUint8List());
+      final bytes = buffer.toDart.asUint8List();
+      final checked = checkImage(name: file.name, bytes: bytes);
+      final photo = switch (checked) {
+        PickedImage(:final mimeType) => mimeType != 'image/gif',
+        RejectedImage() => isHeic(bytes),
+      };
+      if (!photo) return checked;
+      final processed = await PlatformImageProcessor().process(bytes);
+      return processed == null
+          ? checked
+          : PickedImage(
+              name: file.name,
+              bytes: processed.bytes,
+              mimeType: processed.mimeType,
+            );
     } catch (_) {
       // NotReadableError: the file was moved or access was revoked.
       return RejectedImage(name: file.name, reason: ImageRejection.unreadable);

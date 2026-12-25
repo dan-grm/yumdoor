@@ -636,12 +636,12 @@ void main() {
         reason: ImageRejection.tooLarge,
       );
       await tap(tester, find.text('Bild auswählen'));
-      expect(find.text('Das Bild ist größer als 20 MB.'), findsOneWidget);
+      expect(find.text('Das Bild ist größer als 50 MB.'), findsOneWidget);
 
       // A usable image clears the message.
       picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
       await tap(tester, find.text('Bild auswählen'));
-      expect(find.text('Das Bild ist größer als 20 MB.'), findsNothing);
+      expect(find.text('Das Bild ist größer als 50 MB.'), findsNothing);
       expect(preview, findsOneWidget);
     });
 

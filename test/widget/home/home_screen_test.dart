@@ -148,8 +148,8 @@ void main() {
         builder: (context, state) => Scaffold(body: Text('pick ${state.uri}')),
       ),
       GoRoute(
-        path: '/settings',
-        builder: (context, state) => const Scaffold(body: Text('settings')),
+        path: '/settings/profile',
+        builder: (context, state) => const Scaffold(body: Text('profile')),
       ),
     ],
   );
@@ -176,7 +176,7 @@ void main() {
   ) async {
     await pumpHome(tester);
     final add = find.byTooltip('Rezept hinzufügen');
-    final profile = find.byIcon(Icons.person_outline_rounded);
+    final profile = find.byTooltip('Profil');
     expect(tester.getCenter(add).dx, lessThan(tester.getCenter(profile).dx));
     expect(tester.getSize(add).shortestSide, greaterThanOrEqualTo(44));
 
@@ -209,13 +209,13 @@ void main() {
     );
   });
 
-  testWidgets('the profile button opens the settings', (tester) async {
+  testWidgets('the profile button opens the profile', (tester) async {
     await pumpHome(tester);
 
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
 
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('profile'), findsOneWidget);
   });
 
   testWidgets('shows the next meal with its planned servings', (tester) async {

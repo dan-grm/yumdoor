@@ -3566,11 +3566,71 @@ abstract class AppLocalizations {
   /// **'{name} nicht zurückgeholt. {reason}'**
   String shoppingRestoreFailed(String name, String reason);
 
-  /// Button label that opens the settings screen.
+  /// Title of the screen that crops a photo.
   ///
   /// In de, this message translates to:
-  /// **'Einstellungen'**
-  String get settingsOpen;
+  /// **'Zuschneiden'**
+  String get cropTitle;
+
+  /// Below the photo being cropped.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschieb und vergrößere das Bild, bis der Ausschnitt passt.'**
+  String get cropHint;
+
+  /// Accessible name of the zoom slider when cropping a photo.
+  ///
+  /// In de, this message translates to:
+  /// **'Vergrößerung'**
+  String get cropZoom;
+
+  /// Accessible name of the photo being cropped.
+  ///
+  /// In de, this message translates to:
+  /// **'Bildausschnitt'**
+  String get cropImage;
+
+  /// Button that applies the chosen section of a photo.
+  ///
+  /// In de, this message translates to:
+  /// **'Übernehmen'**
+  String get cropApply;
+
+  /// Title of the profile settings and accessible name of the button to them.
+  ///
+  /// In de, this message translates to:
+  /// **'Profil'**
+  String get profileTitle;
+
+  /// Button that chooses a new profile picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Foto ändern'**
+  String get profileChange;
+
+  /// Button that removes the profile picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Foto entfernen'**
+  String get profileRemove;
+
+  /// Explains who sees the profile picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle in eurem Tandoor-Space sehen dein Foto, zum Beispiel neben deinen Kommentaren.'**
+  String get profileNote;
+
+  /// Shown when the profile picture could not be changed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gespeichert. {reason}'**
+  String profileNotSaved(String reason);
+
+  /// Shown when Tandoor refuses a file.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Server nimmt das Foto nicht an. Vielleicht sind Uploads abgeschaltet oder der Speicher ist voll.'**
+  String get uploadRefused;
 
   /// Title of the settings screen.
   ///

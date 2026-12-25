@@ -14,6 +14,7 @@ import '../../domain/repositories/saved_filter_repository.dart';
 import '../../domain/repositories/season_repository.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/repositories/unit_repository.dart';
+import '../../domain/repositories/user_picture_repository.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../api/image_downloader.dart';
 import '../api/tandoor_dio.dart';
@@ -43,7 +44,9 @@ import 'tandoor_saved_filter_repository.dart';
 import 'tandoor_season_repository.dart';
 import 'tandoor_shopping_repository.dart';
 import 'tandoor_unit_repository.dart';
+import 'tandoor_user_picture_repository.dart';
 import 'tandoor_user_repository.dart';
+import 'user_files.dart';
 
 /// The repositories for one logged-in [TandoorConnection], sharing one [Dio].
 ///
@@ -135,6 +138,10 @@ class TandoorRepositories {
         final cache? => CachingUserRepository(users, cache),
         null => users,
       },
+      userPictures: TandoorUserPictureRepository(
+        UserFiles(apiClient, dio),
+        currentUser,
+      ),
       savedFilters: switch (savedFilterCache) {
         final cache? => CachingSavedFilterRepository(savedFilters, cache),
         null => savedFilters,
@@ -168,6 +175,7 @@ class TandoorRepositories {
     required this.cookLogs,
     required this.books,
     required this.users,
+    required this.userPictures,
     required this.savedFilters,
     required this.season,
     required this.mealPlans,
@@ -186,6 +194,7 @@ class TandoorRepositories {
   final CookLogRepository cookLogs;
   final BookRepository books;
   final UserRepository users;
+  final UserPictureRepository userPictures;
   final SavedFilterRepository savedFilters;
   final SeasonRepository season;
   final MealPlanRepository mealPlans;

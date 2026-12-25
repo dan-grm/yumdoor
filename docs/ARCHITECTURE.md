@@ -375,7 +375,8 @@ Each service is an abstract class in `lib/platform/<name>/` with implementations
 | `LocalStore` | `localStorage`, keys prefixed `yumdoor.state.` (the token store uses `yumdoor.` too); small non-sensitive state such as ticked-off ingredients | `shared_preferences` |
 | `PageBackground` | Sets the CSS property `--page-background` and the page's `theme-color` to the theme's `bg`. `web/index.html` uses it for the page and for `#status-bar-tint`, an invisible fixed strip at the top: iOS 26+ colors the status bar after such an element and blurs the top of a home screen app that has none ([details](https://github.com/rexdotsh/ios-pwa-top-blur)). Installed icons may keep the old status bar style until they are added again. | Nothing; Flutter draws up to the edges |
 | `UnloadGuard` | A `beforeunload` listener that cancels the event while the editor has unsaved changes, so the browser asks before closing or reloading the tab (its own text) | Nothing to ask; the draft is kept |
-| `ImagePickerService` | A hidden `<input type="file">` (with `capture="environment"` for the camera, offered on touch devices); the window is a drop target (`dragover`/`drop`) while the editor listens. Files are checked by content (JPEG, PNG, WebP, GIF) and size (`maxImageBytes`) before the UI sees them; rejections are typed. | `image_picker` + `desktop_drop` |
+| `ImagePickerService` | A hidden `<input type="file">` (with `capture="environment"` for the camera, offered on touch devices); the window is a drop target (`dragover`/`drop`) while the editor listens. Files are checked by content (JPEG, PNG, WebP, GIF) and size (`maxImageBytes`) before the UI sees them; rejections are typed. Photos go through `ImageProcessor`; animated GIFs stay as they are. | `image_picker` + `desktop_drop` |
+| `ImageProcessor` | Decodes with an `<img>` (reads HEIC in Safari, applies the EXIF orientation), draws the crop to a canvas and saves it as JPEG, at most `maxPhotoSide` and about `maxPhotoBytes`. The metadata, such as the location, is lost on the way | Flutter's decoder; PNG output until a native encoder is chosen |
 
 ## Domain services
 
@@ -487,6 +488,10 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   (`features/search/search_handoff.dart`). The two are tabs, not routes, so there is no `Hero`: the tab changes at once
   and the new bar is drawn from the old one's place to its own. The search tab is built ahead (`preload`), as iOS opens
   the keyboard only if the field gets the focus within the tap. Going back reverses it; reduced motion skips it.
+- **Users** are shown with `UserAvatar` (`features/common/user_avatar.dart`): the profile picture, or initials.
+  `userPicturesProvider` (keepAlive) loads all pictures of the space once, so a change shows everywhere at once
+  (docs/TANDOOR_API.md#user-files). The picture on the start screen opens `/settings/profile`, which leads on to the
+  settings.
 - **Start screen:** "Vorschläge für dich" shows the first 10 suggestions as cards (image, name, first reason);
   "Mehr" opens `/recommendations` with all 20 and every reason. `recommendationsProvider(day)` (keepAlive, by day)
   computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same

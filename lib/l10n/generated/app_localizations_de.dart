@@ -2332,7 +2332,42 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get settingsOpen => 'Einstellungen';
+  String get cropTitle => 'Zuschneiden';
+
+  @override
+  String get cropHint =>
+      'Verschieb und vergrößere das Bild, bis der Ausschnitt passt.';
+
+  @override
+  String get cropZoom => 'Vergrößerung';
+
+  @override
+  String get cropImage => 'Bildausschnitt';
+
+  @override
+  String get cropApply => 'Übernehmen';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileChange => 'Foto ändern';
+
+  @override
+  String get profileRemove => 'Foto entfernen';
+
+  @override
+  String get profileNote =>
+      'Alle in eurem Tandoor-Space sehen dein Foto, zum Beispiel neben deinen Kommentaren.';
+
+  @override
+  String profileNotSaved(String reason) {
+    return 'Nicht gespeichert. $reason';
+  }
+
+  @override
+  String get uploadRefused =>
+      'Der Server nimmt das Foto nicht an. Vielleicht sind Uploads abgeschaltet oder der Speicher ist voll.';
 
   @override
   String get settingsTitle => 'Einstellungen';

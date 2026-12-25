@@ -16,6 +16,7 @@ import 'package:yumdoor/features/books/book_screen.dart';
 import 'package:yumdoor/features/editor/editor_screen.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
+import 'package:yumdoor/features/settings/profile_screen.dart';
 import 'package:yumdoor/features/settings/settings_screen.dart';
 import 'package:yumdoor/platform/browser_history/single_entry_history.dart';
 
@@ -140,7 +141,7 @@ void main() {
     ),
     'book from the start screen': ('/', text('Backen'), BookScreen),
     'book from the books tab': ('/books', text('Backen'), BookScreen),
-    'settings': ('/', find.byTooltip('Einstellungen'), SettingsScreen),
+    'profile': ('/', find.byTooltip('Profil'), ProfileScreen),
   };
   for (final MapEntry(key: name, value: (location, target, page))
       in entryPoints.entries) {
@@ -169,16 +170,16 @@ void main() {
 
   testWidgets('the back button of the page slides it out, too', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Zurück'));
-    await expectSlidesOut(tester, SettingsScreen);
+    await expectSlidesOut(tester, ProfileScreen);
   });
 
   testWidgets('the page below stays still', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -219,32 +220,32 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
-    expect(left(tester, find.byType(SettingsScreen)), 0);
+    expect(left(tester, find.byType(ProfileScreen)), 0);
     await tester.pumpAndSettle();
   });
 
   testWidgets('tapping twice opens a page once', (tester) async {
     final router = await pumpApp(tester);
-    await tester.tap(find.byTooltip('Einstellungen'));
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tapAt(const Offset(10, 400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/');
 
     // Later it opens again.
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
   test('the native app on Apple devices keeps the system\'s slide', () {

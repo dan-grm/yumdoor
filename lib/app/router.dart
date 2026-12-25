@@ -21,6 +21,7 @@ import '../features/recipe/recipe_screen.dart';
 import '../features/recommendations/recommendations_screen.dart';
 import '../features/search/search_location.dart';
 import '../features/search/search_screen.dart';
+import '../features/settings/profile_screen.dart';
 import '../features/settings/season_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
@@ -60,6 +61,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: settingsPath,
         pageBuilder: appPage((context, state) => const SettingsScreen()),
+      ),
+      GoRoute(
+        path: profilePath,
+        pageBuilder: appPage((context, state) => const ProfileScreen()),
       ),
       GoRoute(
         path: seasonPath,
