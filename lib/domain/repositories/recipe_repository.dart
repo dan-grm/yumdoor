@@ -67,7 +67,13 @@ abstract interface class RecipeRepository {
   /// the recipe doesn't exist, [UnauthorizedFailure] if the user may not
   /// change it, a [ServerFailure] with status 413 if a proxy in front of
   /// Tandoor refuses the size.
-  Future<Uri> uploadImage(int id, ImageUpload image);
+  ///
+  /// [onProgress] is told how much is sent, from 0 to 1.
+  Future<Uri> uploadImage(
+    int id,
+    ImageUpload image, {
+    void Function(double progress)? onProgress,
+  });
 
   /// Has the server load the photo at [url] and makes it the photo of the
   /// recipe [id]; returns its URL on the server. Throws like [uploadImage],

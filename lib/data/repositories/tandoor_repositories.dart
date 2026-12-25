@@ -9,6 +9,7 @@ import '../../domain/repositories/keyword_repository.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
 import '../../domain/repositories/meal_type_repository.dart';
 import '../../domain/repositories/recipe_page_reader.dart';
+import '../../domain/repositories/recipe_picture_repository.dart';
 import '../../domain/repositories/recipe_repository.dart';
 import '../../domain/repositories/saved_filter_repository.dart';
 import '../../domain/repositories/season_repository.dart';
@@ -39,6 +40,7 @@ import 'tandoor_meal_plan_repository.dart';
 import 'tandoor_meal_type_repository.dart';
 import 'current_user.dart';
 import 'tandoor_recipe_page_reader.dart';
+import 'tandoor_recipe_picture_repository.dart';
 import 'tandoor_recipe_repository.dart';
 import 'tandoor_saved_filter_repository.dart';
 import 'tandoor_season_repository.dart';
@@ -98,12 +100,13 @@ class TandoorRepositories {
       dio: dio,
       lastCooked: cookLogs.lastCooked,
     );
-    final images = cache == null ? null : ImageDownloader();
+    final images = ImageDownloader();
+    final files = UserFiles(apiClient, dio);
     final cachingRecipes = switch (cache) {
       final cache? => CachingRecipeRepository(
         remoteRecipes,
         cache,
-        downloadImage: images?.download,
+        downloadImage: images.download,
       ),
       null => null,
     };
@@ -138,10 +141,8 @@ class TandoorRepositories {
         final cache? => CachingUserRepository(users, cache),
         null => users,
       },
-      userPictures: TandoorUserPictureRepository(
-        UserFiles(apiClient, dio),
-        currentUser,
-      ),
+      userPictures: TandoorUserPictureRepository(files, currentUser),
+      recipePictures: TandoorRecipePictureRepository(files, images),
       savedFilters: switch (savedFilterCache) {
         final cache? => CachingSavedFilterRepository(savedFilters, cache),
         null => savedFilters,
@@ -176,6 +177,7 @@ class TandoorRepositories {
     required this.books,
     required this.users,
     required this.userPictures,
+    required this.recipePictures,
     required this.savedFilters,
     required this.season,
     required this.mealPlans,
@@ -184,7 +186,7 @@ class TandoorRepositories {
   });
 
   final Dio _dio;
-  final ImageDownloader? _images;
+  final ImageDownloader _images;
   final RecipeRepository recipes;
   final FoodRepository foods;
   final KeywordRepository keywords;
@@ -195,6 +197,7 @@ class TandoorRepositories {
   final BookRepository books;
   final UserRepository users;
   final UserPictureRepository userPictures;
+  final RecipePictureRepository recipePictures;
   final SavedFilterRepository savedFilters;
   final SeasonRepository season;
   final MealPlanRepository mealPlans;
@@ -212,6 +215,6 @@ class TandoorRepositories {
     if (cookLogs case final CachingCookLogRepository cached) cached.close();
     if (users case final CachingUserRepository cached) cached.close();
     _dio.close(force: true);
-    _images?.close();
+    _images.close();
   }
 }

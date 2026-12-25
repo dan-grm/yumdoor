@@ -28,7 +28,9 @@ _RecipeDraft _$RecipeDraftFromJson(Map<String, dynamic> json) => _RecipeDraft(
           ?.map((e) => StepDraft.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const [],
-  imageUrl: json['imageUrl'] as String?,
+  imageUrls:
+      (json['imageUrls'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
   imported: json['imported'] as bool? ?? false,
 );
 
@@ -43,7 +45,7 @@ Map<String, dynamic> _$RecipeDraftToJson(_RecipeDraft instance) =>
       'keywords': instance.keywords.map((e) => e.toJson()).toList(),
       'sourceUrl': instance.sourceUrl,
       'steps': instance.steps.map((e) => e.toJson()).toList(),
-      'imageUrl': instance.imageUrl,
+      'imageUrls': instance.imageUrls,
       'imported': instance.imported,
     };
 

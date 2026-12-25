@@ -12,12 +12,12 @@ abstract interface class DraftStore {
 
   /// Stores [draft] for [recipeId], replacing an older one.
   ///
-  /// Without [imageChanged], the stored draft's photo is kept as it is
-  /// rather than written again, if there is a stored draft.
+  /// Without [picturesChanged], the stored draft's pictures are kept as they
+  /// are rather than written again, if there is a stored draft.
   Future<void> save(
     int? recipeId,
     StoredDraft draft, {
-    bool imageChanged = true,
+    bool picturesChanged = true,
   });
 
   /// Deletes the draft for [recipeId], if any.

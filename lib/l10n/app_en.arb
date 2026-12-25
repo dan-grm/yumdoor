@@ -292,7 +292,7 @@
   "reviewAmount": "Check the amount",
   "reviewNewFood": "New ingredient, created when saving",
   "reviewNewUnit": "New unit, created when saving",
-  "editorImageImported": "The photo from the page is added when you save.",
+  "editorImageImported": "Loaded when saving",
   "importFieldLabel": "JSON-LD",
   "importFieldHint": "Paste it here",
   "importAction": "Import",
@@ -442,19 +442,52 @@
   "ingredientUnnamed": "No ingredient",
   "pickerCreate": "Create “{name}”",
   "pickerCreateFailed": "Not created. {reason}",
-  "editorImage": "Photo",
+  "editorImage": "Pictures",
+  "pictureTitle": "Title picture",
+  "pictureAdd": "Add picture",
+  "picturesPick": "Choose pictures",
+  "pictureMakeTitle": "Use as title picture",
+  "pictureLeft": "Move left",
+  "pictureRight": "Move right",
+  "pictureRemove": "Remove picture",
+  "pictureRemoved": "Picture removed",
+  "pictureUndo": "Undo",
+  "picturePosition": "Picture {number} of {count}",
+  "@picturePosition": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pictureNotSaved": "Picture {number}: {reason}",
+  "@pictureNotSaved": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "picturesPending": "Changes to the pictures apply once you save.",
+  "pictureReading": "Preparing picture",
+  "picturesIncomplete": "Recipe saved, but not all changes to its pictures.",
+  "pictureOpen": "Enlarge picture",
+  "pictureClose": "Close",
+  "picturePrevious": "Previous picture",
+  "pictureNext": "Next picture",
   "editorImageTakePhoto": "Take photo",
   "editorImagePick": "Choose image",
-  "editorImageRemove": "Remove",
-  "editorImageNone": "No photo yet",
-  "editorImageDrop": "Drag an image here",
-  "editorImageDropRelease": "Release to use the image",
-  "editorImagePending": "Uploaded when you save.",
-  "editorImageRemoved": "The photo is removed when you save.",
+  "editorImageDrop": "You can also drag pictures here.",
+  "editorImageDropRelease": "Drop to add the pictures",
   "editorImageNotAnImage": "That is not an image. JPEG, PNG, WebP and GIF work.",
   "editorImageTooLarge": "The image is larger than {megabytes} MB.",
   "editorImageUnreadable": "The file could not be read.",
-  "editorImageNotSaved": "Recipe saved, but not its photo. {reason}",
   "editorImageServerTooLarge": "The server does not accept images this large.",
   "editorImageInterrupted": "The connection broke off during the upload. The image may be too large for the server.",
   "editorDelete": "Delete recipe",

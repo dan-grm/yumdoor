@@ -6,6 +6,7 @@ import '../../app/offline.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../domain/models/recipe.dart';
+import '../../domain/models/recipe_picture.dart';
 
 part 'recipe_providers.g.dart';
 
@@ -23,6 +24,26 @@ Future<Recipe> recipe(Ref ref, int id) async {
     unawaited(_ignoreFailure(repository.recordView(id)));
   }
   return recipe;
+}
+
+/// The pictures of the recipe [id], the title picture first. Only that one
+/// offline, for Tandoor's guests, and if the others can't be loaded.
+@Riverpod(retry: _noRetry)
+Future<List<RecipePicture>> recipePictures(Ref ref, int id) async {
+  final title = await ref.watch(
+    recipeProvider(id).selectAsync((recipe) => recipe.image),
+  );
+  if (!ref.watch(isOfflineProvider)) {
+    try {
+      final pictures = await ref
+          .watch(recipePictureRepositoryProvider)
+          .pictures(id, title: title);
+      return pictures.all;
+    } on Failure {
+      // The recipe is of use without them.
+    }
+  }
+  return [if (title != null) RecipePicture.title(title)];
 }
 
 Future<void> _ignoreFailure(Future<void> request) async {

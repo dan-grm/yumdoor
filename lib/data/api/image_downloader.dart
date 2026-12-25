@@ -21,9 +21,12 @@ class ImageDownloader {
 
   final Dio _dio;
 
-  /// The image at [url], or `null` if it is too large. Throws a
+  /// The image at [url], or `null` if it is larger than [maxBytes]. Throws a
   /// [DioException] if the download fails.
-  Future<Uint8List?> download(Uri url) async {
+  Future<Uint8List?> download(
+    Uri url, {
+    int maxBytes = ImageDownloader.maxBytes,
+  }) async {
     final response = await _dio.getUri<List<int>>(url);
     final data = response.data;
     if (data == null || data.isEmpty || data.length > maxBytes) return null;

@@ -85,7 +85,7 @@ class RecipeImporter {
         // As entered, not the page's canonical address: Tandoor compares it
         // with what is entered the next time.
         sourceUrl: url.toString(),
-        imageUrl: page.image?.toString(),
+        imageUrls: [?page.image?.toString()],
       ),
       page.duplicates.firstOrNull ?? await _sameName(draft.name),
     );
@@ -133,6 +133,7 @@ class RecipeImporter {
     return RecipeDraft(
       imported: true,
       name: recipe.name,
+      imageUrls: recipe.images,
       description: recipe.description,
       servings: recipe.servings,
       servingsText: recipe.servingsText,

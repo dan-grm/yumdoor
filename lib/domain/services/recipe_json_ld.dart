@@ -35,6 +35,7 @@ class JsonLdRecipe {
     this.sourceUrl,
     this.ingredients = const [],
     this.steps = const [],
+    this.images = const [],
   });
 
   final String name;
@@ -53,6 +54,9 @@ class JsonLdRecipe {
   /// The ingredient lines ("200 g Mehl").
   final List<String> ingredients;
   final List<({String name, String instruction})> steps;
+
+  /// The addresses of its photos.
+  final List<String> images;
 }
 
 /// How deep recipes are looked for; real pages nest them a few levels deep.
@@ -172,7 +176,33 @@ JsonLdRecipe _read(Map<String, Object?> recipe) {
     sourceUrl: _url(recipe),
     ingredients: _ingredients(recipe),
     steps: _steps(recipe['recipeInstructions']),
+    images: _images(recipe['image']),
   );
+}
+
+/// More is unlikely to be of the finished dish.
+const _maxImages = 10;
+
+/// The addresses in [value]: a text, an `ImageObject`, or a list of them.
+/// Relative ones are left out; the page they belong to isn't known for sure.
+List<String> _images(Object? value) {
+  final found = <String>{};
+  for (final image in _list(value)) {
+    final addresses = switch (image) {
+      {'url': final url?} => _list(url),
+      {'contentUrl': final url?} => _list(url),
+      _ => [image],
+    };
+    for (final address in addresses) {
+      if (address is! String) continue;
+      final url = Uri.tryParse(address.trim());
+      if (url == null || url.host.isEmpty) continue;
+      if (url.isScheme('https') || url.isScheme('http')) {
+        found.add(url.toString());
+      }
+    }
+  }
+  return found.take(_maxImages).toList();
 }
 
 List<Object?> _list(Object? value) => switch (value) {

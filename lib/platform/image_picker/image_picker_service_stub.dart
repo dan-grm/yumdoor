@@ -17,6 +17,11 @@ class PlatformImagePickerService implements ImagePickerService {
   Future<ImagePickResult?> pickFile({void Function()? onReading}) async => null;
 
   @override
+  Future<List<ImagePickResult>> pickFiles({
+    void Function(int count)? onReading,
+  }) async => const [];
+
+  @override
   Stream<ImageDropEvent> get drops => const Stream.empty();
 
   @override

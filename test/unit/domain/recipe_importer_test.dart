@@ -144,7 +144,7 @@ void main() {
       expect(ingredient.food, const NamedRef(id: 1, name: 'Marone'));
       expect(ingredient.note, 'geschälte und gegarte');
       expect(imported.draft.sourceUrl, '$url');
-      expect(imported.draft.imageUrl, 'https://example.org/a.jpg');
+      expect(imported.draft.imageUrls, ['https://example.org/a.jpg']);
       expect(imported.draft.imported, isTrue);
       expect(imported.duplicate, isNull);
       expect(pages.urls, [url]);

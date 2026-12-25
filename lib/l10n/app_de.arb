@@ -1375,7 +1375,7 @@
   "@reviewNewUnit": {
     "description": "Hint at an imported ingredient whose unit the server doesn't have yet."
   },
-  "editorImageImported": "Das Foto der Seite wird beim Speichern übernommen.",
+  "editorImageImported": "Wird beim Speichern geladen",
   "@editorImageImported": {
     "description": "Shown in place of the photo of a recipe imported from a web page."
   },
@@ -2008,9 +2008,97 @@
       }
     }
   },
-  "editorImage": "Foto",
+  "editorImage": "Bilder",
   "@editorImage": {
     "description": "Heading of the recipe photo area in the Allgemein tab."
+  },
+  "pictureTitle": "Titelbild",
+  "@pictureTitle": {
+    "description": "Badge on the first picture of a recipe."
+  },
+  "pictureAdd": "Bild hinzufügen",
+  "@pictureAdd": {
+    "description": "Tooltip of the \"+\" at the end of the recipe pictures."
+  },
+  "picturesPick": "Bilder auswählen",
+  "@picturesPick": {
+    "description": "Opens the photo library to choose one or more pictures."
+  },
+  "pictureMakeTitle": "Als Titelbild verwenden",
+  "@pictureMakeTitle": {
+    "description": "Menu entry of a recipe picture."
+  },
+  "pictureLeft": "Nach links",
+  "@pictureLeft": {
+    "description": "Menu entry that moves a recipe picture one place to the front."
+  },
+  "pictureRight": "Nach rechts",
+  "@pictureRight": {
+    "description": "Menu entry that moves a recipe picture one place to the back."
+  },
+  "pictureRemove": "Bild entfernen",
+  "@pictureRemove": {
+    "description": "Menu entry of a recipe picture."
+  },
+  "pictureRemoved": "Bild entfernt",
+  "@pictureRemoved": {
+    "description": "Snackbar after removing a recipe picture, with undo."
+  },
+  "pictureUndo": "Rückgängig",
+  "@pictureUndo": {
+    "description": "Brings the removed recipe picture back."
+  },
+  "picturePosition": "Bild {number} von {count}",
+  "@picturePosition": {
+    "description": "Which of several pictures is shown.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pictureNotSaved": "Bild {number}: {reason}",
+  "@pictureNotSaved": {
+    "description": "Why a recipe picture could not be saved.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "picturesPending": "Änderungen an den Bildern gelten erst nach dem Speichern.",
+  "@picturesPending": {
+    "description": "Below changed recipe pictures."
+  },
+  "pictureReading": "Bild wird vorbereitet",
+  "@pictureReading": {
+    "description": "Progress of reading a chosen picture."
+  },
+  "picturesIncomplete": "Rezept gespeichert, aber nicht alle Änderungen an den Bildern.",
+  "@picturesIncomplete": {
+    "description": "Shown in the editor when some pictures could not be saved."
+  },
+  "pictureOpen": "Bild vergrößern",
+  "@pictureOpen": {
+    "description": "Accessible name of the recipe picture, which opens on the full screen."
+  },
+  "pictureClose": "Schließen",
+  "@pictureClose": {
+    "description": "Closes the full-screen picture."
+  },
+  "picturePrevious": "Vorheriges Bild",
+  "@picturePrevious": {
+    "description": "Button in the full-screen picture view."
+  },
+  "pictureNext": "Nächstes Bild",
+  "@pictureNext": {
+    "description": "Button in the full-screen picture view."
   },
   "editorImageTakePhoto": "Foto aufnehmen",
   "@editorImageTakePhoto": {
@@ -2020,29 +2108,13 @@
   "@editorImagePick": {
     "description": "Button that opens a file picker for the recipe photo."
   },
-  "editorImageRemove": "Entfernen",
-  "@editorImageRemove": {
-    "description": "Button that removes the recipe photo (on save)."
-  },
-  "editorImageNone": "Noch kein Foto",
-  "@editorImageNone": {
-    "description": "Shown in the empty photo area on phones and tablets."
-  },
-  "editorImageDrop": "Bild hierher ziehen",
+  "editorImageDrop": "Du kannst Bilder auch hierher ziehen.",
   "@editorImageDrop": {
     "description": "Shown in the empty photo area on devices with a mouse: an image file can be dropped onto the window."
   },
-  "editorImageDropRelease": "Loslassen, um das Bild zu verwenden",
+  "editorImageDropRelease": "Loslassen, um die Bilder hinzuzufügen",
   "@editorImageDropRelease": {
     "description": "Shown in the photo area while an image file is dragged over the window."
-  },
-  "editorImagePending": "Wird beim Speichern hochgeladen.",
-  "@editorImagePending": {
-    "description": "Under the photo just chosen: it is uploaded when the recipe is saved."
-  },
-  "editorImageRemoved": "Das Foto wird beim Speichern entfernt.",
-  "@editorImageRemoved": {
-    "description": "In the photo area after removing the saved photo: it is removed when the recipe is saved."
   },
   "editorImageNotAnImage": "Das ist kein Bild. Es gehen JPEG, PNG, WebP und GIF.",
   "@editorImageNotAnImage": {
@@ -2061,15 +2133,6 @@
   "editorImageUnreadable": "Die Datei ließ sich nicht lesen.",
   "@editorImageUnreadable": {
     "description": "Shown when the chosen or dropped file could not be read (moved, folder, access revoked)."
-  },
-  "editorImageNotSaved": "Rezept gespeichert, das Foto aber nicht. {reason}",
-  "@editorImageNotSaved": {
-    "description": "Snackbar when the recipe was saved but uploading or removing its photo failed; the reason is one of the error messages.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
   },
   "editorImageServerTooLarge": "Der Server nimmt so große Bilder nicht an.",
   "@editorImageServerTooLarge": {

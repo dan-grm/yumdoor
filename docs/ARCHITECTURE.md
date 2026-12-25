@@ -330,7 +330,7 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   ignores other ids), so at worst a household member's ticks are sent by another member. Coming back from an app
   version that didn't know the queue (a rollback) drops it, since that version's logout left it behind.
 - The recipe editor keeps unsaved changes as drafts in the same database (`editor_draft`, `DraftStore`): one per
-  recipe and one for a new recipe, the `RecipeDraft` as JSON plus a chosen photo's bytes, written a second after the
+  recipe and one for a new recipe, the `RecipeDraft` as JSON plus its pictures with the bytes of new photos (`editor_draft_picture`), written a second after the
   last change and when the editor closes or the app is hidden. Reopening the editor offers a draft that differs from
   the recipe (and says if the recipe changed on the server after it); saving or discarding deletes it. Drafts can't
   be fetched again, so a cache version change keeps their table (changing it needs a real migration). Offline,
@@ -339,12 +339,18 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   before the tab is closed or reloaded.
 - "Aus JSON-LD importieren" (`/recipe/import`, `ImportScreen`) reads a pasted schema.org `Recipe` in the app and
   opens the editor for a new recipe with it. The import becomes that editor's draft at once, so it replaces an older
-  one (after asking). The photo is left out: fetching it would be a request to a third party.
+  one (after asking).
 - "Aus URL importieren" (`/recipe/import-url`, `ImportScreen.url`) has Tandoor read the page (`RecipePageReader`) and
   goes on the same way: both share the reading of texts, the splitting of ingredient lines and the warning about a
-  recipe that is there already (`RecipeImporter`). Tandoor also loads the photo, when the recipe is saved
-  (`RecipeDraft.imageUrl`); until then the editor only says so. What an import left missing or uncertain is marked in
+  recipe that is there already (`RecipeImporter`). Tandoor also loads the pictures of both kinds of
+  import, when the recipe is saved (`RecipeDraft.imageUrls`): the app itself must not ask third parties, so until then
+  the editor only shows their file names, and they can't be cropped. What an import left missing or uncertain is marked in
   the editor (`DraftReview`) until the user marks it as checked.
+- **Pictures:** the editor's "Bilder" row (`PicturesArea`) changes a list of `DraftPicture`s; nothing is sent before
+  "Speichern". Then `RecipePictureSaver` brings the server in line with the list, after the recipe itself. A picture
+  that fails keeps its place and its reason, the editor stays open, and saving again sends only what is missing. A
+  picture is deleted only after what replaces it has arrived. Where they are stored:
+  `docs/TANDOOR_API.md#recipe-pictures`.
 - Logout (and so switching servers or users) clears the database, drafts and unsent check-offs included. Cache size is capped at 100 recipes (LRU by
   `lastOpenedAt`); images no cached recipe uses are dropped with them.
 - What is in season (`SeasonSettings`) is stored on the server, per user (`SeasonRepository`,
@@ -375,7 +381,7 @@ Each service is an abstract class in `lib/platform/<name>/` with implementations
 | `LocalStore` | `localStorage`, keys prefixed `yumdoor.state.` (the token store uses `yumdoor.` too); small non-sensitive state such as ticked-off ingredients | `shared_preferences` |
 | `PageBackground` | Sets the CSS property `--page-background` and the page's `theme-color` to the theme's `bg`. `web/index.html` uses it for the page and for `#status-bar-tint`, an invisible fixed strip at the top: iOS 26+ colors the status bar after such an element and blurs the top of a home screen app that has none ([details](https://github.com/rexdotsh/ios-pwa-top-blur)). Installed icons may keep the old status bar style until they are added again. | Nothing; Flutter draws up to the edges |
 | `UnloadGuard` | A `beforeunload` listener that cancels the event while the editor has unsaved changes, so the browser asks before closing or reloading the tab (its own text) | Nothing to ask; the draft is kept |
-| `ImagePickerService` | A hidden `<input type="file">` (with `capture="environment"` for the camera, offered on touch devices); the window is a drop target (`dragover`/`drop`) while the editor listens. Files are checked by content (JPEG, PNG, WebP, GIF) and size (`maxImageBytes`) before the UI sees them; rejections are typed. Photos go through `ImageProcessor`; animated GIFs stay as they are. | `image_picker` + `desktop_drop` |
+| `ImagePickerService` | A hidden `<input type="file">` (with `capture="environment"` for the camera, offered on touch devices); the window is a drop target (`dragover`/`drop`) while the editor listens. Files are checked by content (JPEG, PNG, WebP, GIF) and size (`maxImageBytes`) before the UI sees them; rejections are typed. Several can be chosen or dropped at once. Photos go through `ImageProcessor`; animated GIFs stay as they are. | `image_picker` + `desktop_drop` |
 | `ImageProcessor` | Decodes with an `<img>` (reads HEIC in Safari, applies the EXIF orientation), draws the crop to a canvas and saves it as JPEG, at most `maxPhotoSide` and about `maxPhotoBytes`. The metadata, such as the location, is lost on the way | Flutter's decoder; PNG output until a native encoder is chosen |
 
 ## Domain services

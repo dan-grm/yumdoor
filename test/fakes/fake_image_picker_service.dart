@@ -56,6 +56,20 @@ class FakeImagePickerService implements ImagePickerService {
   Future<ImagePickResult?> pickFile({void Function()? onReading}) =>
       _pick('file', onReading);
 
+  /// What [pickFiles] returns if set, else [nextPick].
+  List<ImagePickResult>? nextPicks;
+
+  @override
+  Future<List<ImagePickResult>> pickFiles({
+    void Function(int count)? onReading,
+  }) async {
+    picks.add('files');
+    final results = nextPicks ?? [?nextPick];
+    if (results.isNotEmpty) onReading?.call(results.length);
+    await readGate;
+    return results;
+  }
+
   bool _hovering = false;
 
   /// Files dragged over the window ([isOver]) or out of it. Like the real
@@ -71,7 +85,7 @@ class FakeImagePickerService implements ImagePickerService {
   void drop(String name, Uint8List bytes) {
     if (!isDropTarget) return;
     hover(isOver: false);
-    _drops.add(ImageDropped(checkImage(name: name, bytes: bytes)));
+    _drops.add(ImageDropped([checkImage(name: name, bytes: bytes)]));
   }
 
   @override

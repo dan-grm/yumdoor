@@ -450,7 +450,11 @@ class TandoorRecipeRepository implements RecipeRepository {
   });
 
   @override
-  Future<Uri> uploadImage(int id, ImageUpload image) async {
+  Future<Uri> uploadImage(
+    int id,
+    ImageUpload image, {
+    void Function(double progress)? onProgress,
+  }) async {
     final path = await _putImage(
       id,
       FormData.fromMap({
@@ -461,6 +465,7 @@ class TandoorRecipeRepository implements RecipeRepository {
         ),
       }),
       upload: true,
+      onProgress: onProgress,
     );
     return _imageUrl(path);
   }
@@ -496,12 +501,16 @@ class TandoorRecipeRepository implements RecipeRepository {
     int id,
     FormData form, {
     bool upload = false,
+    void Function(double progress)? onProgress,
   }) async {
     final Response<Object?> response;
     try {
       response = await _dio.put<Object?>(
         '/api/recipe/$id/image/',
         data: form,
+        onSendProgress: onProgress == null
+            ? null
+            : (sent, total) => onProgress(total <= 0 ? 0 : sent / total),
         options: Options(
           // Sending a large photo over a slow connection, then Tandoor
           // scaling it, takes longer than an ordinary request may. On the

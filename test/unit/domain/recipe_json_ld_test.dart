@@ -309,4 +309,37 @@ void main() {
       'https://example.com/a',
     );
   });
+
+  group('images', () {
+    List<String> images(Object? image) => [
+      ...recipe({'image': image}).images,
+    ];
+
+    test('as a string, an object or a list of both', () {
+      expect(images('https://example.com/a.jpg'), [
+        'https://example.com/a.jpg',
+      ]);
+      expect(
+        images({'@type': 'ImageObject', 'url': 'https://example.com/a.jpg'}),
+        ['https://example.com/a.jpg'],
+      );
+      expect(
+        images([
+          'https://example.com/a.jpg',
+          {'@type': 'ImageObject', 'url': 'https://example.com/b.jpg'},
+          'https://example.com/a.jpg',
+        ]),
+        ['https://example.com/a.jpg', 'https://example.com/b.jpg'],
+      );
+    });
+
+    test('only web addresses, and not too many', () {
+      expect(images(null), isEmpty);
+      expect(images(['javascript:alert(1)', '/a.jpg', 7, '']), isEmpty);
+      expect(
+        images([for (var i = 0; i < 30; i++) 'https://example.com/$i.jpg']),
+        hasLength(10),
+      );
+    });
+  });
 }

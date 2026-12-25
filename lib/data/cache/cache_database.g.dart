@@ -2926,6 +2926,21 @@ class $EditorDraftsTable extends EditorDrafts
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _hasPicturesMeta = const VerificationMeta(
+    'hasPictures',
+  );
+  @override
+  late final GeneratedColumn<bool> hasPictures = GeneratedColumn<bool>(
+    'has_pictures',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_pictures" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _imageBytesMeta = const VerificationMeta(
     'imageBytes',
   );
@@ -2979,6 +2994,7 @@ class $EditorDraftsTable extends EditorDrafts
     json,
     savedAt,
     baseUpdatedAt,
+    hasPictures,
     imageBytes,
     imageFileName,
     imageMimeType,
@@ -3024,6 +3040,15 @@ class $EditorDraftsTable extends EditorDrafts
         baseUpdatedAt.isAcceptableOrUnknown(
           data['base_updated_at']!,
           _baseUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('has_pictures')) {
+      context.handle(
+        _hasPicturesMeta,
+        hasPictures.isAcceptableOrUnknown(
+          data['has_pictures']!,
+          _hasPicturesMeta,
         ),
       );
     }
@@ -3087,6 +3112,10 @@ class $EditorDraftsTable extends EditorDrafts
         DriftSqlType.int,
         data['${effectivePrefix}base_updated_at'],
       ),
+      hasPictures: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_pictures'],
+      )!,
       imageBytes: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}image_bytes'],
@@ -3124,7 +3153,12 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
   /// to compare with the recipe's (a date time column keeps only seconds).
   final int? baseUpdatedAt;
 
-  /// A photo chosen to replace the recipe's, with its name and type.
+  /// Whether [EditorDraftPictures] has its pictures; `false` if they weren't
+  /// changed.
+  final bool hasPictures;
+
+  /// Up to version 8: a photo chosen to replace the recipe's, with its name
+  /// and type, or that it is removed. Read for older drafts, never written.
   final Uint8List? imageBytes;
   final String? imageFileName;
   final String? imageMimeType;
@@ -3134,6 +3168,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
     required this.json,
     required this.savedAt,
     this.baseUpdatedAt,
+    required this.hasPictures,
     this.imageBytes,
     this.imageFileName,
     this.imageMimeType,
@@ -3148,6 +3183,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
     if (!nullToAbsent || baseUpdatedAt != null) {
       map['base_updated_at'] = Variable<int>(baseUpdatedAt);
     }
+    map['has_pictures'] = Variable<bool>(hasPictures);
     if (!nullToAbsent || imageBytes != null) {
       map['image_bytes'] = Variable<Uint8List>(imageBytes);
     }
@@ -3169,6 +3205,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
       baseUpdatedAt: baseUpdatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(baseUpdatedAt),
+      hasPictures: Value(hasPictures),
       imageBytes: imageBytes == null && nullToAbsent
           ? const Value.absent()
           : Value(imageBytes),
@@ -3192,6 +3229,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
       json: serializer.fromJson<String>(json['json']),
       savedAt: serializer.fromJson<DateTime>(json['savedAt']),
       baseUpdatedAt: serializer.fromJson<int?>(json['baseUpdatedAt']),
+      hasPictures: serializer.fromJson<bool>(json['hasPictures']),
       imageBytes: serializer.fromJson<Uint8List?>(json['imageBytes']),
       imageFileName: serializer.fromJson<String?>(json['imageFileName']),
       imageMimeType: serializer.fromJson<String?>(json['imageMimeType']),
@@ -3206,6 +3244,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
       'json': serializer.toJson<String>(json),
       'savedAt': serializer.toJson<DateTime>(savedAt),
       'baseUpdatedAt': serializer.toJson<int?>(baseUpdatedAt),
+      'hasPictures': serializer.toJson<bool>(hasPictures),
       'imageBytes': serializer.toJson<Uint8List?>(imageBytes),
       'imageFileName': serializer.toJson<String?>(imageFileName),
       'imageMimeType': serializer.toJson<String?>(imageMimeType),
@@ -3218,6 +3257,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
     String? json,
     DateTime? savedAt,
     Value<int?> baseUpdatedAt = const Value.absent(),
+    bool? hasPictures,
     Value<Uint8List?> imageBytes = const Value.absent(),
     Value<String?> imageFileName = const Value.absent(),
     Value<String?> imageMimeType = const Value.absent(),
@@ -3229,6 +3269,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
     baseUpdatedAt: baseUpdatedAt.present
         ? baseUpdatedAt.value
         : this.baseUpdatedAt,
+    hasPictures: hasPictures ?? this.hasPictures,
     imageBytes: imageBytes.present ? imageBytes.value : this.imageBytes,
     imageFileName: imageFileName.present
         ? imageFileName.value
@@ -3246,6 +3287,9 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
       baseUpdatedAt: data.baseUpdatedAt.present
           ? data.baseUpdatedAt.value
           : this.baseUpdatedAt,
+      hasPictures: data.hasPictures.present
+          ? data.hasPictures.value
+          : this.hasPictures,
       imageBytes: data.imageBytes.present
           ? data.imageBytes.value
           : this.imageBytes,
@@ -3268,6 +3312,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
           ..write('json: $json, ')
           ..write('savedAt: $savedAt, ')
           ..write('baseUpdatedAt: $baseUpdatedAt, ')
+          ..write('hasPictures: $hasPictures, ')
           ..write('imageBytes: $imageBytes, ')
           ..write('imageFileName: $imageFileName, ')
           ..write('imageMimeType: $imageMimeType, ')
@@ -3282,6 +3327,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
     json,
     savedAt,
     baseUpdatedAt,
+    hasPictures,
     $driftBlobEquality.hash(imageBytes),
     imageFileName,
     imageMimeType,
@@ -3295,6 +3341,7 @@ class EditorDraftRow extends DataClass implements Insertable<EditorDraftRow> {
           other.json == this.json &&
           other.savedAt == this.savedAt &&
           other.baseUpdatedAt == this.baseUpdatedAt &&
+          other.hasPictures == this.hasPictures &&
           $driftBlobEquality.equals(other.imageBytes, this.imageBytes) &&
           other.imageFileName == this.imageFileName &&
           other.imageMimeType == this.imageMimeType &&
@@ -3306,6 +3353,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
   final Value<String> json;
   final Value<DateTime> savedAt;
   final Value<int?> baseUpdatedAt;
+  final Value<bool> hasPictures;
   final Value<Uint8List?> imageBytes;
   final Value<String?> imageFileName;
   final Value<String?> imageMimeType;
@@ -3315,6 +3363,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
     this.json = const Value.absent(),
     this.savedAt = const Value.absent(),
     this.baseUpdatedAt = const Value.absent(),
+    this.hasPictures = const Value.absent(),
     this.imageBytes = const Value.absent(),
     this.imageFileName = const Value.absent(),
     this.imageMimeType = const Value.absent(),
@@ -3325,6 +3374,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
     required String json,
     required DateTime savedAt,
     this.baseUpdatedAt = const Value.absent(),
+    this.hasPictures = const Value.absent(),
     this.imageBytes = const Value.absent(),
     this.imageFileName = const Value.absent(),
     this.imageMimeType = const Value.absent(),
@@ -3337,6 +3387,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
     Expression<String>? json,
     Expression<DateTime>? savedAt,
     Expression<int>? baseUpdatedAt,
+    Expression<bool>? hasPictures,
     Expression<Uint8List>? imageBytes,
     Expression<String>? imageFileName,
     Expression<String>? imageMimeType,
@@ -3347,6 +3398,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
       if (json != null) 'json': json,
       if (savedAt != null) 'saved_at': savedAt,
       if (baseUpdatedAt != null) 'base_updated_at': baseUpdatedAt,
+      if (hasPictures != null) 'has_pictures': hasPictures,
       if (imageBytes != null) 'image_bytes': imageBytes,
       if (imageFileName != null) 'image_file_name': imageFileName,
       if (imageMimeType != null) 'image_mime_type': imageMimeType,
@@ -3359,6 +3411,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
     Value<String>? json,
     Value<DateTime>? savedAt,
     Value<int?>? baseUpdatedAt,
+    Value<bool>? hasPictures,
     Value<Uint8List?>? imageBytes,
     Value<String?>? imageFileName,
     Value<String?>? imageMimeType,
@@ -3369,6 +3422,7 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
       json: json ?? this.json,
       savedAt: savedAt ?? this.savedAt,
       baseUpdatedAt: baseUpdatedAt ?? this.baseUpdatedAt,
+      hasPictures: hasPictures ?? this.hasPictures,
       imageBytes: imageBytes ?? this.imageBytes,
       imageFileName: imageFileName ?? this.imageFileName,
       imageMimeType: imageMimeType ?? this.imageMimeType,
@@ -3390,6 +3444,9 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
     }
     if (baseUpdatedAt.present) {
       map['base_updated_at'] = Variable<int>(baseUpdatedAt.value);
+    }
+    if (hasPictures.present) {
+      map['has_pictures'] = Variable<bool>(hasPictures.value);
     }
     if (imageBytes.present) {
       map['image_bytes'] = Variable<Uint8List>(imageBytes.value);
@@ -3413,10 +3470,389 @@ class EditorDraftsCompanion extends UpdateCompanion<EditorDraftRow> {
           ..write('json: $json, ')
           ..write('savedAt: $savedAt, ')
           ..write('baseUpdatedAt: $baseUpdatedAt, ')
+          ..write('hasPictures: $hasPictures, ')
           ..write('imageBytes: $imageBytes, ')
           ..write('imageFileName: $imageFileName, ')
           ..write('imageMimeType: $imageMimeType, ')
           ..write('removeImage: $removeImage')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EditorDraftPicturesTable extends EditorDraftPictures
+    with TableInfo<$EditorDraftPicturesTable, EditorDraftPictureRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EditorDraftPicturesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<int> recipeId = GeneratedColumn<int>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadMeta = const VerificationMeta('upload');
+  @override
+  late final GeneratedColumn<Uint8List> upload = GeneratedColumn<Uint8List>(
+    'upload',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originalMeta = const VerificationMeta(
+    'original',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> original = GeneratedColumn<Uint8List>(
+    'original',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    recipeId,
+    position,
+    json,
+    upload,
+    original,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'editor_draft_picture';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EditorDraftPictureRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('upload')) {
+      context.handle(
+        _uploadMeta,
+        upload.isAcceptableOrUnknown(data['upload']!, _uploadMeta),
+      );
+    }
+    if (data.containsKey('original')) {
+      context.handle(
+        _originalMeta,
+        original.isAcceptableOrUnknown(data['original']!, _originalMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recipeId, position};
+  @override
+  EditorDraftPictureRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EditorDraftPictureRow(
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      upload: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}upload'],
+      ),
+      original: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}original'],
+      ),
+    );
+  }
+
+  @override
+  $EditorDraftPicturesTable createAlias(String alias) {
+    return $EditorDraftPicturesTable(attachedDatabase, alias);
+  }
+}
+
+class EditorDraftPictureRow extends DataClass
+    implements Insertable<EditorDraftPictureRow> {
+  /// The `EditorDrafts.recipeId`.
+  final int recipeId;
+  final int position;
+
+  /// The `DraftPicture` without its photos as JSON (`DraftCache`).
+  final String json;
+
+  /// A new photo or part of one, and the whole photo it was cut from.
+  final Uint8List? upload;
+  final Uint8List? original;
+  const EditorDraftPictureRow({
+    required this.recipeId,
+    required this.position,
+    required this.json,
+    this.upload,
+    this.original,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['recipe_id'] = Variable<int>(recipeId);
+    map['position'] = Variable<int>(position);
+    map['json'] = Variable<String>(json);
+    if (!nullToAbsent || upload != null) {
+      map['upload'] = Variable<Uint8List>(upload);
+    }
+    if (!nullToAbsent || original != null) {
+      map['original'] = Variable<Uint8List>(original);
+    }
+    return map;
+  }
+
+  EditorDraftPicturesCompanion toCompanion(bool nullToAbsent) {
+    return EditorDraftPicturesCompanion(
+      recipeId: Value(recipeId),
+      position: Value(position),
+      json: Value(json),
+      upload: upload == null && nullToAbsent
+          ? const Value.absent()
+          : Value(upload),
+      original: original == null && nullToAbsent
+          ? const Value.absent()
+          : Value(original),
+    );
+  }
+
+  factory EditorDraftPictureRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EditorDraftPictureRow(
+      recipeId: serializer.fromJson<int>(json['recipeId']),
+      position: serializer.fromJson<int>(json['position']),
+      json: serializer.fromJson<String>(json['json']),
+      upload: serializer.fromJson<Uint8List?>(json['upload']),
+      original: serializer.fromJson<Uint8List?>(json['original']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recipeId': serializer.toJson<int>(recipeId),
+      'position': serializer.toJson<int>(position),
+      'json': serializer.toJson<String>(json),
+      'upload': serializer.toJson<Uint8List?>(upload),
+      'original': serializer.toJson<Uint8List?>(original),
+    };
+  }
+
+  EditorDraftPictureRow copyWith({
+    int? recipeId,
+    int? position,
+    String? json,
+    Value<Uint8List?> upload = const Value.absent(),
+    Value<Uint8List?> original = const Value.absent(),
+  }) => EditorDraftPictureRow(
+    recipeId: recipeId ?? this.recipeId,
+    position: position ?? this.position,
+    json: json ?? this.json,
+    upload: upload.present ? upload.value : this.upload,
+    original: original.present ? original.value : this.original,
+  );
+  EditorDraftPictureRow copyWithCompanion(EditorDraftPicturesCompanion data) {
+    return EditorDraftPictureRow(
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      position: data.position.present ? data.position.value : this.position,
+      json: data.json.present ? data.json.value : this.json,
+      upload: data.upload.present ? data.upload.value : this.upload,
+      original: data.original.present ? data.original.value : this.original,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EditorDraftPictureRow(')
+          ..write('recipeId: $recipeId, ')
+          ..write('position: $position, ')
+          ..write('json: $json, ')
+          ..write('upload: $upload, ')
+          ..write('original: $original')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    recipeId,
+    position,
+    json,
+    $driftBlobEquality.hash(upload),
+    $driftBlobEquality.hash(original),
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EditorDraftPictureRow &&
+          other.recipeId == this.recipeId &&
+          other.position == this.position &&
+          other.json == this.json &&
+          $driftBlobEquality.equals(other.upload, this.upload) &&
+          $driftBlobEquality.equals(other.original, this.original));
+}
+
+class EditorDraftPicturesCompanion
+    extends UpdateCompanion<EditorDraftPictureRow> {
+  final Value<int> recipeId;
+  final Value<int> position;
+  final Value<String> json;
+  final Value<Uint8List?> upload;
+  final Value<Uint8List?> original;
+  final Value<int> rowid;
+  const EditorDraftPicturesCompanion({
+    this.recipeId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.json = const Value.absent(),
+    this.upload = const Value.absent(),
+    this.original = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EditorDraftPicturesCompanion.insert({
+    required int recipeId,
+    required int position,
+    required String json,
+    this.upload = const Value.absent(),
+    this.original = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : recipeId = Value(recipeId),
+       position = Value(position),
+       json = Value(json);
+  static Insertable<EditorDraftPictureRow> custom({
+    Expression<int>? recipeId,
+    Expression<int>? position,
+    Expression<String>? json,
+    Expression<Uint8List>? upload,
+    Expression<Uint8List>? original,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (position != null) 'position': position,
+      if (json != null) 'json': json,
+      if (upload != null) 'upload': upload,
+      if (original != null) 'original': original,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EditorDraftPicturesCompanion copyWith({
+    Value<int>? recipeId,
+    Value<int>? position,
+    Value<String>? json,
+    Value<Uint8List?>? upload,
+    Value<Uint8List?>? original,
+    Value<int>? rowid,
+  }) {
+    return EditorDraftPicturesCompanion(
+      recipeId: recipeId ?? this.recipeId,
+      position: position ?? this.position,
+      json: json ?? this.json,
+      upload: upload ?? this.upload,
+      original: original ?? this.original,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<int>(recipeId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (upload.present) {
+      map['upload'] = Variable<Uint8List>(upload.value);
+    }
+    if (original.present) {
+      map['original'] = Variable<Uint8List>(original.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EditorDraftPicturesCompanion(')
+          ..write('recipeId: $recipeId, ')
+          ..write('position: $position, ')
+          ..write('json: $json, ')
+          ..write('upload: $upload, ')
+          ..write('original: $original, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3767,6 +4203,8 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
       $CachedCookHistoriesTable(this);
   late final $CachedValuesTable cachedValues = $CachedValuesTable(this);
   late final $EditorDraftsTable editorDrafts = $EditorDraftsTable(this);
+  late final $EditorDraftPicturesTable editorDraftPictures =
+      $EditorDraftPicturesTable(this);
   late final $PendingShoppingChecksTable pendingShoppingChecks =
       $PendingShoppingChecksTable(this);
   @override
@@ -3784,6 +4222,7 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
     cachedCookHistories,
     cachedValues,
     editorDrafts,
+    editorDraftPictures,
     pendingShoppingChecks,
   ];
 }
@@ -5591,6 +6030,7 @@ typedef $$EditorDraftsTableCreateCompanionBuilder =
       required String json,
       required DateTime savedAt,
       Value<int?> baseUpdatedAt,
+      Value<bool> hasPictures,
       Value<Uint8List?> imageBytes,
       Value<String?> imageFileName,
       Value<String?> imageMimeType,
@@ -5602,6 +6042,7 @@ typedef $$EditorDraftsTableUpdateCompanionBuilder =
       Value<String> json,
       Value<DateTime> savedAt,
       Value<int?> baseUpdatedAt,
+      Value<bool> hasPictures,
       Value<Uint8List?> imageBytes,
       Value<String?> imageFileName,
       Value<String?> imageMimeType,
@@ -5634,6 +6075,11 @@ class $$EditorDraftsTableFilterComposer
 
   ColumnFilters<int> get baseUpdatedAt => $composableBuilder(
     column: $table.baseUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasPictures => $composableBuilder(
+    column: $table.hasPictures,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5687,6 +6133,11 @@ class $$EditorDraftsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get hasPictures => $composableBuilder(
+    column: $table.hasPictures,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<Uint8List> get imageBytes => $composableBuilder(
     column: $table.imageBytes,
     builder: (column) => ColumnOrderings(column),
@@ -5728,6 +6179,11 @@ class $$EditorDraftsTableAnnotationComposer
 
   GeneratedColumn<int> get baseUpdatedAt => $composableBuilder(
     column: $table.baseUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasPictures => $composableBuilder(
+    column: $table.hasPictures,
     builder: (column) => column,
   );
 
@@ -5787,6 +6243,7 @@ class $$EditorDraftsTableTableManager
                 Value<String> json = const Value.absent(),
                 Value<DateTime> savedAt = const Value.absent(),
                 Value<int?> baseUpdatedAt = const Value.absent(),
+                Value<bool> hasPictures = const Value.absent(),
                 Value<Uint8List?> imageBytes = const Value.absent(),
                 Value<String?> imageFileName = const Value.absent(),
                 Value<String?> imageMimeType = const Value.absent(),
@@ -5796,6 +6253,7 @@ class $$EditorDraftsTableTableManager
                 json: json,
                 savedAt: savedAt,
                 baseUpdatedAt: baseUpdatedAt,
+                hasPictures: hasPictures,
                 imageBytes: imageBytes,
                 imageFileName: imageFileName,
                 imageMimeType: imageMimeType,
@@ -5807,6 +6265,7 @@ class $$EditorDraftsTableTableManager
                 required String json,
                 required DateTime savedAt,
                 Value<int?> baseUpdatedAt = const Value.absent(),
+                Value<bool> hasPictures = const Value.absent(),
                 Value<Uint8List?> imageBytes = const Value.absent(),
                 Value<String?> imageFileName = const Value.absent(),
                 Value<String?> imageMimeType = const Value.absent(),
@@ -5816,6 +6275,7 @@ class $$EditorDraftsTableTableManager
                 json: json,
                 savedAt: savedAt,
                 baseUpdatedAt: baseUpdatedAt,
+                hasPictures: hasPictures,
                 imageBytes: imageBytes,
                 imageFileName: imageFileName,
                 imageMimeType: imageMimeType,
@@ -5853,6 +6313,233 @@ typedef $$EditorDraftsTableProcessedTableManager =
         BaseReferences<_$CacheDatabase, $EditorDraftsTable, EditorDraftRow>,
       ),
       EditorDraftRow,
+      PrefetchHooks Function()
+    >;
+typedef $$EditorDraftPicturesTableCreateCompanionBuilder =
+    EditorDraftPicturesCompanion Function({
+      required int recipeId,
+      required int position,
+      required String json,
+      Value<Uint8List?> upload,
+      Value<Uint8List?> original,
+      Value<int> rowid,
+    });
+typedef $$EditorDraftPicturesTableUpdateCompanionBuilder =
+    EditorDraftPicturesCompanion Function({
+      Value<int> recipeId,
+      Value<int> position,
+      Value<String> json,
+      Value<Uint8List?> upload,
+      Value<Uint8List?> original,
+      Value<int> rowid,
+    });
+
+class $$EditorDraftPicturesTableFilterComposer
+    extends Composer<_$CacheDatabase, $EditorDraftPicturesTable> {
+  $$EditorDraftPicturesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get recipeId => $composableBuilder(
+    column: $table.recipeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get original => $composableBuilder(
+    column: $table.original,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EditorDraftPicturesTableOrderingComposer
+    extends Composer<_$CacheDatabase, $EditorDraftPicturesTable> {
+  $$EditorDraftPicturesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get recipeId => $composableBuilder(
+    column: $table.recipeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get upload => $composableBuilder(
+    column: $table.upload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get original => $composableBuilder(
+    column: $table.original,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EditorDraftPicturesTableAnnotationComposer
+    extends Composer<_$CacheDatabase, $EditorDraftPicturesTable> {
+  $$EditorDraftPicturesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get recipeId =>
+      $composableBuilder(column: $table.recipeId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get upload =>
+      $composableBuilder(column: $table.upload, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get original =>
+      $composableBuilder(column: $table.original, builder: (column) => column);
+}
+
+class $$EditorDraftPicturesTableTableManager
+    extends
+        RootTableManager<
+          _$CacheDatabase,
+          $EditorDraftPicturesTable,
+          EditorDraftPictureRow,
+          $$EditorDraftPicturesTableFilterComposer,
+          $$EditorDraftPicturesTableOrderingComposer,
+          $$EditorDraftPicturesTableAnnotationComposer,
+          $$EditorDraftPicturesTableCreateCompanionBuilder,
+          $$EditorDraftPicturesTableUpdateCompanionBuilder,
+          (
+            EditorDraftPictureRow,
+            BaseReferences<
+              _$CacheDatabase,
+              $EditorDraftPicturesTable,
+              EditorDraftPictureRow
+            >,
+          ),
+          EditorDraftPictureRow,
+          PrefetchHooks Function()
+        > {
+  $$EditorDraftPicturesTableTableManager(
+    _$CacheDatabase db,
+    $EditorDraftPicturesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EditorDraftPicturesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EditorDraftPicturesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EditorDraftPicturesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> recipeId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<Uint8List?> upload = const Value.absent(),
+                Value<Uint8List?> original = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EditorDraftPicturesCompanion(
+                recipeId: recipeId,
+                position: position,
+                json: json,
+                upload: upload,
+                original: original,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int recipeId,
+                required int position,
+                required String json,
+                Value<Uint8List?> upload = const Value.absent(),
+                Value<Uint8List?> original = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EditorDraftPicturesCompanion.insert(
+                recipeId: recipeId,
+                position: position,
+                json: json,
+                upload: upload,
+                original: original,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EditorDraftPicturesTable, EditorDraftPictureRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$CacheDatabase,
+                    $EditorDraftPicturesTable,
+                    EditorDraftPictureRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EditorDraftPicturesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CacheDatabase,
+      $EditorDraftPicturesTable,
+      EditorDraftPictureRow,
+      $$EditorDraftPicturesTableFilterComposer,
+      $$EditorDraftPicturesTableOrderingComposer,
+      $$EditorDraftPicturesTableAnnotationComposer,
+      $$EditorDraftPicturesTableCreateCompanionBuilder,
+      $$EditorDraftPicturesTableUpdateCompanionBuilder,
+      (
+        EditorDraftPictureRow,
+        BaseReferences<
+          _$CacheDatabase,
+          $EditorDraftPicturesTable,
+          EditorDraftPictureRow
+        >,
+      ),
+      EditorDraftPictureRow,
       PrefetchHooks Function()
     >;
 typedef $$PendingShoppingChecksTableCreateCompanionBuilder =
@@ -6091,6 +6778,8 @@ class $CacheDatabaseManager {
       $$CachedValuesTableTableManager(_db, _db.cachedValues);
   $$EditorDraftsTableTableManager get editorDrafts =>
       $$EditorDraftsTableTableManager(_db, _db.editorDrafts);
+  $$EditorDraftPicturesTableTableManager get editorDraftPictures =>
+      $$EditorDraftPicturesTableTableManager(_db, _db.editorDraftPictures);
   $$PendingShoppingChecksTableTableManager get pendingShoppingChecks =>
       $$PendingShoppingChecksTableTableManager(_db, _db.pendingShoppingChecks);
 }

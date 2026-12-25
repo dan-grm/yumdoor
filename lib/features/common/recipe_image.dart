@@ -20,10 +20,16 @@ Duration? _noRetry(int retryCount, Object error) => null;
 /// cache is preferred over the network. [placeholder] shows when there is no
 /// usable URL or the image can't be loaded; nothing while the cache is read.
 class RecipeImage extends ConsumerWidget {
-  const RecipeImage({super.key, required this.url, required this.placeholder});
+  const RecipeImage({
+    super.key,
+    required this.url,
+    required this.placeholder,
+    this.fit = BoxFit.cover,
+  });
 
   final Uri? url;
   final Widget placeholder;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +40,7 @@ class RecipeImage extends ConsumerWidget {
     return switch (ref.watch(cachedImageProvider(url))) {
       AsyncData(value: final bytes?) => Image.memory(
         bytes,
-        fit: BoxFit.cover,
+        fit: fit,
         excludeFromSemantics: true,
         errorBuilder: (_, _, _) => placeholder,
       ),
@@ -42,7 +48,7 @@ class RecipeImage extends ConsumerWidget {
       AsyncLoading() => const SizedBox.shrink(),
       _ => Image.network(
         url.toString(),
-        fit: BoxFit.cover,
+        fit: fit,
         excludeFromSemantics: true,
         errorBuilder: (_, _, _) => placeholder,
       ),

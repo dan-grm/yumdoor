@@ -11,27 +11,26 @@ class FakeDraftStore implements DraftStore {
   @override
   Future<StoredDraft?> load(int? recipeId) async => drafts[recipeId];
 
-  /// How often [save] wrote the photo.
-  int imageWrites = 0;
+  /// How often [save] wrote the pictures.
+  int pictureWrites = 0;
 
   @override
   Future<void> save(
     int? recipeId,
     StoredDraft draft, {
-    bool imageChanged = true,
+    bool picturesChanged = true,
   }) async {
     final old = drafts[recipeId];
-    if (!imageChanged && old != null) {
+    if (!picturesChanged && old != null) {
       drafts[recipeId] = StoredDraft(
         draft: draft.draft,
         savedAt: draft.savedAt,
         baseUpdatedAt: draft.baseUpdatedAt,
-        newImage: old.newImage,
-        removeImage: draft.removeImage,
+        pictures: old.pictures,
       );
       return;
     }
-    if (draft.newImage != null) imageWrites++;
+    if (draft.pictures != null) pictureWrites++;
     drafts[recipeId] = draft;
   }
 

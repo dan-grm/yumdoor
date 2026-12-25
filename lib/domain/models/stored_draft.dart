@@ -1,27 +1,22 @@
-import 'image_upload.dart';
 import 'recipe_draft.dart';
+import 'recipe_picture.dart';
 
 /// Unsaved changes from the recipe editor, kept on the device so a reload, a
 /// crash or lost connectivity doesn't throw them away.
 ///
-/// Everything the editor changes: the [draft] of all tabs and the photo
-/// ([newImage], [removeImage]).
+/// Everything the editor changes: the [draft] of all tabs and the [pictures].
 final class StoredDraft {
   const StoredDraft({
     required this.draft,
     required this.savedAt,
     this.baseUpdatedAt,
-    this.newImage,
-    this.removeImage = false,
+    this.pictures,
   });
 
   final RecipeDraft draft;
 
-  /// A photo chosen to replace the recipe's, not uploaded yet.
-  final ImageUpload? newImage;
-
-  /// Whether the recipe's photo is to be removed.
-  final bool removeImage;
+  /// The pictures the recipe is to have; `null` if they weren't changed.
+  final List<DraftPicture>? pictures;
 
   /// When the draft was stored.
   final DateTime savedAt;

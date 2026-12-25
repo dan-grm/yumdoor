@@ -564,7 +564,13 @@ void main() {
       [item] = await edit(foodId: mozzarella.id);
       expect(item.food.name, 'Mozzarella');
       // Foods and units keep their names, so the recipe is as it was.
-      expect(await anna.units.autocomplete('', limit: 200), units);
+      // Other test files create units of their own at the same time.
+      Iterable<Unit> seeded(List<Unit> units) =>
+          units.where((unit) => !unit.name.startsWith('Yumdoor-Test'));
+      expect(
+        seeded(await anna.units.autocomplete('', limit: 200)),
+        seeded(units),
+      );
       final again = await anna.recipes.fetchRecipe(
         recipe.id,
         allowCached: false,

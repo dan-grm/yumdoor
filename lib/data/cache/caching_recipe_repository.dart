@@ -154,8 +154,15 @@ class CachingRecipeRepository implements RecipeRepository {
   /// Like saves: the stored copy gets the new image, downloaded in the
   /// background, so it shows offline too.
   @override
-  Future<Uri> uploadImage(int id, ImageUpload image) async {
-    final url = await _forgetIfGone(id, () => _remote.uploadImage(id, image));
+  Future<Uri> uploadImage(
+    int id,
+    ImageUpload image, {
+    void Function(double progress)? onProgress,
+  }) async {
+    final url = await _forgetIfGone(
+      id,
+      () => _remote.uploadImage(id, image, onProgress: onProgress),
+    );
     unawaited(_ignoreErrors(_storeImageChange(id, url)));
     return url;
   }

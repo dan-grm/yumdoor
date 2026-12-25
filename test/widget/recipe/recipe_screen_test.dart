@@ -14,12 +14,15 @@ import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/common/loading_indicator.dart';
 import 'package:yumdoor/features/recipe/recipe_meta.dart';
+import 'package:yumdoor/features/recipe/recipe_gallery.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import 'package:yumdoor/features/recipe/shopping_sheet.dart';
 
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_cook_log_repository.dart';
+import '../../fakes/fake_offline_cache.dart';
+import '../../fakes/fake_recipe_picture_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../../fakes/fake_shopping_repository.dart';
 import '../../fixtures/recipes.dart';
@@ -30,6 +33,7 @@ import '../harness.dart';
 void main() {
   late FakeRecipeRepository repository;
   late FakeShoppingRepository shopping;
+  late FakeRecipePictureRepository pictures;
   late FakeConnectivityService connectivity;
 
   setUpAll(loadBundledFonts);
@@ -37,6 +41,7 @@ void main() {
   setUp(() {
     repository = FakeRecipeRepository([ofenkarotten, longNames]);
     shopping = FakeShoppingRepository();
+    pictures = FakeRecipePictureRepository();
     connectivity = FakeConnectivityService();
   });
 
@@ -53,6 +58,8 @@ void main() {
     size: size,
     overrides: [
       recipeRepositoryProvider.overrideWithValue(repository),
+      recipePictureRepositoryProvider.overrideWithValue(pictures),
+      offlineCacheProvider.overrideWithValue(FakeOfflineCache()),
       shoppingRepositoryProvider.overrideWithValue(shopping),
       cookLogRepositoryProvider.overrideWithValue(FakeCookLogRepository()),
       userRepositoryProvider.overrideWithValue(FakeUserRepository()),
@@ -702,6 +709,106 @@ void main() {
     });
   });
 
+  group('pictures', () {
+    final gallery = find.byType(RecipeGallery);
+
+    void put(int count) {
+      repository.recipes[ofenkarotten.id] = ofenkarotten.copyWith(
+        image: Uri.parse('https://example.com/a_7.jpg'),
+      );
+      for (var i = 1; i < count; i++) {
+        pictures.put(ofenkarotten.id);
+      }
+    }
+
+    testWidgets('one has no position', (tester) async {
+      put(1);
+      await pumpRecipe(tester, ofenkarotten.id);
+      expect(find.text('1 / 1'), findsNothing);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Schließen'), findsOneWidget);
+      expect(find.byTooltip('Nächstes Bild'), findsNothing);
+    });
+
+    testWidgets('none cannot be enlarged', (tester) async {
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Schließen'), findsNothing);
+    });
+
+    testWidgets('swiping shows the next; tapping enlarges it', (tester) async {
+      put(3);
+      await pumpRecipe(tester, ofenkarotten.id);
+      expect(find.text('1 / 3'), findsOneWidget);
+
+      await tester.fling(gallery, const Offset(-200, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      // Back to the first, not out of the recipe.
+      await tester.fling(gallery, const Offset(200, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.byType(RecipeScreen), findsOneWidget);
+
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Nächstes Bild'));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byType(InteractiveViewer).first,
+        const Offset(-200, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget);
+      await tester.tap(find.byTooltip('Schließen'));
+      await tester.pumpAndSettle();
+      // The page shows the one looked at last.
+      expect(find.byType(RecipeScreen), findsOneWidget);
+      expect(find.text('3 / 3'), findsOneWidget);
+    });
+
+    testWidgets('two fingers enlarge it, one then moves it', (tester) async {
+      put(2);
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      final viewer = find.byType(InteractiveViewer).first;
+      final center = tester.getCenter(viewer);
+      final a = await tester.startGesture(center - const Offset(20, 0));
+      final b = await tester.startGesture(center + const Offset(20, 0));
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        await a.moveBy(const Offset(-20, 0));
+        await b.moveBy(const Offset(20, 0));
+        await tester.pump();
+      }
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+      double scale() => tester
+          .widget<InteractiveViewer>(viewer)
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis();
+      expect(scale(), greaterThan(1.5));
+      await tester.drag(viewer, const Offset(-100, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(scale(), greaterThan(1.5));
+    });
+
+    testWidgets('offline only the title picture', (tester) async {
+      put(3);
+      connectivity.isOnline = false;
+      await pumpRecipe(tester, ofenkarotten.id);
+      expect(find.text('1 / 3'), findsNothing);
+      expect(pictures.calls, isEmpty);
+    });
+  });
+
   group('goldens', skip: goldenSkip, () {
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('Markdown description in $name', tags: goldenTags, (
@@ -719,6 +826,26 @@ void main() {
         await expectLater(
           find.byType(RecipeScreen),
           matchesGoldenFile('../goldens/recipe_description_$name.png'),
+        );
+      });
+
+      testWidgets('several pictures in $name', tags: goldenTags, (
+        tester,
+      ) async {
+        repository.recipes[ofenkarotten.id] = ofenkarotten.copyWith(
+          image: Uri.parse('https://example.com/a_7.jpg'),
+        );
+        pictures.put(ofenkarotten.id);
+        await pumpRecipe(tester, ofenkarotten.id, theme: theme);
+        await expectLater(
+          find.byType(RecipeScreen),
+          matchesGoldenFile('../goldens/recipe_pictures_$name.png'),
+        );
+        await tester.tap(find.byType(RecipeGallery));
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../goldens/recipe_picture_full_$name.png'),
         );
       });
 

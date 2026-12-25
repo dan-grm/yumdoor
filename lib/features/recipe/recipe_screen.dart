@@ -12,6 +12,7 @@ import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../domain/models/recipe.dart';
+import '../../domain/models/recipe_picture.dart';
 import '../../domain/models/recipe_step.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
@@ -22,7 +23,6 @@ import '../common/layout.dart';
 import '../common/loading_indicator.dart';
 import '../common/markdown_text.dart';
 import '../common/offline_disabled.dart';
-import '../common/recipe_image.dart';
 import '../common/step_text.dart';
 import '../common/up_scope.dart';
 import '../cook_log/cook_log_screen.dart';
@@ -34,6 +34,7 @@ import '../shell/app_shell.dart';
 import 'cook_history_section.dart';
 import 'ingredient_lines.dart';
 import 'shopping_sheet.dart';
+import 'recipe_gallery.dart';
 import 'recipe_meta.dart';
 import 'recipe_providers.dart';
 
@@ -341,13 +342,13 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
 
 /// The image (or a placeholder) with the back button over it. A copy from
 /// the offline cache is preferred over the network.
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.recipe});
 
   final Recipe recipe;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final placeholder = Center(
       child: Icon(
@@ -364,7 +365,12 @@ class _Header extends StatelessWidget {
         children: [
           ColoredBox(
             color: t.sageSoft,
-            child: RecipeImage(url: recipe.image, placeholder: placeholder),
+            child: RecipeGallery(
+              pictures:
+                  ref.watch(recipePicturesProvider(recipe.id)).value ??
+                  [if (recipe.image case final url?) RecipePicture.title(url)],
+              placeholder: placeholder,
+            ),
           ),
           const SafeArea(child: _BackButton()),
         ],

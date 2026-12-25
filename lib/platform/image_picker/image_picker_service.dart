@@ -38,6 +38,12 @@ abstract interface class ImagePickerService {
   /// directly from a tap handler, like [pickFromCamera].
   Future<ImagePickResult?> pickFile({void Function()? onReading});
 
+  /// Like [pickFile] for one or more images; empty when the user cancels.
+  /// [onReading] is told how many were chosen.
+  Future<List<ImagePickResult>> pickFiles({
+    void Function(int count)? onReading,
+  });
+
   /// Files dragged over and dropped onto the window. The window is a drop
   /// target only while this stream has a listener; otherwise the platform's
   /// default applies (a browser opens a dropped file in place of the app).
@@ -119,16 +125,19 @@ final class ImageDragHover extends ImageDropEvent {
   final bool isOver;
 }
 
-/// A dropped file is being read; an [ImageDropped] follows.
+/// [count] dropped files are being read; an [ImageDropped] follows.
 final class ImageDropReading extends ImageDropEvent {
-  const ImageDropReading();
+  const ImageDropReading(this.count);
+
+  final int count;
 }
 
-/// Files were dropped; [result] is for the first of them.
+/// Files were dropped, with one of [results] for each that was read: all of
+/// those that say they are images, else the first.
 final class ImageDropped extends ImageDropEvent {
-  const ImageDropped(this.result);
+  const ImageDropped(this.results);
 
-  final ImagePickResult result;
+  final List<ImagePickResult> results;
 }
 
 /// The largest image accepted: 50 MiB. Phone camera photos are 2–8 MB, at

@@ -1589,7 +1589,7 @@ abstract class AppLocalizations {
   /// Shown in place of the photo of a recipe imported from a web page.
   ///
   /// In de, this message translates to:
-  /// **'Das Foto der Seite wird beim Speichern übernommen.'**
+  /// **'Wird beim Speichern geladen'**
   String get editorImageImported;
 
   /// Label of the field for the pasted JSON-LD.
@@ -2303,8 +2303,116 @@ abstract class AppLocalizations {
   /// Heading of the recipe photo area in the Allgemein tab.
   ///
   /// In de, this message translates to:
-  /// **'Foto'**
+  /// **'Bilder'**
   String get editorImage;
+
+  /// Badge on the first picture of a recipe.
+  ///
+  /// In de, this message translates to:
+  /// **'Titelbild'**
+  String get pictureTitle;
+
+  /// Tooltip of the "+" at the end of the recipe pictures.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild hinzufügen'**
+  String get pictureAdd;
+
+  /// Opens the photo library to choose one or more pictures.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder auswählen'**
+  String get picturesPick;
+
+  /// Menu entry of a recipe picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Titelbild verwenden'**
+  String get pictureMakeTitle;
+
+  /// Menu entry that moves a recipe picture one place to the front.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach links'**
+  String get pictureLeft;
+
+  /// Menu entry that moves a recipe picture one place to the back.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach rechts'**
+  String get pictureRight;
+
+  /// Menu entry of a recipe picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild entfernen'**
+  String get pictureRemove;
+
+  /// Snackbar after removing a recipe picture, with undo.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild entfernt'**
+  String get pictureRemoved;
+
+  /// Brings the removed recipe picture back.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get pictureUndo;
+
+  /// Which of several pictures is shown.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild {number} von {count}'**
+  String picturePosition(int number, int count);
+
+  /// Why a recipe picture could not be saved.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild {number}: {reason}'**
+  String pictureNotSaved(int number, String reason);
+
+  /// Below changed recipe pictures.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen an den Bildern gelten erst nach dem Speichern.'**
+  String get picturesPending;
+
+  /// Progress of reading a chosen picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild wird vorbereitet'**
+  String get pictureReading;
+
+  /// Shown in the editor when some pictures could not be saved.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezept gespeichert, aber nicht alle Änderungen an den Bildern.'**
+  String get picturesIncomplete;
+
+  /// Accessible name of the recipe picture, which opens on the full screen.
+  ///
+  /// In de, this message translates to:
+  /// **'Bild vergrößern'**
+  String get pictureOpen;
+
+  /// Closes the full-screen picture.
+  ///
+  /// In de, this message translates to:
+  /// **'Schließen'**
+  String get pictureClose;
+
+  /// Button in the full-screen picture view.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorheriges Bild'**
+  String get picturePrevious;
+
+  /// Button in the full-screen picture view.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Bild'**
+  String get pictureNext;
 
   /// Button that opens the camera to take the recipe photo (phones and tablets).
   ///
@@ -2318,41 +2426,17 @@ abstract class AppLocalizations {
   /// **'Bild auswählen'**
   String get editorImagePick;
 
-  /// Button that removes the recipe photo (on save).
-  ///
-  /// In de, this message translates to:
-  /// **'Entfernen'**
-  String get editorImageRemove;
-
-  /// Shown in the empty photo area on phones and tablets.
-  ///
-  /// In de, this message translates to:
-  /// **'Noch kein Foto'**
-  String get editorImageNone;
-
   /// Shown in the empty photo area on devices with a mouse: an image file can be dropped onto the window.
   ///
   /// In de, this message translates to:
-  /// **'Bild hierher ziehen'**
+  /// **'Du kannst Bilder auch hierher ziehen.'**
   String get editorImageDrop;
 
   /// Shown in the photo area while an image file is dragged over the window.
   ///
   /// In de, this message translates to:
-  /// **'Loslassen, um das Bild zu verwenden'**
+  /// **'Loslassen, um die Bilder hinzuzufügen'**
   String get editorImageDropRelease;
-
-  /// Under the photo just chosen: it is uploaded when the recipe is saved.
-  ///
-  /// In de, this message translates to:
-  /// **'Wird beim Speichern hochgeladen.'**
-  String get editorImagePending;
-
-  /// In the photo area after removing the saved photo: it is removed when the recipe is saved.
-  ///
-  /// In de, this message translates to:
-  /// **'Das Foto wird beim Speichern entfernt.'**
-  String get editorImageRemoved;
 
   /// Shown when the chosen or dropped file is not a supported image.
   ///
@@ -2371,12 +2455,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die Datei ließ sich nicht lesen.'**
   String get editorImageUnreadable;
-
-  /// Snackbar when the recipe was saved but uploading or removing its photo failed; the reason is one of the error messages.
-  ///
-  /// In de, this message translates to:
-  /// **'Rezept gespeichert, das Foto aber nicht. {reason}'**
-  String editorImageNotSaved(String reason);
 
   /// Reason when the server (or a proxy before it) refused the photo as too large (HTTP 413).
   ///

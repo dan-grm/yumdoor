@@ -202,7 +202,12 @@ class EditorDrafts extends Table {
   /// to compare with the recipe's (a date time column keeps only seconds).
   IntColumn get baseUpdatedAt => integer().nullable()();
 
-  /// A photo chosen to replace the recipe's, with its name and type.
+  /// Whether [EditorDraftPictures] has its pictures; `false` if they weren't
+  /// changed.
+  BoolColumn get hasPictures => boolean().withDefault(const Constant(false))();
+
+  /// Up to version 8: a photo chosen to replace the recipe's, with its name
+  /// and type, or that it is removed. Read for older drafts, never written.
   BlobColumn get imageBytes => blob().nullable()();
   TextColumn get imageFileName => text().nullable()();
   TextColumn get imageMimeType => text().nullable()();
@@ -210,6 +215,27 @@ class EditorDrafts extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {recipeId};
+}
+
+/// The pictures of the [EditorDrafts], which are kept with them.
+@DataClassName('EditorDraftPictureRow')
+class EditorDraftPictures extends Table {
+  @override
+  String get tableName => 'editor_draft_picture';
+
+  /// The `EditorDrafts.recipeId`.
+  IntColumn get recipeId => integer()();
+  IntColumn get position => integer()();
+
+  /// The `DraftPicture` without its photos as JSON (`DraftCache`).
+  TextColumn get json => text()();
+
+  /// A new photo or part of one, and the whole photo it was cut from.
+  BlobColumn get upload => blob().nullable()();
+  BlobColumn get original => blob().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {recipeId, position};
 }
 
 /// Shopping list check states set offline and not sent yet
@@ -259,6 +285,7 @@ const newRecipeDraftId = 0;
     CachedCookHistories,
     CachedValues,
     EditorDrafts,
+    EditorDraftPictures,
     PendingShoppingChecks,
   ],
 )
@@ -295,7 +322,7 @@ class CacheDatabase extends _$CacheDatabase {
   /// and the models in them) or a table changes; opening the database then
   /// drops all rows but the drafts and the pending check-offs.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   /// The first [schemaVersion] with [PendingShoppingChecks].
   static const firstQueueVersion = 5;
@@ -303,6 +330,7 @@ class CacheDatabase extends _$CacheDatabase {
   /// The tables of the user's own work, which a version change keeps.
   Set<String> get userTables => {
     editorDrafts.actualTableName,
+    editorDraftPictures.actualTableName,
     pendingShoppingChecks.actualTableName,
   };
 
@@ -318,6 +346,9 @@ class CacheDatabase extends _$CacheDatabase {
         // (DraftCache).
         if (userTables.contains(table.actualTableName)) {
           await migrator.createTable(table);
+          if (table.actualTableName == editorDrafts.actualTableName) {
+            await _addPicturesColumn(migrator);
+          }
           // A version before the queue ran since its rows were stored, and
           // its logout didn't clear them: they may be another session's.
           if (table.actualTableName == pendingShoppingChecks.actualTableName &&
@@ -331,4 +362,15 @@ class CacheDatabase extends _$CacheDatabase {
       }
     },
   );
+
+  /// Adds [EditorDrafts.hasPictures] unless it is there: the table may be new,
+  /// or this may follow a rollback of the app.
+  Future<void> _addPicturesColumn(Migrator migrator) async {
+    final columns = await customSelect(
+      'PRAGMA table_info(${editorDrafts.actualTableName})',
+    ).get();
+    final name = editorDrafts.hasPictures.name;
+    if (columns.any((column) => column.read<String>('name') == name)) return;
+    await migrator.addColumn(editorDrafts, editorDrafts.hasPictures);
+  }
 }
