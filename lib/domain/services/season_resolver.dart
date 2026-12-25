@@ -14,6 +14,37 @@ class SeasonMonth {
   final List<SeasonItem> keywords;
   final List<SeasonItem> foods;
 
+  /// As [toJson] writes it. Leaves out what isn't valid.
+  factory SeasonMonth.fromJson(Map<String, Object?> json) {
+    List<SeasonItem> items(SeasonItemKind kind) => [
+      if (json[kind.name] case final List<Object?> items)
+        for (final item in items)
+          if (item case {'id': final int id, 'name': final String name})
+            SeasonItem(
+              kind: kind,
+              id: id,
+              name: name,
+              defaultKey: switch (item['default']) {
+                final String key => key,
+                _ => null,
+              },
+            ),
+    ];
+    return SeasonMonth(
+      keywords: items(SeasonItemKind.keyword),
+      foods: items(SeasonItemKind.food),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    for (final kind in SeasonItemKind.values)
+      kind.name: [
+        for (final item in items)
+          if (item.kind == kind)
+            {'id': item.id, 'name': item.name, 'default': ?item.defaultKey},
+      ],
+  };
+
   List<SeasonItem> get items => [...keywords, ...foods];
 
   @override
@@ -29,11 +60,13 @@ class SeasonMonth {
   int get hashCode => Object.hashAll(items);
 }
 
+typedef _Entry = ({int id, String name});
+
 /// Finds the keywords and foods of the space that a month's defaults and the
 /// user's changes stand for.
 ///
-/// Each default is looked up once, a few at a time; [forget] looks again,
-/// e.g. for foods created since.
+/// Each one is looked up once, a few at a time; [forget] looks again, e.g.
+/// for foods created or renamed since.
 class SeasonResolver {
   SeasonResolver({
     required this.findKeywords,
@@ -52,11 +85,15 @@ class SeasonResolver {
 
   static const _parallel = 4;
 
-  final _found = <(SeasonItemKind, String), Future<({int id, String name})?>>{};
+  final _found = <(SeasonItemKind, String), Future<List<_Entry>>>{};
+  final _names = <(SeasonItemKind, int), Future<String?>>{};
   final _waiting = Queue<Completer<void>>();
   var _running = 0;
 
-  void forget() => _found.clear();
+  void forget() {
+    _found.clear();
+    _names.clear();
+  }
 
   /// What is in season in [month] after the user's [changes]: the defaults
   /// that exist in the space, then what the user added, by name. Throws a
@@ -84,7 +121,7 @@ class SeasonResolver {
           Future.wait([for (final item in defaults) _find(kind, item)]),
           Future.wait([
             for (final MapEntry(key: id, value: name) in added.entries)
-              name.isEmpty ? _nameOf(kind, id) : Future.value(name),
+              _nameOf(kind, id, name),
           ]),
         ).wait.onError<ParallelWaitError<Object?, Object?>>(
           // Its first failure, as if there were only one lookup.
@@ -93,14 +130,15 @@ class SeasonResolver {
         );
     final ids = <int>{};
     return [
-      for (final (i, item) in found.indexed)
-        if (item != null && ids.add(item.id))
-          SeasonItem(
-            kind: kind,
-            id: item.id,
-            name: item.name,
-            defaultKey: defaults[i].key,
-          ),
+      for (final (i, items) in found.indexed)
+        for (final item in items)
+          if (ids.add(item.id))
+            SeasonItem(
+              kind: kind,
+              id: item.id,
+              name: item.name,
+              defaultKey: defaults[i].key,
+            ),
       ...[
         for (final (i, id) in added.keys.indexed)
           if (names[i] case final name? when ids.add(id))
@@ -114,29 +152,32 @@ class SeasonResolver {
     return (errors.$1 ?? errors.$2)!.error;
   }
 
-  Future<({int id, String name})?> _find(
-    SeasonItemKind kind,
-    SeasonDefault item,
+  Future<List<_Entry>> _find(SeasonItemKind kind, SeasonDefault item) =>
+      _once(_found, (kind, item.key), () => _look(kind, item));
+
+  /// The value of [key] in [cache], or that of [task], a failure of which
+  /// isn't kept.
+  Future<V> _once<K, V>(
+    Map<K, Future<V>> cache,
+    K key,
+    Future<V> Function() task,
   ) {
-    final key = (kind, item.key);
-    if (_found[key] case final found?) return found;
-    final result = _found[key] = _limited(() => _look(kind, item));
-    // A failure isn't kept.
+    if (cache[key] case final known?) return known;
+    final result = cache[key] = _limited(task);
     result
         .then<void>(
           (_) {},
           onError: (Object _) {
-            if (identical(_found[key], result)) _found.remove(key);
+            if (identical(cache[key], result)) cache.remove(key);
           },
         )
         .ignore();
     return result;
   }
 
-  Future<({int id, String name})?> _look(
-    SeasonItemKind kind,
-    SeasonDefault item,
-  ) async {
+  /// Everything that matches [item]: a space can have both "Tomate" and
+  /// "Tomaten".
+  Future<List<_Entry>> _look(SeasonItemKind kind, SeasonDefault item) async {
     final names = [
       item.singular,
       // The search for "Tomate" finds "Tomaten" too, for "Apfel" not "Äpfel".
@@ -144,38 +185,46 @@ class SeasonResolver {
           when !plural.toLowerCase().contains(item.key))
         plural,
     ];
+    final found = <int, _Entry>{};
     for (final name in names) {
       switch (kind) {
         case SeasonItemKind.keyword:
           for (final keyword in await findKeywords(name)) {
             if (item.matches(keyword.name)) {
-              return (id: keyword.id, name: keyword.name);
+              found[keyword.id] = (id: keyword.id, name: keyword.name);
             }
           }
         case SeasonItemKind.food:
           for (final food in await findFoods(name)) {
             if (item.matches(food.name) ||
                 item.matches(food.pluralName ?? '')) {
-              return (id: food.id, name: food.name);
+              found[food.id] = (id: food.id, name: food.name);
             }
           }
       }
     }
-    return null;
+    return [...found.values];
   }
 
-  /// The name of an added one that was stored without; `null` if it was
-  /// deleted.
-  Future<String?> _nameOf(SeasonItemKind kind, int id) => _limited(() async {
+  /// The name an added one has now, `null` if it was deleted. If that can't
+  /// be found out, the [stored] name.
+  Future<String?> _nameOf(SeasonItemKind kind, int id, String stored) async {
     try {
-      return switch (kind) {
-        SeasonItemKind.keyword => (await fetchKeyword(id)).name,
-        SeasonItemKind.food => (await fetchFood(id)).name,
-      };
-    } on NotFoundFailure {
-      return null;
+      return await _once(_names, (kind, id), () async {
+        try {
+          return switch (kind) {
+            SeasonItemKind.keyword => (await fetchKeyword(id)).name,
+            SeasonItemKind.food => (await fetchFood(id)).name,
+          };
+        } on NotFoundFailure {
+          return null;
+        }
+      });
+    } on Failure {
+      if (stored.isEmpty) rethrow;
+      return stored;
     }
-  });
+  }
 
   /// Runs [task] once fewer than [_parallel] others run.
   Future<T> _limited<T>(Future<T> Function() task) async {

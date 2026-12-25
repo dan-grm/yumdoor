@@ -50,12 +50,14 @@ final class SeasonResolverProvider
 
 String _$seasonResolverHash() => r'ac02bbaefc97ed568241cfb91aad60363611461b';
 
-/// What is in season in [month] (1 to 12) for the current user.
+/// What is in season in [month] (1 to 12) for the current user. While the
+/// server can't be reached, what it last was on this device.
 
 @ProviderFor(seasonMonth)
 final seasonMonthProvider = SeasonMonthFamily._();
 
-/// What is in season in [month] (1 to 12) for the current user.
+/// What is in season in [month] (1 to 12) for the current user. While the
+/// server can't be reached, what it last was on this device.
 
 final class SeasonMonthProvider
     extends
@@ -65,7 +67,8 @@ final class SeasonMonthProvider
           FutureOr<SeasonMonth>
         >
     with $FutureModifier<SeasonMonth>, $FutureProvider<SeasonMonth> {
-  /// What is in season in [month] (1 to 12) for the current user.
+  /// What is in season in [month] (1 to 12) for the current user. While the
+  /// server can't be reached, what it last was on this device.
   SeasonMonthProvider._({
     required SeasonMonthFamily super.from,
     required int super.argument,
@@ -110,9 +113,10 @@ final class SeasonMonthProvider
   }
 }
 
-String _$seasonMonthHash() => r'70534570362c45971271bac73104118e5594449d';
+String _$seasonMonthHash() => r'1b408bb9bf77f47ff3007bae342a187efc20efdc';
 
-/// What is in season in [month] (1 to 12) for the current user.
+/// What is in season in [month] (1 to 12) for the current user. While the
+/// server can't be reached, what it last was on this device.
 
 final class SeasonMonthFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SeasonMonth>, int> {
@@ -125,7 +129,8 @@ final class SeasonMonthFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// What is in season in [month] (1 to 12) for the current user.
+  /// What is in season in [month] (1 to 12) for the current user. While the
+  /// server can't be reached, what it last was on this device.
 
   SeasonMonthProvider call(int month) =>
       SeasonMonthProvider._(argument: month, from: this);

@@ -59,6 +59,43 @@ void main() {
     expect(names(october.keywords), ['Herbst', 'Eintopf']);
   });
 
+  test('finds singular and plural when both exist', () async {
+    foods.foods.addAll(const [
+      Food(id: 10, name: 'Tomate'),
+      Food(id: 11, name: 'Tomaten'),
+    ]);
+    final july = await resolver.resolve(7, SeasonChanges.none);
+    expect(names(july.foods), containsAll(['Tomate', 'Tomaten']));
+    final without = await resolver.resolve(
+      7,
+      const SeasonSettings()
+          .remove(7, july.foods.firstWhere((f) => f.id == 10))
+          .month(7),
+    );
+    expect(names(without.foods), isNot(contains('Tomaten')));
+  });
+
+  test('uses the name an added one has now, or had', () async {
+    final changes = const SeasonSettings()
+        .add(5, SeasonItemKind.food, 4, name: 'Birnen (alt)')
+        .month(5);
+    expect(names((await resolver.resolve(5, changes)).foods), ['Birne']);
+
+    final broken = SeasonResolver(
+      findKeywords: keywords.autocomplete,
+      findFoods: foods.autocomplete,
+      fetchKeyword: keywords.fetchKeyword,
+      fetchFood: (_) => throw const ServerFailure(),
+    );
+    expect(names((await broken.resolve(5, changes)).foods), ['Birnen (alt)']);
+  });
+
+  test('survives JSON', () async {
+    final october = await resolver.resolve(10, SeasonChanges.none);
+    expect(SeasonMonth.fromJson(october.toJson()), october);
+    expect(SeasonMonth.fromJson(const {'food': 1}), const SeasonMonth());
+  });
+
   test('looks each name up once, again after a failure or forget', () async {
     foods.failure = const ServerFailure();
     await expectLater(

@@ -277,7 +277,7 @@ final class RecommendationsProvider
   }
 }
 
-String _$recommendationsHash() => r'bbe0c1eec3d63829e48b7b6522bb8546c15dd71f';
+String _$recommendationsHash() => r'80cfe31c275aa83f1805c58886fb87ebd85e1083';
 
 /// The suggestions for [day], in the order to show them, computed once per
 /// day and round: the start screen and the list screen share them, and visiting either

@@ -249,7 +249,8 @@ A `CustomFilter` is per user (`created_by`), readable on every device, and its `
 keeps the season settings in one: `{"yumdoor_season": {"4": {"foods": {"12": "Spargel"}, "removed_keywords":
 ["ostern"]}}, "version": "2"}`, named `Yumdoor Saison #<user id>` (names are unique per space). Yumdoor finds it by
 the key, not the name, and leaves it out of the saved searches. In Tandoor's own search page it shows up as a saved
-search without filters; deleting it there resets the seasons. Checked on 2.6.15.
+search without filters; deleting it there resets the seasons. If a search was saved over
+it there, Yumdoor leaves that alone and creates one with another name. Checked on 2.6.15.
 
 ## Recipe detail and step text
 

@@ -76,6 +76,11 @@ Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   });
   final round = ref.watch(recommendationRoundProvider(day));
   final userId = await ref.watch(userRepositoryProvider).currentUserId();
+  // A failed look at what is in season is tried again with the suggestions.
+  final season = ref.read(seasonMonthProvider(day.month));
+  if (season.hasError && !season.isLoading) {
+    ref.invalidate(seasonMonthProvider(day.month));
+  }
   // So recipes planned this week aren't suggested. Without the plans the
   // suggestions are still worth showing.
   List<MealPlan> plans;

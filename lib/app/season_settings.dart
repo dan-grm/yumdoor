@@ -20,7 +20,7 @@ part 'season_settings.g.dart';
 class SeasonSettingsController extends _$SeasonSettingsController {
   late SeasonRepository _repository;
   late LocalStore _store;
-  late String _account;
+  var _account = '';
 
   /// As last read from or saved to the server.
   var _saved = const SeasonSettings();
@@ -31,6 +31,10 @@ class SeasonSettingsController extends _$SeasonSettingsController {
   /// Changes are saved one after another.
   Future<void> _queue = Future.value();
   var _pending = 0;
+
+  /// Where this device keeps what is in season in [month] for the account.
+  /// Known once the settings are loaded.
+  String monthKey(int month) => 'season-month.$_account.$month';
 
   String get _copyKey => 'season.$_account';
 
@@ -53,15 +57,19 @@ class SeasonSettingsController extends _$SeasonSettingsController {
     final server = Uri.encodeComponent(session.serverUrl.toString());
     _account = '$server.$userId';
     try {
-      final loaded = await _load();
-      if (_store.read(_deviceKey) != null) {
-        await _repository.save(loaded);
-        _store.delete(_deviceKey);
-      }
-      _keep(loaded);
+      _keep(await _load());
     } on Failure {
       _saved = _withDeviceKeywords(_copy());
       _stale = true;
+      return _saved;
+    }
+    if (_store.read(_deviceKey) != null) {
+      try {
+        await _repository.save(_saved);
+        _store.delete(_deviceKey);
+      } on Failure {
+        // They stay on the device and are moved another time.
+      }
     }
     return _saved;
   }

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yumdoor/app/season_settings.dart';
 import 'package:yumdoor/app/platform_providers.dart';
+import 'package:yumdoor/app/season_settings.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
@@ -98,6 +98,33 @@ void main() {
     await pumpEventQueue();
 
     final result = await container.read(recommendationsProvider(day).future);
+    expect(result.single.reasons.single, isA<InSeason>());
+  });
+
+  test('a failed season lookup is tried again on refresh', () async {
+    final keywords = FakeKeywordRepository([autumn])
+      ..failure = const ServerFailure();
+    final container = ProviderContainer(
+      overrides: appOverrides(
+        tokenStore: loggedInTokenStore(),
+        users: FakeUserRepository(const [], 1),
+        localStore: InMemoryLocalStore(),
+        recipes: FakeRecipeRepository([soup]),
+        keywords: keywords,
+      ),
+    );
+    addTearDown(container.dispose);
+    final provider = recommendationsProvider(CalendarDay(2026, 10, 26));
+    container.listen(provider, (_, _) {});
+    try {
+      await container.read(provider.future);
+    } on Failure {
+      // Nothing else to suggest.
+    }
+
+    keywords.failure = null;
+    container.invalidate(provider);
+    final result = await container.read(provider.future);
     expect(result.single.reasons.single, isA<InSeason>());
   });
 

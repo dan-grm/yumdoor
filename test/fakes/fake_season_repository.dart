@@ -9,6 +9,9 @@ class FakeSeasonRepository implements SeasonRepository {
 
   SeasonSettings? stored;
   Failure? failure;
+
+  /// Thrown by [save] only.
+  Failure? saveFailure;
   var saves = 0;
 
   @override
@@ -19,7 +22,7 @@ class FakeSeasonRepository implements SeasonRepository {
 
   @override
   Future<void> save(SeasonSettings settings) async {
-    if (failure case final failure?) throw failure;
+    if (failure ?? saveFailure case final failure?) throw failure;
     saves++;
     stored = settings;
   }

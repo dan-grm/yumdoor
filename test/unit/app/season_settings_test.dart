@@ -114,4 +114,17 @@ void main() {
     expect(server.stored, settings);
     expect(local.read(deviceKey), isNull);
   });
+
+  test('keeps what the server has when moving them fails', () async {
+    local.write(deviceKey, '{"5":[3],"names":{"3":"Grillen"}}');
+    server
+      ..stored = add(const SeasonSettings(), 1)
+      ..saveFailure = const ServerFailure();
+    final settings = await start().read(
+      seasonSettingsControllerProvider.future,
+    );
+    expect(settings.month(5).foods.keys, {1});
+    expect(settings.month(5).keywords, {3: 'Grillen'});
+    expect(local.read(deviceKey), isNotNull);
+  });
 }

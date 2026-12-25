@@ -14,6 +14,7 @@ import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_season_repository.dart';
+import '../../fakes/in_memory_local_store.dart';
 import '../fonts.dart';
 import '../golden.dart';
 import '../harness.dart';
@@ -45,6 +46,7 @@ void main() {
     String location = seasonPath,
     ThemeData? theme,
     FakeConnectivityService? connectivity,
+    InMemoryLocalStore? store,
   }) => pumpRoutes(
     tester,
     location: location,
@@ -56,6 +58,7 @@ void main() {
         foods: foods,
         season: server,
         connectivity: connectivity,
+        localStore: store,
       ),
       clockProvider.overrideWithValue(() => DateTime(2026, 12, 15)),
     ],
@@ -164,11 +167,18 @@ void main() {
     expect(find.text('Grünkohl'), findsOneWidget);
   });
 
-  testWidgets('is read-only offline', (tester) async {
-    await pump(
-      tester,
-      connectivity: FakeConnectivityService()..isOnline = false,
-    );
+  testWidgets('offline, shows what it last was, read-only', (tester) async {
+    final store = InMemoryLocalStore();
+    await pump(tester, store: store);
+    expect(find.text('Grünkohl'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    final looked = foods.queries.length;
+    foods.failure = const OfflineFailure();
+    keywords.failure = const OfflineFailure();
+    server.failure = const OfflineFailure();
+    final connectivity = FakeConnectivityService()..isOnline = false;
+    await pump(tester, store: store, connectivity: connectivity);
     await tester.tap(
       find.byTooltip('Grünkohl aus Dezember entfernen'),
       warnIfMissed: false,
@@ -176,6 +186,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Grünkohl'), findsOneWidget);
     expect(server.saves, 0);
+    expect(find.text('3 Einträge'), findsWidgets);
+
+    // Looks again once the server can be reached.
+    foods
+      ..failure = null
+      ..queries.length = looked;
+    keywords.failure = null;
+    server.failure = null;
+    connectivity.isOnline = true;
+    await tester.pumpAndSettle();
+    expect(foods.queries.length, greaterThan(looked));
+    expect(find.text('Grünkohl'), findsOneWidget);
   });
 
   group('goldens', skip: goldenSkip, () {

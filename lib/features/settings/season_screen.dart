@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
 import '../../app/season_settings.dart';
 import '../../core/failures.dart';
@@ -45,7 +46,8 @@ class _SeasonScreenState extends ConsumerState<SeasonScreen> {
     // Not while building.
     unawaited(
       Future.microtask(() {
-        if (!mounted) return;
+        // Offline, what is known already is all there is.
+        if (!mounted || ref.read(isOfflineProvider)) return;
         ref.read(seasonResolverProvider).forget();
         ref
           ..invalidate(seasonMonthProvider)

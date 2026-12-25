@@ -43,7 +43,7 @@ final class SeasonSettingsControllerProvider
 }
 
 String _$seasonSettingsControllerHash() =>
-    r'df5f764dea8f876ed2e30aa973c38e639f7b7db1';
+    r'0bd9d1e2165bb99a985e7bd3700e726fe0827a7f';
 
 /// The current user's seasons, kept on the server ([SeasonRepository]). This
 /// device holds a copy per account for when it can't be reached. Like the

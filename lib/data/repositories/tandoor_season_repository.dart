@@ -45,10 +45,14 @@ class TandoorSeasonRepository implements SeasonRepository {
 
   @override
   Future<SeasonSettings?> load() =>
-      guardRequest(() async => (await _find())?.settings);
+      guardRequest(() async => (await _find()).stored?.settings);
 
-  Future<({int id, SeasonSettings settings})?> _find() async {
+  /// The stored settings, and the names of the user's saved searches (all of
+  /// them only if there are no settings).
+  Future<({({int id, SeasonSettings settings})? stored, Set<String> names})>
+  _find() async {
     final userId = await _currentUser.id();
+    final names = <String>{};
     for (var page = 1; ; page++) {
       final body = requireBody(
         (await _api.apiCustomFilterList(page: page, pageSize: _pageSize)).data,
@@ -56,19 +60,23 @@ class TandoorSeasonRepository implements SeasonRepository {
       for (final filter in body.results) {
         // Those shared by others are theirs.
         if (filter.createdBy != userId) continue;
+        names.add(filter.name);
         if (_read(filter.search) case final settings?) {
-          return (id: requireId(filter.id, 'CustomFilter'), settings: settings);
+          final id = requireId(filter.id, 'CustomFilter');
+          return (stored: (id: id, settings: settings), names: names);
         }
       }
-      if (body.next == null) return null;
+      if (body.next == null) return (stored: null, names: names);
     }
   }
 
   @override
   Future<void> save(SeasonSettings settings) async {
     final search = jsonEncode({_marker: settings.toJson(), 'version': '2'});
+    var names = const <String>{};
     Future<bool> update() => guardRequest(() async {
-      final stored = await _find();
+      final (:stored, names: taken) = await _find();
+      names = taken;
       if (stored == null) return false;
       await _api.apiCustomFilterPartialUpdate(
         id: stored.id,
@@ -80,8 +88,13 @@ class TandoorSeasonRepository implements SeasonRepository {
     if (await update()) return;
     try {
       await guardRequest(() async {
-        // Names are unique per space, so each user's needs its own.
-        final name = 'Yumdoor Saison #${await _currentUser.id()}';
+        // Names are unique per space, so each user's needs its own. It is
+        // taken if the user saved a search of theirs over the settings.
+        final base = 'Yumdoor Saison #${await _currentUser.id()}';
+        var name = base;
+        for (var i = 2; names.contains(name); i++) {
+          name = '$base ($i)';
+        }
         await _api.apiCustomFilterCreate(
           customFilter: api.CustomFilter(
             (b) => b
