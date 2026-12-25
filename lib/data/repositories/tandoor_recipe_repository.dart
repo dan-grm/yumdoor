@@ -15,6 +15,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/cook_log_repository.dart';
 import '../../domain/repositories/recipe_repository.dart';
+import '../../domain/services/recipe_order.dart';
 import '../api/api_failures.dart';
 import '../api/extra_query_interceptor.dart';
 import '../mappers/mapping.dart';
@@ -146,12 +147,52 @@ class TandoorRecipeRepository implements RecipeRepository {
     final shuffle = query.sort == RecipeSort.random;
     final rest = query.copyWith(
       quick: false,
-      sort: shuffle ? RecipeSort.name : query.sort,
+      sort: shuffle ? RecipeSort.newest : query.sort,
     );
+    final (:recipes, :overlap) = await _searchAll(rest, cancel);
+    if (overlap && rest.sort != RecipeSort.newest) {
+      // Recipes that are equal in the sort order can change places between
+      // two pages: one came twice, so another one may be missing. By
+      // creation time no two are equal.
+      final all = await _searchAll(
+        rest.copyWith(sort: RecipeSort.newest),
+        cancel,
+      );
+      final order = rest.sort == null ? null : recipeOrder(rest.sort!);
+      for (final MapEntry(key: id, value: recipe) in all.recipes.entries) {
+        if (recipes.containsKey(id)) continue;
+        final sorted = recipes.values.toList();
+        final after = order == null
+            ? -1
+            : sorted.indexWhere((other) => order(recipe, other) < 0);
+        sorted.insert(after < 0 ? sorted.length : after, recipe);
+        recipes
+          ..clear()
+          ..addEntries([for (final r in sorted) MapEntry(r.id, r)]);
+      }
+    }
+    final items = [
+      for (final recipe in recipes.values)
+        if (isQuickRecipe(
+          working: recipe.workingTime,
+          waiting: recipe.waitingTime,
+        ))
+          recipe,
+    ];
+    if (shuffle) items.shuffle();
+    return ResultPage(items: items, totalCount: items.length, hasMore: false);
+  }
+
+  /// Every recipe [query] finds, by id, in its order, and whether pages
+  /// overlapped.
+  Future<({Map<int, RecipeSummary> recipes, bool overlap})> _searchAll(
+    RecipeQuery query,
+    CancelSignal? cancel,
+  ) async {
     Future<ResultPage<RecipeSummary>?> load(int page) async {
       try {
         return await search(
-          rest,
+          query,
           page: page,
           pageSize: _idPageSize,
           cancel: cancel,
@@ -166,7 +207,7 @@ class TandoorRecipeRepository implements RecipeRepository {
     final first = (await load(1))!;
     final pages = <ResultPage<RecipeSummary>?>[first];
     // With a saved search the count is only an estimate, so go page by page.
-    final exact = rest.savedSearchOfBook == null && rest.savedFilter == null;
+    final exact = query.savedSearchOfBook == null && query.savedFilter == null;
     while (pages.last?.hasMore ?? false) {
       final next = pages.length + 1;
       final left = (first.totalCount / _idPageSize).ceil() - pages.length;
@@ -175,19 +216,16 @@ class TandoorRecipeRepository implements RecipeRepository {
         await Future.wait([for (var i = 0; i < count; i++) load(next + i)]),
       );
     }
-    final seen = <int>{};
-    final items = [
-      for (final page in pages.nonNulls)
-        for (final recipe in page.items)
-          if (seen.add(recipe.id) &&
-              isQuickRecipe(
-                working: recipe.workingTime,
-                waiting: recipe.waitingTime,
-              ))
-            recipe,
-    ];
-    if (shuffle) items.shuffle();
-    return ResultPage(items: items, totalCount: items.length, hasMore: false);
+    final recipes = <int, RecipeSummary>{};
+    var overlap = false;
+    for (final recipe in pages.nonNulls.expand((page) => page.items)) {
+      if (recipes.containsKey(recipe.id)) {
+        overlap = true;
+      } else {
+        recipes[recipe.id] = recipe;
+      }
+    }
+    return (recipes: recipes, overlap: overlap);
   }
 
   ResultPage<RecipeSummary> _resultPage(api.PaginatedRecipeOverviewList body) =>

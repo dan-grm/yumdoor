@@ -212,6 +212,50 @@ void main() {
       );
     });
 
+    test('finds quick recipes that slipped between two pages', () async {
+      final template =
+          (tandoorFixture('recipe_list.json') as Map)['results'] as List;
+      Map<String, dynamic> recipe(int id) => {
+        ...template.first as Map<String, dynamic>,
+        'id': id,
+        'rating': id == 101 ? 3.0 : null,
+        'working_time': 10,
+        'waiting_time': 0,
+      };
+      final adapter = FakeHttpAdapter((request) {
+        final params = request.uri.queryParameters;
+        final page = int.parse(params['page']!);
+        final newest = params['sort_order'] == '-created_at';
+        return jsonResponse({
+          'count': 101,
+          'next': page == 1 ? 'http://localhost/next' : null,
+          'previous': null,
+          'results': [
+            if (newest)
+              for (var i = 101; i > 0; i--)
+                if ((i > 1) == (page == 1)) recipe(i),
+            // By rating, 5 comes on both pages and 101 on none.
+            if (!newest && page == 1)
+              for (var i = 1; i <= 100; i++) recipe(i),
+            if (!newest && page == 2) recipe(5),
+          ],
+        });
+      });
+      final repository = TandoorRecipeRepository(
+        client(adapter),
+        dio: fakeDio(adapter),
+      );
+
+      final page = await repository.search(
+        const RecipeQuery(quick: true, sort: RecipeSort.rating),
+      );
+
+      expect(page.items, hasLength(101));
+      // Where it belongs: the only one with a rating.
+      expect(page.items.first.id, 101);
+      expect(adapter.requests, hasLength(4));
+    });
+
     test('sends the chosen sort order', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse(tandoorFixture('recipe_list.json')),
