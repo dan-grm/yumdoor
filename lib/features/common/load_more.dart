@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import 'loading_indicator.dart';
 
 /// The end of the recipes loaded so far: loads the next page as soon as it is
 /// built, or offers to retry when that [failed]. Needs a new key for every
@@ -45,7 +46,7 @@ class _LoadMoreState extends State<LoadMore> {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: t.space4),
       child: !widget.failed
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingIndicator()
           : Column(
               children: [
                 Text(

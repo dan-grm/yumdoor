@@ -17,6 +17,7 @@ import '../../domain/models/recipe.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/cook_history_providers.dart';
@@ -111,7 +112,13 @@ class CookLogScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  closeButton,
+                  const Expanded(child: LoadingIndicator()),
+                ],
+              ),
             },
             AsyncData(:final value) => _CookLogView(
               recipe: value,
@@ -131,7 +138,13 @@ class CookLogScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                closeButton,
+                const Expanded(child: LoadingIndicator()),
+              ],
+            ),
           },
         ),
       ),

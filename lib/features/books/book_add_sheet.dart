@@ -13,6 +13,7 @@ import '../../domain/models/recipe_query.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/load_more.dart';
+import '../common/loading_indicator.dart';
 import '../planner/plan_sheet.dart';
 import '../recipe/recipe_meta.dart';
 import '../search/search_providers.dart';
@@ -155,7 +156,7 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
           onRetry: () => ref.invalidate(provider),
         ),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingIndicator(),
     };
 
     return Padding(

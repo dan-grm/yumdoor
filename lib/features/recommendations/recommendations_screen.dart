@@ -12,6 +12,7 @@ import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_screen.dart';
 import 'reason_text.dart';
@@ -95,7 +96,7 @@ class RecommendationsScreen extends ConsumerWidget {
       _ => [
         Padding(
           padding: EdgeInsets.all(t.space6),
-          child: const Center(child: CircularProgressIndicator()),
+          child: const LoadingIndicator(),
         ),
       ],
     };

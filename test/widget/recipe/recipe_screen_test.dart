@@ -11,6 +11,7 @@ import 'package:yumdoor/design/components/timer_chip.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/features/common/loading_indicator.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import 'package:yumdoor/features/recipe/shopping_sheet.dart';
 
@@ -480,6 +481,24 @@ void main() {
     );
     expect(find.text('1.543 Vakuumpackungen à 500 Gramm'), findsOneWidget);
     expect(find.text('Für den Walnusskrokant mit Ahornsirup'), findsOneWidget);
+  });
+
+  testWidgets('while it loads, the back button is there', (tester) async {
+    final router = await pumpRecipe(tester, ofenkarotten.id);
+    final gate = repository.fetchGate = Completer<void>();
+    unawaited(router.push('/recipe/${longNames.id}'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(loadingIndicatorDelay);
+
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    await tester.tap(find.byTooltip('Zurück').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a missing recipe explains itself and can be retried', (

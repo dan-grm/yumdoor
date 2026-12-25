@@ -19,6 +19,7 @@ import '../../l10n/l10n.dart';
 import '../books/book_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/loading_indicator.dart';
 import '../common/markdown_text.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
@@ -87,7 +88,9 @@ class RecipeScreen extends ConsumerWidget {
               ],
             ),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const SafeArea(
+            child: Stack(children: [LoadingIndicator(), _BackButton()]),
+          ),
         },
       ),
     );

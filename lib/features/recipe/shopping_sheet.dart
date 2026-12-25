@@ -16,6 +16,7 @@ import '../../domain/services/scaling_service.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../planner/plan_sheet.dart';
 import 'ingredient_lines.dart';
@@ -178,7 +179,7 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
     } else if (recipe == null) {
       body = Padding(
         padding: EdgeInsets.all(t.space6),
-        child: const Center(child: CircularProgressIndicator()),
+        child: const LoadingIndicator(),
       );
     } else if (all.isEmpty) {
       body = Padding(

@@ -18,6 +18,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/load_more.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
@@ -91,9 +92,7 @@ class BookScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(booksProvider),
               ),
             ),
-            _ => const _Frame(
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            _ => const _Frame(child: LoadingIndicator()),
           },
         ),
       ),
@@ -510,7 +509,7 @@ class _RecipesState extends ConsumerState<_Recipes> {
 
   static const _loading = SliverFillRemaining(
     hasScrollBody: false,
-    child: Center(child: CircularProgressIndicator()),
+    child: LoadingIndicator(),
   );
 }
 

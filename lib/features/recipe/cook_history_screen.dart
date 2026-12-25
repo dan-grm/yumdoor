@@ -7,6 +7,7 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/up_scope.dart';
 import 'cook_history_providers.dart';
@@ -90,7 +91,7 @@ class CookHistoryScreen extends ConsumerWidget {
       ]),
       _ => Padding(
         padding: EdgeInsets.all(t.space6),
-        child: const Center(child: CircularProgressIndicator()),
+        child: const LoadingIndicator(),
       ),
     };
 

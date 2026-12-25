@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design/design.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 
 /// A choice in an option sheet: its label and the value it returns.
 typedef SheetOption<T> = (String label, T value);
@@ -148,7 +149,7 @@ class _OptionSheet<T> extends ConsumerWidget {
               _ => [
                 Padding(
                   padding: EdgeInsets.all(t.space5),
-                  child: const Center(child: CircularProgressIndicator()),
+                  child: const LoadingIndicator(),
                 ),
               ],
             },

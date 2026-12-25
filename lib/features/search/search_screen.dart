@@ -15,6 +15,7 @@ import '../../domain/models/recipe_sort.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/load_more.dart';
+import '../common/loading_indicator.dart';
 import '../common/up_scope.dart';
 import '../editor/import_screen.dart';
 import '../planner/plan_sheet.dart';
@@ -332,7 +333,7 @@ class _Results extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(provider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingIndicator(),
     };
   }
 }

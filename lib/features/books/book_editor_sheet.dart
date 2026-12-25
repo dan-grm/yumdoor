@@ -13,6 +13,7 @@ import '../../domain/models/saved_filter.dart';
 import '../../domain/models/user_ref.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../editor/editor_field.dart';
 import '../planner/plan_sheet.dart';
 import '../search/search_providers.dart';
@@ -305,7 +306,7 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
                 else if (_users == null)
                   Padding(
                     padding: EdgeInsets.all(t.space3),
-                    child: const Center(child: CircularProgressIndicator()),
+                    child: const LoadingIndicator(),
                   )
                 else if (_candidates().isEmpty)
                   Padding(
@@ -348,7 +349,7 @@ class _BookEditorSheetState extends ConsumerState<BookEditorSheet> {
                 else if (savedFilters.value == null)
                   Padding(
                     padding: EdgeInsets.all(t.space3),
-                    child: const Center(child: CircularProgressIndicator()),
+                    child: const LoadingIndicator(),
                   )
                 else ...[
                   _SearchChoice(

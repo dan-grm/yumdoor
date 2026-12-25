@@ -51,6 +51,13 @@ German first, English second. Short, friendly, du-form for messages ("Du hast no
 - **ServingsPicker**: the stepper used before cooking starts.
 - **RecipeCard**: a recipe in lists, search results and the planner.
 
+## Loading
+
+- The loading screen with the progress bar (`web/loading.js`) is only for the start of the app.
+- A page or sheet whose data isn't there yet shows `LoadingIndicator` in its content: a spinner, after 300 ms. Its back
+  or close button is there from the start. If loading fails, `FailureView` with a retry.
+- What is loaded stays on the screen while it is loaded again.
+
 ## Motion
 
 - Screens: slide in from the right over the page below (300 ms) and out again (250 ms), with a soft shadow at the

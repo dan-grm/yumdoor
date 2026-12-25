@@ -19,6 +19,7 @@ import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../books/book_providers.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
@@ -150,7 +151,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _ => [
         Padding(
           padding: EdgeInsets.all(t.space6),
-          child: const Center(child: CircularProgressIndicator()),
+          child: const LoadingIndicator(),
         ),
       ],
     };

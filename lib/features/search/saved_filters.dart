@@ -9,6 +9,7 @@ import '../../domain/models/recipe_query.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import 'search_providers.dart';
 
@@ -306,7 +307,7 @@ class _SavedFilterManager extends ConsumerWidget {
               _ => [
                 Padding(
                   padding: EdgeInsets.all(t.space5),
-                  child: const Center(child: CircularProgressIndicator()),
+                  child: const LoadingIndicator(),
                 ),
               ],
             },

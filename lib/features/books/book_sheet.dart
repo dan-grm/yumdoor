@@ -11,6 +11,7 @@ import '../../design/design.dart';
 import '../../domain/models/recipe_book.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../editor/editor_field.dart';
 import '../planner/plan_sheet.dart';
 import 'book_providers.dart';
@@ -198,7 +199,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     } else if (containing == null || books.value == null) {
       list = Padding(
         padding: EdgeInsets.all(t.space5),
-        child: const Center(child: CircularProgressIndicator()),
+        child: const LoadingIndicator(),
       );
     } else if (books.value!.isEmpty) {
       list = Padding(

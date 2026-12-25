@@ -20,6 +20,7 @@ import '../../l10n/l10n.dart';
 import '../../platform/wake_lock/wake_lock_service.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/loading_indicator.dart';
 import '../common/markdown_text.dart';
 import '../common/step_text.dart';
 import '../cook_log/cook_log_screen.dart';
@@ -162,7 +163,13 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 ),
               ],
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                closeButton,
+                const Expanded(child: LoadingIndicator()),
+              ],
+            ),
           },
         ),
       ),
