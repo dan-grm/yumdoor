@@ -76,7 +76,7 @@ An end-to-end slice through every layer, deployable as a PWA.
 
 - `RecommendationProvider` interface and `RuleBasedRecommendationProvider`
 - Home screen: today's plan, recommendations with reasons, recent activity teaser
-- Settings for seasonal keyword mapping
+- Settings for what is in season per month
 
 ## M6 — Cookbooks
 

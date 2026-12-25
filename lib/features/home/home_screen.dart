@@ -30,13 +30,14 @@ import '../planner/week_labels.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_screen.dart';
 import '../recommendations/recommendation_providers.dart';
+import '../recommendations/season_providers.dart';
 import '../search/search_handoff.dart';
 import '../search/search_location.dart';
 import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
-import 'home_providers.dart';
 import 'activity_section.dart';
 import 'books_section.dart';
+import 'home_providers.dart';
 import 'recommendation_section.dart';
 
 /// The start screen (mockup 02-start, order as decided in #223): a greeting,
@@ -115,7 +116,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final plans = ref.watch(weekPlansProvider(week));
 
     Future<void> refresh() async {
+      // Foods and keywords created since may be in season.
+      ref.read(seasonResolverProvider).forget();
       ref
+        ..invalidate(seasonMonthProvider)
         ..invalidate(weekPlansProvider(week))
         ..invalidate(plannedRecipeProvider)
         ..invalidate(recommendationsProvider(today))

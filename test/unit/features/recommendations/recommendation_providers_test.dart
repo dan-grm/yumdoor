@@ -1,20 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/app/platform_providers.dart';
+import 'package:yumdoor/app/season_settings.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
-import 'package:yumdoor/domain/models/seasonal_keywords.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
 import 'package:yumdoor/domain/services/recommendation_provider.dart';
 import 'package:yumdoor/domain/services/rule_based_recommendation_provider.dart';
 import 'package:yumdoor/features/recommendations/recommendation_providers.dart';
-import 'package:yumdoor/features/recommendations/seasonal_keyword_providers.dart';
 
 import '../../../fakes/app_overrides.dart';
 import '../../../fakes/fake_book_user_repositories.dart';
+import '../../../fakes/fake_food_keyword_repositories.dart';
 import '../../../fakes/fake_recipe_repository.dart';
 import '../../../fakes/in_memory_local_store.dart';
 
@@ -73,40 +74,58 @@ void main() {
     expect(container.read(recommendationRoundProvider(tomorrow)), 0);
   });
 
-  test('suggests with the rules and the current seasonal mapping', () async {
+  test('suggests what is in season, again after a change', () async {
     final container = ProviderContainer(
       overrides: appOverrides(
         tokenStore: loggedInTokenStore(),
         users: FakeUserRepository(const [], 1),
         localStore: InMemoryLocalStore(),
         recipes: FakeRecipeRepository([soup]),
+        keywords: FakeKeywordRepository([autumn]),
       ),
     );
     addTearDown(container.dispose);
-    final context = RecommendationContext(
-      today: CalendarDay(2026, 11, 26),
-      userId: 1,
-    );
-
-    final listened = container.listen(recommenderProvider, (_, _) {});
-    final rules = listened.read();
-    expect(rules.id, RuleBasedRecommendationProvider.providerId);
-    expect(await rules.recommend(context), isEmpty);
+    // In June, so autumn isn't a default.
+    final day = CalendarDay(2026, 6, 26);
+    container.listen(recommendationsProvider(day), (_, _) {});
+    expect(await container.read(recommendationsProvider(day).future), isEmpty);
 
     await container
-        .read(seasonalKeywordMappingProvider.notifier)
-        .setMapping(
-          SeasonalKeywords({
-            11: [autumn.id],
-          }),
+        .read(seasonSettingsControllerProvider.notifier)
+        .change(
+          (s) => s.add(6, SeasonItemKind.keyword, autumn.id, name: autumn.name),
         );
-    // Rebuilt with the new mapping while it is being watched.
-    expect(listened.read(), isNot(same(rules)));
-    final result = await listened.read().recommend(context);
+    await pumpEventQueue();
 
-    expect(result.single.reasons, [
-      const RecommendationReason.inSeason(autumn),
-    ]);
+    final result = await container.read(recommendationsProvider(day).future);
+    expect(result.single.reasons.single, isA<InSeason>());
+  });
+
+  test('a failed season lookup is tried again on refresh', () async {
+    final keywords = FakeKeywordRepository([autumn])
+      ..failure = const ServerFailure();
+    final container = ProviderContainer(
+      overrides: appOverrides(
+        tokenStore: loggedInTokenStore(),
+        users: FakeUserRepository(const [], 1),
+        localStore: InMemoryLocalStore(),
+        recipes: FakeRecipeRepository([soup]),
+        keywords: keywords,
+      ),
+    );
+    addTearDown(container.dispose);
+    final provider = recommendationsProvider(CalendarDay(2026, 10, 26));
+    container.listen(provider, (_, _) {});
+    try {
+      await container.read(provider.future);
+    } on Failure {
+      // Nothing else to suggest.
+    }
+
+    keywords.failure = null;
+    container.invalidate(provider);
+    final result = await container.read(provider.future);
+    expect(result.single.reasons.single, isA<InSeason>());
   });
 
   test(
@@ -244,7 +263,7 @@ void main() {
       await memory().block(2, today);
 
       final stored = container.read(localStoreProvider).keys;
-      expect(stored, [startsWith('recommendation-memory.')]);
+      expect(stored, contains(startsWith('recommendation-memory.')));
     });
   });
 }

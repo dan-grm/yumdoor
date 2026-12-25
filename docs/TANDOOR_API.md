@@ -119,7 +119,7 @@ foods the recipe contains.
 **Unknown ids** (deleted foods or keywords; `RecipeQuerySet.by_keywords`/`by_foods`, `managers.py:215`, checked on
 2.6.15): `keywords_and` and `foods_and` look the ids up and filter by each object found, so an unknown id is
 **ignored** and `keywords_and=<deleted>` returns every recipe. `keywords_or` and `foods_or` filter by the found set,
-so an unknown id matches nothing. The recommendations search a stored seasonal keyword with `keywords_or` for this
+so an unknown id matches nothing. The recommendations search what is in season with `keywords_or` and `foods_or` for this
 reason.
 
 **Sort order** (`cookbook/helper/recipe_search.py`, `_build_sort_order`; checked on 2.6.15): `sort_order` takes a
@@ -241,6 +241,16 @@ anything was created. A new unit gets its name as plural name too (`serializer.p
 (`GET /api/unit/?query=`) uses the same `FuzzyFilterMixin` as foods and keywords; Yumdoor's unit autocomplete
 keeps only units whose name contains the text and asks for the maximum page size (`200`) when there
 is a text, since fuzzy ordering of a short text puts matches anywhere in the list.
+
+### Season settings
+
+Tandoor has no place for settings of other apps: `UserPreference` has only its own fields (`cookbook/models.py:479`).
+A `CustomFilter` is per user (`created_by`), readable on every device, and its `search` takes any text, so Yumdoor
+keeps the season settings in one: `{"yumdoor_season": {"4": {"foods": {"12": "Spargel"}, "removed_keywords":
+["ostern"]}}, "version": "2"}`, named `Yumdoor Saison #<user id>` (names are unique per space). Yumdoor finds it by
+the key, not the name, and leaves it out of the saved searches. In Tandoor's own search page it shows up as a saved
+search without filters; deleting it there resets the seasons. If a search was saved over
+it there, Yumdoor leaves that alone and creates one with another name. Checked on 2.6.15.
 
 ## Recipe detail and step text
 

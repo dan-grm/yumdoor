@@ -1290,6 +1290,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitPickerTitle => 'Choose unit';
 
   @override
+  String get foodPickerSearchHint => 'Search for an ingredient';
+
+  @override
   String get unitPickerSearchHint => 'Search units';
 
   @override
@@ -2390,36 +2393,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keywordPickerSearchHint => 'Search for a keyword';
 
   @override
-  String get settingsSeasonal => 'Seasonal suggestions';
+  String get seasonTitle => 'Season';
 
   @override
-  String get settingsSeasonalBody =>
-      'Keywords that are in season in a month. Matching recipes are then suggested.';
+  String get seasonBody =>
+      'Recipes with at least one of the month’s keywords or ingredients show up as suggestions. This is just for you, on all your devices.';
 
   @override
-  String settingsSeasonalAdd(String month) {
-    return 'Add keyword to $month';
+  String get seasonKeywords => 'Keywords';
+
+  @override
+  String get seasonFoods => 'Ingredients';
+
+  @override
+  String get seasonAddKeyword => 'Keyword';
+
+  @override
+  String get seasonAddFood => 'Ingredient';
+
+  @override
+  String seasonAddKeywordTo(String month) {
+    return 'Add keyword for $month';
   }
 
   @override
-  String settingsSeasonalRemove(String keyword, String month) {
-    return 'Remove $keyword from $month';
+  String seasonAddFoodTo(String month) {
+    return 'Add ingredient for $month';
   }
 
   @override
-  String get settingsSeasonalCopy => 'Copy to several months';
-
-  @override
-  String settingsSeasonalCopyTitle(String month) {
-    return 'Copy keywords of $month';
+  String seasonRemove(String name, String month) {
+    return 'Remove $name from $month';
   }
 
   @override
-  String get settingsSeasonalCopyBody =>
-      'Replaces the keywords of the chosen months.';
+  String seasonCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'No entries',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get settingsSeasonalCopyApply => 'Copy';
+  String get seasonReset => 'Reset to suggestion';
+
+  @override
+  String seasonResetTitle(String month) {
+    return 'Reset $month?';
+  }
+
+  @override
+  String get seasonResetBody =>
+      'What you added goes away, and what you removed comes back.';
+
+  @override
+  String get seasonResetCancel => 'Cancel';
+
+  @override
+  String get seasonResetConfirm => 'Reset';
+
+  @override
+  String seasonSaveFailed(String reason) {
+    return 'Not saved: $reason';
+  }
 
   @override
   String get homeSearch => 'Search recipes';
@@ -2452,7 +2492,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSeasonalHint =>
-      'Tell us in the settings what is in season in which month. Then we can suggest fitting recipes.';
+      'We also suggest recipes that are in season right now. You can choose what is in season when.';
 
   @override
   String get homeSeasonalHintOpen => 'Set up seasons';

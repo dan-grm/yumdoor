@@ -444,12 +444,12 @@ return freeText(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double rating)?  highlyRated,TResult Function( DateTime date)?  notCookedSince,TResult Function( Keyword keyword)?  inSeason,TResult Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult Function( RecipeSummary recipe)?  similarTo,TResult Function()?  neverCooked,TResult Function( DateTime date)?  newlyAdded,TResult Function( String text)?  freeText,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double rating)?  highlyRated,TResult Function( DateTime date)?  notCookedSince,TResult Function( SeasonItem item)?  inSeason,TResult Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult Function( RecipeSummary recipe)?  similarTo,TResult Function()?  neverCooked,TResult Function( DateTime date)?  newlyAdded,TResult Function( String text)?  freeText,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
 return highlyRated(_that.rating);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that.date);case InSeason() when inSeason != null:
-return inSeason(_that.keyword);case CookedRecentlyBy() when cookedRecentlyBy != null:
+return inSeason(_that.item);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo() when similarTo != null:
 return similarTo(_that.recipe);case NeverCooked() when neverCooked != null:
 return neverCooked();case NewlyAdded() when newlyAdded != null:
@@ -472,12 +472,12 @@ return freeText(_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double rating)  highlyRated,required TResult Function( DateTime date)  notCookedSince,required TResult Function( Keyword keyword)  inSeason,required TResult Function( UserRef user,  DateTime date)  cookedRecentlyBy,required TResult Function( RecipeSummary recipe)  similarTo,required TResult Function()  neverCooked,required TResult Function( DateTime date)  newlyAdded,required TResult Function( String text)  freeText,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double rating)  highlyRated,required TResult Function( DateTime date)  notCookedSince,required TResult Function( SeasonItem item)  inSeason,required TResult Function( UserRef user,  DateTime date)  cookedRecentlyBy,required TResult Function( RecipeSummary recipe)  similarTo,required TResult Function()  neverCooked,required TResult Function( DateTime date)  newlyAdded,required TResult Function( String text)  freeText,}) {final _that = this;
 switch (_that) {
 case HighlyRated():
 return highlyRated(_that.rating);case NotCookedSince():
 return notCookedSince(_that.date);case InSeason():
-return inSeason(_that.keyword);case CookedRecentlyBy():
+return inSeason(_that.item);case CookedRecentlyBy():
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo():
 return similarTo(_that.recipe);case NeverCooked():
 return neverCooked();case NewlyAdded():
@@ -496,12 +496,12 @@ return freeText(_that.text);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double rating)?  highlyRated,TResult? Function( DateTime date)?  notCookedSince,TResult? Function( Keyword keyword)?  inSeason,TResult? Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult? Function( RecipeSummary recipe)?  similarTo,TResult? Function()?  neverCooked,TResult? Function( DateTime date)?  newlyAdded,TResult? Function( String text)?  freeText,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double rating)?  highlyRated,TResult? Function( DateTime date)?  notCookedSince,TResult? Function( SeasonItem item)?  inSeason,TResult? Function( UserRef user,  DateTime date)?  cookedRecentlyBy,TResult? Function( RecipeSummary recipe)?  similarTo,TResult? Function()?  neverCooked,TResult? Function( DateTime date)?  newlyAdded,TResult? Function( String text)?  freeText,}) {final _that = this;
 switch (_that) {
 case HighlyRated() when highlyRated != null:
 return highlyRated(_that.rating);case NotCookedSince() when notCookedSince != null:
 return notCookedSince(_that.date);case InSeason() when inSeason != null:
-return inSeason(_that.keyword);case CookedRecentlyBy() when cookedRecentlyBy != null:
+return inSeason(_that.item);case CookedRecentlyBy() when cookedRecentlyBy != null:
 return cookedRecentlyBy(_that.user,_that.date);case SimilarTo() when similarTo != null:
 return similarTo(_that.recipe);case NeverCooked() when neverCooked != null:
 return neverCooked();case NewlyAdded() when newlyAdded != null:
@@ -654,10 +654,10 @@ as DateTime,
 
 
 class InSeason implements RecommendationReason {
-  const InSeason(this.keyword);
+  const InSeason(this.item);
   
 
- final  Keyword keyword;
+ final  SeasonItem item;
 
 /// Create a copy of RecommendationReason
 /// with the given fields replaced by the non-null parameter values.
@@ -669,18 +669,18 @@ $InSeasonCopyWith<InSeason> get copyWith => _$InSeasonCopyWithImpl<InSeason>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is InSeason&&(identical(other.keyword, keyword) || other.keyword == keyword));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is InSeason&&(identical(other.item, item) || other.item == item));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,keyword);
+    return Object.hash(runtimeType,item);
 }
 
 @override
 String toString() {
-    return 'RecommendationReason.inSeason(keyword: $keyword)';
+    return 'RecommendationReason.inSeason(item: $item)';
 }
 
 
@@ -691,11 +691,11 @@ abstract mixin class $InSeasonCopyWith<$Res> implements $RecommendationReasonCop
   factory $InSeasonCopyWith(InSeason value, $Res Function(InSeason) _then) = _$InSeasonCopyWithImpl;
 @useResult
 $Res call({
- Keyword keyword
+ SeasonItem item
 });
 
 
-$KeywordCopyWith<$Res> get keyword;
+
 
 }
 /// @nodoc
@@ -708,23 +708,14 @@ class _$InSeasonCopyWithImpl<$Res>
 
 /// Create a copy of RecommendationReason
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? keyword = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? item = null,}) {
   return _then(InSeason(
-null == keyword ? _self.keyword : keyword // ignore: cast_nullable_to_non_nullable
-as Keyword,
+null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
+as SeasonItem,
   ));
 }
 
-/// Create a copy of RecommendationReason
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$KeywordCopyWith<$Res> get keyword {
-  
-  return $KeywordCopyWith<$Res>(_self.keyword, (value) {
-    return _then(_self.copyWith(keyword: value));
-  });
-}
+
 }
 
 /// @nodoc

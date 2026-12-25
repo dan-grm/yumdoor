@@ -11,6 +11,7 @@ import '../../domain/repositories/meal_type_repository.dart';
 import '../../domain/repositories/recipe_page_reader.dart';
 import '../../domain/repositories/recipe_repository.dart';
 import '../../domain/repositories/saved_filter_repository.dart';
+import '../../domain/repositories/season_repository.dart';
 import '../../domain/repositories/shopping_repository.dart';
 import '../../domain/repositories/unit_repository.dart';
 import '../../domain/repositories/user_repository.dart';
@@ -39,6 +40,7 @@ import 'current_user.dart';
 import 'tandoor_recipe_page_reader.dart';
 import 'tandoor_recipe_repository.dart';
 import 'tandoor_saved_filter_repository.dart';
+import 'tandoor_season_repository.dart';
 import 'tandoor_shopping_repository.dart';
 import 'tandoor_unit_repository.dart';
 import 'tandoor_user_repository.dart';
@@ -137,6 +139,7 @@ class TandoorRepositories {
         final cache? => CachingSavedFilterRepository(savedFilters, cache),
         null => savedFilters,
       },
+      season: TandoorSeasonRepository(apiClient, currentUser: currentUser),
       mealPlans: switch (mealPlanCache) {
         final cache? => CachingMealPlanRepository(
           mealPlans,
@@ -166,6 +169,7 @@ class TandoorRepositories {
     required this.books,
     required this.users,
     required this.savedFilters,
+    required this.season,
     required this.mealPlans,
     required this.mealTypes,
     required this.shopping,
@@ -183,6 +187,7 @@ class TandoorRepositories {
   final BookRepository books;
   final UserRepository users;
   final SavedFilterRepository savedFilters;
+  final SeasonRepository season;
   final MealPlanRepository mealPlans;
   final MealTypeRepository mealTypes;
   final ShoppingRepository shopping;

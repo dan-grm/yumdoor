@@ -17,6 +17,7 @@ import '../common/up_scope.dart';
 import '../recipe/recipe_screen.dart';
 import 'reason_text.dart';
 import 'recommendation_providers.dart';
+import 'season_providers.dart';
 import 'shown_recorder.dart';
 import 'suggestion_actions.dart';
 
@@ -38,7 +39,10 @@ class RecommendationsScreen extends ConsumerWidget {
     final offline = ref.watch(isOfflineProvider);
 
     Future<void> refresh() async {
-      ref.invalidate(recommendationsProvider(today));
+      ref.read(seasonResolverProvider).forget();
+      ref
+        ..invalidate(seasonMonthProvider)
+        ..invalidate(recommendationsProvider(today));
       try {
         await ref.read(recommendationsProvider(today).future);
       } on Object {

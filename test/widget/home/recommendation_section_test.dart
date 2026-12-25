@@ -10,11 +10,10 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
-import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
 import 'package:yumdoor/domain/models/recommendation_memory.dart';
-import 'package:yumdoor/domain/models/seasonal_keywords.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/services/recommendation_provider.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
@@ -25,6 +24,7 @@ import 'package:yumdoor/features/recommendations/shown_recorder.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_season_repository.dart';
 import '../../fakes/in_memory_local_store.dart';
 import '../fonts.dart';
 import '../golden.dart';
@@ -73,7 +73,7 @@ class _CountingLocalStore extends InMemoryLocalStore {
 RecipeSummary _recipe(int id, String name) =>
     RecipeSummary(id: id, name: name, servings: 2);
 
-const _season = Keyword(id: 5, name: 'Herbst');
+const _season = SeasonItem(kind: SeasonItemKind.keyword, id: 5, name: 'Herbst');
 final _anna = const UserRef(id: 2, name: 'Anna', username: 'anna');
 
 final _lentils = Recommendation(
@@ -122,14 +122,8 @@ void main() {
     FakeConnectivityService? connectivity,
     ThemeData? theme,
     String location = '/',
-    SeasonalKeywords? seasonal,
+    SeasonSettings? seasonal,
   }) async {
-    if (seasonal != null) {
-      store.write(
-        'seasonal-keywords.${Uri.encodeComponent(testServerUrl.toString())}.1',
-        seasonal.toJson(),
-      );
-    }
     return pumpRoutes(
       tester,
       location: location,
@@ -139,6 +133,7 @@ void main() {
           tokenStore: loggedInTokenStore(),
           connectivity: connectivity,
           localStore: store,
+          season: FakeSeasonRepository(seasonal),
         ),
         recommenderProvider.overrideWithValue(recommender),
         clockProvider.overrideWithValue(() => now),
@@ -155,7 +150,7 @@ void main() {
           builder: (context, state) => const RecommendationsScreen(),
         ),
         GoRoute(
-          path: '/settings',
+          path: '/settings/season',
           builder: (context, state) =>
               Scaffold(body: Text('settings ${state.uri}')),
         ),
@@ -166,9 +161,12 @@ void main() {
   Finder reason(String text) =>
       find.byWidgetPredicate((w) => w is ReasonText && w.text == text);
 
-  final withSeason = SeasonalKeywords({
-    11: [5],
-  });
+  final withSeason = const SeasonSettings().add(
+    11,
+    SeasonItemKind.keyword,
+    5,
+    name: 'Herbst',
+  );
 
   testWidgets('shows cards with the first reason', (tester) async {
     await pumpHome(tester, seasonal: withSeason);
@@ -249,18 +247,18 @@ void main() {
   });
 
   group('seasonal hint', () {
-    testWidgets('shows without a mapping and opens the settings', (
+    testWidgets('shows until something is changed and opens the settings', (
       tester,
     ) async {
       await pumpHome(tester);
 
-      expect(find.textContaining('Sag uns in den Einstellungen'), findsOne);
+      expect(find.textContaining('gerade Saison haben'), findsOne);
       await tester.ensureVisible(find.text('Saison einrichten'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saison einrichten'));
       await tester.pumpAndSettle();
 
-      expect(find.text('settings /settings?section=seasonal'), findsOne);
+      expect(find.text('settings /settings/season'), findsOne);
     });
 
     testWidgets('is dismissed for good', (tester) async {
@@ -270,18 +268,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Hinweis schließen'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Sag uns in den Einstellungen'), findsNothing);
+      expect(find.textContaining('gerade Saison haben'), findsNothing);
 
       // After a reload.
       await pumpHome(tester);
-      expect(find.textContaining('Sag uns in den Einstellungen'), findsNothing);
+      expect(find.textContaining('gerade Saison haben'), findsNothing);
       expect(find.text('Linseneintopf'), findsOneWidget);
     });
 
-    testWidgets('does not show with a mapping', (tester) async {
+    testWidgets('does not show once something was changed', (tester) async {
       await pumpHome(tester, seasonal: withSeason);
 
-      expect(find.textContaining('Sag uns in den Einstellungen'), findsNothing);
+      expect(find.textContaining('gerade Saison haben'), findsNothing);
     });
 
     testWidgets('shows below the cards and without suggestions', (
@@ -291,7 +289,7 @@ void main() {
       await pumpHome(tester);
 
       expect(find.text('Vorschläge für dich'), findsNothing);
-      expect(find.textContaining('Sag uns in den Einstellungen'), findsOne);
+      expect(find.textContaining('gerade Saison haben'), findsOne);
     });
   });
 

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
-import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
@@ -16,7 +16,9 @@ Recommendation suggestion(
   reasons: [?reason],
 );
 
-const season = RecommendationReason.inSeason(Keyword(id: 1, name: 'Herbst'));
+const season = RecommendationReason.inSeason(
+  SeasonItem(kind: SeasonItemKind.keyword, id: 1, name: 'Herbst'),
+);
 const rated = RecommendationReason.highlyRated(5);
 
 List<int> ids(List<Recommendation> list) => [for (final r in list) r.recipe.id];

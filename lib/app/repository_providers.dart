@@ -30,6 +30,7 @@ import '../domain/repositories/recipe_repository.dart';
 import '../domain/repositories/saved_filter_repository.dart';
 import '../domain/repositories/server_repository.dart';
 import '../domain/repositories/shopping_check_queue.dart';
+import '../domain/repositories/season_repository.dart';
 import '../domain/repositories/shopping_repository.dart';
 import '../domain/repositories/unit_repository.dart';
 import '../domain/repositories/user_repository.dart';
@@ -151,6 +152,10 @@ UserRepository userRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 SavedFilterRepository savedFilterRepository(Ref ref) =>
     ref.watch(_tandoorRepositoriesProvider).savedFilters;
+
+@Riverpod(keepAlive: true)
+SeasonRepository seasonRepository(Ref ref) =>
+    ref.watch(_tandoorRepositoriesProvider).season;
 
 @Riverpod(keepAlive: true)
 MealPlanRepository mealPlanRepository(Ref ref) =>

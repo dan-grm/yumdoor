@@ -347,13 +347,13 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   the editor (`DraftReview`) until the user marks it as checked.
 - Logout (and so switching servers or users) clears the database, drafts and unsent check-offs included. Cache size is capped at 100 recipes (LRU by
   `lastOpenedAt`); images no cached recipe uses are dropped with them.
-- The seasonal keyword mapping (month → keyword ids, `SeasonalKeywordStore`) lives in the `LocalStore`, keyed by
-  server URL and user id, and empty by default. Logout keeps it: it is a preference, not cached server content, and
-  is there again when the same account logs in. Ids of keywords deleted on the server are dropped when the mapping
-  is read against the keyword list (`SeasonalKeywords.retainKeywords`), not on save. Reading it needs the user id,
-  so it is unavailable until that has been fetched once in the session.
-- The recommendation memory (`RecommendationMemoryStore`, see Recommendations) lives in the `LocalStore` the same
-  way: keyed by server URL and user id, kept on logout, on this device only.
+- What is in season (`SeasonSettings`) is stored on the server, per user (`SeasonRepository`,
+  `docs/TANDOOR_API.md#season-settings`), so all devices of a user share it. Only the user's changes to the defaults
+  are stored: added keywords and foods by id, removed defaults by name. `SeasonSettingsController` reads the stored
+  settings before each change and keeps a copy per account in the `LocalStore` for when the server can't be reached.
+  Keywords that earlier versions kept on the device are moved to the server once.
+- The recommendation memory (`RecommendationMemoryStore`, see Recommendations) lives in the `LocalStore`,
+  keyed by server URL and user id, kept on logout, on this device only.
 - Starting the PWA offline also needs the app shell from the service worker (#17); the data side doesn't depend on it.
 - Web: `web/drift_worker.js` and `web/sqlite3.wasm` are vendored and must match `pubspec.lock`. After bumping
   `drift` or `sqlite3`, replace them from the releases:
@@ -406,7 +406,7 @@ class Recommendation {                    // domain/models/recommendation.dart (
   final List<RecommendationReason> reasons; // rendered by the UI, localized
 }
 
-sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSince(date), inSeason(keyword),
+sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSince(date), inSeason(item),
                                           // cookedRecentlyBy(user, date), similarTo(recipe), neverCooked(),
                                           // newlyAdded(date), freeText(text)
 ```
@@ -415,13 +415,14 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   recipes not to suggest (`excludedRecipeIds`), an
   optional free-text wish and the `round` of the day's draw (0 by default; another round gives other suggestions).
 - `recommend` returns the suggestions in the order to show them, which need not be by score.
-- `SeasonalKeywords` is the user's month (1–12) → keyword ids mapping, empty by default (nothing is hardcoded). It
-  keeps ids only, so renamed keywords stay mapped; ids of deleted keywords are dropped with `retainKeywords`.
-  `SeasonalKeywordStore` loads and saves it on the device.
+- `seasonDefaults` lists what is usually in season per month, by generic German names. `SeasonResolver` finds the
+  space's keywords and foods with these names (singular or plural, ignoring case; none are created) and applies the
+  user's `SeasonChanges`.
 - The first implementation, `RuleBasedRecommendationProvider` (`domain/services/`), works on the repositories:
   - **Highly rated, not cooked for a while:** own rating ≥ 4 and not cooked in the last 21 days (search with
     `rating_gte`, `cookedon_lte`, by rating); the last-cooked date for the reason comes from the cook log.
-  - **In season:** recipes with a keyword mapped to the current month (one `keywords_or` search per keyword).
+  - **In season:** recipes with a keyword or food that is in season this month (one `keywords_or` or
+    `foods_or` search each).
   - **Cooked recently by others:** cook log entries of other people in the last 14 days (`CookLogRepository.recent`),
     one reason per person, labelled by name.
   - **Similar to liked** ("Weil dir „X“ geschmeckt hat", reason `similarTo`): Jaccard index ≥ 0.2 over foods and
@@ -491,8 +492,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same
   draw). Reasons are worded from the sealed type in `features/recommendations/reason_text.dart` (ratings and "not
   cooked since" share one line).
-  Offline the section is replaced by one line saying suggestions need the server. Without a seasonal mapping a
-  dismissible hint (kept on the device) links to the settings section (`/settings?section=seasonal`).
+  Offline the section is replaced by one line saying suggestions need the server. Until the user changes the
+  seasons, a dismissible hint (kept on the device) links to their settings (`/settings/season`).
 - **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
   and day what Yumdoor suggested: the days it was shown (a card at least half on screen for a second, on the start screen
   or `/recommendations`, on the current route (no dialog or sheet over it) and a visible tab, with the app in the
@@ -512,7 +513,7 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
     meanwhile.
   - **It stays on the device; there is no tracking.** `RecommendationMemoryStore` keeps it in the `LocalStore`
     (`recommendation-memory.<server>.<user id>`, JSON), is never sent to Tandoor or anywhere else and is kept on
-    logout like the seasonal mapping. Every read and write is guarded: missing or unreadable data is an empty memory
+    logout. Every read and write is guarded: missing or unreadable data is an empty memory
     (an unreadable recipe entry is skipped), a refused write leaves the stored one as it was.
 - An LLM provider later implements the same interface (OpenAI-compatible endpoint, URL and key in settings) and
   returns `freeText` reasons. The UI does not change.

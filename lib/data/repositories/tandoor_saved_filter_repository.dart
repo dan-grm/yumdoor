@@ -7,6 +7,7 @@ import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
 import '../mappers/saved_filter_mapper.dart';
 import 'current_user.dart';
+import 'tandoor_season_repository.dart';
 
 /// Saved searches per request page.
 const _pageSize = 100;
@@ -29,7 +30,7 @@ class TandoorSavedFilterRepository implements SavedFilterRepository {
         pageSize: _pageSize,
       );
       final body = requireBody(response.data);
-      filters.addAll(body.results);
+      filters.addAll(body.results.where((f) => !isSeasonFilter(f.search)));
       if (body.next == null) break;
     }
     final id = await userId;

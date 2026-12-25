@@ -750,6 +750,52 @@ final class SavedFilterRepositoryProvider
 String _$savedFilterRepositoryHash() =>
     r'd932d3f3f8dbec3fc907798f61bb04d84b877ffe';
 
+@ProviderFor(seasonRepository)
+final seasonRepositoryProvider = SeasonRepositoryProvider._();
+
+final class SeasonRepositoryProvider
+    extends
+        $FunctionalProvider<
+          SeasonRepository,
+          SeasonRepository,
+          SeasonRepository
+        >
+    with $Provider<SeasonRepository> {
+  SeasonRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'seasonRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$seasonRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<SeasonRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SeasonRepository create(Ref ref) {
+    return seasonRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SeasonRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SeasonRepository>(value),
+    );
+  }
+}
+
+String _$seasonRepositoryHash() => r'a4c3c47c15730a8fee98b04837a13ff7290984d5';
+
 @ProviderFor(mealPlanRepository)
 final mealPlanRepositoryProvider = MealPlanRepositoryProvider._();
 

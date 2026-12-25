@@ -47,11 +47,18 @@ Future<Keyword?> showKeywordPicker(
 
 /// Lets the user find a food by name, or create one, and returns it; `null`
 /// if the sheet was closed.
-Future<Food?> showFoodPicker(BuildContext context) => _showPicker(
+Future<Food?> showFoodPicker(
+  BuildContext context, {
+  Set<int> exclude = const {},
+  bool allowCreate = true,
+}) => _showPicker(
   context,
   _PickerConfig<Food>(
     title: (l10n) => l10n.foodPickerTitle,
-    hint: (l10n) => l10n.foodPickerHint,
+    hint: (l10n) =>
+        allowCreate ? l10n.foodPickerHint : l10n.foodPickerSearchHint,
+    allowCreate: allowCreate,
+    exclude: exclude,
     suggestions: foodSuggestionsProvider.call,
     create: (ref, name) => ref.read(ingredientFoodsProvider).create(name),
     id: (food) => food.id,

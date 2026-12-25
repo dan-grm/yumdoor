@@ -15,12 +15,12 @@ import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
-import 'package:yumdoor/domain/models/seasonal_keywords.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/services/rule_based_recommendation_provider.dart';
+import 'package:yumdoor/domain/services/season_resolver.dart';
 
 import '../../fakes/fake_cook_log_repository.dart';
-import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_recipe_repository.dart';
 
 const me = UserRef(id: 1, name: 'Daniel');
@@ -106,11 +106,27 @@ final pizza = recipe(6, 'Pizza', foods: [50]);
 final curry = recipe(7, 'Curry', foods: [60]);
 final risotto = recipe(8, 'Risotto', foods: [70]);
 
+SeasonItem _item(Keyword keyword) => SeasonItem(
+  kind: SeasonItemKind.keyword,
+  id: keyword.id,
+  name: keyword.name,
+);
+
+/// Month → ids of [pasta], [soup] and [autumn] in season.
+Map<int, SeasonMonth> season(Map<int, List<int>> months) => {
+  for (final MapEntry(key: month, value: ids) in months.entries)
+    month: SeasonMonth(
+      keywords: [
+        for (final keyword in [pasta, soup, autumn])
+          if (ids.contains(keyword.id)) _item(keyword),
+      ],
+    ),
+};
+
 void main() {
   late FakeRecipeRepository recipes;
   late FakeCookLogRepository cookLogs;
-  late FakeKeywordRepository keywords;
-  late SeasonalKeywords seasonal;
+  late Map<int, SeasonMonth> seasonal;
 
   void log(Recipe recipe, UserRef user, DateTime at, {int? rating}) {
     cookLogs.recipes[recipe.id] = recipe.summary;
@@ -129,8 +145,7 @@ void main() {
       RuleBasedRecommendationProvider(
         recipes: recipes,
         cookLogs: cookLogs,
-        keywords: keywords,
-        seasonalKeywords: () async => seasonal,
+        season: (month) async => seasonal[month] ?? const SeasonMonth(),
         parallelRequests: parallelRequests,
       );
 
@@ -184,8 +199,7 @@ void main() {
       risotto,
     ]);
     cookLogs = FakeCookLogRepository();
-    keywords = FakeKeywordRepository([pasta, soup, autumn]);
-    seasonal = const SeasonalKeywords.empty();
+    seasonal = const {};
   });
 
   test('has a stable id', () {
@@ -245,7 +259,7 @@ void main() {
 
   group('in season', () {
     test('suggests recipes with a keyword of the month', () async {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
         6: [pasta.id],
       });
@@ -253,12 +267,28 @@ void main() {
       final result = await recommend();
 
       expect(reasonsOf(result), {
-        pumpkinSoup.id: [const RecommendationReason.inSeason(autumn)],
+        pumpkinSoup.id: [RecommendationReason.inSeason(_item(autumn))],
+      });
+    });
+
+    test('suggests recipes with a food of the month', () async {
+      const beans = SeasonItem(
+        kind: SeasonItemKind.food,
+        id: 50,
+        name: 'Bohnen',
+      );
+      seasonal = {
+        11: SeasonMonth(keywords: [_item(autumn)], foods: const [beans]),
+      };
+
+      expect(reasonsOf(await recommend()), {
+        pumpkinSoup.id: [RecommendationReason.inSeason(_item(autumn))],
+        pizza.id: [const RecommendationReason.inSeason(beans)],
       });
     });
 
     test('makes no request without a mapping for the month', () async {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         6: [pasta.id],
       });
 
@@ -271,10 +301,9 @@ void main() {
 
     test('names the mapped keyword for a recipe with a child of it', () async {
       const vegetables = Keyword(id: 50, name: 'Wintergemüse');
-      keywords.keywords.add(vegetables);
-      seasonal = SeasonalKeywords({
-        11: [vegetables.id],
-      });
+      seasonal = {
+        11: SeasonMonth(keywords: [_item(vegetables)]),
+      };
       recipes = _ChildKeywordSearch(recipes.recipes.values, {
         vegetables.id: [pumpkinSoup.summary],
       });
@@ -282,39 +311,8 @@ void main() {
       final result = await recommend();
 
       expect(reasonsOf(result), {
-        pumpkinSoup.id: [const RecommendationReason.inSeason(vegetables)],
+        pumpkinSoup.id: [RecommendationReason.inSeason(_item(vegetables))],
       });
-    });
-
-    test('uses the stored name when the keyword cannot be loaded', () async {
-      seasonal = SeasonalKeywords(
-        {
-          11: [autumn.id],
-        },
-        names: {autumn.id: autumn.name},
-      );
-      keywords = _OfflineKeywords();
-      recipes = _ChildKeywordSearch(recipes.recipes.values, {
-        autumn.id: [pizza.summary],
-      });
-
-      final result = await recommend();
-
-      expect(reasonsOf(result), {
-        pizza.id: [RecommendationReason.inSeason(autumn)],
-      });
-    });
-
-    test('fails when the mapped keyword cannot be loaded', () async {
-      seasonal = SeasonalKeywords({
-        11: [autumn.id],
-      });
-      keywords = _OfflineKeywords();
-      recipes = _ChildKeywordSearch(recipes.recipes.values, {
-        autumn.id: [pizza.summary],
-      });
-
-      await expectLater(recommend(), throwsA(isA<OfflineFailure>()));
     });
 
     test('a mapping that fails to load counts as none', () async {
@@ -322,8 +320,7 @@ void main() {
       final rules = RuleBasedRecommendationProvider(
         recipes: recipes,
         cookLogs: cookLogs,
-        keywords: keywords,
-        seasonalKeywords: () async => throw StateError('Not logged in'),
+        season: (_) async => throw StateError('Not logged in'),
       );
 
       final result = await rules.recommend(
@@ -331,17 +328,6 @@ void main() {
       );
 
       expect([for (final r in result) r.recipe.id], [pizza.id]);
-    });
-
-    test('leaves out recipes whose mapped keyword is gone', () async {
-      seasonal = SeasonalKeywords({
-        11: [99],
-      });
-      recipes = _ChildKeywordSearch(recipes.recipes.values, {
-        99: [pumpkinSoup.summary],
-      });
-
-      expect(await recommend(), isEmpty);
     });
   });
 
@@ -857,7 +843,7 @@ void main() {
 
     test('compares by keywords when foods are unknown', () async {
       // Search results carry no foods.
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
       });
       final before = scoresOf(await recommend());
@@ -882,7 +868,7 @@ void main() {
     });
 
     test('by keywords, one shared keyword is not enough', () async {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
       });
       final before = scoresOf(await recommend());
@@ -898,7 +884,7 @@ void main() {
   });
 
   test('merges the reasons of all rules, the strongest first', () async {
-    seasonal = SeasonalKeywords({
+    seasonal = season({
       11: [autumn.id],
     });
     log(pumpkinSoup, anna, daysAgo(1));
@@ -908,7 +894,7 @@ void main() {
 
     final both = result.firstWhere((r) => r.recipe.id == pumpkinSoup.id);
     expect(both.reasons, [
-      const RecommendationReason.inSeason(autumn),
+      RecommendationReason.inSeason(_item(autumn)),
       RecommendationReason.cookedRecentlyBy(anna, daysAgo(1)),
     ]);
     // Better than either reason alone.
@@ -952,7 +938,7 @@ void main() {
     /// [inSeason] recipes with a keyword of the month (score 0.35), [rated]
     /// highly rated ones (0.4) and [others] cooked by Anna yesterday (0.3).
     void addPool({int inSeason = 10, int rated = 10, int others = 0}) {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
       });
       for (var i = 0; i < inSeason; i++) {
@@ -1103,7 +1089,7 @@ void main() {
 
   group('a failing rule', () {
     test('leaves the others', () async {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
       });
       log(pizza, anna, daysAgo(1));
@@ -1117,7 +1103,7 @@ void main() {
     });
 
     test('without the cook log, searches still suggest', () async {
-      seasonal = SeasonalKeywords({
+      seasonal = season({
         11: [autumn.id],
       });
       addRated();
@@ -1127,7 +1113,7 @@ void main() {
 
       // Without dates from the cook log, too.
       expect(reasonsOf(result), {
-        pumpkinSoup.id: [const RecommendationReason.inSeason(autumn)],
+        pumpkinSoup.id: [RecommendationReason.inSeason(_item(autumn))],
         appleCake.id: [const RecommendationReason.highlyRated(4.5)],
       });
     });
@@ -1239,12 +1225,6 @@ class _ShrinkingSearch extends FakeRecipeRepository {
     if (query.neverCooked && page > 1) throw const NotFoundFailure();
     return super.search(query, page: page, pageSize: pageSize, cancel: cancel);
   }
-}
-
-/// A keyword repository that can't reach the server.
-class _OfflineKeywords extends FakeKeywordRepository {
-  @override
-  Future<Keyword> fetchKeyword(int id) async => throw const OfflineFailure();
 }
 
 /// Fails to load the recipes in [failing].
