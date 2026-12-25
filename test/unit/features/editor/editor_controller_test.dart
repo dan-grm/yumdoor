@@ -11,6 +11,7 @@ import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/parsed_ingredient.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
+import 'package:yumdoor/domain/models/recipe_picture.dart';
 import 'package:yumdoor/domain/models/stored_draft.dart';
 import 'package:yumdoor/domain/repositories/draft_store.dart';
 import 'package:yumdoor/domain/services/recipe_draft_validation.dart';
@@ -19,6 +20,7 @@ import 'package:yumdoor/features/editor/editor_controller.dart';
 import '../../../fakes/fake_connectivity_service.dart';
 import '../../../fakes/fake_draft_store.dart';
 import '../../../fakes/fake_ingredient_parser.dart';
+import '../../../fakes/fake_recipe_picture_repository.dart';
 import '../../../fakes/fake_recipe_repository.dart';
 import '../../../fixtures/recipes.dart';
 
@@ -26,6 +28,7 @@ void main() {
   late FakeRecipeRepository recipes;
   late FakeConnectivityService connectivity;
   late FakeDraftStore drafts;
+  late FakeRecipePictureRepository pictures;
   late FakeIngredientParser parser;
   late ProviderContainer container;
 
@@ -33,6 +36,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
+        recipePictureRepositoryProvider.overrideWithValue(pictures),
         connectivityServiceProvider.overrideWithValue(connectivity),
         draftStoreProvider.overrideWithValue(drafts),
         ingredientParserProvider.overrideWithValue(parser),
@@ -47,6 +51,7 @@ void main() {
     recipes = FakeRecipeRepository([ofenkarotten]);
     connectivity = FakeConnectivityService();
     drafts = FakeDraftStore();
+    pictures = FakeRecipePictureRepository();
     parser = FakeIngredientParser({
       '200 g Karotten': const ParsedIngredient(
         originalText: '200 g Karotten',
@@ -485,58 +490,78 @@ void main() {
       container = containerWith(recipes);
     });
 
-    test('starts with the saved image', () async {
+    List<String> ids() => [for (final p in state(7).pictures) p.id];
+
+    test('starts with the saved pictures', () async {
+      pictures.put(7);
       await editor(7);
 
-      expect(state(7).savedImage, saved);
-      expect(state(7).hasImage, isTrue);
-      expect(state(7).newImage, isNull);
+      expect(state(7).pictures.map((p) => p.stored!.url), [
+        saved,
+        pictures.further[7]!.single.url,
+      ]);
+      expect(state(7).isDirty, isFalse);
     });
 
-    test('a chosen image is uploaded after the recipe is saved', () async {
+    test('guests see the title picture', () async {
+      pictures.failure = const UnauthorizedFailure();
+      await editor(7);
+      expect(state(7).pictures.single.stored!.url, saved);
+    });
+
+    test('new ones go behind the others, after the recipe is saved', () async {
       final edit = await editor(7);
-      edit.setImage(photo);
-      expect(state(7).newImage, photo);
+      edit.addPictures([photo, photo]);
+      expect(state(7).pictures, hasLength(3));
+      expect(pictures.files, isEmpty);
 
       final recipe = await edit.save();
 
       expect(recipes.saves.single.id, 7);
-      expect(recipes.imageChanges.single, (id: 7, image: photo));
-      expect(recipe!.image, FakeRecipeRepository.imageUrl(7, 1));
-      expect(state(7).savedImage, recipe.image);
-      expect(state(7).newImage, isNull);
-      expect(state(7).imageFailure, isNull);
+      expect(recipes.imageChanges, isEmpty);
+      expect(pictures.files, hasLength(2));
+      expect(recipe!.image, saved);
+      expect(state(7).isDirty, isFalse);
     });
 
-    test('a new recipe gets its image right after it is created', () async {
+    test('a new recipe gets its pictures right after it is created', () async {
       final edit = await editor(null);
       edit
         ..edit((d) => d.copyWith(name: 'Brot', servings: 1))
-        ..setImage(photo);
+        ..addPictures([photo, photo]);
 
       final recipe = await edit.save();
 
       expect(recipes.saves.single.id, isNull);
-      expect(recipes.imageChanges.single.id, recipe!.id);
+      expect(recipes.imageChanges.single, (id: recipe!.id, image: photo));
+      expect(pictures.further[recipe.id], hasLength(1));
       expect(recipe.image, isNotNull);
     });
 
-    test('a photo chosen after removing the saved one replaces it', () async {
+    test('moves, removes and brings back', () async {
+      pictures
+        ..put(7)
+        ..put(7);
       final edit = await editor(7);
-      edit
-        ..removeImage()
-        ..setImage(photo);
+      final [a, b, c] = ids();
 
-      await edit.save();
-
-      expect(recipes.imageChanges.single, (id: 7, image: photo));
+      edit.movePicture(c, 0);
+      expect(ids(), [c, a, b]);
+      expect(state(7).isDirty, isTrue);
+      edit.movePicture(c, 3);
+      expect(ids(), [c, a, b]);
+      final undo = edit.removePicture(a);
+      expect(ids(), [c, b]);
+      undo();
+      undo();
+      expect(ids(), [c, a, b]);
+      edit.movePicture(c, 2);
+      expect(state(7).isDirty, isFalse);
     });
 
-    test('removing the saved image removes it on save', () async {
+    test('removing all removes the saved image on save', () async {
       final edit = await editor(7);
-      edit.removeImage();
-      expect(state(7).hasImage, isFalse);
-      expect(state(7).removeImage, isTrue);
+      edit.removePicture(ids().single);
 
       final recipe = await edit.save();
 
@@ -544,28 +569,22 @@ void main() {
       expect(recipe!.image, isNull);
     });
 
-    test(
-      'Entfernen after choosing an image goes back to the saved one',
-      () async {
-        final edit = await editor(7);
-        edit
-          ..setImage(photo)
-          ..removeImage();
-        expect(state(7).newImage, isNull);
-        expect(state(7).removeImage, isFalse);
-        expect(state(7).hasImage, isTrue);
+    test('cropping starts from the whole photo every time', () async {
+      final edit = await editor(7);
+      final whole = await edit.wholePhoto(state(7).pictures.single);
+      expect(whole.fileName, 'a_7.jpg');
+      edit.cutPicture(ids().single, photo, whole: whole);
+      expect(state(7).pictures.single.upload, photo);
+      expect(await edit.wholePhoto(state(7).pictures.single), whole);
 
-        // A second time removes the saved one.
-        edit.removeImage();
-        expect(state(7).hasImage, isFalse);
-        // Choosing a photo and dropping it again keeps that removal.
-        edit.setImage(photo);
-        expect(state(7).hasImage, isTrue);
-        edit.removeImage();
-        expect(state(7).removeImage, isTrue);
-        expect(state(7).hasImage, isFalse);
-      },
-    );
+      await edit.save();
+      final kept = state(7).pictures.single.keptOriginal!;
+      expect(pictures.files[kept.fileId], whole);
+      final again = await edit.wholePhoto(state(7).pictures.single);
+      expect(pictures.calls.last, 'download ${kept.url}');
+      edit.cutPicture(ids().single, photo, whole: again);
+      expect(state(7).pictures.single.keptOriginal, kept);
+    });
 
     test('without changes no image request is made', () async {
       final edit = await editor(7);
@@ -573,61 +592,102 @@ void main() {
       await edit.save();
 
       expect(recipes.imageChanges, isEmpty);
+      expect(pictures.calls, ['pictures 7']);
     });
 
-    test('a failed upload keeps the saved recipe and says so', () async {
+    test('a failed picture stays to try again; the recipe is saved', () async {
       final edit = await editor(7);
       edit
         ..edit((d) => d.copyWith(name: 'Ofengemüse'))
-        ..setImage(photo);
-      recipes.imageFailure = const ServerFailure(statusCode: 413);
+        ..addPictures([photo]);
+      pictures.failures['add'] = const ServerFailure(statusCode: 413);
 
-      final recipe = await edit.save();
+      expect(await edit.save(), isNull);
 
-      expect(recipe!.name, 'Ofengemüse');
-      expect(recipe.image, saved);
       expect(recipes.recipes[7]!.name, 'Ofengemüse');
       expect(state(7).saving, isFalse);
       expect(state(7).failure, isNull);
+      expect(state(7).picturesIncomplete, isTrue);
+      expect(state(7).recipeName, 'Ofengemüse');
       expect(
-        state(7).imageFailure,
+        state(7).pictures.last.failure,
         isA<ServerFailure>().having((f) => f.statusCode, 'status', 413),
       );
-      // Dropped: saving again would save the recipe again, not just the
-      // photo.
-      expect(state(7).newImage, isNull);
+      await edit.flushDraft();
+      expect(drafts.drafts[7]!.pictures, hasLength(2));
 
-      // The next save that works says nothing about the photo.
+      pictures.failures.clear();
+      expect(await edit.save(), isNotNull);
+      expect(state(7).isDirty, isFalse);
+      expect(state(7).picturesIncomplete, isFalse);
+      expect(drafts.drafts, isEmpty);
+    });
+
+    test('trying again does not create a new recipe twice', () async {
+      final edit = await editor(null);
+      edit
+        ..edit((d) => d.copyWith(name: 'Brot', servings: 1))
+        ..addPictures([photo]);
+      recipes.imageFailure = const ServerFailure(statusCode: 500);
+      expect(await edit.save(), isNull);
+      final id = state(null).recipeId!;
+      await edit.flushDraft();
+      expect(drafts.drafts.keys, [id]);
+
       recipes.imageFailure = null;
-      await edit.save();
-      expect(state(7).imageFailure, isNull);
+      final recipe = await edit.save();
+
+      expect(recipe!.id, id);
+      expect(recipes.saves.map((s) => s.id), [null, id]);
+      expect(drafts.drafts, isEmpty);
     });
 
     test('a failed recipe save uploads nothing', () async {
       final edit = await editor(7);
-      edit.setImage(photo);
+      edit.addPictures([photo]);
       recipes.failure = const OfflineFailure();
 
       expect(await edit.save(), isNull);
 
-      expect(recipes.imageChanges, isEmpty);
+      expect(pictures.files, isEmpty);
       expect(state(7).failure, isA<OfflineFailure>());
-      expect(state(7).newImage, photo);
+      expect(state(7).pictures, hasLength(2));
     });
 
-    test('the image cannot change while saving', () async {
+    test('pictures cannot change while saving', () async {
       final gate = Completer<void>();
       container = containerWith(_SlowRepository(recipes, gate.future));
       final edit = await editor(7);
 
       final save = edit.save();
       edit
-        ..setImage(photo)
-        ..removeImage();
-      expect(state(7).newImage, isNull);
-      expect(state(7).removeImage, isFalse);
+        ..addPictures([photo])
+        ..removePicture(ids().single);
+      expect(state(7).pictures.single.stored, isNotNull);
       gate.complete();
       await save;
+    });
+
+    test('deleting the recipe deletes its files', () async {
+      final edit = await editor(7);
+      expect(await edit.deleteRecipe(), isNull);
+      expect(pictures.deletedRecipes, [7]);
+    });
+
+    test('a restored draft leaves out what is gone on the server', () async {
+      final gone = pictures.put(7);
+      final edit = await editor(7);
+      edit.addPictures([photo]);
+      await edit.flushDraft();
+      container.dispose();
+      await pictures.deleteFiles([gone.fileId!]);
+
+      container = containerWith(recipes);
+      final again = await editor(7);
+      again.restoreDraft();
+      expect(state(7).pictures, hasLength(2));
+      expect(state(7).pictures.first.stored!.url, saved);
+      expect(state(7).pictures.last.upload, photo);
     });
   });
 
@@ -671,11 +731,11 @@ void main() {
       container = containerWith(recipes);
       final edit = await editor(7);
 
-      edit.setImage(photo);
+      edit.addPictures([photo]);
       expect(state(7).isDirty, isTrue);
-      edit.removeImage();
+      edit.removePicture(state(7).pictures.last.id);
       expect(state(7).isDirty, isFalse);
-      edit.removeImage();
+      edit.removePicture(state(7).pictures.last.id);
       expect(state(7).isDirty, isTrue);
     });
 
@@ -684,16 +744,16 @@ void main() {
 
       edit
         ..edit((d) => d.copyWith(name: 'Ofengemüse'))
-        ..setImage(photo);
+        ..addPictures([photo]);
       await edit.flushDraft();
       final stored = drafts.drafts[7]!;
       expect(stored.draft.name, 'Ofengemüse');
-      expect(stored.newImage, photo);
+      expect(stored.pictures!.single.upload, photo);
       expect(stored.savedAt, savedAt);
 
       edit
         ..edit((d) => d.copyWith(name: ofenkarotten.name))
-        ..removeImage();
+        ..removePicture(state(7).pictures.single.id);
       await edit.flushDraft();
       expect(drafts.drafts, isEmpty);
     });
@@ -739,7 +799,7 @@ void main() {
       drafts.drafts[7] = StoredDraft(
         draft: RecipeDraft.fromRecipe(ofenkarotten)
             .copyWith(name: 'Ofengemüse'),
-        newImage: photo,
+        pictures: [DraftPicture(id: 'a', upload: photo)],
         savedAt: savedAt,
       );
       final edit = await editor(7);
@@ -754,7 +814,7 @@ void main() {
       edit.restoreDraft();
       expect(state(7).offeredDraft, isNull);
       expect(state(7).draft.name, 'Ofengemüse');
-      expect(state(7).newImage, photo);
+      expect(state(7).pictures.single.upload, photo);
       expect(state(7).isDirty, isTrue);
     });
 
@@ -831,15 +891,15 @@ void main() {
     test('a photo is written once, not with every change', () async {
       final edit = await editor(7);
 
-      edit.setImage(photo);
+      edit.addPictures([photo]);
       await edit.flushDraft();
       edit.edit((d) => d.copyWith(name: 'Ofengemüse'));
       await edit.flushDraft();
       edit.edit((d) => d.copyWith(name: 'Ofengemüse 2'));
       await edit.flushDraft();
 
-      expect(drafts.imageWrites, 1);
-      expect(drafts.drafts[7]!.newImage, photo);
+      expect(drafts.pictureWrites, 1);
+      expect(drafts.drafts[7]!.pictures!.single.upload, photo);
       expect(drafts.drafts[7]!.draft.name, 'Ofengemüse 2');
     });
 
@@ -877,6 +937,7 @@ void main() {
       container = ProviderContainer(
         overrides: [
           recipeRepositoryProvider.overrideWithValue(recipes),
+          recipePictureRepositoryProvider.overrideWithValue(pictures),
           connectivityServiceProvider.overrideWithValue(connectivity),
           draftStoreProvider.overrideWithValue(_BrokenDraftStore()),
           clockProvider.overrideWithValue(() => savedAt),
@@ -902,7 +963,7 @@ class _BrokenDraftStore implements DraftStore {
   Future<void> save(
     int? recipeId,
     StoredDraft draft, {
-    bool imageChanged = true,
+    bool picturesChanged = true,
   }) => Future.error(StateError('db'));
 
   @override

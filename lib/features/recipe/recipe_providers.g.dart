@@ -104,3 +104,94 @@ final class RecipeFamily extends $Family
   @override
   String toString() => r'recipeProvider';
 }
+
+/// The pictures of the recipe [id], the title picture first. Only that one
+/// offline, for Tandoor's guests, and if the others can't be loaded.
+
+@ProviderFor(recipePictures)
+final recipePicturesProvider = RecipePicturesFamily._();
+
+/// The pictures of the recipe [id], the title picture first. Only that one
+/// offline, for Tandoor's guests, and if the others can't be loaded.
+
+final class RecipePicturesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<RecipePicture>>,
+          List<RecipePicture>,
+          FutureOr<List<RecipePicture>>
+        >
+    with
+        $FutureModifier<List<RecipePicture>>,
+        $FutureProvider<List<RecipePicture>> {
+  /// The pictures of the recipe [id], the title picture first. Only that one
+  /// offline, for Tandoor's guests, and if the others can't be loaded.
+  RecipePicturesProvider._({
+    required RecipePicturesFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'recipePicturesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$recipePicturesHash();
+
+  @override
+  String toString() {
+    return r'recipePicturesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<RecipePicture>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<RecipePicture>> create(Ref ref) {
+    final argument = this.argument as int;
+    return recipePictures(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RecipePicturesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$recipePicturesHash() => r'f6778d962e1315dcafa58d736b9352603605c918';
+
+/// The pictures of the recipe [id], the title picture first. Only that one
+/// offline, for Tandoor's guests, and if the others can't be loaded.
+
+final class RecipePicturesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<RecipePicture>>, int> {
+  RecipePicturesFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'recipePicturesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The pictures of the recipe [id], the title picture first. Only that one
+  /// offline, for Tandoor's guests, and if the others can't be loaded.
+
+  RecipePicturesProvider call(int id) =>
+      RecipePicturesProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'recipePicturesProvider';
+}

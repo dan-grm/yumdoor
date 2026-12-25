@@ -37,11 +37,6 @@ class PlatformImagePickerService implements ImagePickerService {
   Timer? _hoverCheck;
   // Every pick not yet answered.
   final _pending = <_PendingPick>[];
-  // Picks and drops are numbered as they start. Files are read
-  // asynchronously, so a large one can finish after a newer, smaller one; it
-  // is dropped then, so the newest image wins.
-  int _started = 0;
-  int _delivered = 0;
 
   @override
   late final bool canUseCamera = web.window
@@ -57,26 +52,40 @@ class PlatformImagePickerService implements ImagePickerService {
   Stream<ImageDropEvent> get drops => _drops.stream;
 
   @override
-  Future<ImagePickResult?> pickFromCamera({void Function()? onReading}) =>
-      _pick(camera: true, onReading: onReading);
+  Future<ImagePickResult?> pickFromCamera({void Function()? onReading}) async {
+    final results = await _pick(
+      camera: true,
+      onReading: (_) => onReading?.call(),
+    );
+    return results.firstOrNull;
+  }
 
   @override
-  Future<ImagePickResult?> pickFile({void Function()? onReading}) =>
-      _pick(camera: false, onReading: onReading);
+  Future<ImagePickResult?> pickFile({void Function()? onReading}) async {
+    final results = await _pick(onReading: (_) => onReading?.call());
+    return results.firstOrNull;
+  }
 
-  Future<ImagePickResult?> _pick({
-    required bool camera,
-    void Function()? onReading,
+  @override
+  Future<List<ImagePickResult>> pickFiles({
+    void Function(int count)? onReading,
+  }) => _pick(multiple: true, onReading: onReading);
+
+  Future<List<ImagePickResult>> _pick({
+    bool camera = false,
+    bool multiple = false,
+    void Function(int count)? onReading,
   }) {
     // A pick still open without a choice was abandoned (or cancelled where the
     // `cancel` event is missing); one whose file is being read completes.
     for (final pending in [..._pending]) {
-      if (!pending.chosen) pending.finish(null);
+      if (!pending.chosen) pending.finish(const []);
     }
 
     final input = (web.document.createElement('input') as web.HTMLInputElement)
       ..type = 'file'
       ..accept = acceptedImageTypes.join(',')
+      ..multiple = multiple
       ..setAttribute(inputMarker, '');
     // The rear camera; desktop browsers ignore it and show a file picker.
     if (camera) input.setAttribute('capture', 'environment');
@@ -85,26 +94,22 @@ class PlatformImagePickerService implements ImagePickerService {
     web.document.body!.append(input);
 
     final pending = _PendingPick(input);
-    final number = ++_started;
     _pending.add(pending);
     pending.subscriptions.addAll([
       web.EventStreamProviders.changeEvent.forTarget(input).listen((_) async {
-        final file = input.files?.item(0);
-        if (file == null) {
-          pending.finish(null);
-          return;
+        final files = _files(input.files);
+        if (files.isNotEmpty) {
+          pending.chosen = true;
+          onReading?.call(files.length);
         }
-        pending.chosen = true;
-        onReading?.call();
-        final result = await _read(file);
-        pending.finish(_isCurrent(number, result) ? result : null);
+        pending.finish(await _readAll(files));
       }),
       // Not fired before Chrome 113 and Safari 16.4; there the next pick
       // ends a cancelled one. Guessing a cancel from the window regaining
       // focus would lose files whose `change` comes late.
       web.EventStreamProviders.cancelEvent
           .forTarget(input)
-          .listen((_) => pending.finish(null)),
+          .listen((_) => pending.finish(const [])),
     ]);
     input.click();
     return pending.completer.future.whenComplete(
@@ -139,39 +144,37 @@ class PlatformImagePickerService implements ImagePickerService {
         // Keeps the browser from opening the file in place of the app.
         event.preventDefault();
         _endHover();
-        final number = ++_started;
-        final files = (event as web.DragEvent).dataTransfer?.files;
-        final file = files == null ? null : _firstImage(files);
+        final files = _images(
+          _files((event as web.DragEvent).dataTransfer?.files),
+        );
+        _drops.add(ImageDropReading(files.isEmpty ? 1 : files.length));
         // A folder, or an image dragged from another tab that the browser
         // offers without a file.
-        if (file != null) _drops.add(const ImageDropReading());
-        final result = file == null
-            ? const RejectedImage(name: '', reason: ImageRejection.unreadable)
-            : await _read(file);
-        if (generation == _dropGeneration && _isCurrent(number, result)) {
-          _drops.add(ImageDropped(result));
-        }
+        final results = files.isEmpty
+            ? const [RejectedImage(name: '', reason: ImageRejection.unreadable)]
+            : await _readAll(files);
+        if (generation == _dropGeneration) _drops.add(ImageDropped(results));
       }),
     ]);
   }
 
-  /// Whether the [result] of pick or drop [number] still counts: no newer
-  /// image was delivered meanwhile. A rejection doesn't replace an image.
-  bool _isCurrent(int number, ImagePickResult result) {
-    if (number < _delivered) return false;
-    if (result is PickedImage) _delivered = number;
-    return true;
+  static List<web.File> _files(web.FileList? files) => [
+    if (files != null)
+      for (var i = 0; i < files.length; i++) files.item(i)!,
+  ];
+
+  /// The files of any image type, else the first file (to be rejected with a
+  /// reason). The browser's type comes from the name; the content is checked
+  /// after reading.
+  static List<web.File> _images(List<web.File> files) {
+    final images = files.where((f) => f.type.startsWith('image/')).toList();
+    return images.isEmpty ? files.take(1).toList() : images;
   }
 
-  /// The first file of an accepted type, else of any image type, else the
-  /// first file (to be rejected with a reason). The browser's type comes from
-  /// the name; the content is checked after reading.
-  static web.File? _firstImage(web.FileList files) {
-    final all = [for (var i = 0; i < files.length; i++) files.item(i)!];
-    return all.where((f) => acceptedImageTypes.contains(f.type)).firstOrNull ??
-        all.where((f) => f.type.startsWith('image/')).firstOrNull ??
-        all.firstOrNull;
-  }
+  /// One after the other: each photo takes a lot of memory meanwhile.
+  static Future<List<ImagePickResult>> _readAll(List<web.File> files) async => [
+    for (final file in files) await _read(file),
+  ];
 
   void _hover() {
     _sinceDragOver
@@ -254,7 +257,7 @@ class PlatformImagePickerService implements ImagePickerService {
   @override
   void dispose() {
     for (final pending in [..._pending]) {
-      pending.finish(null);
+      pending.finish(const []);
     }
     _stopListeningForDrops();
     unawaited(_drops.close());
@@ -265,18 +268,18 @@ class _PendingPick {
   _PendingPick(this.input);
 
   final web.HTMLInputElement input;
-  final completer = Completer<ImagePickResult?>();
+  final completer = Completer<List<ImagePickResult>>();
   final subscriptions = <StreamSubscription<web.Event>>[];
 
   /// The user chose a file, which is being read.
   bool chosen = false;
 
-  void finish(ImagePickResult? result) {
+  void finish(List<ImagePickResult> results) {
     if (completer.isCompleted) return;
     for (final subscription in subscriptions) {
       unawaited(subscription.cancel());
     }
     input.remove();
-    completer.complete(result);
+    completer.complete(results);
   }
 }

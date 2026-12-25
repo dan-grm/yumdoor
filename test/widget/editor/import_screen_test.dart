@@ -267,7 +267,11 @@ void main() {
       expect(pages.urls, [Uri.parse(address)]);
       expect(find.byType(EditorScreen), findsOneWidget);
       expect(find.text('Maronensuppe'), findsOneWidget);
-      expect(find.textContaining('Foto der Seite'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Bild 1 von 1, .*beim Speichern')),
+        findsOneWidget,
+      );
+      expect(find.text('a.jpg'), findsOneWidget);
       // Onion and salt are new.
       expect(find.text('2 Angaben bitte prüfen'), findsOneWidget);
       await tap(tester, 'Zutaten');
@@ -294,12 +298,33 @@ void main() {
       expect(find.textContaining('recipe '), findsOneWidget);
     });
 
+    testWidgets('a photo that cannot be loaded does not stop the import', (
+      tester,
+    ) async {
+      recipes.importFailure = const ServerFailure();
+      await openUrl(tester);
+      await start(tester, address);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Speichern');
+
+      expect(recipes.saves, hasLength(1));
+      expect(find.textContaining('Rezept gespeichert, aber'), findsOneWidget);
+      await tap(tester, 'a.jpg');
+      await tap(tester, 'Bild entfernen');
+      await tap(tester, 'Speichern');
+      expect(recipes.saves, hasLength(2));
+      expect(find.textContaining('recipe '), findsOneWidget);
+    });
+
     testWidgets('the photo can be left out', (tester) async {
       await openUrl(tester);
       await start(tester, address);
       await tester.pumpAndSettle();
-      await tap(tester, 'Entfernen');
-      expect(find.textContaining('Foto der Seite'), findsNothing);
+      await tap(tester, 'a.jpg');
+      // Only the server may load it.
+      expect(find.text('Zuschneiden'), findsNothing);
+      await tap(tester, 'Bild entfernen');
+      expect(find.text('a.jpg'), findsNothing);
       await tap(tester, 'Speichern');
       expect(recipes.saves, hasLength(1));
       expect(recipes.importedImages, isEmpty);

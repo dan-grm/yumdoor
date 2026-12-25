@@ -851,6 +851,31 @@ picture. So Yumdoor stores a file called `yumdoor-avatar` (512 × 512); its user
 wins (`TandoorUserPictureRepository`). A new one is uploaded before the old ones are deleted, so a failure keeps the
 old picture. Guests have no pictures and see initials.
 
+## Recipe pictures
+
+A recipe has **one** image in Tandoor ([Recipe images](#recipe-images)). It is Yumdoor's title picture. Further
+pictures are [user files](#user-files), found by their name (`TandoorRecipePictureRepository`):
+
+| File name | What it is |
+|---|---|
+| `yumdoor-recipe-<recipe>-<key>-<position>` | A further picture; `key` is 8 random hex digits, `position` its place |
+| `yumdoor-recipe-<recipe>-<key>-original` | The whole photo of that picture, if it was cropped |
+| `yumdoor-recipe-<recipe>-title-<file>` | The whole photo of the title picture with that file name |
+
+- `?query=yumdoor-recipe-<recipe>-` finds them all in one request. Reordering only renames files.
+- Tandoor gives the title picture a new file name with every upload, so an original whose title was replaced in
+  Tandoor itself no longer matches. It is deleted the next time the pictures are saved, as are other leftovers.
+- The rights of user files apply: guests see only the title picture, and every regular member can change or delete
+  the pictures. Tandoor's own app shows only the title picture with the recipe. Deleting a recipe there leaves its
+  files behind; deleting it in Yumdoor deletes them.
+- **Pictures from another site** can only be loaded by the server, and only as the recipe's image
+  (`image_url`), so `RecipePictureSaver` loads each that way, moves it to the file area and sets the title picture
+  last. The old title picture is downloaded first, because a failed `image_url` leaves the recipe without one.
+- **Uploads that failed** before: photos straight from a phone are several MB, more than nginx's default limit of
+  1 MB (413, or a cut connection), and HEIC is refused by Tandoor. Both are avoided by shrinking and converting
+  photos in the browser first. A title photo over 500 KB is made smaller by Tandoor, so the photo is kept as an
+  original as well.
+
 ## Other useful endpoints
 
 `/api/user/` (space members, `display_name`), `/api/user-preference/{user_id}/`, `/api/space/current/`,

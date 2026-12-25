@@ -12,6 +12,7 @@ import 'package:yumdoor/features/search/search_screen.dart';
 import '../fakes/fake_connectivity_service.dart';
 import '../fakes/fake_food_keyword_repositories.dart';
 import '../fakes/fake_offline_cache.dart';
+import '../fakes/fake_recipe_picture_repository.dart';
 import '../fakes/fake_recipe_repository.dart';
 import '../fixtures/recipes.dart';
 import 'harness.dart';
@@ -41,6 +42,9 @@ void main() {
       connectivityServiceProvider.overrideWithValue(connectivity),
       offlineCacheProvider.overrideWithValue(offlineCache),
       recipeRepositoryProvider.overrideWithValue(recipes),
+      recipePictureRepositoryProvider.overrideWithValue(
+        FakeRecipePictureRepository(),
+      ),
       foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
       keywordRepositoryProvider.overrideWithValue(FakeKeywordRepository()),
     ],

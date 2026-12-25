@@ -13,6 +13,7 @@ import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_cook_log_repository.dart';
+import '../../fakes/fake_recipe_picture_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../../fixtures/recipes.dart';
 import '../fonts.dart';
@@ -45,6 +46,9 @@ void main() {
       theme: theme,
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
+        recipePictureRepositoryProvider.overrideWithValue(
+          FakeRecipePictureRepository(),
+        ),
         cookLogRepositoryProvider.overrideWithValue(cookLogs),
         userRepositoryProvider.overrideWithValue(FakeUserRepository()),
         connectivityServiceProvider.overrideWithValue(connectivity),
@@ -326,6 +330,9 @@ void main() {
       location: '/recipe/7/cooked?servings=4',
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
+        recipePictureRepositoryProvider.overrideWithValue(
+          FakeRecipePictureRepository(),
+        ),
         cookLogRepositoryProvider.overrideWithValue(cookLogs),
       ],
       routes: [

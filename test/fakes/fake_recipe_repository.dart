@@ -175,8 +175,17 @@ class FakeRecipeRepository implements RecipeRepository {
       Uri.parse('https://example.com/media/recipes/${upload}_$id.jpg');
 
   @override
-  Future<Uri> uploadImage(int id, ImageUpload image) async =>
-      (await _changeImage(id, image))!;
+  Future<Uri> uploadImage(
+    int id,
+    ImageUpload image, {
+    void Function(double progress)? onProgress,
+  }) async {
+    onProgress?.call(0.5);
+    return (await _changeImage(id, image))!;
+  }
+
+  /// Makes [importImage] throw it.
+  Failure? importFailure;
 
   /// The images [importImage] was called with, by recipe.
   final importedImages = <int, Uri>{};
@@ -186,7 +195,14 @@ class FakeRecipeRepository implements RecipeRepository {
     importedImages[id] = url;
     if (failure ?? imageFailure case final failure?) throw failure;
     final recipe = recipes[id] ?? (throw const NotFoundFailure());
-    final image = imageUrl(id, 0);
+    if (importFailure case final failure?) {
+      // As Tandoor: the photo it had is gone then.
+      recipes[id] = recipe.copyWith(image: null);
+      throw failure;
+    }
+    final image = Uri.parse(
+      'https://example.com/images/$id-import-${url.pathSegments.last}',
+    );
     recipes[id] = recipe.copyWith(image: image);
     return image;
   }

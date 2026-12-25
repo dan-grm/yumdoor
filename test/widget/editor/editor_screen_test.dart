@@ -14,6 +14,7 @@ import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
+import 'package:yumdoor/domain/models/recipe_picture.dart';
 import 'package:yumdoor/domain/models/stored_draft.dart';
 import 'package:yumdoor/features/editor/editor_controller.dart';
 import 'package:yumdoor/features/editor/editor_field.dart';
@@ -28,7 +29,9 @@ import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_draft_store.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_image_picker_service.dart';
+import '../../fakes/fake_image_processor.dart';
 import '../../fakes/fake_offline_cache.dart';
+import '../../fakes/fake_recipe_picture_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../../fakes/fake_unload_guard.dart';
 import '../../fakes/in_memory_token_store.dart';
@@ -45,6 +48,8 @@ void main() {
   late FakeDraftStore drafts;
   late FakeUnloadGuard unloadGuard;
   late FakeImagePickerService picker;
+  late FakeRecipePictureRepository pictures;
+  late FakeImageProcessor processor;
 
   setUpAll(loadBundledFonts);
 
@@ -59,6 +64,8 @@ void main() {
     drafts = FakeDraftStore();
     unloadGuard = FakeUnloadGuard();
     picker = FakeImagePickerService();
+    pictures = FakeRecipePictureRepository();
+    processor = FakeImageProcessor();
   });
 
   /// [location] pushed over [below], like the app does.
@@ -81,6 +88,8 @@ void main() {
         draftStoreProvider.overrideWithValue(drafts),
         unloadGuardProvider.overrideWithValue(unloadGuard),
         imagePickerServiceProvider.overrideWithValue(picker),
+        recipePictureRepositoryProvider.overrideWithValue(pictures),
+        imageProcessorProvider.overrideWithValue(processor),
         offlineCacheProvider.overrideWithValue(FakeOfflineCache()),
         // Nobody logged in, unless a test logs in.
         tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
@@ -337,7 +346,7 @@ void main() {
         'Offline kannst du nichts ändern. Sobald du wieder verbunden bist, '
         'geht es weiter.',
       ),
-      // "Speichern", the photo buttons and "Rezept löschen".
+      // "Speichern", the pictures and "Rezept löschen".
       findsNWidgets(3),
     );
     await tester.enterText(field('Name'), 'Ofengemüse');
@@ -545,39 +554,39 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
   });
 
-  group('image', () {
+  group('pictures', () {
     final photo = testPng();
     final saved = Uri.parse('https://example.com/media/recipes/a_7.jpg');
-
-    TextButton button(WidgetTester tester, String label) =>
-        tester.widget<TextButton>(
-          find.ancestor(
-            of: find.text(label),
-            matching: find.byType(TextButton),
-          ),
-        );
-
+    final add = find.byTooltip('Bild hinzufügen');
     final preview = find.byWidgetPredicate(
       (w) => w is Image && w.image is ResizeImage,
     );
+    const pending = 'Änderungen an den Bildern gelten erst nach dem Speichern.';
 
-    testWidgets('picks an image, previews it and uploads it on save', (
+    Finder picture(int number, int count) =>
+        find.bySemanticsLabel(RegExp('^Bild $number von $count'));
+
+    testWidgets('picks several, previews them and uploads them on save', (
       tester,
     ) async {
       await pumpEditor(tester);
-      expect(find.text('Foto'), findsOneWidget);
-      expect(find.text('Bild hierher ziehen'), findsOneWidget);
-      // No camera on this device.
-      expect(find.text('Foto aufnehmen'), findsNothing);
-      expect(find.text('Entfernen'), findsNothing);
+      expect(find.text('Bilder'), findsOneWidget);
+      expect(
+        find.text('Du kannst Bilder auch hierher ziehen.'),
+        findsOneWidget,
+      );
 
-      picker.nextPick = checkImage(name: 'karotten.PNG', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
+      picker.nextPicks = [
+        checkImage(name: 'karotten.PNG', bytes: photo),
+        checkImage(name: 'feta.png', bytes: photo),
+      ];
+      // No camera on this device: right to the files.
+      await tap(tester, add);
 
-      expect(picker.picks, ['file']);
-      expect(preview, findsOneWidget);
-      expect(find.text('Wird beim Speichern hochgeladen.'), findsOneWidget);
-      expect(find.text('Entfernen'), findsOneWidget);
+      expect(picker.picks, ['files']);
+      expect(preview, findsNWidgets(2));
+      expect(find.text('Titelbild'), findsOneWidget);
+      expect(find.text(pending), findsOneWidget);
       // Nothing is sent before saving.
       expect(recipes.imageChanges, isEmpty);
 
@@ -587,7 +596,7 @@ void main() {
       expect(upload.id, 7);
       expect(upload.image!.bytes, photo);
       expect(upload.image!.fileName, 'karotten.png');
-      expect(upload.image!.mimeType, 'image/png');
+      expect(pictures.files.values.single.fileName, 'feta.png');
       expect(recipes.saves.single.id, 7);
       expect(find.byType(RecipeScreen), findsOneWidget);
       expect(find.text('Rezept gespeichert'), findsOneWidget);
@@ -596,11 +605,11 @@ void main() {
     testWidgets('a cancelled pick changes nothing', (tester) async {
       await pumpEditor(tester);
 
-      await tap(tester, find.text('Bild auswählen'));
+      await tap(tester, add);
 
-      expect(picker.picks, ['file']);
+      expect(picker.picks, ['files']);
       expect(preview, findsNothing);
-      expect(find.text('Bild hierher ziehen'), findsOneWidget);
+      expect(find.text(pending), findsNothing);
     });
 
     testWidgets('takes a photo where there is a camera', (tester) async {
@@ -609,16 +618,18 @@ void main() {
         ..supportsDrop = false
         ..nextPick = checkImage(name: 'image.jpg', bytes: photo);
       await pumpEditor(tester);
-      expect(find.text('Noch kein Foto'), findsOneWidget);
+      expect(find.text('Du kannst Bilder auch hierher ziehen.'), findsNothing);
       expect(picker.isDropTarget, isFalse);
 
+      await tap(tester, add);
+      expect(find.text('Bilder auswählen'), findsOneWidget);
       await tap(tester, find.text('Foto aufnehmen'));
 
       expect(picker.picks, ['camera']);
       expect(preview, findsOneWidget);
     });
 
-    testWidgets('saving waits for a photo that is still being read', (
+    testWidgets('saving waits for photos that are still being read', (
       tester,
     ) async {
       await pumpEditor(tester);
@@ -626,12 +637,13 @@ void main() {
       picker
         ..readGate = read.future
         ..nextPick = checkImage(name: 'karotten.png', bytes: photo);
-      await tester.tap(find.text('Bild auswählen'));
+      await tester.ensureVisible(add);
+      await tester.tap(add);
       await tester.pump();
+      expect(find.bySemanticsLabel('Bild wird vorbereitet'), findsOneWidget);
       await tester.tap(find.text('Speichern'), warnIfMissed: false);
       await tester.pump();
-      expect(recipes.imageChanges, isEmpty);
-      expect(find.text('Speichern'), findsOneWidget);
+      expect(recipes.saves, isEmpty);
 
       read.complete();
       await tester.pumpAndSettle();
@@ -640,61 +652,116 @@ void main() {
       expect(recipes.imageChanges, hasLength(1));
     });
 
-    testWidgets('explains a file that cannot be used', (tester) async {
+    testWidgets('explains files that cannot be used, and takes the others', (
+      tester,
+    ) async {
       await pumpEditor(tester);
 
-      picker.nextPick = checkImage(
-        name: 'notiz.txt',
-        bytes: Uint8List.fromList('Notiz'.codeUnits),
-      );
-      await tap(tester, find.text('Bild auswählen'));
+      picker.nextPicks = [
+        checkImage(
+          name: 'notiz.txt',
+          bytes: Uint8List.fromList('Notiz'.codeUnits),
+        ),
+        checkImage(name: 'karotten.png', bytes: photo),
+        const RejectedImage(
+          name: 'riesig.jpg',
+          reason: ImageRejection.tooLarge,
+        ),
+      ];
+      await tap(tester, add);
       expect(
         find.text('Das ist kein Bild. Es gehen JPEG, PNG, WebP und GIF.'),
         findsOneWidget,
       );
-      expect(preview, findsNothing);
-
-      picker.nextPick = const RejectedImage(
-        name: 'riesig.jpg',
-        reason: ImageRejection.tooLarge,
-      );
-      await tap(tester, find.text('Bild auswählen'));
       expect(find.text('Das Bild ist größer als 50 MB.'), findsOneWidget);
-
-      // A usable image clears the message.
-      picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
-      expect(find.text('Das Bild ist größer als 50 MB.'), findsNothing);
       expect(preview, findsOneWidget);
+
+      // The next choice clears the messages.
+      picker.nextPicks = [checkImage(name: 'karotten.png', bytes: photo)];
+      await tap(tester, add);
+      expect(find.text('Das Bild ist größer als 50 MB.'), findsNothing);
+      expect(preview, findsNWidgets(2));
     });
 
-    testWidgets('removes the saved image on save', (tester) async {
+    testWidgets('the menu reorders, removes and undoes', (tester) async {
+      recipes.recipes[7] = ofenkarotten.copyWith(image: saved);
+      final a = pictures.put(7);
+      final b = pictures.put(7);
+      await pumpEditor(tester);
+      expect(picture(1, 3), findsOneWidget);
+
+      await tap(tester, picture(1, 3));
+      expect(find.text('Als Titelbild verwenden'), findsNothing);
+      expect(find.text('Nach links'), findsNothing);
+      await tap(tester, find.text('Nach rechts'));
+      expect(find.text(pending), findsOneWidget);
+      await tap(tester, picture(3, 3));
+      expect(find.text('Nach rechts'), findsNothing);
+      await tap(tester, find.text('Als Titelbild verwenden'));
+      // b, a, title.
+      await tap(tester, picture(1, 3));
+      await tap(tester, find.text('Bild entfernen'));
+      expect(picture(1, 2), findsOneWidget);
+      await tap(tester, find.text('Rückgängig'));
+      expect(picture(1, 3), findsOneWidget);
+      await tap(tester, picture(2, 3));
+      await tap(tester, find.text('Bild entfernen'));
+      expect(pictures.deleted, isEmpty);
+
+      await tap(tester, find.text('Speichern'));
+      expect(recipes.imageChanges, hasLength(1));
+      expect(pictures.deleted, unorderedEquals([a.fileId, b.fileId]));
+      expect(pictures.further[7], hasLength(1));
+    });
+
+    testWidgets('Abbrechen discards the changes', (tester) async {
       recipes.recipes[7] = ofenkarotten.copyWith(image: saved);
       await pumpEditor(tester);
-      expect(find.text('Bild hierher ziehen'), findsNothing);
+      await tap(tester, picture(1, 1));
+      await tap(tester, find.text('Bild entfernen'));
+      await tap(tester, find.text('Abbrechen'));
+      await tap(tester, find.text('Verwerfen'));
 
-      await tap(tester, find.text('Entfernen'));
-
-      expect(find.text('Entfernen'), findsNothing);
-      expect(
-        find.text('Das Foto wird beim Speichern entfernt.'),
-        findsOneWidget,
-      );
-      await tap(tester, find.text('Speichern'));
-      expect(recipes.imageChanges.single, (id: 7, image: null));
-      expect(recipes.recipes[7]!.image, isNull);
+      expect(recipes.imageChanges, isEmpty);
+      expect(recipes.recipes[7]!.image, saved);
     });
 
-    testWidgets('a dropped image lands in the Allgemein tab', (tester) async {
+    testWidgets('crops, and keeps the whole photo', (tester) async {
+      final part = testPng(width: 2, height: 1);
+      processor.result = (bytes: part, mimeType: 'image/png');
+      await pumpEditor(tester);
+      picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
+      await tap(tester, add);
+      await tap(tester, picture(1, 1));
+      await tester.tap(find.text('Zuschneiden'));
+      await tester.pump();
+      // The photo decodes outside the test's fake time.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Übernehmen'), findsOneWidget);
+      await tap(tester, find.text('Übernehmen'));
+      expect(find.text('Übernehmen'), findsNothing);
+
+      await tap(tester, find.text('Speichern'));
+      expect(recipes.imageChanges.single.image!.bytes, part);
+      expect(pictures.files.values.single.bytes, photo);
+    });
+
+    testWidgets('dropped images land in the Allgemein tab', (tester) async {
       final router = await pumpEditor(tester);
       expect(picker.isDropTarget, isTrue);
 
       picker.hover(isOver: true);
       await tester.pump();
-      expect(find.text('Loslassen, um das Bild zu verwenden'), findsOneWidget);
+      expect(
+        find.text('Loslassen, um die Bilder hinzuzufügen'),
+        findsOneWidget,
+      );
       picker.hover(isOver: false);
       await tester.pump();
-      expect(find.text('Bild hierher ziehen'), findsOneWidget);
+      expect(find.text('Loslassen, um die Bilder hinzuzufügen'), findsNothing);
 
       // On another tab too, so the browser doesn't open the file instead.
       await tap(tester, find.text('Schritte'));
@@ -703,7 +770,6 @@ void main() {
 
       expect(find.text('Name'), findsOneWidget);
       expect(preview, findsOneWidget);
-      expect(find.text('Wird beim Speichern hochgeladen.'), findsOneWidget);
 
       router.pop();
       await tester.pumpAndSettle();
@@ -712,65 +778,49 @@ void main() {
       expect(picker.isDropTarget, isFalse);
     });
 
-    testWidgets('a failed upload keeps the saved recipe and says so', (
-      tester,
-    ) async {
-      await pumpEditor(tester);
-      recipes.imageFailure = const ServerFailure(statusCode: 500);
+    for (final (failure, message) in [
+      (
+        const ServerFailure(statusCode: 500),
+        'Der Server hat einen Fehler gemeldet.',
+      ),
+      (
+        const ServerFailure(statusCode: 413),
+        'Der Server nimmt so große Bilder nicht an.',
+      ),
+      (const UploadInterruptedFailure(), 'Die Verbindung brach beim'),
+    ]) {
+      testWidgets('a failed upload ($message) can be tried again', (
+        tester,
+      ) async {
+        await pumpEditor(tester);
+        recipes.imageFailure = failure;
 
-      await tester.enterText(field('Name'), 'Ofengemüse');
-      picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
-      await tap(tester, find.text('Speichern'));
+        await tester.enterText(field('Name'), 'Ofengemüse');
+        picker.nextPicks = [
+          checkImage(name: 'karotten.png', bytes: photo),
+          checkImage(name: 'feta.png', bytes: photo),
+        ];
+        await tap(tester, add);
+        await tap(tester, find.text('Speichern'));
 
-      expect(recipes.saves.single.draft.name, 'Ofengemüse');
-      expect(recipes.imageChanges, hasLength(1));
-      expect(find.byType(RecipeScreen), findsOneWidget);
-      expect(find.text('Ofengemüse'), findsOneWidget);
-      expect(
-        find.text(
-          'Rezept gespeichert, das Foto aber nicht. '
-          'Der Server hat einen Fehler gemeldet.',
-        ),
-        findsOneWidget,
-      );
-    });
+        expect(recipes.saves.single.draft.name, 'Ofengemüse');
+        expect(find.byType(EditorScreen), findsOneWidget);
+        expect(
+          find.textContaining('Rezept gespeichert, aber nicht alle'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Bild 1: $message'), findsOneWidget);
+        // The other one arrived.
+        expect(pictures.files, hasLength(1));
 
-    testWidgets('a size the server refuses is explained', (tester) async {
-      await pumpEditor(tester);
-      recipes.imageFailure = const ServerFailure(statusCode: 413);
-
-      picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
-      await tap(tester, find.text('Speichern'));
-
-      expect(
-        find.text(
-          'Rezept gespeichert, das Foto aber nicht. '
-          'Der Server nimmt so große Bilder nicht an.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('an upload cut off after the save hints at the size', (
-      tester,
-    ) async {
-      await pumpEditor(tester);
-      recipes.imageFailure = const UploadInterruptedFailure();
-
-      picker.nextPick = checkImage(name: 'karotten.png', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
-      await tap(tester, find.text('Speichern'));
-
-      expect(
-        find.text(
-          'Rezept gespeichert, das Foto aber nicht. Die Verbindung brach beim '
-          'Hochladen ab. Vielleicht ist das Bild zu groß für den Server.',
-        ),
-        findsOneWidget,
-      );
-    });
+        recipes.imageFailure = null;
+        await tap(tester, picture(1, 2));
+        await tap(tester, find.text('Nochmal versuchen').last);
+        expect(find.byType(RecipeScreen), findsOneWidget);
+        expect(recipes.recipes[7]!.image, isNotNull);
+        expect(pictures.files, hasLength(1));
+      });
+    }
 
     testWidgets('a new recipe gets its photo right after it is created', (
       tester,
@@ -779,7 +829,7 @@ void main() {
 
       await tester.enterText(field('Name'), 'Linsensuppe');
       picker.nextPick = checkImage(name: 'suppe.png', bytes: photo);
-      await tap(tester, find.text('Bild auswählen'));
+      await tap(tester, add);
       await tap(tester, find.text('Speichern'));
 
       final id = recipes.recipes.values.last.id;
@@ -790,35 +840,25 @@ void main() {
       expect(find.text('Rezept gespeichert'), findsOneWidget);
     });
 
-    testWidgets('offline, the empty area does not invite dropping', (
-      tester,
-    ) async {
-      await pumpEditor(tester);
-      connectivity.isOnline = false;
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bild hierher ziehen'), findsNothing);
-      expect(find.text('Noch kein Foto'), findsOneWidget);
-    });
-
-    testWidgets('offline, the photo cannot be changed', (tester) async {
+    testWidgets('offline, the pictures cannot be changed', (tester) async {
       recipes.recipes[7] = ofenkarotten.copyWith(image: saved);
       await pumpEditor(tester);
       connectivity.isOnline = false;
       await tester.pumpAndSettle();
 
-      expect(button(tester, 'Bild auswählen').onPressed, isNull);
-      expect(button(tester, 'Entfernen').onPressed, isNull);
       picker.hover(isOver: true);
       await tester.pump();
-      expect(find.text('Loslassen, um das Bild zu verwenden'), findsNothing);
+      expect(find.text('Loslassen, um die Bilder hinzuzufügen'), findsNothing);
       picker.drop('karotten.png', photo);
       await tester.pumpAndSettle();
       expect(preview, findsNothing);
 
-      await tester.tap(find.text('Bild auswählen'));
+      await tester.tap(add, warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(picker.picks, isEmpty);
+      await tester.tap(picture(1, 1), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Bild entfernen'), findsNothing);
     });
   });
 
@@ -925,7 +965,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, find.text('Verwerfen'));
 
-      expect(find.text('Wird beim Speichern hochgeladen.'), findsNothing);
+      expect(preview, findsNothing);
       expect(unloadGuard.active, isFalse);
     });
 
@@ -949,7 +989,7 @@ void main() {
       await pumpEditor(tester);
 
       await tester.enterText(field('Name'), 'Ofengemüse');
-      await tap(tester, find.text('Bild auswählen'));
+      await tap(tester, find.byTooltip('Bild hinzufügen'));
       await tap(tester, find.text('Schritte'));
       await tap(tester, find.text('Schritt hinzufügen'));
       await tester.pump(RecipeEditor.draftDelay);
@@ -957,19 +997,25 @@ void main() {
       final stored = drafts.drafts[7]!;
       expect(stored.draft.name, 'Ofengemüse');
       expect(stored.draft.steps, hasLength(ofenkarotten.steps.length + 1));
-      expect(stored.newImage!.fileName, 'karotten.png');
-      expect(stored.newImage!.bytes, photo);
+      final upload = stored.pictures!.single.upload!;
+      expect(upload.fileName, 'karotten.png');
+      expect(upload.bytes, photo);
     });
 
     testWidgets('offers a stored draft and restores it', (tester) async {
       drafts.drafts[7] = StoredDraft(
         draft: RecipeDraft.fromRecipe(ofenkarotten)
             .copyWith(name: 'Ofengemüse'),
-        newImage: ImageUpload(
-          bytes: photo,
-          fileName: 'karotten.png',
-          mimeType: 'image/png',
-        ),
+        pictures: [
+          DraftPicture(
+            id: 'a',
+            upload: ImageUpload(
+              bytes: photo,
+              fileName: 'karotten.png',
+              mimeType: 'image/png',
+            ),
+          ),
+        ],
         savedAt: savedAt,
       );
       await pumpEditor(tester);
@@ -1122,11 +1168,12 @@ void main() {
       testWidgets('a chosen image in $name', tags: goldenTags, (tester) async {
         final photo = testPng(width: 320, height: 180);
         picker
-          ..canUseCamera = true
+          ..supportsDrop = false
           ..nextPick = checkImage(name: 'karotten.jpg', bytes: photo);
+        pictures.put(7);
         await pumpEditor(tester, theme: theme);
         // Visible already; `tap` would scroll.
-        await tester.tap(find.text('Bild auswählen'));
+        await tester.tap(find.byTooltip('Bild hinzufügen'));
         await tester.pump();
         // Images decode outside the test's fake time.
         await tester.runAsync(

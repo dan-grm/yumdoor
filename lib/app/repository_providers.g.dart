@@ -702,6 +702,54 @@ final class UserRepositoryProvider
 
 String _$userRepositoryHash() => r'6ce7e0a54c2658b663434db9aaa512b7d0cebb79';
 
+@ProviderFor(recipePictureRepository)
+final recipePictureRepositoryProvider = RecipePictureRepositoryProvider._();
+
+final class RecipePictureRepositoryProvider
+    extends
+        $FunctionalProvider<
+          RecipePictureRepository,
+          RecipePictureRepository,
+          RecipePictureRepository
+        >
+    with $Provider<RecipePictureRepository> {
+  RecipePictureRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recipePictureRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recipePictureRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<RecipePictureRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RecipePictureRepository create(Ref ref) {
+    return recipePictureRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RecipePictureRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RecipePictureRepository>(value),
+    );
+  }
+}
+
+String _$recipePictureRepositoryHash() =>
+    r'efd32c6f4509fa83ceb3969e62373ca01dc26ee2';
+
 @ProviderFor(userPictureRepository)
 final userPictureRepositoryProvider = UserPictureRepositoryProvider._();
 

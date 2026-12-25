@@ -1007,8 +1007,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reviewNewUnit => 'Neue Einheit, wird beim Speichern angelegt';
 
   @override
-  String get editorImageImported =>
-      'Das Foto der Seite wird beim Speichern übernommen.';
+  String get editorImageImported => 'Wird beim Speichern geladen';
 
   @override
   String get importFieldLabel => 'JSON-LD';
@@ -1434,7 +1433,67 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get editorImage => 'Foto';
+  String get editorImage => 'Bilder';
+
+  @override
+  String get pictureTitle => 'Titelbild';
+
+  @override
+  String get pictureAdd => 'Bild hinzufügen';
+
+  @override
+  String get picturesPick => 'Bilder auswählen';
+
+  @override
+  String get pictureMakeTitle => 'Als Titelbild verwenden';
+
+  @override
+  String get pictureLeft => 'Nach links';
+
+  @override
+  String get pictureRight => 'Nach rechts';
+
+  @override
+  String get pictureRemove => 'Bild entfernen';
+
+  @override
+  String get pictureRemoved => 'Bild entfernt';
+
+  @override
+  String get pictureUndo => 'Rückgängig';
+
+  @override
+  String picturePosition(int number, int count) {
+    return 'Bild $number von $count';
+  }
+
+  @override
+  String pictureNotSaved(int number, String reason) {
+    return 'Bild $number: $reason';
+  }
+
+  @override
+  String get picturesPending =>
+      'Änderungen an den Bildern gelten erst nach dem Speichern.';
+
+  @override
+  String get pictureReading => 'Bild wird vorbereitet';
+
+  @override
+  String get picturesIncomplete =>
+      'Rezept gespeichert, aber nicht alle Änderungen an den Bildern.';
+
+  @override
+  String get pictureOpen => 'Bild vergrößern';
+
+  @override
+  String get pictureClose => 'Schließen';
+
+  @override
+  String get picturePrevious => 'Vorheriges Bild';
+
+  @override
+  String get pictureNext => 'Nächstes Bild';
 
   @override
   String get editorImageTakePhoto => 'Foto aufnehmen';
@@ -1443,22 +1502,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editorImagePick => 'Bild auswählen';
 
   @override
-  String get editorImageRemove => 'Entfernen';
+  String get editorImageDrop => 'Du kannst Bilder auch hierher ziehen.';
 
   @override
-  String get editorImageNone => 'Noch kein Foto';
-
-  @override
-  String get editorImageDrop => 'Bild hierher ziehen';
-
-  @override
-  String get editorImageDropRelease => 'Loslassen, um das Bild zu verwenden';
-
-  @override
-  String get editorImagePending => 'Wird beim Speichern hochgeladen.';
-
-  @override
-  String get editorImageRemoved => 'Das Foto wird beim Speichern entfernt.';
+  String get editorImageDropRelease => 'Loslassen, um die Bilder hinzuzufügen';
 
   @override
   String get editorImageNotAnImage =>
@@ -1471,11 +1518,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editorImageUnreadable => 'Die Datei ließ sich nicht lesen.';
-
-  @override
-  String editorImageNotSaved(String reason) {
-    return 'Rezept gespeichert, das Foto aber nicht. $reason';
-  }
 
   @override
   String get editorImageServerTooLarge =>

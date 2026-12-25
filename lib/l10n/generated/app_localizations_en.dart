@@ -999,8 +999,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewNewUnit => 'New unit, created when saving';
 
   @override
-  String get editorImageImported =>
-      'The photo from the page is added when you save.';
+  String get editorImageImported => 'Loaded when saving';
 
   @override
   String get importFieldLabel => 'JSON-LD';
@@ -1426,7 +1425,66 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get editorImage => 'Photo';
+  String get editorImage => 'Pictures';
+
+  @override
+  String get pictureTitle => 'Title picture';
+
+  @override
+  String get pictureAdd => 'Add picture';
+
+  @override
+  String get picturesPick => 'Choose pictures';
+
+  @override
+  String get pictureMakeTitle => 'Use as title picture';
+
+  @override
+  String get pictureLeft => 'Move left';
+
+  @override
+  String get pictureRight => 'Move right';
+
+  @override
+  String get pictureRemove => 'Remove picture';
+
+  @override
+  String get pictureRemoved => 'Picture removed';
+
+  @override
+  String get pictureUndo => 'Undo';
+
+  @override
+  String picturePosition(int number, int count) {
+    return 'Picture $number of $count';
+  }
+
+  @override
+  String pictureNotSaved(int number, String reason) {
+    return 'Picture $number: $reason';
+  }
+
+  @override
+  String get picturesPending => 'Changes to the pictures apply once you save.';
+
+  @override
+  String get pictureReading => 'Preparing picture';
+
+  @override
+  String get picturesIncomplete =>
+      'Recipe saved, but not all changes to its pictures.';
+
+  @override
+  String get pictureOpen => 'Enlarge picture';
+
+  @override
+  String get pictureClose => 'Close';
+
+  @override
+  String get picturePrevious => 'Previous picture';
+
+  @override
+  String get pictureNext => 'Next picture';
 
   @override
   String get editorImageTakePhoto => 'Take photo';
@@ -1435,22 +1493,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorImagePick => 'Choose image';
 
   @override
-  String get editorImageRemove => 'Remove';
+  String get editorImageDrop => 'You can also drag pictures here.';
 
   @override
-  String get editorImageNone => 'No photo yet';
-
-  @override
-  String get editorImageDrop => 'Drag an image here';
-
-  @override
-  String get editorImageDropRelease => 'Release to use the image';
-
-  @override
-  String get editorImagePending => 'Uploaded when you save.';
-
-  @override
-  String get editorImageRemoved => 'The photo is removed when you save.';
+  String get editorImageDropRelease => 'Drop to add the pictures';
 
   @override
   String get editorImageNotAnImage =>
@@ -1463,11 +1509,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorImageUnreadable => 'The file could not be read.';
-
-  @override
-  String editorImageNotSaved(String reason) {
-    return 'Recipe saved, but not its photo. $reason';
-  }
 
   @override
   String get editorImageServerTooLarge =>

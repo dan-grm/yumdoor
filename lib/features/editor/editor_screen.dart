@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +14,13 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/services/draft_review.dart';
 import '../../domain/models/image_upload.dart';
+import '../../domain/models/recipe_picture.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/image_picker/image_picker_service.dart';
+import '../../platform/image_processor/image_processor.dart';
 import '../../platform/unload_guard/unload_guard.dart';
+import '../common/crop_screen.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
 import '../common/loading_indicator.dart';
@@ -25,8 +29,8 @@ import '../common/up_scope.dart';
 import '../search/search_location.dart';
 import 'editor_controller.dart';
 import 'general_tab.dart';
-import 'image_area.dart';
 import 'ingredients_tab.dart';
+import 'pictures_area.dart';
 import 'steps_tab.dart';
 
 /// The tabs of the editor (mockup 09-rezept-bearbeiten).
@@ -37,9 +41,6 @@ String editLocation(int recipeId) => '/recipe/$recipeId/edit';
 
 /// Where the editor for a new recipe is.
 const newRecipeLocation = '/recipe/new';
-
-/// How long the snackbar saying the photo wasn't saved stays.
-const _imageFailureDuration = Duration(seconds: 8);
 
 /// `GoRoute.onExit` of the editor's routes: whether the editor may close.
 ///
@@ -133,12 +134,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// Whether an image file is being dragged over the window.
   var _dragging = false;
 
-  /// Why the last file chosen or dropped can't be used.
-  RejectedImage? _rejection;
+  /// The files last chosen or dropped that can't be used.
+  var _rejected = const <RejectedImage>[];
 
-  /// Whether a chosen photo is still being read and shrunk. Saving waits for
-  /// it, or the photo would be missing.
-  var _reading = false;
+  /// How many chosen photos are still being read and shrunk. Saving waits for
+  /// them, or they would be missing.
+  var _reading = 0;
+
+  /// Whether a photo is being loaded for cropping, or cut.
+  var _cropping = false;
+
+  bool get _busy => _reading > 0 || _cropping;
 
   late final UnloadGuard _unloadGuard = ref.read(unloadGuardProvider);
 
@@ -212,80 +218,136 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       ref.read(recipeEditorProvider(widget.recipeId).notifier);
 
   /// [_canChange] now, for event handlers.
-  bool get _canChangeImage =>
+  bool get _canChangePictures =>
       _canChange(
         ref.read(recipeEditorProvider(widget.recipeId)).value,
         offline: ref.read(isOfflineProvider),
       ) &&
       !_offering;
 
-  /// Whether the photo can be changed: loaded, online and not saving.
+  /// Whether the pictures can be changed: loaded, online and not saving.
   static bool _canChange(EditorState? state, {required bool offline}) =>
       state != null && !state.saving && !offline;
 
   void _onDrop(ImageDropEvent event) {
     switch (event) {
       case ImageDragHover(:final isOver):
-        setState(() => _dragging = isOver && _canChangeImage);
-      case ImageDropReading():
-        setState(() => _reading = true);
-      case ImageDropped(:final result):
+        setState(() => _dragging = isOver && _canChangePictures);
+      case ImageDropReading(:final count):
+        setState(() {
+          _reading += count;
+          // Shows where they go.
+          if (_canChangePictures) _tab = EditorTab.general;
+        });
+      case ImageDropped(:final results):
         setState(() {
           _dragging = false;
-          _reading = false;
+          _reading = math.max(0, _reading - results.length);
+          if (_canChangePictures) _tab = EditorTab.general;
         });
-        if (!_canChangeImage) return;
-        // Shows where it went.
-        setState(() => _tab = EditorTab.general);
-        _useImage(result);
+        _addImages(results);
     }
   }
 
   /// Opens the camera or a file picker; called right from the tap, as
   /// browsers require.
   Future<void> _pick({required bool camera}) async {
-    final result = camera
-        ? await _picker.pickFromCamera(onReading: _onReading)
-        : await _picker.pickFile(onReading: _onReading);
+    var count = 0;
+    void reading(int chosen) {
+      if (mounted) setState(() => _reading += count = chosen);
+    }
+
+    final results = camera
+        ? [?await _picker.pickFromCamera(onReading: () => reading(1))]
+        : await _picker.pickFiles(onReading: reading);
     if (!mounted) return;
-    setState(() => _reading = false);
-    if (_canChangeImage) _useImage(result);
+    setState(() => _reading -= count);
+    _addImages(results);
   }
 
-  void _onReading() {
-    if (mounted) setState(() => _reading = true);
+  void _addImages(List<ImagePickResult> results) {
+    if (results.isEmpty || !_canChangePictures) return;
+    setState(() => _rejected = [...results.whereType<RejectedImage>()]);
+    final images = results.whereType<PickedImage>();
+    if (images.isEmpty) return;
+    _editor.addPictures([
+      for (final PickedImage(:bytes, :fileName, :mimeType) in images)
+        ImageUpload(bytes: bytes, fileName: fileName, mimeType: mimeType),
+    ]);
   }
 
-  void _useImage(ImagePickResult? result) {
-    switch (result) {
-      case null:
-        // Cancelled.
-        return;
-      case RejectedImage():
-        setState(() => _rejection = result);
-      case PickedImage(:final bytes, :final fileName, :final mimeType):
-        setState(() => _rejection = null);
-        _editor.setImage(
-          ImageUpload(bytes: bytes, fileName: fileName, mimeType: mimeType),
-        );
+  void _onPicture(DraftPicture picture, int index, PictureAction action) {
+    if (!_canChangePictures) return;
+    setState(() => _rejected = const []);
+    switch (action) {
+      case PictureAction.crop:
+        unawaited(_crop(picture));
+      case PictureAction.makeTitle:
+        _editor.movePicture(picture.id, 0);
+      case PictureAction.left:
+        _editor.movePicture(picture.id, index - 1);
+      case PictureAction.right:
+        _editor.movePicture(picture.id, index + 1);
+      case PictureAction.remove:
+        final undo = _editor.removePicture(picture.id);
+        final l10n = context.l10n;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(l10n.pictureRemoved),
+              action: SnackBarAction(label: l10n.pictureUndo, onPressed: undo),
+              persist: false,
+            ),
+          );
+      case PictureAction.retry:
+        unawaited(_save());
     }
   }
 
-  /// Why the photo wasn't saved, in words.
-  String _imageFailureMessage(Failure failure) => switch (failure) {
-    // A proxy in front of Tandoor limits the size (docs/TANDOOR_API.md).
-    ServerFailure(statusCode: 413) => context.l10n.editorImageServerTooLarge,
-    UploadInterruptedFailure() => context.l10n.editorImageInterrupted,
-    _ => failureMessage(
+  Future<void> _crop(DraftPicture picture) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void fail(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    final ImageUpload whole;
+    setState(() => _cropping = true);
+    try {
+      whole = await _editor.wholePhoto(picture);
+    } on Failure catch (failure) {
+      if (mounted) fail(pictureFailureMessage(context, failure));
+      return;
+    } finally {
+      if (mounted) setState(() => _cropping = false);
+    }
+    if (!mounted) return;
+    final area = await showCropScreen(
       context,
-      failure,
-      notFoundMessage: context.l10n.editorRecipeGone,
-    ),
-  };
-
-  void _removeImage() {
-    setState(() => _rejection = null);
-    _editor.removeImage();
+      bytes: whole.bytes,
+      aspect: recipePictureAspect,
+    );
+    if (area == null || !mounted) return;
+    setState(() => _cropping = true);
+    ProcessedImage? part;
+    try {
+      part = await ref
+          .read(imageProcessorProvider)
+          .process(whole.bytes, crop: area);
+    } on Object {
+      // Said below.
+    } finally {
+      if (mounted) setState(() => _cropping = false);
+    }
+    if (!mounted) return;
+    if (part == null) return fail(context.l10n.editorImageUnreadable);
+    _editor.cutPicture(
+      picture.id,
+      ImageUpload(
+        bytes: part.bytes,
+        fileName: part.mimeType == 'image/jpeg' ? 'image.jpg' : 'image.png',
+        mimeType: part.mimeType,
+      ),
+      whole: whole,
+    );
   }
 
   /// Back to where the editor was opened from: the recipe, or search (where
@@ -303,27 +365,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   }
 
   Future<void> _save() async {
-    if (_reading) return;
+    if (_busy) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     final saved = await _editor.save();
     if (saved == null || !mounted) return;
-    final imageFailure = ref
-        .read(recipeEditorProvider(widget.recipeId))
-        .value
-        ?.imageFailure;
-    messenger.showSnackBar(
-      imageFailure == null
-          ? SnackBar(content: Text(l10n.editorSaved))
-          : SnackBar(
-              content: Text(
-                l10n.editorImageNotSaved(_imageFailureMessage(imageFailure)),
-              ),
-              // Long enough to read; the photo has to be chosen again.
-              duration: _imageFailureDuration,
-            ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.editorSaved)));
     if (widget.recipeId == null) {
       // The new recipe takes the editor's place, so back leads to search.
       if (context.canPop()) {
@@ -345,7 +393,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final saving = state?.saving ?? false;
     final offline = ref.watch(isOfflineProvider);
 
-    final canSave = state != null && !saving && !offline && !_reading;
+    final canSave = state != null && !saving && !offline && !_busy;
 
     // Opened directly (a new recipe from a link), back leads to search.
     return UpScope(
@@ -387,7 +435,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     recipeName: state?.recipeName,
                     isNew: widget.recipeId == null,
                     saving: saving,
-                    canSave: state != null && !_reading,
+                    canSave: state != null && !_busy,
                     onCancel: saving ? null : _leave,
                     onSave: _save,
                   ),
@@ -401,18 +449,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         tab: _tab,
                         onTab: (tab) => setState(() => _tab = tab),
                         onRetry: _save,
-                        imageArea: ImageArea(
+                        picturesArea: PicturesArea(
                           state: value,
                           enabled:
-                              !_reading && _canChange(value, offline: offline),
+                              !_busy && _canChange(value, offline: offline),
                           canUseCamera: _picker.canUseCamera,
                           supportsDrop: _picker.supportsDrop,
                           dragging: _dragging,
                           reading: _reading,
-                          rejection: _rejection,
-                          onTakePhoto: () => unawaited(_pick(camera: true)),
-                          onPickFile: () => unawaited(_pick(camera: false)),
-                          onRemove: _removeImage,
+                          rejected: _rejected,
+                          onAdd: ({required camera}) =>
+                              unawaited(_pick(camera: camera)),
+                          onAction: _onPicture,
                         ),
                       ),
                       AsyncError(:final error) => FailureView(
@@ -607,13 +655,13 @@ class _Body extends ConsumerWidget {
     required this.tab,
     required this.onTab,
     required this.onRetry,
-    required this.imageArea,
+    required this.picturesArea,
   });
 
   final int? recipeId;
 
   /// Shown above the Allgemein tab.
-  final Widget imageArea;
+  final Widget picturesArea;
   final EditorState state;
   final EditorTab tab;
   final ValueChanged<EditorTab> onTab;
@@ -673,6 +721,17 @@ class _Body extends ConsumerWidget {
                       ? null
                       : onRetry,
                 )
+              else if (state.picturesIncomplete)
+                _Notice(
+                  icon: Icons.error_outline_rounded,
+                  danger: true,
+                  text: [
+                    l10n.picturesIncomplete,
+                    if (state.pictureFailure case final failure?)
+                      pictureFailureMessage(context, failure),
+                  ].join(' '),
+                  onRetry: offline ? null : onRetry,
+                )
               else if (hasProblems)
                 _Notice(
                   icon: Icons.error_outline_rounded,
@@ -699,7 +758,7 @@ class _Body extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: t.space4,
                   children: [
-                    imageArea,
+                    picturesArea,
                     GeneralTab(recipeId: recipeId),
                   ],
                 ),

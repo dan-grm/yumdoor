@@ -109,7 +109,11 @@ void main() {
       expect(events, [
         isA<ImageDragHover>().having((e) => e.isOver, 'isOver', isTrue),
         isA<ImageDragHover>().having((e) => e.isOver, 'isOver', isFalse),
-        isA<ImageDropped>().having((e) => e.result.name, 'name', 'a.png'),
+        isA<ImageDropped>().having(
+          (e) => e.results.single.name,
+          'name',
+          'a.png',
+        ),
       ]);
     });
   });

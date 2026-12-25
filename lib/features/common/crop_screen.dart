@@ -10,6 +10,10 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'loading_indicator.dart';
 
+/// The shape recipe pictures are cropped to: that of the header of the recipe
+/// screen on a phone.
+const recipePictureAspect = 390 / 200;
+
 /// Lets the user choose a part of the image [bytes] with [aspect] (width by
 /// height) by moving and zooming it, shown round if [circle]. Returns it in
 /// fractions of the image, `null` if the user cancels.

@@ -186,7 +186,7 @@ final class RecipeEditorProvider
   }
 }
 
-String _$recipeEditorHash() => r'78e97e078e7722c3adcf75b396bd529f586da957';
+String _$recipeEditorHash() => r'b15ecc8c2c24c6efdda18900d047469123b41596';
 
 /// The recipe editor's state: the single source for all its tabs.
 ///

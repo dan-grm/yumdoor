@@ -137,6 +137,26 @@ void main() {
       expect(await pick, isA<PickedImage>());
     });
 
+    test('pickFiles returns every chosen file in order', () async {
+      final reading = <int>[];
+      final pick = picker.pickFiles(onReading: reading.add);
+      expect(_input()!.multiple, isTrue);
+      _choose([
+        _file('a.png', _png),
+        _file('notes.txt', 'text'.codeUnits),
+        _file('b.png', _png),
+      ]);
+
+      final results = await pick;
+      expect(reading, [3]);
+      expect(results.map((r) => r.name), ['a.png', 'notes.txt', 'b.png']);
+      expect(results[1], isA<RejectedImage>());
+
+      final cancelled = picker.pickFiles();
+      _input()!.dispatchEvent(web.Event('cancel'));
+      expect(await cancelled, isEmpty);
+    });
+
     test('rejects a non-image whatever its name and type say', () async {
       final pick = picker.pickFile();
       _choose([_file('fake.png', 'not a png'.codeUnits, type: 'image/png')]);
@@ -201,7 +221,7 @@ void main() {
           isA<ImageDragHover>().having((e) => e.isOver, 'isOver', isFalse),
           isA<ImageDropReading>(),
           isA<ImageDropped>().having(
-            (e) => e.result,
+            (e) => e.results.single,
             'result',
             isA<PickedImage>().having((i) => i.name, 'name', 'a.png'),
           ),
@@ -259,13 +279,33 @@ void main() {
         web.document.body!.dispatchEvent(_drag('drop', transfer));
 
         expect(
-          ((await dropped) as ImageDropped).result,
+          ((await dropped) as ImageDropped).results.single,
           isA<RejectedImage>().having(
             (r) => r.reason,
             'reason',
             ImageRejection.notAnImage,
           ),
         );
+      });
+
+      test('delivers all dropped images, without other files', () async {
+        final subscription = picker.drops.listen((_) {});
+        addTearDown(subscription.cancel);
+        final dropped = picker.drops.firstWhere((e) => e is ImageDropped);
+        web.document.body!.dispatchEvent(
+          _drag(
+            'drop',
+            _transfer([
+              _file('a.png', _png, type: 'image/png'),
+              _file('notes.txt', 'text'.codeUnits, type: 'text/plain'),
+              _file('b.png', _png, type: 'image/png'),
+            ]),
+          ),
+        );
+        expect(((await dropped) as ImageDropped).results.map((r) => r.name), [
+          'a.png',
+          'b.png',
+        ]);
       });
 
       test('ignores drags without files', () async {

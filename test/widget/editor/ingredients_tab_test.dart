@@ -26,6 +26,7 @@ import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_draft_store.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_ingredient_parser.dart';
+import '../../fakes/fake_recipe_picture_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
 import '../../fakes/fake_unload_guard.dart';
 import '../../fixtures/recipes.dart';
@@ -77,6 +78,9 @@ void main() {
       theme: theme,
       overrides: [
         recipeRepositoryProvider.overrideWithValue(recipes),
+        recipePictureRepositoryProvider.overrideWithValue(
+          FakeRecipePictureRepository(),
+        ),
         foodRepositoryProvider.overrideWithValue(foods),
         unitRepositoryProvider.overrideWithValue(units),
         ingredientParserProvider.overrideWithValue(parser),

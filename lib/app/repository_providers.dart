@@ -26,6 +26,7 @@ import '../domain/repositories/meal_plan_repository.dart';
 import '../domain/repositories/meal_type_repository.dart';
 import '../domain/repositories/offline_cache.dart';
 import '../domain/repositories/recipe_page_reader.dart';
+import '../domain/repositories/recipe_picture_repository.dart';
 import '../domain/repositories/recipe_repository.dart';
 import '../domain/repositories/saved_filter_repository.dart';
 import '../domain/repositories/server_repository.dart';
@@ -149,6 +150,10 @@ BookRepository bookRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 UserRepository userRepository(Ref ref) =>
     ref.watch(_tandoorRepositoriesProvider).users;
+
+@Riverpod(keepAlive: true)
+RecipePictureRepository recipePictureRepository(Ref ref) =>
+    ref.watch(_tandoorRepositoriesProvider).recipePictures;
 
 @Riverpod(keepAlive: true)
 UserPictureRepository userPictureRepository(Ref ref) =>

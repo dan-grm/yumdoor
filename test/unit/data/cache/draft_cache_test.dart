@@ -8,6 +8,7 @@ import 'package:yumdoor/data/cache/draft_cache.dart';
 import 'package:yumdoor/data/cache/recipe_cache.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
+import 'package:yumdoor/domain/models/recipe_picture.dart';
 import 'package:yumdoor/domain/models/stored_draft.dart';
 
 import '../../../fixtures/recipes.dart';
@@ -18,6 +19,17 @@ void main() {
   late CacheDatabase db;
   late DraftCache drafts;
   final savedAt = DateTime(2026, 11, 16, 18, 30);
+
+  final image = ImageUpload(
+    bytes: Uint8List.fromList([1, 2, 3]),
+    fileName: 'a.png',
+    mimeType: 'image/png',
+  );
+  final whole = ImageUpload(
+    bytes: Uint8List.fromList([4, 5]),
+    fileName: 'b.jpg',
+    mimeType: 'image/jpeg',
+  );
 
   setUp(() {
     db = CacheDatabase(NativeDatabase.memory());
@@ -48,21 +60,32 @@ void main() {
 
     expect(loaded!.draft, draft);
     expect(loaded.savedAt, savedAt);
-    expect(loaded.newImage, isNull);
-    expect(loaded.removeImage, isFalse);
+    expect(loaded.pictures, isNull);
   });
 
-  test('keeps a new photo, or that the photo goes', () async {
-    final bytes = Uint8List.fromList([1, 2, 3]);
+  test('keeps the pictures with their photos', () async {
+    final title = RecipePicture.title(
+      Uri.parse('https://example.com/a.jpg'),
+      original: (fileId: 4, url: Uri.parse('https://example.com/4.jpg')),
+    );
+    final further = RecipePicture.further(
+      key: '0a1b2c3d',
+      fileId: 5,
+      position: 1,
+      url: Uri.parse('https://example.com/5.jpg'),
+    );
     await drafts.save(
       7,
       StoredDraft(
         draft: const RecipeDraft(name: 'A'),
-        newImage: ImageUpload(
-          bytes: bytes,
-          fileName: 'a.png',
-          mimeType: 'image/png',
-        ),
+        pictures: [
+          DraftPicture.stored(further).cut(image, from: whole),
+          DraftPicture.stored(title),
+          DraftPicture(
+            id: 'x',
+            importUrl: Uri.parse('https://example.org/b.jpg'),
+          ),
+        ],
         savedAt: savedAt,
       ),
     );
@@ -70,16 +93,28 @@ void main() {
       8,
       StoredDraft(
         draft: const RecipeDraft(name: 'B'),
-        removeImage: true,
+        pictures: const [],
         savedAt: savedAt,
       ),
     );
 
-    final image = (await drafts.load(7))!.newImage!;
-    expect(image.bytes, bytes);
-    expect(image.fileName, 'a.png');
-    expect(image.mimeType, 'image/png');
-    expect((await drafts.load(8))!.removeImage, isTrue);
+    final [a, b, c] = (await drafts.load(7))!.pictures!;
+    expect(a.stored!.isSame(further), isTrue);
+    expect(a.stored!.key, further.key);
+    expect(a.stored!.position, 1);
+    expect(a.upload!.bytes, image.bytes);
+    expect(a.upload!.fileName, 'a.png');
+    expect(a.upload!.mimeType, 'image/png');
+    expect(a.original!.bytes, whole.bytes);
+    expect(b.stored!.isSame(title), isTrue);
+    expect(b.keptOriginal, title.original);
+    expect(b.stored!.original, title.original);
+    expect(b.upload, isNull);
+    expect(c.importUrl, Uri.parse('https://example.org/b.jpg'));
+    expect((await drafts.load(8))!.pictures, isEmpty);
+
+    await drafts.delete(7);
+    expect(await db.select(db.editorDraftPictures).get(), isEmpty);
   });
 
   test('one draft per recipe, and one for a new recipe', () async {
@@ -120,46 +155,23 @@ void main() {
     expect(await drafts.load(7), isNotNull);
   });
 
-  test('keeps the stored photo unless it changed', () async {
-    final image = ImageUpload(
-      bytes: Uint8List.fromList([1, 2, 3]),
-      fileName: 'a.png',
-      mimeType: 'image/png',
+  test('keeps the stored pictures unless they changed', () async {
+    final withPicture = StoredDraft(
+      draft: const RecipeDraft(name: 'A'),
+      pictures: [DraftPicture(id: 'a', upload: image)],
+      savedAt: savedAt,
     );
-    await drafts.save(
-      7,
-      StoredDraft(
-        draft: const RecipeDraft(name: 'A'),
-        newImage: image,
-        savedAt: savedAt,
-      ),
-    );
+    // Also if there is no draft yet.
+    await drafts.save(7, withPicture, picturesChanged: false);
 
-    await drafts.save(7, draftNamed('B'), imageChanged: false);
+    await drafts.save(7, draftNamed('B'), picturesChanged: false);
     final kept = (await drafts.load(7))!;
     expect(kept.draft.name, 'B');
-    expect(kept.newImage!.bytes, image.bytes);
+    expect(kept.pictures!.single.upload!.bytes, image.bytes);
 
     await drafts.save(7, draftNamed('C'));
-    expect((await drafts.load(7))!.newImage, isNull);
-  });
-
-  test('stores everything if there is no draft yet', () async {
-    await drafts.save(
-      7,
-      StoredDraft(
-        draft: const RecipeDraft(name: 'A'),
-        newImage: ImageUpload(
-          bytes: Uint8List.fromList([1]),
-          fileName: 'a.png',
-          mimeType: 'image/png',
-        ),
-        savedAt: savedAt,
-      ),
-      imageChanged: false,
-    );
-
-    expect((await drafts.load(7))!.newImage, isNotNull);
+    expect((await drafts.load(7))!.pictures, isNull);
+    expect(await db.select(db.editorDraftPictures).get(), isEmpty);
   });
 
   test('keeps the base time exactly', () async {
@@ -219,6 +231,44 @@ void main() {
       addTearDown(current.close);
 
       expect((await DraftCache(current).load(7))!.draft.name, 'Sieben');
+    });
+
+    test('keeps the single photo of a draft from version 8', () async {
+      final old = _VersionedCacheDatabase(NativeDatabase(file), 8);
+      // As that version left it.
+      await old.customStatement(
+        'ALTER TABLE editor_draft DROP COLUMN has_pictures',
+      );
+      await old.customStatement('DROP TABLE editor_draft_picture');
+      await old.customStatement(
+        "UPDATE editor_draft SET image_bytes = x'010203', "
+        "image_file_name = 'a.png', image_mime_type = 'image/png'",
+      );
+      for (final (id, json, remove) in [
+        (8, '{"name": "Weg"}', 1),
+        (9, '{"name": "Import", "imageUrl": "https://e.org/a.jpg"}', 0),
+      ]) {
+        await old.customStatement(
+          'INSERT INTO editor_draft (recipe_id, json, saved_at, remove_image) '
+          'VALUES (?, ?, 0, ?)',
+          [id, json, remove],
+        );
+      }
+      await old.close();
+      final current = CacheDatabase(NativeDatabase(file));
+      addTearDown(current.close);
+      final drafts = DraftCache(current);
+
+      final draft = (await drafts.load(7))!;
+      expect(draft.draft.name, 'Sieben');
+      expect(draft.pictures!.single.upload!.bytes, [1, 2, 3]);
+      expect((await drafts.load(8))!.pictures, isEmpty);
+      expect(
+        (await drafts.load(9))!.pictures!.single.importUrl,
+        Uri.parse('https://e.org/a.jpg'),
+      );
+      await drafts.save(8, draftNamed('Acht'));
+      expect((await drafts.load(8))!.pictures, isNull);
     });
 
     test('the first version with drafts creates their table', () async {
