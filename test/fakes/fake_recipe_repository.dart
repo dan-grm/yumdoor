@@ -74,6 +74,9 @@ class FakeRecipeRepository implements RecipeRepository {
   /// While set, searches wait for it before answering.
   Completer<void>? gate;
 
+  /// While set, [fetchRecipe] waits for it before answering.
+  Completer<void>? fetchGate;
+
   /// Makes [fetchRecipe] answer as if offline with a stored copy: the
   /// recipe, or [OfflineFailure] when the caller doesn't allow cached ones.
   bool offline = false;
@@ -84,6 +87,7 @@ class FakeRecipeRepository implements RecipeRepository {
     bool allowCached = true,
     bool opened = true,
   }) async {
+    if (fetchGate case final gate?) await gate.future;
     fetchCount++;
     if (!opened) unopenedFetches.add(id);
     if (failure case final failure?) throw failure;

@@ -10,6 +10,7 @@ import '../../domain/models/recipe_book.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import 'book_card.dart';
@@ -74,7 +75,7 @@ class BooksScreen extends ConsumerWidget {
       _ => [
         const SliverFillRemaining(
           hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator()),
+          child: LoadingIndicator(),
         ),
       ],
     };

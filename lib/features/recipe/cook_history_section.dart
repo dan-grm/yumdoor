@@ -13,6 +13,7 @@ import '../../domain/models/recipe_summary.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../cook_log/cook_log_entry.dart';
 import 'cook_history_providers.dart';
@@ -105,7 +106,7 @@ class CookHistorySection extends ConsumerWidget {
           ),
         ],
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingIndicator(),
     };
 
     return Column(

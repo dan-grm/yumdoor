@@ -19,6 +19,7 @@ import '../../domain/services/week_plan.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../editor/editor_field.dart';
 import '../recipe/ingredient_lines.dart';
@@ -661,7 +662,7 @@ class MealTypePicker extends ConsumerWidget {
       // Also while they load again, after a retry or a new meal type.
       AsyncValue(isLoading: true) => SizedBox(
         height: t.sizeTouch,
-        child: const Center(child: CircularProgressIndicator()),
+        child: const LoadingIndicator(),
       ),
       AsyncData(value: []) => _NewMealType(onCreated: onSelected),
       AsyncData(:final value) => Wrap(

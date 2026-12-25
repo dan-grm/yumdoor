@@ -19,6 +19,7 @@ import '../../domain/services/shopping_line.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../search/option_sheet.dart';
 import 'add_item_field.dart';
@@ -783,7 +784,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                   onShowDone: _setShowDone,
                   onRefresh: _refresh,
                 ),
-                _ => const Center(child: CircularProgressIndicator()),
+                _ => const LoadingIndicator(),
               },
             ),
           ],

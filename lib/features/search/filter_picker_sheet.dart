@@ -7,6 +7,7 @@ import '../../design/components/search_field.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import 'search_providers.dart';
 
 /// What a [showFilterPicker] picks.
@@ -142,7 +143,7 @@ class _FilterPickerSheetState extends ConsumerState<_FilterPickerSheet> {
                     ),
                     _ => Padding(
                       padding: EdgeInsets.all(t.space5),
-                      child: const Center(child: CircularProgressIndicator()),
+                      child: const LoadingIndicator(),
                     ),
                   },
                 ),

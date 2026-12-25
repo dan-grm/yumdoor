@@ -19,6 +19,7 @@ import '../../platform/image_picker/image_picker_service.dart';
 import '../../platform/unload_guard/unload_guard.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../search/search_location.dart';
@@ -401,7 +402,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         notFoundMessage: l10n.editorRecipeGone,
                         onRetry: () => ref.invalidate(provider),
                       ),
-                      _ => const Center(child: CircularProgressIndicator()),
+                      _ => const LoadingIndicator(),
                     },
                   ),
                 ],

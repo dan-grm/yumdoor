@@ -13,6 +13,7 @@ import '../../domain/models/keyword.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../search/search_providers.dart';
 import 'editor_sheet.dart';
@@ -297,7 +298,7 @@ class _PickerSheetState<T extends Object>
                     ),
                     _ => Padding(
                       padding: EdgeInsets.all(t.space5),
-                      child: const Center(child: CircularProgressIndicator()),
+                      child: const LoadingIndicator(),
                     ),
                   },
                 ),
