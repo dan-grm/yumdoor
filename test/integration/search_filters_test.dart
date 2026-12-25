@@ -48,6 +48,17 @@ void main() {
     expect(users.map((u) => u.name), containsAll(['Admin', 'Anna', 'Ben']));
   });
 
+  test('finds the quick recipes', () async {
+    final all = await anna.recipes.search(const RecipeQuery(), pageSize: 100);
+    bool quick(int minutes) => minutes > 0 && minutes <= 30;
+
+    expect(await names(const RecipeQuery(quick: true)), {
+      for (final recipe in all.items)
+        if (quick((recipe.workingTime + recipe.waitingTime).inMinutes))
+          recipe.name,
+    });
+  });
+
   test('filters by creator', () async {
     final users = await anna.users.users();
 

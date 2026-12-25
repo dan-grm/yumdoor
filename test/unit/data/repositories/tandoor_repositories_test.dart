@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -158,6 +159,101 @@ void main() {
       expect(oneMissing.containsKey('books_or'), isFalse);
       expect(oneMissing.containsKey('createdby'), isFalse);
       expect(oneMissing.containsKey('createdon_gte'), isFalse);
+    });
+
+    test('reads every page for the quick recipes', () async {
+      // 250 recipes that take 1, 2, … 250 minutes, half of it waiting.
+      final template =
+          (tandoorFixture('recipe_list.json') as Map)['results'] as List;
+      final all = [
+        for (var i = 0; i < 250; i++)
+          {
+            ...template.first as Map<String, dynamic>,
+            'id': i + 1,
+            'working_time': i ~/ 2,
+            'waiting_time': i - i ~/ 2,
+          },
+      ];
+      final adapter = FakeHttpAdapter((request) {
+        final params = request.uri.queryParameters;
+        final size = int.parse(params['page_size']!);
+        final start = (int.parse(params['page']!) - 1) * size;
+        final end = min(start + size, all.length);
+        return jsonResponse({
+          'count': all.length,
+          'next': end < all.length ? 'http://localhost/next' : null,
+          'previous': null,
+          // The last page first, so quick ones are on every page.
+          'results': [for (var i = start; i < end; i++) all[(i * 7) % 250]],
+        });
+      });
+      final repository = TandoorRecipeRepository(
+        client(adapter),
+        dio: fakeDio(adapter),
+      );
+
+      final page = await repository.search(
+        const RecipeQuery(quick: true, minRating: 4),
+      );
+
+      // 0 minutes is no time at all; 30 is still quick, 31 isn't.
+      expect(
+        {for (final r in page.items) r.id},
+        {for (var minutes = 1; minutes <= 30; minutes++) minutes + 1},
+      );
+      expect(page.totalCount, 30);
+      expect(page.hasMore, isFalse);
+      expect(adapter.requests, hasLength(3));
+      expect(
+        adapter.requests.every(
+          (r) => r.uri.queryParameters['rating_gte'] == '4',
+        ),
+        isTrue,
+      );
+    });
+
+    test('finds quick recipes that slipped between two pages', () async {
+      final template =
+          (tandoorFixture('recipe_list.json') as Map)['results'] as List;
+      Map<String, dynamic> recipe(int id) => {
+        ...template.first as Map<String, dynamic>,
+        'id': id,
+        'rating': id == 101 ? 3.0 : null,
+        'working_time': 10,
+        'waiting_time': 0,
+      };
+      final adapter = FakeHttpAdapter((request) {
+        final params = request.uri.queryParameters;
+        final page = int.parse(params['page']!);
+        final newest = params['sort_order'] == '-created_at';
+        return jsonResponse({
+          'count': 101,
+          'next': page == 1 ? 'http://localhost/next' : null,
+          'previous': null,
+          'results': [
+            if (newest)
+              for (var i = 101; i > 0; i--)
+                if ((i > 1) == (page == 1)) recipe(i),
+            // By rating, 5 comes on both pages and 101 on none.
+            if (!newest && page == 1)
+              for (var i = 1; i <= 100; i++) recipe(i),
+            if (!newest && page == 2) recipe(5),
+          ],
+        });
+      });
+      final repository = TandoorRecipeRepository(
+        client(adapter),
+        dio: fakeDio(adapter),
+      );
+
+      final page = await repository.search(
+        const RecipeQuery(quick: true, sort: RecipeSort.rating),
+      );
+
+      expect(page.items, hasLength(101));
+      // Where it belongs: the only one with a rating.
+      expect(page.items.first.id, 101);
+      expect(adapter.requests, hasLength(4));
     });
 
     test('sends the chosen sort order', () async {

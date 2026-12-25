@@ -57,10 +57,11 @@ class SavedFilterRow extends ConsumerWidget {
       ...all.where((f) => !isSavedFilterApplied(f, query)),
     ];
     // A saved search the chips can't show can't be saved inside another,
-    // nor one that is saved already.
+    // nor one that is saved already, nor what Tandoor can't search for.
     final canSave =
         !query.isEmpty &&
         query.savedFilter == null &&
+        !query.quick &&
         !all.any((f) => isSavedFilterApplied(f, query));
     if (filters.isEmpty && !canSave) return const SizedBox.shrink();
     return Padding(

@@ -10,10 +10,12 @@ import '../../domain/models/image_upload.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_draft.dart';
 import '../../domain/models/recipe_query.dart';
+import '../../domain/models/recipe_sort.dart';
 import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/cook_log_repository.dart';
 import '../../domain/repositories/recipe_repository.dart';
+import '../../domain/services/recipe_order.dart';
 import '../api/api_failures.dart';
 import '../api/extra_query_interceptor.dart';
 import '../mappers/mapping.dart';
@@ -48,6 +50,11 @@ class TandoorRecipeRepository implements RecipeRepository {
     int pageSize = 25,
     CancelSignal? cancel,
   }) async {
+    if (query.quick) {
+      // All of them are on the first page.
+      if (page > 1) throw const NotFoundFailure();
+      return _searchQuick(query, cancel);
+    }
     final sources = [
       if (query.savedSearchOfBook case final book?) (book: true, id: book),
       if (query.savedFilter case final filter?) (book: false, id: filter),
@@ -127,6 +134,98 @@ class TandoorRecipeRepository implements RecipeRepository {
         hasMore: hasMore,
       );
     });
+  }
+
+  /// The quick recipes [query] finds, all on one page: Tandoor can't filter by
+  /// time (docs/TANDOOR_API.md), so this reads every recipe the rest of the
+  /// query finds.
+  Future<ResultPage<RecipeSummary>> _searchQuick(
+    RecipeQuery query,
+    CancelSignal? cancel,
+  ) async {
+    // Random pages overlap and leave recipes out; shuffled below instead.
+    final shuffle = query.sort == RecipeSort.random;
+    final rest = query.copyWith(
+      quick: false,
+      sort: shuffle ? RecipeSort.newest : query.sort,
+    );
+    final (:recipes, :overlap) = await _searchAll(rest, cancel);
+    if (overlap && rest.sort != RecipeSort.newest) {
+      // Recipes that are equal in the sort order can change places between
+      // two pages: one came twice, so another one may be missing. By
+      // creation time no two are equal.
+      final all = await _searchAll(
+        rest.copyWith(sort: RecipeSort.newest),
+        cancel,
+      );
+      final order = rest.sort == null ? null : recipeOrder(rest.sort!);
+      for (final MapEntry(key: id, value: recipe) in all.recipes.entries) {
+        if (recipes.containsKey(id)) continue;
+        final sorted = recipes.values.toList();
+        final after = order == null
+            ? -1
+            : sorted.indexWhere((other) => order(recipe, other) < 0);
+        sorted.insert(after < 0 ? sorted.length : after, recipe);
+        recipes
+          ..clear()
+          ..addEntries([for (final r in sorted) MapEntry(r.id, r)]);
+      }
+    }
+    final items = [
+      for (final recipe in recipes.values)
+        if (isQuickRecipe(
+          working: recipe.workingTime,
+          waiting: recipe.waitingTime,
+        ))
+          recipe,
+    ];
+    if (shuffle) items.shuffle();
+    return ResultPage(items: items, totalCount: items.length, hasMore: false);
+  }
+
+  /// Every recipe [query] finds, by id, in its order, and whether pages
+  /// overlapped.
+  Future<({Map<int, RecipeSummary> recipes, bool overlap})> _searchAll(
+    RecipeQuery query,
+    CancelSignal? cancel,
+  ) async {
+    Future<ResultPage<RecipeSummary>?> load(int page) async {
+      try {
+        return await search(
+          query,
+          page: page,
+          pageSize: _idPageSize,
+          cancel: cancel,
+        );
+      } on NotFoundFailure {
+        // Past the end, or recipes were deleted since the first page.
+        if (page == 1) rethrow;
+        return null;
+      }
+    }
+
+    final first = (await load(1))!;
+    final pages = <ResultPage<RecipeSummary>?>[first];
+    // With a saved search the count is only an estimate, so go page by page.
+    final exact = query.savedSearchOfBook == null && query.savedFilter == null;
+    while (pages.last?.hasMore ?? false) {
+      final next = pages.length + 1;
+      final left = (first.totalCount / _idPageSize).ceil() - pages.length;
+      final count = exact ? left.clamp(1, _idParallelPages) : 1;
+      pages.addAll(
+        await Future.wait([for (var i = 0; i < count; i++) load(next + i)]),
+      );
+    }
+    final recipes = <int, RecipeSummary>{};
+    var overlap = false;
+    for (final recipe in pages.nonNulls.expand((page) => page.items)) {
+      if (recipes.containsKey(recipe.id)) {
+        overlap = true;
+      } else {
+        recipes[recipe.id] = recipe;
+      }
+    }
+    return (recipes: recipes, overlap: overlap);
   }
 
   ResultPage<RecipeSummary> _resultPage(api.PaginatedRecipeOverviewList body) =>

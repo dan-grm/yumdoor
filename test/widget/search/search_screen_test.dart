@@ -594,6 +594,72 @@ void main() {
     expect(find.text('Bewertung'), findsOneWidget);
   });
 
+  group('quick', () {
+    Recipe taking(int id, String name, int working, int waiting) => Recipe(
+      id: id,
+      name: name,
+      workingTime: Duration(minutes: working),
+      waitingTime: Duration(minutes: waiting),
+    );
+
+    setUp(() {
+      recipes = FakeRecipeRepository([
+        taking(1, 'Spiegelei', 10, 0),
+        taking(2, 'Nudeln', 10, 20),
+        taking(3, 'Auflauf', 10, 21),
+        taking(4, 'Ohne Zeit', 0, 0),
+      ]);
+    });
+
+    testWidgets('is the first chip and filters by total time', (tester) async {
+      final router = await pumpSearch(tester);
+      final chip = find.byTooltip('Schnelle Rezepte, höchstens 30 Minuten');
+      expect(
+        tester.getTopLeft(chip).dx,
+        lessThan(tester.getTopLeft(find.byType(AddFilterChip).first).dx),
+      );
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
+      expect(tester.getSemantics(chip), isSemantics(isToggled: false));
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+
+      expect(location(router), '/search?quick=1');
+      expect(tester.getSemantics(chip), isSemantics(isToggled: true));
+      expect(find.text('Spiegelei'), findsOneWidget);
+      expect(find.text('Nudeln'), findsOneWidget);
+      expect(find.text('Auflauf'), findsNothing);
+      expect(find.text('Ohne Zeit'), findsNothing);
+      expect(find.text('2 Rezepte'), findsOneWidget);
+      // Tandoor can't store it.
+      expect(find.text('Suche speichern'), findsNothing);
+
+      await tester.tap(find.text('Nudeln'));
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(chip), isSemantics(isToggled: true));
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(location(router), '/search');
+      expect(find.text('Auflauf'), findsOneWidget);
+    });
+
+    testWidgets('offers to take it away when nothing is found', (tester) async {
+      final router = await pumpSearch(
+        tester,
+        location: '/search?q=auflauf&quick=1',
+      );
+      expect(find.text('Keine schnellen Rezepte gefunden'), findsOneWidget);
+
+      await tester.tap(find.text('Filter „Schnell“ entfernen'));
+      await tester.pumpAndSettle();
+      expect(location(router), '/search?q=auflauf');
+      expect(find.text('Auflauf'), findsOneWidget);
+    });
+  });
+
   testWidgets('adds and removes the last cooked filter', (tester) async {
     final router = await pumpSearch(tester);
 

@@ -213,6 +213,32 @@ void main() {
       expect(find.text('Brot'), findsOneWidget);
     });
 
+    testWidgets('shows the quick recipes of the book', (tester) async {
+      Recipe taking(int id, String name, int minutes) =>
+          _recipe(id, name).copyWith(workingTime: Duration(minutes: minutes));
+      books.found[4] = [_summary(7, 'Linsensuppe'), _summary(8, 'Kürbissuppe')];
+      recipes = FakeRecipeRepository([
+        taking(7, 'Linsensuppe', 30),
+        taking(8, 'Kürbissuppe', 31),
+        taking(10, 'Nudelsuppe', 10),
+      ])..savedSearches[4] = {7, 8};
+      await pumpBook(tester, 4);
+      final chip = find.byTooltip('Schnelle Rezepte, höchstens 30 Minuten');
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Treffer'), findsOneWidget);
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Kürbissuppe'), findsNothing);
+      expect(find.text('Nudelsuppe'), findsNothing);
+
+      await search(tester, 'kürbis');
+      expect(find.text('Keine schnellen Rezepte gefunden'), findsOneWidget);
+      await tester.tap(find.text('Filter „Schnell“ entfernen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kürbissuppe'), findsOneWidget);
+    });
+
     testWidgets('removing a recipe updates what is found', (tester) async {
       await pumpBook(tester, 1);
       await search(tester, 'suppe');

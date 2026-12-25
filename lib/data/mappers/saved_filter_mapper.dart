@@ -155,6 +155,10 @@ String savedSearchJson(RecipeQuery query) {
     // Only the recommendations use it; the search screen can't show it.
     throw ArgumentError.value(query, 'query', 'has a creation day');
   }
+  if (query.quick) {
+    // Tandoor would find recipes of any length with it.
+    throw ArgumentError.value(query, 'query', 'is for quick recipes');
+  }
   final text = query.text.trim();
   // Tandoor's search page names relevance `-score` and the random order
   // `random`.

@@ -9,7 +9,7 @@ const searchPath = '/search';
 // `/search?q=suppe&food=12&food=40&keyword=3&rating=4&cooked_before=2026-09-01`,
 // `never=1` and `times_min=5` for the times cooked, `missing=0` for cookable
 // now (`1`: one food missing), `book=4&book=7`, `created_by=2` and
-// `sort=rating` (only when the user chose an order), `saved=5` for a saved
+// `quick=1`, `sort=rating` (only when the user chose an order), `saved=5` for a saved
 // search the chips can't show.
 const _text = 'q';
 const _food = 'food';
@@ -21,6 +21,7 @@ const _minTimesCooked = 'times_min';
 const _maxMissingFoods = 'missing';
 const _book = 'book';
 const _createdBy = 'created_by';
+const _quick = 'quick';
 const _sort = 'sort';
 const _savedFilter = 'saved';
 const _pickDay = 'day';
@@ -75,6 +76,7 @@ String searchLocation(RecipeQuery query, {CalendarDay? pickDay}) {
     if (query.bookIds.isNotEmpty)
       _book: [for (final id in query.bookIds) '$id'],
     if (query.createdBy case final user?) _createdBy: ['$user'],
+    if (query.quick) _quick: ['1'],
     if (query.sort case final sort?) _sort: [_sortName(sort)],
     if (query.savedFilter case final filter?) _savedFilter: ['$filter'],
     if (pickDay != null) _pickDay: ['$pickDay'],
@@ -121,6 +123,7 @@ RecipeQuery searchQueryFromUri(Uri uri) {
       final user? when user > 0 => user,
       _ => null,
     },
+    quick: params[_quick]?.first == '1',
     savedFilter: switch (int.tryParse(params[_savedFilter]?.first ?? '')) {
       final filter? when filter > 0 => filter,
       _ => null,

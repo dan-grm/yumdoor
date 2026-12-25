@@ -304,6 +304,12 @@ void main() {
             await ids(RecipeQuery(createdAfter: DateTime(2026, 9, 2))),
             isEmpty,
           );
+          for (final recipe in (await repository.search(
+            const RecipeQuery(quick: true),
+          )).items) {
+            final minutes = (recipe.workingTime + recipe.waitingTime).inMinutes;
+            expect(minutes, inInclusiveRange(1, 30));
+          }
           // Book entries aren't cached, nor saved searches.
           expect(await ids(const RecipeQuery(bookIds: {1})), isEmpty);
           expect(await ids(const RecipeQuery(savedSearchOfBook: 1)), isEmpty);

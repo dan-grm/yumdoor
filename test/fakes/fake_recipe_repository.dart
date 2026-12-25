@@ -300,6 +300,13 @@ class FakeRecipeRepository implements RecipeRepository {
       }
     }
     if (query.neverCooked && recipe.lastCooked != null) return false;
+    if (query.quick &&
+        !isQuickRecipe(
+          working: recipe.workingTime,
+          waiting: recipe.waitingTime,
+        )) {
+      return false;
+    }
     if (query.createdAfter case final day?) {
       final created = recipe.createdAt;
       if (created == null ||

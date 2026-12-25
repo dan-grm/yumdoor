@@ -330,15 +330,22 @@ class _RecipesState extends ConsumerState<_Recipes> {
                   padding: EdgeInsets.symmetric(horizontal: t.space5),
                   child: Row(
                     spacing: t.space2,
-                    children: selectedFirst([
-                      ...ingredientFilterChips(
-                        context,
-                        query: _query,
-                        onAdd: _addFilter,
-                        onChange: _show,
-                      ),
-                      ratingFilterChip(context, query: _query, onChange: _show),
-                    ]),
+                    children: [
+                      quickFilterChip(context, query: _query, onChange: _show),
+                      ...selectedFirst([
+                        ...ingredientFilterChips(
+                          context,
+                          query: _query,
+                          onAdd: _addFilter,
+                          onChange: _show,
+                        ),
+                        ratingFilterChip(
+                          context,
+                          query: _query,
+                          onChange: _show,
+                        ),
+                      ]),
+                    ],
                   ),
                 ),
               ),
@@ -406,6 +413,9 @@ class _RecipesState extends ConsumerState<_Recipes> {
             book: widget.book,
             fromCache: fromCache,
             onReset: _reset,
+            onRemoveQuick: _query.quick
+                ? () => _show(_query.copyWith(quick: false))
+                : null,
             // The offline cache can't be searched by book.
             offline: found.fromCache,
           ),
@@ -574,12 +584,16 @@ class _Empty extends StatelessWidget {
     required this.book,
     required this.fromCache,
     this.onReset,
+    this.onRemoveQuick,
     this.offline = false,
   });
 
   final RecipeBook book;
   final bool fromCache;
   final VoidCallback? onReset;
+
+  /// Set when only quick recipes were searched: takes that filter away.
+  final VoidCallback? onRemoveQuick;
 
   /// Whether nothing matches because the server can't be reached.
   final bool offline;
@@ -608,6 +622,8 @@ class _Empty extends StatelessWidget {
                   ? l10n.bookEmptyTitle
                   : offline
                   ? l10n.searchOfflineEmpty
+                  : onRemoveQuick != null
+                  ? l10n.searchQuickEmpty
                   : l10n.bookSearchEmpty,
               style: t.titleS.copyWith(color: t.ink),
               textAlign: TextAlign.center,
@@ -618,12 +634,21 @@ class _Empty extends StatelessWidget {
                   ? l10n.bookEmptyHint
                   : offline
                   ? l10n.searchOfflineBookNote
+                  : onRemoveQuick != null
+                  ? l10n.searchQuickEmptyHint
                   : l10n.searchEmptyHint,
               style: t.body.copyWith(color: t.inkMuted),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: t.space4),
-            if (onReset != null) ...[
+            if (onRemoveQuick case final onRemoveQuick?) ...[
+              PillButton(
+                label: l10n.searchQuickRemove,
+                onPressed: onRemoveQuick,
+                compact: true,
+              ),
+              SizedBox(height: t.space2),
+            ] else if (onReset != null) ...[
               PillButton(
                 label: l10n.bookSearchReset,
                 onPressed: onReset,

@@ -298,6 +298,13 @@ bool _matches(Recipe recipe, RecipeQuery query, TextMatcher text) {
   // exact, "at least n times" can only tell cooked from not cooked.
   if (query.neverCooked && recipe.lastCooked != null) return false;
   if (query.minTimesCooked != null && recipe.lastCooked == null) return false;
+  if (query.quick &&
+      !isQuickRecipe(
+        working: recipe.workingTime,
+        waiting: recipe.waitingTime,
+      )) {
+    return false;
+  }
   if (query.createdBy case final user? when recipe.createdBy?.id != user) {
     return false;
   }

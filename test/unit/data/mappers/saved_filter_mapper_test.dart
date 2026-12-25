@@ -174,6 +174,10 @@ void main() {
         () => savedSearchJson(RecipeQuery(createdAfter: DateTime(2026, 11))),
         throwsArgumentError,
       );
+      expect(
+        () => savedSearchJson(const RecipeQuery(quick: true)),
+        throwsArgumentError,
+      );
     });
   });
 

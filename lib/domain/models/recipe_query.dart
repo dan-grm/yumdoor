@@ -5,6 +5,16 @@ import 'saved_filter.dart';
 
 part 'recipe_query.freezed.dart';
 
+/// The longest a quick recipe takes, working and waiting time together.
+const quickRecipeLimit = Duration(minutes: 30);
+
+/// Whether a recipe is quick ([RecipeQuery.quick]). One without any time
+/// isn't: how long it takes isn't known.
+bool isQuickRecipe({required Duration working, required Duration waiting}) {
+  final total = working + waiting;
+  return total > Duration.zero && total <= quickRecipeLimit;
+}
+
 /// A recipe search. All parts must match.
 @freezed
 abstract class RecipeQuery with _$RecipeQuery {
@@ -60,6 +70,11 @@ abstract class RecipeQuery with _$RecipeQuery {
     /// saved search. Set by the `UniversalSearch`, not part of a search link.
     int? savedSearchOfBook,
 
+    /// It is a quick recipe ([isQuickRecipe]). Tandoor can't search by time,
+    /// so this reads everything the rest of the search finds. Not part of a
+    /// saved search.
+    @Default(false) bool quick,
+
     /// The user who created the recipe.
     int? createdBy,
 
@@ -102,6 +117,7 @@ abstract class RecipeQuery with _$RecipeQuery {
       maxMissingFoods == null &&
       bookIds.isEmpty &&
       savedSearchOfBook == null &&
+      !quick &&
       createdBy == null &&
       createdAfter == null &&
       savedFilter == null;

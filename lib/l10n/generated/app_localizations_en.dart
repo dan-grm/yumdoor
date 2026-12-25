@@ -575,6 +575,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timerBackgroundHint => 'Timers only alert while Yumdoor is open.';
 
   @override
+  String get searchQuick => 'Quick';
+
+  @override
+  String get searchQuickLabel => 'Quick recipes, 30 minutes at most';
+
+  @override
+  String get searchQuickEmpty => 'No quick recipes found';
+
+  @override
+  String get searchQuickEmptyHint =>
+      'Only recipes with a time count, 30 minutes at most in total.';
+
+  @override
+  String get searchQuickRemove => 'Remove the “Quick” filter';
+
+  @override
   String get searchAddRating => 'Rating';
 
   @override
