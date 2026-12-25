@@ -247,29 +247,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             padding: EdgeInsets.symmetric(horizontal: t.space5),
                             child: Row(
                               spacing: t.space2,
-                              children: selectedFirst([
-                                ...ingredientFilterChips(
-                                  context,
-                                  query: query,
-                                  onAdd: _addFilter,
-                                  onChange: _show,
-                                ),
-                                ...historyFilterChips(
+                              children: [
+                                quickFilterChip(
                                   context,
                                   query: query,
                                   onChange: _show,
                                 ),
-                                ...spaceFilterChips(
-                                  context,
-                                  query: query,
-                                  onChange: _show,
-                                ),
-                                ...savedFilterChips(
-                                  context,
-                                  query: query,
-                                  onChange: _show,
-                                ),
-                              ]),
+                                ...selectedFirst([
+                                  ...ingredientFilterChips(
+                                    context,
+                                    query: query,
+                                    onAdd: _addFilter,
+                                    onChange: _show,
+                                  ),
+                                  ...historyFilterChips(
+                                    context,
+                                    query: query,
+                                    onChange: _show,
+                                  ),
+                                  ...spaceFilterChips(
+                                    context,
+                                    query: query,
+                                    onChange: _show,
+                                  ),
+                                  ...savedFilterChips(
+                                    context,
+                                    query: query,
+                                    onChange: _show,
+                                  ),
+                                ]),
+                              ],
                             ),
                           ),
                           SavedFilterRow(
@@ -320,6 +327,7 @@ class _Results extends ConsumerWidget {
         filtered: !query.isEmpty,
         fromCache: value.fromCache,
         query: query,
+        onChange: onChange,
       ),
       AsyncData(:final value) => _ResultList(
         query: query,
@@ -531,6 +539,7 @@ class _Empty extends StatelessWidget {
     required this.filtered,
     required this.fromCache,
     required this.query,
+    required this.onChange,
   });
 
   /// Whether text or filters narrowed the search.
@@ -542,6 +551,7 @@ class _Empty extends StatelessWidget {
   /// For the notes on filters the offline cache can't apply like the
   /// server.
   final RecipeQuery query;
+  final void Function(RecipeQuery query) onChange;
 
   @override
   Widget build(BuildContext context) {
@@ -562,6 +572,8 @@ class _Empty extends StatelessWidget {
             Text(
               fromCache
                   ? l10n.searchOfflineEmpty
+                  : query.quick
+                  ? l10n.searchQuickEmpty
                   : filtered
                   ? l10n.searchEmpty
                   : l10n.searchEmptyServer,
@@ -591,9 +603,17 @@ class _Empty extends StatelessWidget {
             ] else if (filtered) ...[
               SizedBox(height: t.space2),
               Text(
-                l10n.searchEmptyHint,
+                query.quick ? l10n.searchQuickEmptyHint : l10n.searchEmptyHint,
                 textAlign: TextAlign.center,
                 style: t.body.copyWith(color: t.inkMuted),
+              ),
+            ],
+            if (query.quick) ...[
+              SizedBox(height: t.space4),
+              PillButton(
+                label: l10n.searchQuickRemove,
+                onPressed: () => onChange(query.copyWith(quick: false)),
+                compact: true,
               ),
             ],
           ],

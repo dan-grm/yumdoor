@@ -41,6 +41,35 @@ class SelectedFilterChip extends StatelessWidget {
   }
 }
 
+/// A filter that is always shown and switched on and off by tapping it, with
+/// an [icon] that turns into a check when it is on.
+class ToggleFilterChip extends StatelessWidget {
+  const ToggleFilterChip({
+    super.key,
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// The accessible label and tooltip, saying what the filter does.
+  final String description;
+  final IconData icon;
+  final bool selected;
+  final void Function(bool selected) onChanged;
+
+  @override
+  Widget build(BuildContext context) => _ChipTapArea(
+    label: description,
+    toggled: selected,
+    onTap: () => onChanged(!selected),
+    child: _ChipBody(label: label, selected: selected, leading: icon),
+  );
+}
+
 /// The dashed "+ Zutat" chip that adds a filter.
 class AddFilterChip extends StatelessWidget {
   const AddFilterChip({
@@ -121,10 +150,16 @@ class ChoiceFilterChip extends StatelessWidget {
 /// The visible chip: `sage-soft` with a leading check when [selected], else
 /// `surface` with a `line` border.
 class _ChipBody extends StatelessWidget {
-  const _ChipBody({required this.label, required this.selected, this.trailing});
+  const _ChipBody({
+    required this.label,
+    required this.selected,
+    this.leading,
+    this.trailing,
+  });
 
   final String label;
   final bool selected;
+  final IconData? leading;
   final IconData? trailing;
 
   @override
@@ -145,8 +180,8 @@ class _ChipBody extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (selected) ...[
-              Icon(Icons.check_rounded, size: iconSize, color: t.ink),
+            if (selected ? Icons.check_rounded : leading case final icon?) ...[
+              Icon(icon, size: iconSize, color: t.ink),
               SizedBox(width: t.space1),
             ],
             Text(label, style: t.label.copyWith(color: t.ink)),
@@ -168,6 +203,7 @@ class _ChipTapArea extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.selected,
+    this.toggled,
     this.exclusive = false,
     this.tooltip = true,
   });
@@ -176,6 +212,9 @@ class _ChipTapArea extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
   final bool? selected;
+
+  /// For a chip that is switched on and off.
+  final bool? toggled;
 
   /// One of a group where selecting one deselects the others.
   final bool exclusive;
@@ -202,6 +241,7 @@ class _ChipTapArea extends StatelessWidget {
       button: true,
       enabled: onTap == null ? false : null,
       selected: selected,
+      toggled: toggled,
       // Screen readers announce a radio button only with a checked state.
       checked: exclusive ? (selected ?? false) : null,
       inMutuallyExclusiveGroup: exclusive ? true : null,

@@ -96,6 +96,19 @@ List<Widget> historyFilterChips(
   ];
 }
 
+/// The chip that shows only quick recipes ([RecipeQuery.quick]).
+Widget quickFilterChip(
+  BuildContext context, {
+  required RecipeQuery query,
+  required void Function(RecipeQuery query) onChange,
+}) => ToggleFilterChip(
+  label: context.l10n.searchQuick,
+  description: context.l10n.searchQuickLabel,
+  icon: Icons.timer_outlined,
+  selected: query.quick,
+  onChanged: (quick) => onChange(query.copyWith(quick: quick)),
+);
+
 /// The chip for the minimum rating, one of [historyFilterChips].
 Widget ratingFilterChip(
   BuildContext context, {

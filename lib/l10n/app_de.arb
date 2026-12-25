@@ -826,6 +826,26 @@
   "@timerBackgroundHint": {
     "description": "Shown once when a timer starts on a device that can't alert in the background (phones)."
   },
+  "searchQuick": "Schnell",
+  "@searchQuick": {
+    "description": "Chip that shows only recipes that take at most 30 minutes, working and waiting time together. Keep it short."
+  },
+  "searchQuickLabel": "Schnelle Rezepte, höchstens 30 Minuten",
+  "@searchQuickLabel": {
+    "description": "Accessible label and tooltip of the searchQuick chip."
+  },
+  "searchQuickEmpty": "Keine schnellen Rezepte gefunden",
+  "@searchQuickEmpty": {
+    "description": "Shown when a search with the searchQuick chip finds nothing."
+  },
+  "searchQuickEmptyHint": "Es zählen nur Rezepte mit Zeitangabe, zusammen höchstens 30 Minuten.",
+  "@searchQuickEmptyHint": {
+    "description": "Below searchQuickEmpty."
+  },
+  "searchQuickRemove": "Filter „Schnell“ entfernen",
+  "@searchQuickRemove": {
+    "description": "Button below searchQuickEmpty."
+  },
   "searchAddRating": "Bewertung",
   "@searchAddRating": {
     "description": "Dashed chip that opens the rating filter."

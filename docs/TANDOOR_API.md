@@ -137,6 +137,11 @@ overlap and some recipes never show; the universal search drops the repeats. Vie
 loads a recipe. Tandoor keeps at most one view per recipe and user every 5 minutes (`ViewLogSerializer.create`), and
 `GET /api/view-log/` lists only the caller's own.
 
+**Time:** there is no parameter and no sort key for `working_time` or `waiting_time` (`recipe_search.py`, 2.6.15; an
+unknown parameter is ignored). Overviews carry both, so the "Schnell" filter reads every page the rest of the search
+finds, 100 recipes each, and keeps those of 1 to 30 minutes in total (`TandoorRecipeRepository._searchQuick`). For
+the same reason a search with it can't be stored as a saved search.
+
 **Times cooked:** `timescooked_lte` adds `.exclude(favorite=0)` (`managers.py:179`), so it never returns recipes
 cooked 0 times; "never cooked" is `timescooked=0` (exact, which also wins over `_gte`/`_lte`). Overviews carry no cook
 count, so the offline cache can only separate cooked (`lastCooked` set, filled in from the cook log when a recipe is

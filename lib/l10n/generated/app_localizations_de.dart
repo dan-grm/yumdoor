@@ -582,6 +582,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Timer melden sich nur, solange Yumdoor geöffnet ist.';
 
   @override
+  String get searchQuick => 'Schnell';
+
+  @override
+  String get searchQuickLabel => 'Schnelle Rezepte, höchstens 30 Minuten';
+
+  @override
+  String get searchQuickEmpty => 'Keine schnellen Rezepte gefunden';
+
+  @override
+  String get searchQuickEmptyHint =>
+      'Es zählen nur Rezepte mit Zeitangabe, zusammen höchstens 30 Minuten.';
+
+  @override
+  String get searchQuickRemove => 'Filter „Schnell“ entfernen';
+
+  @override
   String get searchAddRating => 'Bewertung';
 
   @override

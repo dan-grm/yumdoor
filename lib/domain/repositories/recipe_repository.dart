@@ -10,7 +10,8 @@ import '../models/result_page.dart';
 /// Recipes of the current space. Methods throw a [Failure].
 abstract interface class RecipeRepository {
   /// Recipes matching [query], in the server's order. [page] starts at 1;
-  /// [pageSize] is at most 100. [cancel] aborts the request.
+  /// [pageSize] is at most 100; offline, and for [RecipeQuery.quick], the first
+  /// page holds all of them. [cancel] aborts the request.
   Future<ResultPage<RecipeSummary>> search(
     RecipeQuery query, {
     int page = 1,

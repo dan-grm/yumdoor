@@ -10,6 +10,7 @@ import '../../domain/models/image_upload.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_draft.dart';
 import '../../domain/models/recipe_query.dart';
+import '../../domain/models/recipe_sort.dart';
 import '../../domain/models/recipe_summary.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/cook_log_repository.dart';
@@ -48,6 +49,11 @@ class TandoorRecipeRepository implements RecipeRepository {
     int pageSize = 25,
     CancelSignal? cancel,
   }) async {
+    if (query.quick) {
+      // All of them are on the first page.
+      if (page > 1) throw const NotFoundFailure();
+      return _searchQuick(query, cancel);
+    }
     final sources = [
       if (query.savedSearchOfBook case final book?) (book: true, id: book),
       if (query.savedFilter case final filter?) (book: false, id: filter),
@@ -127,6 +133,61 @@ class TandoorRecipeRepository implements RecipeRepository {
         hasMore: hasMore,
       );
     });
+  }
+
+  /// The quick recipes [query] finds, all on one page: Tandoor can't filter by
+  /// time (docs/TANDOOR_API.md), so this reads every recipe the rest of the
+  /// query finds.
+  Future<ResultPage<RecipeSummary>> _searchQuick(
+    RecipeQuery query,
+    CancelSignal? cancel,
+  ) async {
+    // Random pages overlap and leave recipes out; shuffled below instead.
+    final shuffle = query.sort == RecipeSort.random;
+    final rest = query.copyWith(
+      quick: false,
+      sort: shuffle ? RecipeSort.name : query.sort,
+    );
+    Future<ResultPage<RecipeSummary>?> load(int page) async {
+      try {
+        return await search(
+          rest,
+          page: page,
+          pageSize: _idPageSize,
+          cancel: cancel,
+        );
+      } on NotFoundFailure {
+        // Past the end, or recipes were deleted since the first page.
+        if (page == 1) rethrow;
+        return null;
+      }
+    }
+
+    final first = (await load(1))!;
+    final pages = <ResultPage<RecipeSummary>?>[first];
+    // With a saved search the count is only an estimate, so go page by page.
+    final exact = rest.savedSearchOfBook == null && rest.savedFilter == null;
+    while (pages.last?.hasMore ?? false) {
+      final next = pages.length + 1;
+      final left = (first.totalCount / _idPageSize).ceil() - pages.length;
+      final count = exact ? left.clamp(1, _idParallelPages) : 1;
+      pages.addAll(
+        await Future.wait([for (var i = 0; i < count; i++) load(next + i)]),
+      );
+    }
+    final seen = <int>{};
+    final items = [
+      for (final page in pages.nonNulls)
+        for (final recipe in page.items)
+          if (seen.add(recipe.id) &&
+              isQuickRecipe(
+                working: recipe.workingTime,
+                waiting: recipe.waitingTime,
+              ))
+            recipe,
+    ];
+    if (shuffle) items.shuffle();
+    return ResultPage(items: items, totalCount: items.length, hasMore: false);
   }
 
   ResultPage<RecipeSummary> _resultPage(api.PaginatedRecipeOverviewList body) =>

@@ -944,6 +944,36 @@ abstract class AppLocalizations {
   /// **'Timer melden sich nur, solange Yumdoor geöffnet ist.'**
   String get timerBackgroundHint;
 
+  /// Chip that shows only recipes that take at most 30 minutes, working and waiting time together. Keep it short.
+  ///
+  /// In de, this message translates to:
+  /// **'Schnell'**
+  String get searchQuick;
+
+  /// Accessible label and tooltip of the searchQuick chip.
+  ///
+  /// In de, this message translates to:
+  /// **'Schnelle Rezepte, höchstens 30 Minuten'**
+  String get searchQuickLabel;
+
+  /// Shown when a search with the searchQuick chip finds nothing.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine schnellen Rezepte gefunden'**
+  String get searchQuickEmpty;
+
+  /// Below searchQuickEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Es zählen nur Rezepte mit Zeitangabe, zusammen höchstens 30 Minuten.'**
+  String get searchQuickEmptyHint;
+
+  /// Button below searchQuickEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter „Schnell“ entfernen'**
+  String get searchQuickRemove;
+
   /// Dashed chip that opens the rating filter.
   ///
   /// In de, this message translates to:
