@@ -68,7 +68,7 @@ void main() {
       expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
       // Visible, disabled, and each one says why.
       for (final label in [
-        'Als gekocht eintragen',
+        'Als gekocht markieren',
         'Planen',
         'Einkaufen',
         'Zu Buch hinzufügen',

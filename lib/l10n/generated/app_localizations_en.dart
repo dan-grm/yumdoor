@@ -677,7 +677,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeCooked => 'Log as cooked';
+  String get recipeCooked => 'Mark as cooked';
 
   @override
   String get searchAddCookable => 'Cookable';

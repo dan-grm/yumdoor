@@ -512,7 +512,7 @@ class _TitleBlock extends StatelessWidget {
   }
 }
 
-/// "Als gekocht eintragen", then plan, shop and edit. All of them are
+/// "Als gekocht markieren", then plan, shop and edit. All of them are
 /// disabled while offline.
 class _WriteActions extends ConsumerWidget {
   const _WriteActions({

@@ -947,7 +947,7 @@
       }
     }
   },
-  "recipeCooked": "Als gekocht eintragen",
+  "recipeCooked": "Als gekocht markieren",
   "@recipeCooked": {
     "description": "Button on the recipe screen that opens the cook log screen to rate the recipe."
   },
