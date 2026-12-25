@@ -10,6 +10,7 @@ import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/auth/login_screen.dart';
 import 'package:yumdoor/features/home/home_screen.dart';
+import 'package:yumdoor/features/settings/profile_screen.dart';
 import 'package:yumdoor/features/settings/settings_screen.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -67,7 +68,9 @@ void main() {
 
   Future<void> openSettings(WidgetTester tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Einstellungen'));
     await tester.pumpAndSettle();
   }
 
@@ -93,6 +96,10 @@ void main() {
 
   testWidgets('back returns to the start screen', (tester) async {
     await openSettings(tester);
+
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
 
     await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
@@ -139,7 +146,9 @@ void main() {
   testWidgets('remembers theme and language after a restart', (tester) async {
     final store = InMemoryLocalStore();
     await pumpApp(tester, store: store);
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Einstellungen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dunkel'));
     await tester.pumpAndSettle();
@@ -149,7 +158,9 @@ void main() {
     // A new app (new ProviderScope) on the same store.
     await tester.pumpWidget(const SizedBox());
     await pumpApp(tester, store: store);
-    await tester.tap(find.byTooltip('Settings'));
+    await tester.tap(find.byTooltip('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);

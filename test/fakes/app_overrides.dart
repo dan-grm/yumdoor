@@ -11,6 +11,8 @@ import 'fake_connectivity_service.dart';
 import 'fake_cook_log_repository.dart';
 import 'fake_draft_store.dart';
 import 'fake_food_keyword_repositories.dart';
+import 'fake_image_picker_service.dart';
+import 'fake_image_processor.dart';
 import 'fake_ingredient_parser.dart';
 import 'fake_link_opener.dart';
 import 'fake_meal_plan_repository.dart';
@@ -25,6 +27,7 @@ import 'fake_server_repository.dart';
 import 'fake_shopping_check_queue.dart';
 import 'fake_shopping_repository.dart';
 import 'fake_unload_guard.dart';
+import 'fake_user_picture_repository.dart';
 import 'in_memory_local_store.dart';
 import 'in_memory_token_store.dart';
 
@@ -54,6 +57,7 @@ List<Override> appOverrides({
   FakeCookLogRepository? cookLogs,
   FakeBookRepository? books,
   FakeUserRepository? users,
+  FakeUserPictureRepository? userPictures,
   FakeSavedFilterRepository? savedFilters,
   FakeSeasonRepository? season,
   FakeMealPlanRepository? mealPlans,
@@ -67,6 +71,8 @@ List<Override> appOverrides({
   FakeLinkOpener? linkOpener,
   InMemoryLocalStore? localStore,
   FakePageBackground? pageBackground,
+  FakeImagePickerService? imagePicker,
+  FakeImageProcessor? imageProcessor,
   Uri? webOrigin,
 }) => [
   tokenStoreProvider.overrideWithValue(tokenStore ?? InMemoryTokenStore()),
@@ -91,6 +97,9 @@ List<Override> appOverrides({
   ),
   bookRepositoryProvider.overrideWithValue(books ?? FakeBookRepository()),
   userRepositoryProvider.overrideWithValue(users ?? FakeUserRepository()),
+  userPictureRepositoryProvider.overrideWithValue(
+    userPictures ?? FakeUserPictureRepository(),
+  ),
   savedFilterRepositoryProvider.overrideWithValue(
     savedFilters ?? FakeSavedFilterRepository(),
   ),
@@ -120,6 +129,11 @@ List<Override> appOverrides({
   localStoreProvider.overrideWithValue(localStore ?? InMemoryLocalStore()),
   pageBackgroundProvider.overrideWithValue(
     pageBackground ?? FakePageBackground(),
+  ),
+  if (imagePicker != null)
+    imagePickerServiceProvider.overrideWithValue(imagePicker),
+  imageProcessorProvider.overrideWithValue(
+    imageProcessor ?? FakeImageProcessor(),
   ),
   webOriginProvider.overrideWithValue(webOrigin),
 ];

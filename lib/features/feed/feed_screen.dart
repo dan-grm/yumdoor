@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
+import '../common/user_avatar.dart';
 import '../common/up_scope.dart';
 import '../cook_log/cook_log_entry.dart';
 import 'feed_providers.dart';
@@ -33,7 +34,9 @@ class FeedScreen extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
 
     Future<void> refresh() async {
-      ref.invalidate(feedProvider);
+      ref
+        ..invalidate(feedProvider)
+        ..invalidate(userPicturesProvider);
       try {
         await ref.read(feedProvider.future);
       } on Object catch (error) {

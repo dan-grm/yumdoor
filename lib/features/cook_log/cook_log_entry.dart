@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../../domain/models/cook_log.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
+import '../common/user_avatar.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_screen.dart';
 import 'cook_log_actions.dart';
@@ -15,7 +16,7 @@ import 'cook_log_actions.dart';
 /// How many lines of a comment show before "Mehr" in the detailed entry.
 const _collapsedCommentLines = 3;
 
-/// One entry of the cook log: the initial of who cooked, "Name hat Rezept
+/// One entry of the cook log: the picture of who cooked, "Name hat Rezept
 /// gekocht", stars and how long ago, and the comment. It opens the recipe.
 ///
 /// Shared by the start screen's "Was andere kochen" and the newsfeed. The
@@ -93,23 +94,13 @@ class CookLogEntryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: t.sageSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SizedBox.square(
-                    dimension: t.sizeTouch - t.space2,
-                    child: Center(
-                      child: Text(
-                        String.fromCharCode(shownName.runes.first)
-                            .toUpperCase(),
-                        style: t.titleS.copyWith(color: t.sage),
-                      ),
-                    ),
-                  ),
-                ),
+              UserAvatar(
+                userId: user?.id,
+                // One's own entry says "Du", but has the same initials.
+                name: own && user != null && user.name.trim().isNotEmpty
+                    ? user.name
+                    : shownName,
+                size: t.sizeTouch - t.space2,
               ),
               SizedBox(width: t.space3),
               Expanded(

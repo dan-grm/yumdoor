@@ -2323,7 +2323,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsOpen => 'Settings';
+  String get cropTitle => 'Crop';
+
+  @override
+  String get cropHint => 'Move and zoom the picture until the section fits.';
+
+  @override
+  String get cropZoom => 'Zoom';
+
+  @override
+  String get cropImage => 'Picture section';
+
+  @override
+  String get cropApply => 'Apply';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileChange => 'Change photo';
+
+  @override
+  String get profileRemove => 'Remove photo';
+
+  @override
+  String get profileNote =>
+      'Everyone in your Tandoor space sees your photo, for example next to your comments.';
+
+  @override
+  String get profileGuest =>
+      'As a guest of this Tandoor space, you can’t add a photo.';
+
+  @override
+  String profileNotSaved(String reason) {
+    return 'Not saved. $reason';
+  }
+
+  @override
+  String get uploadRefused =>
+      'The server refused the photo. Uploads may be switched off, or its storage is full.';
 
   @override
   String get settingsTitle => 'Settings';

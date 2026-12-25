@@ -989,7 +989,25 @@
       }
     }
   },
-  "settingsOpen": "Settings",
+  "cropTitle": "Crop",
+  "cropHint": "Move and zoom the picture until the section fits.",
+  "cropZoom": "Zoom",
+  "cropImage": "Picture section",
+  "cropApply": "Apply",
+  "profileTitle": "Profile",
+  "profileChange": "Change photo",
+  "profileRemove": "Remove photo",
+  "profileNote": "Everyone in your Tandoor space sees your photo, for example next to your comments.",
+  "profileGuest": "As a guest of this Tandoor space, you can’t add a photo.",
+  "profileNotSaved": "Not saved. {reason}",
+  "@profileNotSaved": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadRefused": "The server refused the photo. Uploads may be switched off, or its storage is full.",
   "settingsTitle": "Settings",
   "settingsAccount": "Account",
   "settingsName": "Name",

@@ -33,6 +33,7 @@ import '../domain/repositories/shopping_check_queue.dart';
 import '../domain/repositories/season_repository.dart';
 import '../domain/repositories/shopping_repository.dart';
 import '../domain/repositories/unit_repository.dart';
+import '../domain/repositories/user_picture_repository.dart';
 import '../domain/repositories/user_repository.dart';
 import '../domain/services/shopping_items.dart';
 import '../l10n/l10n.dart';
@@ -148,6 +149,10 @@ BookRepository bookRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 UserRepository userRepository(Ref ref) =>
     ref.watch(_tandoorRepositoriesProvider).users;
+
+@Riverpod(keepAlive: true)
+UserPictureRepository userPictureRepository(Ref ref) =>
+    ref.watch(_tandoorRepositoriesProvider).userPictures;
 
 @Riverpod(keepAlive: true)
 SavedFilterRepository savedFilterRepository(Ref ref) =>

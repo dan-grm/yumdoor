@@ -702,6 +702,54 @@ final class UserRepositoryProvider
 
 String _$userRepositoryHash() => r'6ce7e0a54c2658b663434db9aaa512b7d0cebb79';
 
+@ProviderFor(userPictureRepository)
+final userPictureRepositoryProvider = UserPictureRepositoryProvider._();
+
+final class UserPictureRepositoryProvider
+    extends
+        $FunctionalProvider<
+          UserPictureRepository,
+          UserPictureRepository,
+          UserPictureRepository
+        >
+    with $Provider<UserPictureRepository> {
+  UserPictureRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'userPictureRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$userPictureRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<UserPictureRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  UserPictureRepository create(Ref ref) {
+    return userPictureRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(UserPictureRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<UserPictureRepository>(value),
+    );
+  }
+}
+
+String _$userPictureRepositoryHash() =>
+    r'774118a3f60a7aeedfebe17fa9b818960aa62282';
+
 @ProviderFor(savedFilterRepository)
 final savedFilterRepositoryProvider = SavedFilterRepositoryProvider._();
 

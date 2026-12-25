@@ -134,7 +134,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   var _dragging = false;
 
   /// Why the last file chosen or dropped can't be used.
-  ImageRejection? _rejection;
+  RejectedImage? _rejection;
+
+  /// Whether a chosen photo is still being read and shrunk. Saving waits for
+  /// it, or the photo would be missing.
+  var _reading = false;
 
   late final UnloadGuard _unloadGuard = ref.read(unloadGuardProvider);
 
@@ -223,8 +227,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     switch (event) {
       case ImageDragHover(:final isOver):
         setState(() => _dragging = isOver && _canChangeImage);
+      case ImageDropReading():
+        setState(() => _reading = true);
       case ImageDropped(:final result):
-        setState(() => _dragging = false);
+        setState(() {
+          _dragging = false;
+          _reading = false;
+        });
         if (!_canChangeImage) return;
         // Shows where it went.
         setState(() => _tab = EditorTab.general);
@@ -236,9 +245,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// browsers require.
   Future<void> _pick({required bool camera}) async {
     final result = camera
-        ? await _picker.pickFromCamera()
-        : await _picker.pickFile();
-    if (mounted && _canChangeImage) _useImage(result);
+        ? await _picker.pickFromCamera(onReading: _onReading)
+        : await _picker.pickFile(onReading: _onReading);
+    if (!mounted) return;
+    setState(() => _reading = false);
+    if (_canChangeImage) _useImage(result);
+  }
+
+  void _onReading() {
+    if (mounted) setState(() => _reading = true);
   }
 
   void _useImage(ImagePickResult? result) {
@@ -246,8 +261,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       case null:
         // Cancelled.
         return;
-      case RejectedImage(:final reason):
-        setState(() => _rejection = reason);
+      case RejectedImage():
+        setState(() => _rejection = result);
       case PickedImage(:final bytes, :final fileName, :final mimeType):
         setState(() => _rejection = null);
         _editor.setImage(
@@ -288,6 +303,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_reading) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
@@ -329,7 +345,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final saving = state?.saving ?? false;
     final offline = ref.watch(isOfflineProvider);
 
-    final canSave = state != null && !saving && !offline;
+    final canSave = state != null && !saving && !offline && !_reading;
 
     // Opened directly (a new recipe from a link), back leads to search.
     return UpScope(
@@ -371,7 +387,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     recipeName: state?.recipeName,
                     isNew: widget.recipeId == null,
                     saving: saving,
-                    canSave: state != null,
+                    canSave: state != null && !_reading,
                     onCancel: saving ? null : _leave,
                     onSave: _save,
                   ),
@@ -387,10 +403,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         onRetry: _save,
                         imageArea: ImageArea(
                           state: value,
-                          enabled: _canChange(value, offline: offline),
+                          enabled:
+                              !_reading && _canChange(value, offline: offline),
                           canUseCamera: _picker.canUseCamera,
                           supportsDrop: _picker.supportsDrop,
                           dragging: _dragging,
+                          reading: _reading,
                           rejection: _rejection,
                           onTakePhoto: () => unawaited(_pick(camera: true)),
                           onPickFile: () => unawaited(_pick(camera: false)),

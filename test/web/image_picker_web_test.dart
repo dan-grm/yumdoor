@@ -199,6 +199,7 @@ void main() {
         expect(events, [
           isA<ImageDragHover>().having((e) => e.isOver, 'isOver', isTrue),
           isA<ImageDragHover>().having((e) => e.isOver, 'isOver', isFalse),
+          isA<ImageDropReading>(),
           isA<ImageDropped>().having(
             (e) => e.result,
             'result',

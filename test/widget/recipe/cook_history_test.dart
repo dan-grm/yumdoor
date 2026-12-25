@@ -6,6 +6,8 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/cook_log.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
+import 'package:yumdoor/features/common/user_avatar.dart';
+import 'package:yumdoor/features/cook_log/cook_log_entry.dart';
 import 'package:yumdoor/features/cook_log/cook_log_screen.dart';
 import 'package:yumdoor/features/recipe/cook_history_screen.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
@@ -14,6 +16,8 @@ import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_cook_log_repository.dart';
 import '../../fakes/fake_recipe_repository.dart';
+import '../../fakes/fake_user_picture_repository.dart';
+
 import '../../fixtures/recipes.dart';
 import '../fonts.dart';
 import '../golden.dart';
@@ -29,10 +33,12 @@ void main() {
 
   late FakeCookLogRepository cookLogs;
   late FakeConnectivityService connectivity;
+  late FakeUserPictureRepository pictures;
 
   setUp(() {
     cookLogs = FakeCookLogRepository(now: _now);
     connectivity = FakeConnectivityService();
+    pictures = FakeUserPictureRepository();
   });
 
   void cooked(
@@ -70,6 +76,7 @@ void main() {
         recipes: FakeRecipeRepository([ofenkarotten]),
         cookLogs: cookLogs,
         connectivity: connectivity,
+        userPictures: pictures,
       ),
       clockProvider.overrideWithValue(() => _now),
     ],
@@ -110,6 +117,23 @@ void main() {
     // Another recipe's entry isn't counted.
     cooked(5, _anna, const Duration(hours: 1), rating: 1, recipeId: 8);
   }
+
+  testWidgets('shows the profile picture of who cooked', (tester) async {
+    pictures.stored[_anna.id] = Uri.parse('https://example.com/anna.png');
+    fillHistory();
+    await pump(tester);
+    await scrollTo(tester, find.textContaining('Anna hat').first);
+
+    Finder picture(Finder entry) => find.descendant(
+      of: find.ancestor(of: entry, matching: find.byType(CookLogEntryCard)),
+      matching: find.descendant(
+        of: find.byType(UserAvatar),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(picture(find.textContaining('Anna hat').first), findsOneWidget);
+    expect(picture(find.textContaining('Du hast').first), findsNothing);
+  });
 
   testWidgets('shows count, average and the 3 newest entries', (tester) async {
     fillHistory();

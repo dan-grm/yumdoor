@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import '../image_processor/image_processor_web.dart';
 import 'image_picker_service.dart';
 
 /// A hidden `<input type="file">` for picking (with `capture` for the camera)
@@ -56,12 +57,17 @@ class PlatformImagePickerService implements ImagePickerService {
   Stream<ImageDropEvent> get drops => _drops.stream;
 
   @override
-  Future<ImagePickResult?> pickFromCamera() => _pick(camera: true);
+  Future<ImagePickResult?> pickFromCamera({void Function()? onReading}) =>
+      _pick(camera: true, onReading: onReading);
 
   @override
-  Future<ImagePickResult?> pickFile() => _pick(camera: false);
+  Future<ImagePickResult?> pickFile({void Function()? onReading}) =>
+      _pick(camera: false, onReading: onReading);
 
-  Future<ImagePickResult?> _pick({required bool camera}) {
+  Future<ImagePickResult?> _pick({
+    required bool camera,
+    void Function()? onReading,
+  }) {
     // A pick still open without a choice was abandoned (or cancelled where the
     // `cancel` event is missing); one whose file is being read completes.
     for (final pending in [..._pending]) {
@@ -89,6 +95,7 @@ class PlatformImagePickerService implements ImagePickerService {
           return;
         }
         pending.chosen = true;
+        onReading?.call();
         final result = await _read(file);
         pending.finish(_isCurrent(number, result) ? result : null);
       }),
@@ -137,6 +144,7 @@ class PlatformImagePickerService implements ImagePickerService {
         final file = files == null ? null : _firstImage(files);
         // A folder, or an image dragged from another tab that the browser
         // offers without a file.
+        if (file != null) _drops.add(const ImageDropReading());
         final result = file == null
             ? const RejectedImage(name: '', reason: ImageRejection.unreadable)
             : await _read(file);
@@ -214,7 +222,29 @@ class PlatformImagePickerService implements ImagePickerService {
     }
     try {
       final buffer = await file.arrayBuffer().toDart;
-      return checkImage(name: file.name, bytes: buffer.toDart.asUint8List());
+      final bytes = buffer.toDart.asUint8List();
+      final checked = checkImage(name: file.name, bytes: bytes);
+      final photo = switch (checked) {
+        PickedImage() => !isAnimation(bytes),
+        RejectedImage() => isHeic(bytes),
+      };
+      final processed = photo
+          ? await PlatformImageProcessor().process(bytes)
+          : null;
+      if (processed != null) {
+        return PickedImage(
+          name: file.name,
+          bytes: processed.bytes,
+          mimeType: processed.mimeType,
+        );
+      }
+      return checked is PickedImage && bytes.length > maxUnprocessedImageBytes
+          ? RejectedImage(
+              name: file.name,
+              reason: ImageRejection.tooLarge,
+              maxBytes: maxUnprocessedImageBytes,
+            )
+          : checked;
     } catch (_) {
       // NotReadableError: the file was moved or access was revoked.
       return RejectedImage(name: file.name, reason: ImageRejection.unreadable);

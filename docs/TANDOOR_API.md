@@ -291,7 +291,9 @@ it there, Yumdoor leaves that alone and creates one with another name. Checked o
   front of it often allows less (nginx's default is 1 MB) and answers **413**, which Yumdoor explains as "too large
   for the server". Such a proxy may also close the connection while the body is still being sent, so the client
   sees a reset rather than the 413 (`connectionError` on the web, a `SocketException` on native). An upload that
-  ends without an answer is an `UploadInterruptedFailure`, and the editor names the size as a likely cause. Yumdoor itself accepts up to 20 MiB (`maxImageBytes`).
+  ends without an answer is an `UploadInterruptedFailure`, and the editor names the size as a likely cause. Yumdoor
+  therefore shrinks photos before the upload to at most 2048 px and, if possible, 900 KB (`ImageProcessor`); it accepts files up to
+  50 MiB (`maxImageBytes`).
 - **Processing:** files over 500 KB are scaled to **1020 px wide** (aspect kept, also upscaled if narrower; JPEG at
   quality 90, EXIF orientation applied). Smaller ones are re-encoded without metadata. Animated GIFs stay animated.
   A 6 MB 3000×2000 JPEG came back as 1020×680, 360 KB.
@@ -825,6 +827,29 @@ Verified on 2.6.15:
   brackets (`Butter (weich)`). Words before the food that aren't a unit become the food ("a pinch of salt" is one
   food).
 - The old `POST /api/ingredient-from-string/` is commented out in `urls.py`.
+
+## User files
+
+`/api/user-file/` (`UserFileViewSet`, `cookbook/views/api.py:2458`; `UserFile`, `cookbook/models.py:1639`), the
+"file area" of the space. Yumdoor keeps pictures there that Tandoor has no field for. Verified on 2.6.15:
+
+- **Create:** `POST`, multipart, `name` (max. 128 characters) and `file` → 201 with `id`, `name`, `preview`,
+  `file_download`, `file_size_kb`, `created_by`, `created_at`. `created_by` is set by the server and can't be forged. The generated client types
+  `file` as a string, so Yumdoor sends the form with plain Dio (`UserFiles.upload`).
+- **Formats** are checked by the file name's ending only: images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) and some
+  documents. Images are stored as sent, unlike [recipe images](#recipe-images).
+- **`preview`** is the absolute media URL (`/media/files/<uuid>.<ext>`), empty if the file is no image. Like all media
+  it opens **without login** for whoever knows the URL. `file_download` needs a login.
+- **Rights:** regular members of the space only; guests get a 403 even for reading. Every member sees all files and
+  can **rename (`PATCH` with only `name`), replace and delete those of others**.
+- `?query=` filters by name (contains, any case); paginated.
+- **Limit:** the space's `max_file_storage_mb`: 0 is unlimited, −1 switches uploads off, both that and a full space
+  are a 400.
+
+**Profile pictures:** Tandoor's own `UserPreference.image` is readable only by its user, and the user object has no
+picture. So Yumdoor stores a file called `yumdoor-avatar` (512 × 512); its user is `created_by`, the newest per user
+wins (`TandoorUserPictureRepository`). A new one is uploaded before the old ones are deleted, so a failure keeps the
+old picture. Guests have no pictures and see initials.
 
 ## Other useful endpoints
 

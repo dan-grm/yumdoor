@@ -36,16 +36,25 @@ class FakeImagePickerService implements ImagePickerService {
   Stream<ImageDropEvent> get drops => _drops.stream;
 
   @override
-  Future<ImagePickResult?> pickFromCamera() async {
-    picks.add('camera');
+  Future<ImagePickResult?> pickFromCamera({void Function()? onReading}) =>
+      _pick('camera', onReading);
+
+  /// Holds back the picks until it completes, as reading a large photo does.
+  Future<void>? readGate;
+
+  Future<ImagePickResult?> _pick(
+    String source,
+    void Function()? onReading,
+  ) async {
+    picks.add(source);
+    if (nextPick != null) onReading?.call();
+    await readGate;
     return nextPick;
   }
 
   @override
-  Future<ImagePickResult?> pickFile() async {
-    picks.add('file');
-    return nextPick;
-  }
+  Future<ImagePickResult?> pickFile({void Function()? onReading}) =>
+      _pick('file', onReading);
 
   bool _hovering = false;
 

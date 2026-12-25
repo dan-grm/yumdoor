@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../platform/connectivity/connectivity_service.dart';
 import '../platform/csrf/csrf_token_source.dart';
 import '../platform/image_picker/image_picker_service.dart';
+import '../platform/image_processor/image_processor.dart';
 import '../platform/link_opener/link_opener.dart';
 import '../platform/local_store/local_store.dart';
 import '../platform/page_background/page_background.dart';
@@ -53,6 +54,9 @@ ImagePickerService imagePickerService(Ref ref) {
   ref.onDispose(service.dispose);
   return service;
 }
+
+@Riverpod(keepAlive: true)
+ImageProcessor imageProcessor(Ref ref) => ImageProcessor();
 
 @Riverpod(keepAlive: true)
 LocalStore localStore(Ref ref) => LocalStore();

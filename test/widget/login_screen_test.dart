@@ -227,7 +227,9 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(store.token?.token, FakeAuthRepository.deviceToken);
 
-      await tester.tap(find.byTooltip('Einstellungen'));
+      await tester.tap(find.byTooltip('Profil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Einstellungen'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Abmelden'));
       await tester.pumpAndSettle();
@@ -277,7 +279,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Einstellungen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Abmelden'));
     await tester.pumpAndSettle();
