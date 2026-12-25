@@ -222,7 +222,7 @@ final class BookCoversProvider
   }) : super(
          retry: _noRetry,
          name: r'bookCoversProvider',
-         isAutoDispose: true,
+         isAutoDispose: false,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -259,7 +259,7 @@ final class BookCoversProvider
   }
 }
 
-String _$bookCoversHash() => r'42efa7e7430a9378f0a95a9094521dda84fc824d';
+String _$bookCoversHash() => r'4bf80cfc7678a273f4e55ad0ba349163d2349617';
 
 /// Pictures of the first recipes of [book] that have one, up to
 /// [bookCoverCount]. Reads the pages the book's screen reads, so they come
@@ -273,7 +273,7 @@ final class BookCoversFamily extends $Family
         name: r'bookCoversProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: true,
+        isAutoDispose: false,
       );
 
   /// Pictures of the first recipes of [book] that have one, up to

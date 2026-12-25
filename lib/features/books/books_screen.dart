@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/platform_providers.dart';
 import '../../design/components/buttons.dart';
@@ -13,15 +12,14 @@ import '../common/failure_view.dart';
 import '../common/layout.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
+import 'book_card.dart';
 import 'book_editor_sheet.dart';
 import 'book_providers.dart';
-import 'book_screen.dart';
 
 /// The recipe books of the user, their own and the ones shared with them
-/// (mockup 13-kochbuecher): a tile per book with its recipe count, name and
-/// who it is from, and a mark on shared and dynamic books.
+/// (mockup 13-kochbuecher), as the start screen's [BookCard]s in two columns.
 ///
-/// The count of a tile is read when the tile is built. "Neues Buch" opens
+/// "Neues Buch" opens
 /// the book editor. Offline, the books as last loaded, read-only.
 class BooksScreen extends ConsumerWidget {
   const BooksScreen({super.key});
@@ -33,6 +31,7 @@ class BooksScreen extends ConsumerWidget {
 
     Future<void> refresh() async {
       ref.invalidate(booksProvider);
+      ref.invalidate(bookCoversProvider);
       ref.invalidate(bookRecipeCountProvider);
       try {
         await ref.read(booksProvider.future);
@@ -66,6 +65,7 @@ class BooksScreen extends ConsumerWidget {
             error: error,
             onRetry: () {
               ref.invalidate(booksProvider);
+              ref.invalidate(bookCoversProvider);
               ref.invalidate(bookRecipeCountProvider);
             },
           ),
@@ -217,8 +217,8 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// One row of the grid. Rows rather than a grid, so a tile is as tall as
-/// its text needs at any text size, and only the rows in view are built.
+/// One row of the grid. Rows rather than a grid, so its cards are as tall as
+/// their text needs at any text size, and only the rows in view are built.
 class _BookRow extends StatelessWidget {
   const _BookRow({required this.books, required this.columns});
 
@@ -230,147 +230,19 @@ class _BookRow extends StatelessWidget {
     final t = context.tokens;
     return Padding(
       padding: EdgeInsets.only(bottom: t.space4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < columns; i++) ...[
-            if (i > 0) SizedBox(width: t.space3),
-            Expanded(
-              child: i < books.length
-                  ? _BookTile(key: ValueKey(books[i].id), book: books[i])
-                  : const SizedBox.shrink(),
-            ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: t.space3,
+          children: [
+            for (var i = 0; i < columns; i++)
+              Expanded(
+                child: i < books.length
+                    ? BookCard(key: ValueKey(books[i].id), book: books[i])
+                    : const SizedBox.shrink(),
+              ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BookTile extends ConsumerWidget {
-  const _BookTile({super.key, required this.book});
-
-  final RecipeBook book;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    // Books are told apart by the color of the cover, which follows the id.
-    final (cover, onCover) = switch (book.id % 3) {
-      0 => (t.sageSoft, t.sage),
-      1 => (t.butter, t.onButter),
-      _ => (t.surfaceSunken, t.inkMuted),
-    };
-    // A count that failed or is still loading shows no number.
-    final count = ref.watch(bookRecipeCountProvider(book)).value;
-    final inset = t.space2;
-    return InkWell(
-      onTap: () => unawaited(context.push(bookLocation(book.id))),
-      borderRadius: BorderRadius.circular(t.radiusL),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 10 / 7,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: cover,
-                borderRadius: BorderRadius.circular(t.radiusL),
-              ),
-              child: Stack(
-                children: [
-                  Center(
-                    child: Icon(
-                      Icons.menu_book_outlined,
-                      size: t.space8,
-                      color: onCover,
-                    ),
-                  ),
-                  if (count != null)
-                    Positioned(
-                      left: inset,
-                      bottom: inset,
-                      child: Semantics(
-                        label: l10n.bookRecipeCount(count),
-                        excludeSemantics: true,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: t.surface,
-                            borderRadius: BorderRadius.circular(t.radiusFull),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: t.space2,
-                              vertical: t.space1,
-                            ),
-                            child: Text(
-                              '$count',
-                              style: t.caption.copyWith(color: t.ink),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (book.isDynamic)
-                    Positioned(
-                      left: inset,
-                      top: inset,
-                      child: _Mark(
-                        icon: Icons.auto_awesome_rounded,
-                        label: l10n.bookDynamicMark,
-                      ),
-                    ),
-                  if (!book.own)
-                    Positioned(
-                      right: inset,
-                      top: inset,
-                      child: _Mark(
-                        icon: Icons.group_outlined,
-                        label: l10n.bookSharedMark,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: t.space2),
-          Text(
-            book.name,
-            style: t.titleS.copyWith(color: t.ink),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            book.own ? l10n.bookOwn : l10n.bookSharedBy(book.owner.name),
-            style: t.label.copyWith(color: t.inkMuted),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A round mark on a cover: shared with the user, or a dynamic book.
-class _Mark extends StatelessWidget {
-  const _Mark({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Semantics(
-      label: label,
-      excludeSemantics: true,
-      child: Container(
-        width: t.sizeDot,
-        height: t.sizeDot,
-        decoration: BoxDecoration(color: t.surface, shape: BoxShape.circle),
-        child: Icon(icon, size: t.space4, color: t.sage),
+        ),
       ),
     );
   }

@@ -2176,6 +2176,20 @@
   "@webLoadingFailed": {
     "description": "Shown by web/loading.js, which has its own copy, while the web app loads: when a file failed, above a retry button."
   },
+  "bookDetails": "{count} • {owner}",
+  "@bookDetails": {
+    "description": "Under the name of a book: how many recipes it has and who it is from.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "73 Rezepte"
+      },
+      "owner": {
+        "type": "String",
+        "example": "von dir"
+      }
+    }
+  },
   "bookNotFound": "Dieses Buch gibt es nicht.",
   "@bookNotFound": {
     "description": "Shown when the book that was opened does not exist or is not shared with the user."

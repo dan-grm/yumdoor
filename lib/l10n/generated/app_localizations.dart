@@ -2522,6 +2522,12 @@ abstract class AppLocalizations {
   /// **'Yumdoor konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.'**
   String get webLoadingFailed;
 
+  /// Under the name of a book: how many recipes it has and who it is from.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} • {owner}'**
+  String bookDetails(String count, String owner);
+
   /// Shown when the book that was opened does not exist or is not shared with the user.
   ///
   /// In de, this message translates to:
