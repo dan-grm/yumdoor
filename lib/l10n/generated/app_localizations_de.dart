@@ -1300,6 +1300,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get ingredientEntryNoFood =>
+      'Hier fehlt die Zutat, z. B. „200 g Mehl“.';
+
+  @override
+  String ingredientEntryLineFailed(String line, String reason) {
+    return '„$line“ nicht hinzugefügt. $reason';
+  }
+
+  @override
   String get ingredientEntryDone => 'Fertig';
 
   @override

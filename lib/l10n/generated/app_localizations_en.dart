@@ -1292,6 +1292,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ingredientEntryNoFood =>
+      'The ingredient is missing, e.g. \"200 g flour\".';
+
+  @override
+  String ingredientEntryLineFailed(String line, String reason) {
+    return '\"$line\" not added. $reason';
+  }
+
+  @override
   String get ingredientEntryDone => 'Done';
 
   @override

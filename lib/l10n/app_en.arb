@@ -366,6 +366,18 @@
   "ingredientEntryAdded": "Added {ingredient}",
   "ingredientEntryUnparsed": "Couldn't read “{line}”, so it was added as a note. Tap the line to choose an ingredient.",
   "ingredientEntryFailed": "Not added. {reason}",
+  "ingredientEntryNoFood": "The ingredient is missing, e.g. \"200 g flour\".",
+  "ingredientEntryLineFailed": "\"{line}\" not added. {reason}",
+  "@ingredientEntryLineFailed": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "ingredientEntryDone": "Done",
   "ingredientAddHeader": "Add section",
   "ingredientHeaderTitle": "Section",

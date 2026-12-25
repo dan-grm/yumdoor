@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/parsed_ingredient.dart';
 import 'package:yumdoor/domain/repositories/ingredient_parser.dart';
@@ -15,9 +17,13 @@ class FakeIngredientParser implements IngredientParser {
   final parsed = <String>[];
   Failure? failure;
 
+  /// While set, [parse] waits for it before answering.
+  Completer<void>? gate;
+
   @override
   Future<ParsedIngredient> parse(String line) async {
     if (line.trim().isEmpty) return ParsedIngredient.unparsed(line);
+    if (gate case final gate?) await gate.future;
     if (failure case final failure?) throw failure;
     parsed.add(line);
     return switch (results[line.trim()]) {

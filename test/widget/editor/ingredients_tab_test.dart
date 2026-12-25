@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import 'package:yumdoor/domain/models/parsed_ingredient.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
 import 'package:yumdoor/domain/models/unit.dart';
+import 'package:yumdoor/features/editor/editor_field.dart';
 import 'package:yumdoor/features/editor/editor_screen.dart';
 import 'package:yumdoor/features/editor/ingredient_entry.dart';
 import 'package:yumdoor/features/editor/ingredient_sheets.dart';
@@ -435,6 +438,154 @@ void main() {
 
     expect(find.text('Für den Walnusskrokant mit Ahornsirup'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('several lines in a row, without closing the keyboard', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    await tap(tester, entryField());
+    final gate = parser.gate = Completer<void>();
+
+    tester.testTextInput.enterText('200 g Karotten');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Hinzufügen'));
+    await tester.pump();
+    // The next one, while the first is still being added.
+    expect(tester.widget<TextField>(entryField()).controller!.text, isEmpty);
+    tester.testTextInput.enterText('etwas Grünes');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.log.clear();
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(parser.parsed, ['200 g Karotten', 'etwas Grünes']);
+    expect(rowNames(tester).sublist(6), ['Karotte', 'etwas Grünes']);
+    // iOS doesn't open the keyboard again without a tap.
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(
+      tester.testTextInput.log.map((call) => call.method),
+      isNot(
+        anyOf(contains('TextInput.hide'), contains('TextInput.clearClient')),
+      ),
+    );
+  });
+
+  testWidgets('the add button opens the keyboard when nothing is typed', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    await tap(tester, find.text('Karotte').first);
+    await tap(tester, find.text('Übernehmen'));
+
+    await tap(tester, find.byTooltip('Hinzufügen'));
+
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(parser.parsed, isEmpty);
+  });
+
+  testWidgets('after editing a row, a tap on the field opens the keyboard', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    for (var i = 0; i < 2; i++) {
+      await enterLine(tester, '200 g Karotten');
+      await tap(tester, find.text('Karotte').first);
+      await tap(tester, find.widgetWithText(EditorField, 'Menge'));
+      await tap(tester, find.text('Übernehmen'));
+      // Not on its own: a field that has the focus already gets no keyboard
+      // from a tap.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tap(tester, entryField());
+      expect(tester.testTextInput.isVisible, isTrue);
+    }
+  });
+
+  testWidgets('a line that fails while the next is typed is named', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    final gate = parser.gate = Completer<void>();
+    parser.failure = const OfflineFailure();
+    await tester.ensureVisible(entryField());
+    await tester.enterText(entryField(), '200 g Karotten');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(entryField(), '1 EL Öl');
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('„200 g Karotten“ nicht hinzugefügt.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<TextField>(entryField()).controller!.text, '1 EL Öl');
+  });
+
+  testWidgets('only an amount is not an ingredient', (tester) async {
+    await pumpTab(tester);
+    for (final amount in ['200', '1,5', '1 1/2', '½']) {
+      await enterLine(tester, amount);
+      expect(
+        find.text('Hier fehlt die Zutat, z. B. „200 g Mehl“.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(entryField()).controller!.text, amount);
+    }
+    expect(parser.parsed, isEmpty);
+  });
+
+  group('closing the entry sheet with a line typed in it', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await pumpTab(tester);
+      showIngredientEntrySheet(
+        tester.element(find.byType(IngredientsTab)),
+        recipeId: 7,
+        step: 0,
+      ).ignore();
+      await tester.pumpAndSettle();
+      await tester.enterText(entryField().last, '200 g Karotten');
+      await tester.pump();
+    }
+
+    testWidgets('"Fertig" adds it', (tester) async {
+      await openSheet(tester);
+      await tap(tester, find.text('Fertig'));
+
+      expect(find.text('Fertig'), findsNothing);
+      expect(rowNames(tester).first, 'Karotte');
+      expect(rowNames(tester), hasLength(7));
+    });
+
+    testWidgets('a tap outside adds it', (tester) async {
+      await openSheet(tester);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fertig'), findsNothing);
+      expect(rowNames(tester), hasLength(7));
+    });
+
+    testWidgets('it stays open if that fails, and can be closed then', (
+      tester,
+    ) async {
+      parser.failure = const ServerFailure(statusCode: 500);
+      await openSheet(tester);
+      await tap(tester, find.text('Fertig'));
+
+      expect(find.text('Fertig'), findsOneWidget);
+      expect(find.textContaining('Nicht hinzugefügt.'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(entryField().last).controller!.text,
+        '200 g Karotten',
+      );
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Fertig'), findsNothing);
+      expect(rowNames(tester), hasLength(6));
+    });
   });
 
   testWidgets('the entry sheet adds lines to one step', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +14,9 @@ import 'editor_controller.dart';
 import 'editor_field.dart';
 import 'editor_sheet.dart';
 import 'ingredient_sheets.dart';
+
+/// A line that is only an amount: Tandoor would create a food called "200".
+final _onlyAmount = RegExp(r'^[\s\d.,/½¼¾⅓⅔⅛-]*[\d½¼¾⅓⅔⅛][\s\d.,/½¼¾⅓⅔⅛-]*$');
 
 /// The name an ingredient row shows: its food, or for a line without food
 /// its note.
@@ -28,19 +33,25 @@ String ingredientName(BuildContext context, IngredientDraft ingredient) =>
 /// to the last step.
 ///
 /// Parsing creates unknown foods and units on the server, so it is a write:
-/// disabled offline. The field keeps the focus after a line is added, for
-/// the next one.
+/// disabled offline. The field keeps the focus and the keyboard after a line
+/// is added, for the next one.
 class IngredientEntry extends ConsumerStatefulWidget {
   const IngredientEntry({
     super.key,
     required this.recipeId,
     this.step,
     this.autofocus = false,
+    this.addOnClose = false,
   });
 
   final int? recipeId;
   final int? step;
   final bool autofocus;
+
+  /// Closing the route this is in (a sheet) adds a line still typed here
+  /// first, and keeps the route open if that fails. Closing it again then
+  /// gives the line up.
+  final bool addOnClose;
 
   @override
   ConsumerState<IngredientEntry> createState() => _IngredientEntryState();
@@ -49,29 +60,25 @@ class IngredientEntry extends ConsumerStatefulWidget {
 class _IngredientEntryState extends ConsumerState<IngredientEntry> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
-  var _busy = false;
 
   /// What happened to the last line: added, not recognized, or failed.
   String? _message;
   var _messageIsError = false;
 
-  /// The line being added, which completes with whether that worked.
+  /// The lines being added, one after the other: completes with whether all
+  /// of them were. `null` if there are none.
   Future<bool>? _adding;
 
-  /// While the editor is saving the line typed here before it saves.
-  var _finishing = false;
-
   late final void Function() _removePendingLine;
+
+  bool get _hasText => _controller.text.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _removePendingLine = ref
         .read(recipeEditorProvider(widget.recipeId).notifier)
-        .addPendingLine(
-          _finish,
-          hasText: () => _controller.text.trim().isNotEmpty,
-        );
+        .addPendingLine(_finish, hasText: () => _hasText || _adding != null);
   }
 
   @override
@@ -82,66 +89,100 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
     super.dispose();
   }
 
-  /// Adds what is typed (or still being added) before the recipe is saved.
-  /// Returns `false` if it can't be added; this entry then says why.
-  Future<bool> _finish() async {
-    _finishing = true;
-    try {
-      if (_adding case final adding?) {
-        if (!await adding) return false;
-      }
-      return mounted ? await _submit() : true;
-    } finally {
-      _finishing = false;
-    }
+  /// Adds what is typed (or still being added), before the recipe is saved
+  /// or the sheet closes. Returns `false` if it can't be added; this entry
+  /// then says why.
+  Future<bool> _finish() =>
+      _hasText ? _submit() : _adding ?? Future.value(true);
+
+  /// Adds the last line and closes the route this is in.
+  Future<void> close() async {
+    if (await _finish() && mounted) Navigator.of(context).pop();
   }
 
-  /// Adds the typed line; completes with `false` if that failed. A line
-  /// already being added is waited for instead.
+  void _pressed() {
+    // At once, not after adding: iOS opens the keyboard only within a tap.
+    _focus.requestFocus();
+    unawaited(_submit());
+  }
+
+  /// Takes the typed line out of the field and adds it once the lines before
+  /// it are, so the next one can be typed meanwhile. The field stays as it
+  /// is: disabling it would close the keyboard. Completes with whether all
+  /// lines were added.
   Future<bool> _submit() {
-    if (_adding case final adding?) return adding;
     final line = _controller.text;
-    if (line.trim().isEmpty) return Future.value(true);
-    final adding = _add(line);
-    _adding = adding;
-    return adding.whenComplete(() => _adding = null);
+    if (!_hasText) return _adding ?? Future.value(true);
+    if (_onlyAmount.hasMatch(line)) {
+      _say(context.l10n.ingredientEntryNoFood, isError: true);
+      return Future.value(false);
+    }
+    _controller.clear();
+    final before = _adding;
+    late final Future<bool> adding;
+    adding = _addAfter(before, line).whenComplete(() {
+      if (!identical(_adding, adding)) return;
+      _adding = null;
+      if (mounted) setState(() {});
+    });
+    setState(() {
+      _adding = adding;
+      _message = null;
+    });
+    return adding;
+  }
+
+  Future<bool> _addAfter(Future<bool>? before, String line) async {
+    final all = before == null || await before;
+    return mounted && await _add(line) && all;
   }
 
   Future<bool> _add(String line) async {
     final l10n = context.l10n;
-    setState(() {
-      _busy = true;
-      _message = null;
-    });
-    String? message;
-    var isError = false;
     try {
       final added = await ref
           .read(recipeEditorProvider(widget.recipeId).notifier)
           .addLine(line, step: widget.step);
       if (!mounted) return true;
-      if (added != null) {
-        _controller.clear();
-        message = added.food == null && added.note == line.trim()
-            ? l10n.ingredientEntryUnparsed(line.trim())
-            : l10n.ingredientEntryAdded(ingredientName(context, added));
+      if (added == null) {
+        // The recipe is being saved.
+        _restore(line);
+        return false;
       }
+      _say(
+        added.food == null && added.note == line.trim()
+            ? l10n.ingredientEntryUnparsed(line.trim())
+            : l10n.ingredientEntryAdded(ingredientName(context, added)),
+      );
+      return true;
     } on Object catch (error) {
       if (!mounted) return false;
       final failure = error is Failure ? error : ServerFailure(cause: error);
-      message = l10n.ingredientEntryFailed(failureMessage(context, failure));
-      isError = true;
+      final reason = failureMessage(context, failure);
+      _say(
+        _restore(line)
+            ? l10n.ingredientEntryFailed(reason)
+            : l10n.ingredientEntryLineFailed(line.trim(), reason),
+        isError: true,
+      );
+      return false;
     }
-    if (!mounted) return !isError;
-    setState(() {
-      _busy = false;
-      _message = message;
-      _messageIsError = isError;
-    });
-    // For the next line; not while the editor is about to save and leave.
-    if (!_finishing) _focus.requestFocus();
-    return !isError;
   }
+
+  /// Puts [line] back into the field, unless the next one is there already.
+  bool _restore(String line) {
+    if (_hasText) return false;
+    _controller.value = TextEditingValue(
+      text: line,
+      selection: TextSelection.collapsed(offset: line.length),
+    );
+    return true;
+  }
+
+  void _say(String? message, {bool isError = false}) => setState(() {
+    _message = message;
+    _messageIsError = isError;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -155,60 +196,63 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
         true;
     final message = _message;
 
-    return OfflineDisabled(
+    final entry = OfflineDisabled(
       builder: (context, online) {
         final enabled = online && !saving;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: t.space2,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    label: l10n.ingredientEntryLabel,
-                    textField: true,
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focus,
-                      autofocus: widget.autofocus,
-                      enabled: enabled,
-                      readOnly: _busy,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        CodePointLimitFormatter(ingredientNoteMaxLength),
-                      ],
-                      onSubmitted: (_) => _submit(),
-                      // Keeps the focus in the field for the next line.
-                      onEditingComplete: () {},
-                      style: t.bodyL.copyWith(color: t.ink),
-                      cursorColor: t.sage,
-                      decoration: editorInputDecoration(
-                        context,
-                        hint: l10n.ingredientEntryHint,
+            // The button, too: a tap outside would close the keyboard.
+            TextFieldTapRegion(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: t.space2,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      label: l10n.ingredientEntryLabel,
+                      textField: true,
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focus,
+                        autofocus: widget.autofocus,
+                        enabled: enabled,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          CodePointLimitFormatter(ingredientNoteMaxLength),
+                        ],
+                        onChanged: (_) {
+                          // Changed, it can be added again.
+                          if (_messageIsError) _say(null);
+                        },
+                        onSubmitted: (_) => _pressed(),
+                        // Keeps the focus in the field for the next line.
+                        onEditingComplete: () {},
+                        style: t.bodyL.copyWith(color: t.ink),
+                        cursorColor: t.sage,
+                        decoration: editorInputDecoration(
+                          context,
+                          hint: l10n.ingredientEntryHint,
+                          suffixIcon: _adding == null
+                              ? null
+                              : Padding(
+                                  padding: EdgeInsets.all(t.space3),
+                                  child: CircularProgressIndicator(
+                                    color: t.sage,
+                                    strokeWidth: t.space1 / 2,
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (_busy)
-                  SizedBox.square(
-                    dimension: t.sizeTouch,
-                    child: Padding(
-                      padding: EdgeInsets.all(t.space3),
-                      child: CircularProgressIndicator(
-                        color: t.sage,
-                        strokeWidth: t.space1 / 2,
-                      ),
-                    ),
-                  )
-                else
                   RoundIconButton(
                     icon: Icons.add_rounded,
                     label: l10n.ingredientEntryAdd,
-                    onPressed: enabled ? _submit : null,
+                    onPressed: enabled ? _pressed : null,
                   ),
-              ],
+                ],
+              ),
             ),
             if (message != null)
               Padding(
@@ -228,27 +272,50 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
         );
       },
     );
+    if (!widget.addOnClose) return entry;
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, child) => PopScope(
+        canPop: (!_hasText && _adding == null) || _messageIsError,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(close());
+        },
+        child: child!,
+      ),
+      child: entry,
+    );
   }
 }
 
 /// A sheet with an [IngredientEntry] for the step at [step] of the recipe
 /// draft of [recipeId], for the Schritte tab's "+ Zutat". Stays open for
-/// more lines until "Fertig".
+/// more lines until "Fertig", which adds a line still in the field, too.
 Future<void> showIngredientEntrySheet(
   BuildContext context, {
   required int? recipeId,
   required int step,
-}) => showEditorSheet<void>(
-  context,
-  (context) => EditorSheetFrame(
-    title: context.l10n.ingredientEntryLabel,
-    children: [
-      IngredientEntry(recipeId: recipeId, step: step, autofocus: true),
-      PillButton(
-        label: context.l10n.ingredientEntryDone,
-        kind: PillButtonKind.secondary,
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    ],
-  ),
-);
+}) {
+  final entry = GlobalKey<_IngredientEntryState>();
+  return showEditorSheet<void>(
+    context,
+    (context) => EditorSheetFrame(
+      title: context.l10n.ingredientEntryLabel,
+      children: [
+        IngredientEntry(
+          key: entry,
+          recipeId: recipeId,
+          step: step,
+          autofocus: true,
+          addOnClose: true,
+        ),
+        PillButton(
+          label: context.l10n.ingredientEntryDone,
+          kind: PillButtonKind.secondary,
+          onPressed: () => entry.currentState?.close(),
+        ),
+      ],
+    ),
+    // So that dragging it down asks the entry, too.
+    guarded: true,
+  );
+}

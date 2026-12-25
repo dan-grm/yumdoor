@@ -1815,6 +1815,24 @@
       }
     }
   },
+  "ingredientEntryNoFood": "Hier fehlt die Zutat, z. B. „200 g Mehl“.",
+  "@ingredientEntryNoFood": {
+    "description": "Shown when only an amount was typed as an ingredient line."
+  },
+  "ingredientEntryLineFailed": "„{line}“ nicht hinzugefügt. {reason}",
+  "@ingredientEntryLineFailed": {
+    "description": "Shown when adding an ingredient line failed and the next one is already typed.",
+    "placeholders": {
+      "line": {
+        "type": "String",
+        "example": "200 g Mehl"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Du bist offline."
+      }
+    }
+  },
   "ingredientEntryDone": "Fertig",
   "@ingredientEntryDone": {
     "description": "Closes the sheet that adds ingredients to a step."
