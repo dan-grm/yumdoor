@@ -20,6 +20,7 @@ import 'fake_page_background.dart';
 import 'fake_recipe_page_reader.dart';
 import 'fake_recipe_repository.dart';
 import 'fake_saved_filter_repository.dart';
+import 'fake_season_repository.dart';
 import 'fake_server_repository.dart';
 import 'fake_shopping_check_queue.dart';
 import 'fake_shopping_repository.dart';
@@ -54,6 +55,7 @@ List<Override> appOverrides({
   FakeBookRepository? books,
   FakeUserRepository? users,
   FakeSavedFilterRepository? savedFilters,
+  FakeSeasonRepository? season,
   FakeMealPlanRepository? mealPlans,
   FakeMealTypeRepository? mealTypes,
   FakeShoppingRepository? shopping,
@@ -92,6 +94,7 @@ List<Override> appOverrides({
   savedFilterRepositoryProvider.overrideWithValue(
     savedFilters ?? FakeSavedFilterRepository(),
   ),
+  seasonRepositoryProvider.overrideWithValue(season ?? FakeSeasonRepository()),
   mealPlanRepositoryProvider.overrideWithValue(
     mealPlans ?? FakeMealPlanRepository([]),
   ),

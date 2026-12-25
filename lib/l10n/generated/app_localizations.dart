@@ -2072,6 +2072,12 @@ abstract class AppLocalizations {
   /// **'Einheit wählen'**
   String get unitPickerTitle;
 
+  /// Hint of the food picker when foods can't be created.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutat suchen'**
+  String get foodPickerSearchHint;
+
   /// Hint of the unit picker where no new unit can be created.
   ///
   /// In de, this message translates to:
@@ -3698,53 +3704,101 @@ abstract class AppLocalizations {
   /// **'Stichwort suchen'**
   String get keywordPickerSearchHint;
 
-  /// Settings section: which keywords mean in season each month.
+  /// Entry in the settings and title of the screen that sets what is in season in which month.
   ///
   /// In de, this message translates to:
-  /// **'Saisonale Vorschläge'**
-  String get settingsSeasonal;
+  /// **'Saison'**
+  String get seasonTitle;
 
-  /// Explains the seasonal keyword settings.
+  /// Explains the season screen.
   ///
   /// In de, this message translates to:
-  /// **'Stichwörter, die in einem Monat Saison haben. Passende Rezepte erscheinen dann als Vorschlag.'**
-  String get settingsSeasonalBody;
+  /// **'Rezepte mit mindestens einem Stichwort oder einer Zutat des Monats erscheinen als Vorschlag. Die Auswahl gilt nur für dich, auf allen deinen Geräten.'**
+  String get seasonBody;
 
-  /// Accessible label of the chip that adds a seasonal keyword to a month.
+  /// Heading above the keywords of a month.
+  ///
+  /// In de, this message translates to:
+  /// **'Stichwörter'**
+  String get seasonKeywords;
+
+  /// Heading above the ingredients of a month.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutaten'**
+  String get seasonFoods;
+
+  /// Chip with a plus sign that adds a keyword to a month.
+  ///
+  /// In de, this message translates to:
+  /// **'Stichwort'**
+  String get seasonAddKeyword;
+
+  /// Chip with a plus sign that adds an ingredient to a month.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutat'**
+  String get seasonAddFood;
+
+  /// Accessible label of the seasonAddKeyword chip.
   ///
   /// In de, this message translates to:
   /// **'Stichwort für {month} hinzufügen'**
-  String settingsSeasonalAdd(String month);
+  String seasonAddKeywordTo(String month);
 
-  /// Accessible label of a seasonal keyword chip; tapping it removes the keyword from the month.
+  /// Accessible label of the seasonAddFood chip.
   ///
   /// In de, this message translates to:
-  /// **'{keyword} aus {month} entfernen'**
-  String settingsSeasonalRemove(String keyword, String month);
+  /// **'Zutat für {month} hinzufügen'**
+  String seasonAddFoodTo(String month);
 
-  /// Button that copies a month's seasonal keywords to other months.
+  /// Accessible label of the chip that removes a keyword or ingredient from a month.
   ///
   /// In de, this message translates to:
-  /// **'Für mehrere Monate übernehmen'**
-  String get settingsSeasonalCopy;
+  /// **'{name} aus {month} entfernen'**
+  String seasonRemove(String name, String month);
 
-  /// Title of the sheet that picks the months to copy a month's keywords to.
+  /// How many keywords and ingredients a collapsed month has.
   ///
   /// In de, this message translates to:
-  /// **'Stichwörter von {month} übernehmen'**
-  String settingsSeasonalCopyTitle(String month);
+  /// **'{count, plural, =0{Keine Einträge} =1{1 Eintrag} other{{count} Einträge}}'**
+  String seasonCount(int count);
 
-  /// Explains that copying replaces the keywords of the chosen months.
+  /// Button that undoes all changes to one month.
   ///
   /// In de, this message translates to:
-  /// **'Ersetzt die Stichwörter der gewählten Monate.'**
-  String get settingsSeasonalCopyBody;
+  /// **'Auf Vorschlag zurücksetzen'**
+  String get seasonReset;
 
-  /// Button that copies the keywords to the chosen months.
+  /// Title of the question before a month is reset.
   ///
   /// In de, this message translates to:
-  /// **'Übernehmen'**
-  String get settingsSeasonalCopyApply;
+  /// **'{month} zurücksetzen?'**
+  String seasonResetTitle(String month);
+
+  /// Text of the question before a month is reset.
+  ///
+  /// In de, this message translates to:
+  /// **'Was du hinzugefügt hast, verschwindet, und Entferntes kommt zurück.'**
+  String get seasonResetBody;
+
+  /// Closes the question before a month is reset.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get seasonResetCancel;
+
+  /// Button that confirms resetting a month.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücksetzen'**
+  String get seasonResetConfirm;
+
+  /// Said when a change to the season settings failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gespeichert: {reason}'**
+  String seasonSaveFailed(String reason);
 
   /// Text in the search bar on the start screen, which opens the search.
   ///
@@ -3800,13 +3854,13 @@ abstract class AppLocalizations {
   /// **'Vorschläge konnten nicht geladen werden.'**
   String get homeSuggestionsFailed;
 
-  /// One-time hint under the recommendations when no seasonal keywords are set up.
+  /// One-time hint under the recommendations until the user changes the season settings.
   ///
   /// In de, this message translates to:
-  /// **'Sag uns in den Einstellungen, was in welchem Monat Saison hat. Dann schlagen wir dir passende Rezepte vor.'**
+  /// **'Wir schlagen dir auch Rezepte vor, die gerade Saison haben. Was wann Saison hat, kannst du selbst festlegen.'**
   String get homeSeasonalHint;
 
-  /// Button of the seasonal hint that opens the seasonal section of the settings.
+  /// Button of the seasonal hint that opens the season settings.
   ///
   /// In de, this message translates to:
   /// **'Saison einrichten'**
@@ -3962,7 +4016,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 Monat nicht gekocht} other{{count} Monate nicht gekocht}}'**
   String reasonNotCookedMonths(int count);
 
-  /// Reason of a recommendation: it has a keyword the user mapped to the current month.
+  /// Reason of a recommendation: it has a keyword or ingredient that is in season in the current month.
   ///
   /// In de, this message translates to:
   /// **'Passt zum {month}'**

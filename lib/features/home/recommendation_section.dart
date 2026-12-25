@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
+import '../../app/season_settings.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
@@ -15,10 +16,9 @@ import '../recipe/recipe_screen.dart';
 import '../recommendations/reason_text.dart';
 import '../recommendations/recommendation_providers.dart';
 import '../recommendations/recommendations_screen.dart';
-import '../recommendations/seasonal_keyword_providers.dart';
 import '../recommendations/shown_recorder.dart';
 import '../recommendations/suggestion_actions.dart';
-import '../settings/settings_screen.dart';
+import '../settings/season_screen.dart';
 import 'home_section.dart';
 
 /// "Vorschläge für dich" on the start screen: what to cook next, each with
@@ -27,8 +27,8 @@ import 'home_section.dart';
 ///
 /// It loads on its own, so a failure shows here and leaves the rest of the
 /// start screen alone. Suggestions need the server, so offline it is one
-/// line saying so. Without seasonal keywords a hint offers to set them up,
-/// until the user dismisses it.
+/// line saying so. Until the user changes what is in season or
+/// dismisses it, a hint offers to do so.
 class RecommendationSection extends ConsumerWidget {
   const RecommendationSection({
     super.key,
@@ -57,10 +57,10 @@ class RecommendationSection extends ConsumerWidget {
     }
 
     final suggestions = ref.watch(recommendationsProvider(today));
-    final mapping = ref.watch(seasonalKeywordMappingProvider).value;
+    final seasons = ref.watch(seasonSettingsControllerProvider).value;
     final showHint =
-        mapping != null &&
-        mapping.isEmpty &&
+        seasons != null &&
+        seasons.isEmpty &&
         !ref.watch(seasonalHintDismissedProvider) &&
         // Not before the cards above it, which would move it.
         (suggestions.hasValue || suggestions.hasError);
@@ -253,7 +253,7 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
-/// Offers to set up the seasonal keywords, with a button that dismisses it
+/// Offers to set up what is in season, with a button that dismisses it
 /// for good.
 class _SeasonalHint extends ConsumerWidget {
   const _SeasonalHint();
@@ -285,8 +285,7 @@ class _SeasonalHint extends ConsumerWidget {
                     label: l10n.homeSeasonalHintOpen,
                     kind: PillButtonKind.secondary,
                     compact: true,
-                    onPressed: () =>
-                        unawaited(context.push(settingsSeasonalLocation)),
+                    onPressed: () => unawaited(context.push(seasonPath)),
                   ),
                 ],
               ),

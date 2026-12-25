@@ -380,6 +380,7 @@
   "foodPickerTitle": "Choose ingredient",
   "foodPickerHint": "Find or create an ingredient",
   "unitPickerTitle": "Choose unit",
+  "foodPickerSearchHint": "Search for an ingredient",
   "unitPickerSearchHint": "Search units",
   "unitPickerHint": "Find or create a unit",
   "ingredientsBaseServings": "Amounts for {servings} (base recipe)",
@@ -1014,47 +1015,66 @@
   "@keywordPickerSearchHint": {
     "description": "Hint of the keyword picker when keywords can't be created."
   },
-  "settingsSeasonal": "Seasonal suggestions",
-  "@settingsSeasonal": {
-    "description": "Settings section: which keywords mean in season each month."
-  },
-  "settingsSeasonalBody": "Keywords that are in season in a month. Matching recipes are then suggested.",
-  "@settingsSeasonalBody": {
-    "description": "Explains the seasonal keyword settings."
-  },
-  "settingsSeasonalAdd": "Add keyword to {month}",
-  "@settingsSeasonalAdd": {
-    "description": "Accessible label of the chip that adds a seasonal keyword to a month.",
+  "seasonTitle": "Season",
+  "seasonBody": "Recipes with at least one of the month’s keywords or ingredients show up as suggestions. This is just for you, on all your devices.",
+  "seasonKeywords": "Keywords",
+  "seasonFoods": "Ingredients",
+  "seasonAddKeyword": "Keyword",
+  "seasonAddFood": "Ingredient",
+  "seasonAddKeywordTo": "Add keyword for {month}",
+  "@seasonAddKeywordTo": {
     "placeholders": {
-      "month": {"type": "String"}
+      "month": {
+        "type": "String"
+      }
     }
   },
-  "settingsSeasonalRemove": "Remove {keyword} from {month}",
-  "@settingsSeasonalRemove": {
-    "description": "Accessible label of a seasonal keyword chip; tapping it removes the keyword from the month.",
+  "seasonAddFoodTo": "Add ingredient for {month}",
+  "@seasonAddFoodTo": {
     "placeholders": {
-      "keyword": {"type": "String"},
-      "month": {"type": "String"}
+      "month": {
+        "type": "String"
+      }
     }
   },
-  "settingsSeasonalCopy": "Copy to several months",
-  "@settingsSeasonalCopy": {
-    "description": "Button that copies a month's seasonal keywords to other months."
-  },
-  "settingsSeasonalCopyTitle": "Copy keywords of {month}",
-  "@settingsSeasonalCopyTitle": {
-    "description": "Title of the sheet that picks the months to copy a month's keywords to.",
+  "seasonRemove": "Remove {name} from {month}",
+  "@seasonRemove": {
     "placeholders": {
-      "month": {"type": "String"}
+      "name": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
     }
   },
-  "settingsSeasonalCopyBody": "Replaces the keywords of the chosen months.",
-  "@settingsSeasonalCopyBody": {
-    "description": "Explains that copying replaces the keywords of the chosen months."
+  "seasonCount": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
+  "@seasonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "settingsSeasonalCopyApply": "Copy",
-  "@settingsSeasonalCopyApply": {
-    "description": "Button that copies the keywords to the chosen months."
+  "seasonReset": "Reset to suggestion",
+  "seasonResetTitle": "Reset {month}?",
+  "@seasonResetTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonResetBody": "What you added goes away, and what you removed comes back.",
+  "seasonResetCancel": "Cancel",
+  "seasonResetConfirm": "Reset",
+  "seasonSaveFailed": "Not saved: {reason}",
+  "@seasonSaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "homeSearch": "Search recipes",
   "homeBooks": "Your books",
@@ -1065,7 +1085,7 @@
   "homeSuggestionsMore": "More",
   "homeSuggestionsOffline": "Suggestions need a connection to the server.",
   "homeSuggestionsFailed": "Suggestions could not be loaded.",
-  "homeSeasonalHint": "Tell us in the settings what is in season in which month. Then we can suggest fitting recipes.",
+  "homeSeasonalHint": "We also suggest recipes that are in season right now. You can choose what is in season when.",
   "homeSeasonalHintOpen": "Set up seasons",
   "homeSeasonalHintDismiss": "Dismiss hint",
   "suggestionsOther": "Other suggestions",

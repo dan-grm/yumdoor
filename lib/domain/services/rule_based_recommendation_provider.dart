@@ -4,19 +4,18 @@ import 'dart:math' as math;
 import '../../core/failures.dart';
 import '../models/calendar_day.dart';
 import '../models/cook_log.dart';
-import '../models/keyword.dart';
 import '../models/recipe_query.dart';
 import '../models/recipe_sort.dart';
 import '../models/recipe_summary.dart';
 import '../models/recommendation.dart';
 import '../models/result_page.dart';
-import '../models/seasonal_keywords.dart';
+import '../models/season_settings.dart';
 import '../models/user_ref.dart';
 import '../repositories/cook_log_repository.dart';
-import '../repositories/keyword_repository.dart';
 import '../repositories/recipe_repository.dart';
 import 'recommendation_draw.dart';
 import 'recommendation_provider.dart';
+import 'season_resolver.dart';
 
 /// Suggests recipes by fixed rules on the space's data, each with the reasons
 /// that brought it up:
@@ -25,7 +24,8 @@ import 'recommendation_provider.dart';
 ///   least [minRating] and last cooked it [notCookedForDays] or more days
 ///   ago (Tandoor's `rating_gte` and `cookedon_lte`, which count only the
 ///   user's own cook log).
-/// - **In season:** it has a keyword the user mapped to the current month.
+/// - **In season:** it has a keyword or food that is in season this month
+///   ([SeasonMonth]).
 /// - **Cooked recently by others:** someone else in the space cooked it in
 ///   the last [othersWithinDays] days, labelled by name. Everyone in the space
 ///   counts, since normal users can't list their household.
@@ -73,8 +73,7 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
   RuleBasedRecommendationProvider({
     required this.recipes,
     required this.cookLogs,
-    required this.keywords,
-    required this.seasonalKeywords,
+    required this.season,
     this.parallelRequests = 4,
   }) : assert(parallelRequests > 0, 'parallelRequests must be positive');
 
@@ -166,10 +165,9 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
 
   final RecipeRepository recipes;
   final CookLogRepository cookLogs;
-  final KeywordRepository keywords;
 
-  /// The user's month → keyword mapping.
-  final Future<SeasonalKeywords> Function() seasonalKeywords;
+  /// What is in season in a month (1 to 12) for the user.
+  final Future<SeasonMonth> Function(int month) season;
 
   /// How many requests each rule makes at once at most.
   final int parallelRequests;
@@ -434,53 +432,39 @@ class RuleBasedRecommendationProvider implements RecommendationProvider {
 
   /// Recipes with a keyword mapped to [today]'s month.
   Future<List<_Hit>> _inSeason(CalendarDay today) async {
-    SeasonalKeywords mapping;
+    List<SeasonItem> items;
     try {
-      mapping = await seasonalKeywords();
+      items = (await season(today.month)).items;
     } on Failure {
       rethrow;
     } on Object {
-      // No mapping to read (not logged in, storage error): nothing in season.
-      mapping = const SeasonalKeywords.empty();
+      // Nothing to read (not logged in, storage error): nothing in season.
+      items = const [];
     }
-    final ids = mapping.forDay(today).toList()..sort();
-    if (ids.isEmpty) return const [];
-    // One search per keyword, so each recipe is known to have it. Searches
-    // include child keywords, which a recipe may have instead. "Any of" finds
-    // nothing for a deleted keyword; "all of" would ignore it and find every
-    // recipe (docs/TANDOOR_API.md).
+    if (items.isEmpty) return const [];
+    // One search per keyword and food, so it is known which one a recipe has.
+    // Searches include child keywords and foods, which a recipe may have
+    // instead. "Any of" finds nothing for a deleted one; "all of" would
+    // ignore it and find every recipe (docs/TANDOOR_API.md).
     final pages = await _mapBounded(
-      ids,
-      (id) =>
-          _search(RecipeQuery(anyKeywordIds: {id}, sort: RecipeSort.rating)),
+      items,
+      (item) => _search(switch (item.kind) {
+        SeasonItemKind.keyword => RecipeQuery(
+          anyKeywordIds: {item.id},
+          sort: RecipeSort.rating,
+        ),
+        SeasonItemKind.food => RecipeQuery(
+          anyFoodIds: {item.id},
+          sort: RecipeSort.rating,
+        ),
+      }),
     );
-    // The mapped keywords that recipes have only through a child keyword,
-    // loaded once each; `null` if it was deleted. Other failures fail the
-    // rule.
-    final mapped = <int, Keyword?>{};
-    Future<Keyword?> keyword(int id) async {
-      if (mapped.containsKey(id)) return mapped[id];
-      final stored = mapping.nameOf(id);
-      if (stored != null) return mapped[id] = Keyword(id: id, name: stored);
-      try {
-        return mapped[id] = await keywords.fetchKeyword(id);
-      } on NotFoundFailure {
-        return mapped[id] = null;
-      }
-    }
-
     final hits = <_Hit>[];
     final seen = <int>{};
     for (final (i, found) in pages.indexed) {
-      final id = ids[i];
       for (final recipe in found) {
-        if (seen.contains(recipe.id)) continue;
-        final reason =
-            recipe.keywords.where((k) => k.id == id).firstOrNull ??
-            await keyword(id);
-        if (reason == null) continue;
-        seen.add(recipe.id);
-        hits.add(_Hit(recipe, 0.35, [RecommendationReason.inSeason(reason)]));
+        if (!seen.add(recipe.id)) continue;
+        hits.add(_Hit(recipe, 0.35, [RecommendationReason.inSeason(items[i])]));
       }
     }
     return hits;

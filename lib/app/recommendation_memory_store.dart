@@ -12,7 +12,7 @@ part 'recommendation_memory_store.g.dart';
 /// The [RecommendationMemory] of one account in the [LocalStore].
 ///
 /// Keyed by server and user, so two accounts on this device don't share it.
-/// Like the seasonal keywords it is kept on logout: it is about this device's
+/// It is kept on logout: it is about this device's
 /// suggestions, not cached server content. Every read and write is guarded:
 /// storage that can't be read gives an empty memory, and one that can't be
 /// written is left as it was.

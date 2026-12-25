@@ -12,20 +12,19 @@ import '../../domain/models/recommendation_memory.dart';
 import '../../domain/repositories/recommendation_memory_store.dart';
 import '../../domain/services/recommendation_provider.dart';
 import '../../domain/services/rule_based_recommendation_provider.dart';
-import 'seasonal_keyword_providers.dart';
+import 'season_providers.dart';
 
 part 'recommendation_providers.g.dart';
 
 /// Where recipe suggestions come from: the rules for now. Rebuilt when the
-/// session or the seasonal keyword mapping changes.
+/// session changes.
 @riverpod
 RecommendationProvider recommender(Ref ref) {
-  final seasonal = ref.watch(seasonalKeywordMappingProvider.future);
   return RuleBasedRecommendationProvider(
     recipes: ref.watch(recipeRepositoryProvider),
     cookLogs: ref.watch(cookLogRepositoryProvider),
-    keywords: ref.watch(keywordRepositoryProvider),
-    seasonalKeywords: () => seasonal,
+    // Not watched here: the suggestions are computed again when it changes.
+    season: (month) => ref.read(seasonMonthProvider(month).future),
   );
 }
 
@@ -54,7 +53,7 @@ class RecommendationRound extends _$RecommendationRound {
 /// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
 /// to refresh; the same data gives the same list for a round); it also is when
-/// the seasonal keywords change, and once the server can be reached again
+/// what is in season this month changes, and once the server can be reached again
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -68,6 +67,12 @@ class RecommendationRound extends _$RecommendationRound {
 Future<List<Recommendation>> recommendations(Ref ref, CalendarDay day) async {
   ref.listen(isOfflineProvider, (was, offline) {
     if (was == true && !offline) ref.invalidateSelf();
+  });
+  ref.listen(seasonMonthProvider(day.month), (was, now) {
+    if (was == null || !now.hasValue || now.isLoading) return;
+    if (was.hasError || (was.hasValue && was.value != now.value)) {
+      ref.invalidateSelf();
+    }
   });
   final round = ref.watch(recommendationRoundProvider(day));
   final userId = await ref.watch(userRepositoryProvider).currentUserId();
@@ -224,7 +229,7 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
 
 const _seasonalHintKey = 'home.seasonal-hint-dismissed';
 
-/// Whether the user dismissed the hint to set up seasonal keywords, kept on
+/// Whether the user dismissed the hint to set up the seasons, kept on
 /// this device.
 @Riverpod(keepAlive: true)
 class SeasonalHintDismissed extends _$SeasonalHintDismissed {

@@ -9,7 +9,8 @@ import 'package:yumdoor/domain/models/cook_log.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/domain/models/recommendation.dart';
-import 'package:yumdoor/domain/models/seasonal_keywords.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
+import 'package:yumdoor/domain/services/season_resolver.dart';
 import 'package:yumdoor/domain/services/rule_based_recommendation_provider.dart';
 
 import 'seeded_tandoor.dart';
@@ -47,10 +48,11 @@ void main() {
     final provider = RuleBasedRecommendationProvider(
       recipes: anna.recipes,
       cookLogs: anna.cookLogs,
-      keywords: anna.keywords,
-      seasonalKeywords: () async => SeasonalKeywords({
-        today.month: [keyword],
-      }),
+      season: (_) async => SeasonMonth(
+        keywords: [
+          SeasonItem(kind: SeasonItemKind.keyword, id: keyword, name: 'x'),
+        ],
+      ),
     );
     final result = await provider.recommend(
       RecommendationContext(today: today, userId: annaId),
@@ -69,7 +71,7 @@ void main() {
     final reasons = [for (final r in result) ...r.reasons];
     expect(
       reasons,
-      contains(isA<InSeason>().having((r) => r.keyword.id, 'keyword', keyword)),
+      contains(isA<InSeason>().having((r) => r.item.id, 'keyword', keyword)),
     );
     // Seeded cook logs: Anna's own ratings, and Ben's cooking by name.
     expect(reasons, contains(isA<HighlyRated>()));

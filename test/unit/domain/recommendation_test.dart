@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
-import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/season_settings.dart';
 import 'package:yumdoor/domain/models/meal_plan.dart';
 import 'package:yumdoor/domain/models/meal_type.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
@@ -18,7 +18,9 @@ void main() {
       List<RecommendationReason> reasons() => [
         const RecommendationReason.highlyRated(4.5),
         RecommendationReason.notCookedSince(tuesday),
-        const RecommendationReason.inSeason(Keyword(id: 3, name: 'Herbst')),
+        const RecommendationReason.inSeason(
+          SeasonItem(kind: SeasonItemKind.keyword, id: 3, name: 'Herbst'),
+        ),
         RecommendationReason.cookedRecentlyBy(anna, tuesday),
         const RecommendationReason.similarTo(lentils),
         const RecommendationReason.freeText('Wärmt bei Regen.'),
@@ -67,7 +69,7 @@ void main() {
       String describe(RecommendationReason reason) => switch (reason) {
         HighlyRated(:final rating) => '$rating ★',
         NotCookedSince(:final date) => 'seit ${date.day}.',
-        InSeason(:final keyword) => keyword.name,
+        InSeason(:final item) => item.name,
         CookedRecentlyBy(:final user) => user.name,
         SimilarTo(:final recipe) => recipe.name,
         NeverCooked() => 'nie',

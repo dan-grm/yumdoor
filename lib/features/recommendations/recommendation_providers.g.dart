@@ -9,13 +9,13 @@ part of 'recommendation_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Where recipe suggestions come from: the rules for now. Rebuilt when the
-/// session or the seasonal keyword mapping changes.
+/// session changes.
 
 @ProviderFor(recommender)
 final recommenderProvider = RecommenderProvider._();
 
 /// Where recipe suggestions come from: the rules for now. Rebuilt when the
-/// session or the seasonal keyword mapping changes.
+/// session changes.
 
 final class RecommenderProvider
     extends
@@ -26,7 +26,7 @@ final class RecommenderProvider
         >
     with $Provider<RecommendationProvider> {
   /// Where recipe suggestions come from: the rules for now. Rebuilt when the
-  /// session or the seasonal keyword mapping changes.
+  /// session changes.
   RecommenderProvider._()
     : super(
         from: null,
@@ -61,7 +61,7 @@ final class RecommenderProvider
   }
 }
 
-String _$recommenderHash() => r'aac9ac73ea628f1e466a20dab90be77936b888b1';
+String _$recommenderHash() => r'6d2cbc705eb2a03a4dfd49981ed7d481a293fb71';
 
 /// Which round of suggestions [day] is on: 0 until the user asks for other
 /// suggestions. Kept in memory, per day, so it starts over at 0 on the next
@@ -180,7 +180,7 @@ abstract class _$RecommendationRound extends $Notifier<int> {
 /// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
 /// to refresh; the same data gives the same list for a round); it also is when
-/// the seasonal keywords change, and once the server can be reached again
+/// what is in season this month changes, and once the server can be reached again
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -198,7 +198,7 @@ final recommendationsProvider = RecommendationsFamily._();
 /// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
 /// to refresh; the same data gives the same list for a round); it also is when
-/// the seasonal keywords change, and once the server can be reached again
+/// what is in season this month changes, and once the server can be reached again
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -223,7 +223,7 @@ final class RecommendationsProvider
   /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
   /// to refresh; the same data gives the same list for a round); it also is when
-  /// the seasonal keywords change, and once the server can be reached again
+  /// what is in season this month changes, and once the server can be reached again
   /// after a failure.
   ///
   /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -277,13 +277,13 @@ final class RecommendationsProvider
   }
 }
 
-String _$recommendationsHash() => r'ebf5641f5b5885a3918b182eae86580296f1c5e1';
+String _$recommendationsHash() => r'bbe0c1eec3d63829e48b7b6522bb8546c15dd71f';
 
 /// The suggestions for [day], in the order to show them, computed once per
 /// day and round: the start screen and the list screen share them, and visiting either
 /// again doesn't compute them again. Invalidate it to compute them anew (pull
 /// to refresh; the same data gives the same list for a round); it also is when
-/// the seasonal keywords change, and once the server can be reached again
+/// what is in season this month changes, and once the server can be reached again
 /// after a failure.
 ///
 /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -310,7 +310,7 @@ final class RecommendationsFamily extends $Family
   /// day and round: the start screen and the list screen share them, and visiting either
   /// again doesn't compute them again. Invalidate it to compute them anew (pull
   /// to refresh; the same data gives the same list for a round); it also is when
-  /// the seasonal keywords change, and once the server can be reached again
+  /// what is in season this month changes, and once the server can be reached again
   /// after a failure.
   ///
   /// Recipes the [RecommendationMemory] hides on [day] (paused, skipped,
@@ -422,17 +422,17 @@ abstract class _$RecommendationMemoryController
   }
 }
 
-/// Whether the user dismissed the hint to set up seasonal keywords, kept on
+/// Whether the user dismissed the hint to set up the seasons, kept on
 /// this device.
 
 @ProviderFor(SeasonalHintDismissed)
 final seasonalHintDismissedProvider = SeasonalHintDismissedProvider._();
 
-/// Whether the user dismissed the hint to set up seasonal keywords, kept on
+/// Whether the user dismissed the hint to set up the seasons, kept on
 /// this device.
 final class SeasonalHintDismissedProvider
     extends $NotifierProvider<SeasonalHintDismissed, bool> {
-  /// Whether the user dismissed the hint to set up seasonal keywords, kept on
+  /// Whether the user dismissed the hint to set up the seasons, kept on
   /// this device.
   SeasonalHintDismissedProvider._()
     : super(
@@ -464,7 +464,7 @@ final class SeasonalHintDismissedProvider
 String _$seasonalHintDismissedHash() =>
     r'f7f5f0ad145277fb3c524470717814ded3390329';
 
-/// Whether the user dismissed the hint to set up seasonal keywords, kept on
+/// Whether the user dismissed the hint to set up the seasons, kept on
 /// this device.
 
 abstract class _$SeasonalHintDismissed extends $Notifier<bool> {

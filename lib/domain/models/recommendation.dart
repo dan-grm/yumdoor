@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'calendar_day.dart';
-import 'keyword.dart';
+import 'season_settings.dart';
 import 'meal_plan.dart';
 import 'recipe_summary.dart';
 import 'user_ref.dart';
@@ -37,8 +37,8 @@ sealed class RecommendationReason with _$RecommendationReason {
   const factory RecommendationReason.notCookedSince(DateTime date) =
       NotCookedSince;
 
-  /// It has [keyword], which the user mapped to the current month.
-  const factory RecommendationReason.inSeason(Keyword keyword) = InSeason;
+  /// It has [item], a keyword or food that is in season this month.
+  const factory RecommendationReason.inSeason(SeasonItem item) = InSeason;
 
   /// [user], someone else in the space, cooked it on [date].
   const factory RecommendationReason.cookedRecentlyBy(

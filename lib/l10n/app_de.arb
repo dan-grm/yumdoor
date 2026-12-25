@@ -1796,6 +1796,10 @@
   "@unitPickerTitle": {
     "description": "Title of the sheet that picks the unit of an ingredient."
   },
+  "foodPickerSearchHint": "Zutat suchen",
+  "@foodPickerSearchHint": {
+    "description": "Hint of the food picker when foods can't be created."
+  },
   "unitPickerSearchHint": "Einheit suchen",
   "@unitPickerSearchHint": {
     "description": "Hint of the unit picker where no new unit can be created."
@@ -3473,47 +3477,108 @@
   "@keywordPickerSearchHint": {
     "description": "Hint of the keyword picker when keywords can't be created."
   },
-  "settingsSeasonal": "Saisonale Vorschläge",
-  "@settingsSeasonal": {
-    "description": "Settings section: which keywords mean in season each month."
+  "seasonTitle": "Saison",
+  "@seasonTitle": {
+    "description": "Entry in the settings and title of the screen that sets what is in season in which month."
   },
-  "settingsSeasonalBody": "Stichwörter, die in einem Monat Saison haben. Passende Rezepte erscheinen dann als Vorschlag.",
-  "@settingsSeasonalBody": {
-    "description": "Explains the seasonal keyword settings."
+  "seasonBody": "Rezepte mit mindestens einem Stichwort oder einer Zutat des Monats erscheinen als Vorschlag. Die Auswahl gilt nur für dich, auf allen deinen Geräten.",
+  "@seasonBody": {
+    "description": "Explains the season screen."
   },
-  "settingsSeasonalAdd": "Stichwort für {month} hinzufügen",
-  "@settingsSeasonalAdd": {
-    "description": "Accessible label of the chip that adds a seasonal keyword to a month.",
+  "seasonKeywords": "Stichwörter",
+  "@seasonKeywords": {
+    "description": "Heading above the keywords of a month."
+  },
+  "seasonFoods": "Zutaten",
+  "@seasonFoods": {
+    "description": "Heading above the ingredients of a month."
+  },
+  "seasonAddKeyword": "Stichwort",
+  "@seasonAddKeyword": {
+    "description": "Chip with a plus sign that adds a keyword to a month."
+  },
+  "seasonAddFood": "Zutat",
+  "@seasonAddFood": {
+    "description": "Chip with a plus sign that adds an ingredient to a month."
+  },
+  "seasonAddKeywordTo": "Stichwort für {month} hinzufügen",
+  "@seasonAddKeywordTo": {
+    "description": "Accessible label of the seasonAddKeyword chip.",
     "placeholders": {
-      "month": {"type": "String"}
+      "month": {
+        "type": "String",
+        "example": "April"
+      }
     }
   },
-  "settingsSeasonalRemove": "{keyword} aus {month} entfernen",
-  "@settingsSeasonalRemove": {
-    "description": "Accessible label of a seasonal keyword chip; tapping it removes the keyword from the month.",
+  "seasonAddFoodTo": "Zutat für {month} hinzufügen",
+  "@seasonAddFoodTo": {
+    "description": "Accessible label of the seasonAddFood chip.",
     "placeholders": {
-      "keyword": {"type": "String"},
-      "month": {"type": "String"}
+      "month": {
+        "type": "String",
+        "example": "April"
+      }
     }
   },
-  "settingsSeasonalCopy": "Für mehrere Monate übernehmen",
-  "@settingsSeasonalCopy": {
-    "description": "Button that copies a month's seasonal keywords to other months."
-  },
-  "settingsSeasonalCopyTitle": "Stichwörter von {month} übernehmen",
-  "@settingsSeasonalCopyTitle": {
-    "description": "Title of the sheet that picks the months to copy a month's keywords to.",
+  "seasonRemove": "{name} aus {month} entfernen",
+  "@seasonRemove": {
+    "description": "Accessible label of the chip that removes a keyword or ingredient from a month.",
     "placeholders": {
-      "month": {"type": "String"}
+      "name": {
+        "type": "String",
+        "example": "Spargel"
+      },
+      "month": {
+        "type": "String",
+        "example": "April"
+      }
     }
   },
-  "settingsSeasonalCopyBody": "Ersetzt die Stichwörter der gewählten Monate.",
-  "@settingsSeasonalCopyBody": {
-    "description": "Explains that copying replaces the keywords of the chosen months."
+  "seasonCount": "{count, plural, =0{Keine Einträge} =1{1 Eintrag} other{{count} Einträge}}",
+  "@seasonCount": {
+    "description": "How many keywords and ingredients a collapsed month has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "settingsSeasonalCopyApply": "Übernehmen",
-  "@settingsSeasonalCopyApply": {
-    "description": "Button that copies the keywords to the chosen months."
+  "seasonReset": "Auf Vorschlag zurücksetzen",
+  "@seasonReset": {
+    "description": "Button that undoes all changes to one month."
+  },
+  "seasonResetTitle": "{month} zurücksetzen?",
+  "@seasonResetTitle": {
+    "description": "Title of the question before a month is reset.",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "April"
+      }
+    }
+  },
+  "seasonResetBody": "Was du hinzugefügt hast, verschwindet, und Entferntes kommt zurück.",
+  "@seasonResetBody": {
+    "description": "Text of the question before a month is reset."
+  },
+  "seasonResetCancel": "Abbrechen",
+  "@seasonResetCancel": {
+    "description": "Closes the question before a month is reset."
+  },
+  "seasonResetConfirm": "Zurücksetzen",
+  "@seasonResetConfirm": {
+    "description": "Button that confirms resetting a month."
+  },
+  "seasonSaveFailed": "Nicht gespeichert: {reason}",
+  "@seasonSaveFailed": {
+    "description": "Said when a change to the season settings failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Der Server ist nicht erreichbar."
+      }
+    }
   },
   "homeSearch": "Rezepte suchen",
   "@homeSearch": {
@@ -3551,13 +3616,13 @@
   "@homeSuggestionsFailed": {
     "description": "Shown in the recommendations section when computing them failed."
   },
-  "homeSeasonalHint": "Sag uns in den Einstellungen, was in welchem Monat Saison hat. Dann schlagen wir dir passende Rezepte vor.",
+  "homeSeasonalHint": "Wir schlagen dir auch Rezepte vor, die gerade Saison haben. Was wann Saison hat, kannst du selbst festlegen.",
   "@homeSeasonalHint": {
-    "description": "One-time hint under the recommendations when no seasonal keywords are set up."
+    "description": "One-time hint under the recommendations until the user changes the season settings."
   },
   "homeSeasonalHintOpen": "Saison einrichten",
   "@homeSeasonalHintOpen": {
-    "description": "Button of the seasonal hint that opens the seasonal section of the settings."
+    "description": "Button of the seasonal hint that opens the season settings."
   },
   "homeSeasonalHintDismiss": "Hinweis schließen",
   "@homeSeasonalHintDismiss": {
@@ -3711,7 +3776,7 @@
   },
   "reasonInSeason": "Passt zum {month}",
   "@reasonInSeason": {
-    "description": "Reason of a recommendation: it has a keyword the user mapped to the current month.",
+    "description": "Reason of a recommendation: it has a keyword or ingredient that is in season in the current month.",
     "placeholders": {
       "month": {
         "type": "String"
