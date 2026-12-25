@@ -212,6 +212,24 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String recipeWorkingTime(int minutes) {
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    return '$minutesString Min Arbeit';
+  }
+
+  @override
+  String recipeWaitingTime(int minutes) {
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    return '$minutesString Min Warten';
+  }
+
+  @override
   String recipeRating(String rating) {
     return '$rating von 5 Sternen';
   }

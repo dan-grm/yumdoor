@@ -402,7 +402,9 @@ class _TitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final time = recipe.workingTime + recipe.waitingTime;
+    final hasTimes =
+        recipe.workingTime.inMinutes > 0 || recipe.waitingTime.inMinutes > 0;
+    final hasMeta = recipe.rating != null || recipe.lastCooked != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,16 +413,24 @@ class _TitleBlock extends StatelessWidget {
           header: true,
           child: Text(recipe.name, style: t.titleL.copyWith(color: t.ink)),
         ),
-        if (time.inMinutes > 0 ||
-            recipe.rating != null ||
-            recipe.lastCooked != null) ...[
+        if (hasTimes || hasMeta) ...[
           SizedBox(height: t.space1),
           DefaultTextStyle.merge(
             style: t.caption.copyWith(color: t.inkMuted),
-            child: RecipeMetaLine(
-              time: time,
-              rating: recipe.rating,
-              lastCooked: recipe.lastCooked,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasTimes)
+                  RecipeTimesLine(
+                    workingTime: recipe.workingTime,
+                    waitingTime: recipe.waitingTime,
+                  ),
+                if (hasMeta)
+                  RecipeMetaLine(
+                    rating: recipe.rating,
+                    lastCooked: recipe.lastCooked,
+                  ),
+              ],
             ),
           ),
         ],

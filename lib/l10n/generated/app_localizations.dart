@@ -404,6 +404,18 @@ abstract class AppLocalizations {
   /// **'{minutes} Min'**
   String recipeMinutes(int minutes);
 
+  /// Working time of a recipe under its title.
+  ///
+  /// In de, this message translates to:
+  /// **'{minutes} Min Arbeit'**
+  String recipeWorkingTime(int minutes);
+
+  /// Waiting time of a recipe (baking, resting) under its title.
+  ///
+  /// In de, this message translates to:
+  /// **'{minutes} Min Warten'**
+  String recipeWaitingTime(int minutes);
+
   /// Screen reader text for the user's own average rating; shown as the number and a star icon.
   ///
   /// In de, this message translates to:
