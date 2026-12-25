@@ -23,6 +23,7 @@ import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
 import '../cooking/cooking_screen.dart';
+import '../editor/import_screen.dart';
 import '../planner/planner_providers.dart';
 import '../planner/week_labels.dart';
 import '../recipe/ingredient_lines.dart';
@@ -269,8 +270,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// The greeting for the time of day, today's date and the profile button
-/// that opens the settings.
+/// The greeting for the time of day, today's date, the button to add a recipe
+/// and the profile button that opens the settings.
 class _Header extends StatelessWidget {
   const _Header({required this.now});
 
@@ -308,6 +309,8 @@ class _Header extends StatelessWidget {
           ),
         ),
         SizedBox(width: t.space3),
+        const AddRecipeButton(),
+        SizedBox(width: t.space2),
         RoundIconButton(
           icon: Icons.person_outline_rounded,
           label: l10n.settingsOpen,

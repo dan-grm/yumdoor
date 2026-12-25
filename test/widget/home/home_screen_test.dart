@@ -171,6 +171,44 @@ void main() {
     });
   }
 
+  testWidgets('"+" next to the profile button asks how to add a recipe', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final add = find.byTooltip('Rezept hinzufügen');
+    final profile = find.byIcon(Icons.person_outline_rounded);
+    expect(tester.getCenter(add).dx, lessThan(tester.getCenter(profile).dx));
+    expect(tester.getSize(add).shortestSide, greaterThanOrEqualTo(44));
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    for (final option in [
+      'Neu erstellen',
+      'Aus URL importieren',
+      'Aus JSON-LD importieren',
+    ]) {
+      expect(find.text(option), findsOneWidget);
+    }
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Neu erstellen'), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('the header fits 320 px with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpHome(tester, size: const Size(320, 640));
+
+    expect(tester.takeException(), isNull);
+    final greeting = tester.getRect(find.textContaining('Guten'));
+    expect(
+      greeting.overlaps(tester.getRect(find.byTooltip('Rezept hinzufügen'))),
+      isFalse,
+    );
+  });
+
   testWidgets('the profile button opens the settings', (tester) async {
     await pumpHome(tester);
 

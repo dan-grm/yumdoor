@@ -1189,9 +1189,9 @@
       }
     }
   },
-  "searchNewRecipe": "Neues Rezept",
-  "@searchNewRecipe": {
-    "description": "Button on the search screen that opens the editor for a new recipe."
+  "addRecipe": "Rezept hinzufügen",
+  "@addRecipe": {
+    "description": "Button on the start and search screens that asks how to add a recipe, and the title of that sheet."
   },
   "newRecipeCreate": "Neu erstellen",
   "@newRecipeCreate": {

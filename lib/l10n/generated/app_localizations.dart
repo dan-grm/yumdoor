@@ -1346,11 +1346,11 @@ abstract class AppLocalizations {
   /// **'Rezept für {day}'**
   String searchPickTitle(String day);
 
-  /// Button on the search screen that opens the editor for a new recipe.
+  /// Button on the start and search screens that asks how to add a recipe, and the title of that sheet.
   ///
   /// In de, this message translates to:
-  /// **'Neues Rezept'**
-  String get searchNewRecipe;
+  /// **'Rezept hinzufügen'**
+  String get addRecipe;
 
   /// Choice when adding a recipe: write it in the editor.
   ///
