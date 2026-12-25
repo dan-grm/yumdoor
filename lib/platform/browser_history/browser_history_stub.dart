@@ -7,4 +7,7 @@ class PlatformBrowserHistory implements BrowserHistory {
 
   @override
   void leaveApp() {}
+
+  @override
+  bool get backWasAnimated => false;
 }

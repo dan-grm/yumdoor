@@ -169,7 +169,7 @@ class AppShell extends ConsumerWidget {
 }
 
 /// How long a tab takes to appear.
-const tabFadeDuration = Duration(milliseconds: 200);
+const tabFadeDuration = Duration(milliseconds: 150);
 
 /// The tabs' navigators, only [currentIndex] shown. The others keep their
 /// state but don't animate, and can't hold the keyboard focus: typing into a

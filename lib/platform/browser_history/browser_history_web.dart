@@ -1,3 +1,6 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
 import 'package:web/web.dart' as web;
 
 import 'browser_history.dart';
@@ -10,6 +13,24 @@ import 'browser_history.dart';
 /// app's entry back on top, dropping any forward entries. So the app's entry
 /// is the last one, and the page before the app is two back.
 class PlatformBrowserHistory implements BrowserHistory {
+  PlatformBrowserHistory() {
+    // Capturing, so it runs before the engine hands the back to the app.
+    web.window.addEventListener(
+      'popstate',
+      ((web.Event event) {
+        // Not in every browser yet.
+        final animated = event.getProperty('hasUAVisualTransition'.toJS);
+        _backWasAnimated = animated.dartify() == true;
+      }).toJS,
+      true.toJS,
+    );
+  }
+
+  var _backWasAnimated = false;
+
+  @override
+  bool get backWasAnimated => _backWasAnimated;
+
   @override
   bool get supported => true;
 
