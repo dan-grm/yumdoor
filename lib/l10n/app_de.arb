@@ -1815,6 +1815,42 @@
       }
     }
   },
+  "ingredientEntryNoFood": "Hier fehlt die Zutat, z. B. „200 g Mehl“.",
+  "@ingredientEntryNoFood": {
+    "description": "Shown when only an amount was typed as an ingredient line."
+  },
+  "ingredientEntryLineFailed": "„{line}“ nicht hinzugefügt. {reason}",
+  "@ingredientEntryLineFailed": {
+    "description": "Shown when adding an ingredient line failed and the next one is already typed.",
+    "placeholders": {
+      "line": {
+        "type": "String",
+        "example": "200 g Mehl"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Du bist offline."
+      }
+    }
+  },
+  "ingredientEntryRetry": "„{line}“ erneut versuchen",
+  "@ingredientEntryRetry": {
+    "description": "Tooltip of the button that tries to add a failed ingredient line again.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientEntryDiscard": "„{line}“ verwerfen",
+  "@ingredientEntryDiscard": {
+    "description": "Tooltip of the button that gives up a failed ingredient line.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
   "ingredientEntryDone": "Fertig",
   "@ingredientEntryDone": {
     "description": "Closes the sheet that adds ingredients to a step."

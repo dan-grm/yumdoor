@@ -2084,6 +2084,30 @@ abstract class AppLocalizations {
   /// **'Nicht hinzugefügt. {reason}'**
   String ingredientEntryFailed(String reason);
 
+  /// Shown when only an amount was typed as an ingredient line.
+  ///
+  /// In de, this message translates to:
+  /// **'Hier fehlt die Zutat, z. B. „200 g Mehl“.'**
+  String get ingredientEntryNoFood;
+
+  /// Shown when adding an ingredient line failed and the next one is already typed.
+  ///
+  /// In de, this message translates to:
+  /// **'„{line}“ nicht hinzugefügt. {reason}'**
+  String ingredientEntryLineFailed(String line, String reason);
+
+  /// Tooltip of the button that tries to add a failed ingredient line again.
+  ///
+  /// In de, this message translates to:
+  /// **'„{line}“ erneut versuchen'**
+  String ingredientEntryRetry(String line);
+
+  /// Tooltip of the button that gives up a failed ingredient line.
+  ///
+  /// In de, this message translates to:
+  /// **'„{line}“ verwerfen'**
+  String ingredientEntryDiscard(String line);
+
   /// Closes the sheet that adds ingredients to a step.
   ///
   /// In de, this message translates to:
