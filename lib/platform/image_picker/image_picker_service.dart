@@ -29,11 +29,14 @@ abstract interface class ImagePickerService {
   /// Browsers without the `cancel` event (before Chrome 113 and Safari 16.4)
   /// don't report a cancel; the future then completes with `null` at the
   /// next pick. Don't block the UI while a pick is open.
-  Future<ImagePickResult?> pickFromCamera();
+  ///
+  /// [onReading] is called once a file is chosen, before the (possibly slow)
+  /// reading and shrinking.
+  Future<ImagePickResult?> pickFromCamera({void Function()? onReading});
 
   /// Opens a file picker for images. `null` when the user cancels. Call it
   /// directly from a tap handler, like [pickFromCamera].
-  Future<ImagePickResult?> pickFile();
+  Future<ImagePickResult?> pickFile({void Function()? onReading});
 
   /// Files dragged over and dropped onto the window. The window is a drop
   /// target only while this stream has a listener; otherwise the platform's
@@ -80,17 +83,23 @@ final class PickedImage extends ImagePickResult {
 
 /// A file that can't be used, with the reason.
 final class RejectedImage extends ImagePickResult {
-  const RejectedImage({required String name, required this.reason})
-    : super(name);
+  const RejectedImage({
+    required String name,
+    required this.reason,
+    this.maxBytes = maxImageBytes,
+  }) : super(name);
 
   final ImageRejection reason;
+
+  /// The limit it is above, if [ImageRejection.tooLarge].
+  final int maxBytes;
 }
 
 enum ImageRejection {
   /// Not a JPEG, PNG, WebP or GIF image (by content, not by name).
   notAnImage,
 
-  /// Larger than [maxImageBytes].
+  /// Larger than [RejectedImage.maxBytes].
   tooLarge,
 
   /// The platform couldn't read the file (moved, access revoked).
@@ -110,6 +119,11 @@ final class ImageDragHover extends ImageDropEvent {
   final bool isOver;
 }
 
+/// A dropped file is being read; an [ImageDropped] follows.
+final class ImageDropReading extends ImageDropEvent {
+  const ImageDropReading();
+}
+
 /// Files were dropped; [result] is for the first of them.
 final class ImageDropped extends ImageDropEvent {
   const ImageDropped(this.result);
@@ -121,6 +135,10 @@ final class ImageDropped extends ImageDropEvent {
 /// full resolution up to 30 MB. They are shrunk before the upload
 /// (`ImageProcessor`).
 const maxImageBytes = 50 * 1024 * 1024;
+
+/// The largest image accepted that can't be shrunk, such as an animation:
+/// 20 MiB.
+const maxUnprocessedImageBytes = 20 * 1024 * 1024;
 
 /// The image types accepted, as a file picker should list them.
 final acceptedImageTypes = List<String>.unmodifiable(_extensions.keys);
@@ -148,6 +166,17 @@ ImagePickResult checkImage({required String name, required Uint8List bytes}) {
   }
   return PickedImage(name: name, bytes: bytes, mimeType: mimeType);
 }
+
+/// Whether [bytes] are an image that may move, which shrinking would stop: a
+/// GIF, or a WebP with its animation flag set.
+bool isAnimation(Uint8List bytes) => switch (sniffImageType(bytes)) {
+  'image/gif' => true,
+  'image/webp' =>
+    bytes.length > 20 &&
+        String.fromCharCodes(bytes, 12, 16) == 'VP8X' &&
+        bytes[20] & 0x02 != 0,
+  _ => false,
+};
 
 /// Whether [bytes] are a HEIC photo, as iPhones take them. Only Safari can
 /// read those; they become JPEG when picked.

@@ -30,6 +30,11 @@ const _pictureSide = 512;
 /// How large the picture is shown here.
 const _shownSize = 160.0;
 
+/// The platform couldn't cut the photo.
+class _UnreadableImage implements Exception {
+  const _UnreadableImage();
+}
+
 /// The user's profile picture, to change or remove. Others in the space see
 /// it next to what the user cooked.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -45,21 +50,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   var _saving = false;
   String? _error;
 
+  /// A photo was chosen; reading and shrinking it takes a moment.
+  void _onReading() {
+    if (!mounted) return;
+    setState(() {
+      _saving = true;
+      _progress = null;
+    });
+  }
+
   Future<void> _change({required bool camera}) async {
     final picker = ref.read(imagePickerServiceProvider);
     // First thing in the tap: browsers require it.
     final picked = camera
-        ? await picker.pickFromCamera()
-        : await picker.pickFile();
-    if (!mounted || picked == null) return;
+        ? await picker.pickFromCamera(onReading: _onReading)
+        : await picker.pickFile(onReading: _onReading);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (picked == null) return;
     final l10n = context.l10n;
     switch (picked) {
-      case RejectedImage(:final reason):
+      case RejectedImage(:final reason, :final maxBytes):
         setState(
           () => _error = switch (reason) {
             ImageRejection.notAnImage => l10n.editorImageNotAnImage,
             ImageRejection.tooLarge => l10n.editorImageTooLarge(
-              maxImageBytes ~/ (1024 * 1024),
+              maxBytes ~/ (1024 * 1024),
             ),
             ImageRejection.unreadable => l10n.editorImageUnreadable,
           },
@@ -77,7 +93,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           final picture = await ref
               .read(imageProcessorProvider)
               .process(bytes, crop: area, maxSide: _pictureSide);
-          if (picture == null) throw const ServerFailure();
+          if (picture == null) throw const _UnreadableImage();
           await ref
               .read(userPictureRepositoryProvider)
               .setOwn(
@@ -105,24 +121,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _progress = null;
       _error = null;
     });
-    String? error;
+    // Leaving the screen doesn't stop it; the new picture shows all the same.
+    final container = ProviderScope.containerOf(context, listen: false);
+    Object? failure;
     try {
       await task();
-    } on Failure catch (failure) {
-      if (!mounted) return;
-      final l10n = context.l10n;
-      error = l10n.profileNotSaved(switch (failure) {
-        ServerFailure(statusCode: 413) => l10n.editorImageServerTooLarge,
-        // Uploads are switched off or the space is full.
-        ServerFailure(statusCode: 400) => l10n.uploadRefused,
-        _ => failureMessage(context, failure),
-      });
+    } on Object catch (error) {
+      failure = error;
     }
+    container.invalidate(userPicturesProvider);
     if (!mounted) return;
-    ref.invalidate(userPicturesProvider);
+    final l10n = context.l10n;
     setState(() {
       _saving = false;
-      _error = error;
+      _error = switch (failure) {
+        null => null,
+        final failure => l10n.profileNotSaved(switch (failure) {
+          ServerFailure(statusCode: 413) => l10n.editorImageServerTooLarge,
+          // Uploads are switched off or the space is full.
+          ServerFailure(statusCode: 400) => l10n.uploadRefused,
+          UploadInterruptedFailure() => l10n.editorImageInterrupted,
+          Failure() => failureMessage(context, failure),
+          // The browser gave up on the photo, e.g. for lack of memory.
+          _ => l10n.editorImageUnreadable,
+        }),
+      };
     });
   }
 
@@ -180,11 +203,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final account = ref.watch(currentAccountProvider).value;
+    final accountState = ref.watch(currentAccountProvider);
+    final account = accountState.value;
+    final pictures = ref.watch(userPicturesProvider);
+    // Loaded, but there are none for this user to see.
+    final guest = pictures.hasValue && pictures.value == null;
     final hasPicture =
-        account != null &&
-        (ref.watch(userPicturesProvider).value?.containsKey(account.id) ??
-            false);
+        account != null && (pictures.value?.containsKey(account.id) ?? false);
     final error = _error;
     return UpScope(
       onUp: () => context.go(settingsPath),
@@ -253,6 +278,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       style: t.titleM.copyWith(color: t.ink),
                     ),
                   ],
+                  if (accountState.hasError && account == null) ...[
+                    SizedBox(height: t.space3),
+                    FailureView(
+                      error: accountState.error!,
+                      onRetry: () => ref.invalidate(currentAccountProvider),
+                    ),
+                  ],
                   if (error != null) ...[
                     SizedBox(height: t.space3),
                     Semantics(
@@ -267,7 +299,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   SizedBox(height: t.space4),
                   OfflineDisabled(
                     builder: (context, online) {
-                      final enabled = online && !_saving && account != null;
+                      final enabled =
+                          online && !_saving && account != null && !guest;
                       return Column(
                         spacing: t.space3,
                         children: [
@@ -296,7 +329,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   SizedBox(height: t.space4),
                   Text(
-                    l10n.profileNote,
+                    guest ? l10n.profileGuest : l10n.profileNote,
                     textAlign: TextAlign.center,
                     style: t.caption.copyWith(color: t.inkMuted),
                   ),

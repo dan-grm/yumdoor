@@ -7,6 +7,7 @@ import '../../design/components/filter_chips.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/image_picker/image_picker_service.dart';
+import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
 import 'editor_controller.dart';
@@ -32,6 +33,7 @@ class ImageArea extends StatelessWidget {
     required this.supportsDrop,
     required this.dragging,
     required this.rejection,
+    this.reading = false,
     required this.onTakePhoto,
     required this.onPickFile,
     required this.onRemove,
@@ -48,7 +50,10 @@ class ImageArea extends StatelessWidget {
   final bool dragging;
 
   /// Why the last file chosen or dropped can't be used.
-  final ImageRejection? rejection;
+  final RejectedImage? rejection;
+
+  /// Whether a chosen photo is being read.
+  final bool reading;
   final VoidCallback onTakePhoto;
   final VoidCallback onPickFile;
   final VoidCallback onRemove;
@@ -57,10 +62,10 @@ class ImageArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final note = switch (rejection) {
+    final note = switch (rejection?.reason) {
       ImageRejection.notAnImage => l10n.editorImageNotAnImage,
       ImageRejection.tooLarge => l10n.editorImageTooLarge(
-        maxImageBytes ~/ (1024 * 1024),
+        rejection!.maxBytes ~/ (1024 * 1024),
       ),
       ImageRejection.unreadable => l10n.editorImageUnreadable,
       null when state.newImage != null => l10n.editorImagePending,
@@ -84,7 +89,9 @@ class ImageArea extends StatelessWidget {
         SizedBox(height: t.space2),
         SizedBox(
           height: _previewHeight,
-          child: dragging || !state.hasImage || state.importsImage
+          child: reading
+              ? const LoadingIndicator()
+              : dragging || !state.hasImage || state.importsImage
               ? _EmptyFrame(
                   dragging: dragging,
                   enabled: enabled,

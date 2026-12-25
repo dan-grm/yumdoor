@@ -10,26 +10,26 @@ part of 'user_avatar.dart';
 // ignore_for_file: type=lint, type=warning
 /// Where the profile pictures of the space's users are, by user id. Loaded
 /// once and shared by every place that shows a user; a failure leaves the
-/// initials.
+/// initials. `null` for guests, who may not see them.
 
 @ProviderFor(userPictures)
 final userPicturesProvider = UserPicturesProvider._();
 
 /// Where the profile pictures of the space's users are, by user id. Loaded
 /// once and shared by every place that shows a user; a failure leaves the
-/// initials.
+/// initials. `null` for guests, who may not see them.
 
 final class UserPicturesProvider
     extends
         $FunctionalProvider<
-          AsyncValue<Map<int, Uri>>,
-          Map<int, Uri>,
-          FutureOr<Map<int, Uri>>
+          AsyncValue<Map<int, Uri>?>,
+          Map<int, Uri>?,
+          FutureOr<Map<int, Uri>?>
         >
-    with $FutureModifier<Map<int, Uri>>, $FutureProvider<Map<int, Uri>> {
+    with $FutureModifier<Map<int, Uri>?>, $FutureProvider<Map<int, Uri>?> {
   /// Where the profile pictures of the space's users are, by user id. Loaded
   /// once and shared by every place that shows a user; a failure leaves the
-  /// initials.
+  /// initials. `null` for guests, who may not see them.
   UserPicturesProvider._()
     : super(
         from: null,
@@ -46,14 +46,14 @@ final class UserPicturesProvider
 
   @$internal
   @override
-  $FutureProviderElement<Map<int, Uri>> $createElement(
+  $FutureProviderElement<Map<int, Uri>?> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<Map<int, Uri>> create(Ref ref) {
+  FutureOr<Map<int, Uri>?> create(Ref ref) {
     return userPictures(ref);
   }
 }
 
-String _$userPicturesHash() => r'50ab7a244af94a1471cedda7a19e0e027b799068';
+String _$userPicturesHash() => r'843f8d981dff5fca89ccea32ed468a6fdf357931';

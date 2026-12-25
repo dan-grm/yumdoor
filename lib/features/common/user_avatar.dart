@@ -11,9 +11,9 @@ part 'user_avatar.g.dart';
 
 /// Where the profile pictures of the space's users are, by user id. Loaded
 /// once and shared by every place that shows a user; a failure leaves the
-/// initials.
+/// initials. `null` for guests, who may not see them.
 @Riverpod(keepAlive: true, retry: _noRetry)
-Future<Map<int, Uri>> userPictures(Ref ref) {
+Future<Map<int, Uri>?> userPictures(Ref ref) {
   ref.listen(isOfflineProvider, (was, offline) {
     if (was == true && !offline) ref.invalidateSelf();
   });

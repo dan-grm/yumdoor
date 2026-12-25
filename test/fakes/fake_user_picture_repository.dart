@@ -11,11 +11,17 @@ class FakeUserPictureRepository implements UserPictureRepository {
   final int me;
   final uploads = <ImageUpload>[];
 
+  /// Whether the user is a guest, who has no access to the pictures.
+  bool guest = false;
+
+  /// Holds back [setOwn] until it completes.
+  Future<void>? gate;
+
   /// Thrown by [setOwn] and [removeOwn].
   Failure? failure;
 
   @override
-  Future<Map<int, Uri>> pictures() async => {...stored};
+  Future<Map<int, Uri>?> pictures() async => guest ? null : {...stored};
 
   @override
   Future<void> setOwn(
@@ -23,6 +29,7 @@ class FakeUserPictureRepository implements UserPictureRepository {
     void Function(double progress)? onProgress,
   }) async {
     onProgress?.call(0.5);
+    await gate;
     if (failure case final failure?) throw failure;
     uploads.add(image);
     stored[me] = Uri.parse('https://example.com/${uploads.length}.png');

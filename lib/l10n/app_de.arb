@@ -3421,6 +3421,10 @@
   "@profileNote": {
     "description": "Explains who sees the profile picture."
   },
+  "profileGuest": "Als Gast in diesem Tandoor-Space kannst du kein Foto hinterlegen.",
+  "@profileGuest": {
+    "description": "Shown on the profile screen instead of the note when the user is a guest."
+  },
   "profileNotSaved": "Nicht gespeichert. {reason}",
   "@profileNotSaved": {
     "description": "Shown when the profile picture could not be changed.",

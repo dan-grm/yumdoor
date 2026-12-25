@@ -3620,6 +3620,12 @@ abstract class AppLocalizations {
   /// **'Alle in eurem Tandoor-Space sehen dein Foto, zum Beispiel neben deinen Kommentaren.'**
   String get profileNote;
 
+  /// Shown on the profile screen instead of the note when the user is a guest.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Gast in diesem Tandoor-Space kannst du kein Foto hinterlegen.'**
+  String get profileGuest;
+
   /// Shown when the profile picture could not be changed.
   ///
   /// In de, this message translates to:

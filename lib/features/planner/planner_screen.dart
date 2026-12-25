@@ -61,7 +61,9 @@ class PlannerScreen extends ConsumerWidget {
 
     /// Loads the week again, for pull to refresh.
     Future<void> refresh() async {
-      ref.invalidate(weekPlansProvider(start));
+      ref
+        ..invalidate(weekPlansProvider(start))
+        ..invalidate(userPicturesProvider);
       try {
         await ref.read(weekPlansProvider(start).future);
       } on Object {

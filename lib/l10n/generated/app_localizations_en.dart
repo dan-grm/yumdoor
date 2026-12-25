@@ -2351,6 +2351,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everyone in your Tandoor space sees your photo, for example next to your comments.';
 
   @override
+  String get profileGuest =>
+      'As a guest of this Tandoor space, you can’t add a photo.';
+
+  @override
   String profileNotSaved(String reason) {
     return 'Not saved. $reason';
   }

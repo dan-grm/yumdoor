@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -615,6 +616,28 @@ void main() {
 
       expect(picker.picks, ['camera']);
       expect(preview, findsOneWidget);
+    });
+
+    testWidgets('saving waits for a photo that is still being read', (
+      tester,
+    ) async {
+      await pumpEditor(tester);
+      final read = Completer<void>();
+      picker
+        ..readGate = read.future
+        ..nextPick = checkImage(name: 'karotten.png', bytes: photo);
+      await tester.tap(find.text('Bild auswählen'));
+      await tester.pump();
+      await tester.tap(find.text('Speichern'), warnIfMissed: false);
+      await tester.pump();
+      expect(recipes.imageChanges, isEmpty);
+      expect(find.text('Speichern'), findsOneWidget);
+
+      read.complete();
+      await tester.pumpAndSettle();
+      expect(preview, findsOneWidget);
+      await tap(tester, find.text('Speichern'));
+      expect(recipes.imageChanges, hasLength(1));
     });
 
     testWidgets('explains a file that cannot be used', (tester) async {

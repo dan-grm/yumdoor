@@ -21,7 +21,7 @@ class TandoorUserPictureRepository implements UserPictureRepository {
   ];
 
   @override
-  Future<Map<int, Uri>> pictures() async {
+  Future<Map<int, Uri>?> pictures() async {
     try {
       return {
         // The newest of a user wins.
@@ -29,7 +29,7 @@ class TandoorUserPictureRepository implements UserPictureRepository {
           ?createdBy: ?url,
       };
     } on UnauthorizedFailure {
-      return const {};
+      return null;
     }
   }
 

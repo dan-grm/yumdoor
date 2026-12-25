@@ -43,6 +43,7 @@ class _CropScreen extends StatefulWidget {
 
 class _CropScreenState extends State<_CropScreen> {
   static const _maxZoom = 5.0;
+  static const _lowHeight = 480.0;
 
   final _view = TransformationController();
   ui.Image? _image;
@@ -96,11 +97,12 @@ class _CropScreenState extends State<_CropScreen> {
     final frame = _frame!;
     final size = _covering(_image!, frame) * zoom;
     final x = (frame.width / 2 - center.dx * size.width).clamp(
-      frame.width - size.width,
+      // Rounding can leave the image a hair smaller than the frame.
+      math.min<double>(0, frame.width - size.width),
       0.0,
     );
     final y = (frame.height / 2 - center.dy * size.height).clamp(
-      frame.height - size.height,
+      math.min<double>(0, frame.height - size.height),
       0.0,
     );
     _view.value = Matrix4.identity()
@@ -127,6 +129,8 @@ class _CropScreenState extends State<_CropScreen> {
     final t = context.tokens;
     final l10n = context.l10n;
     final image = _image;
+    // A phone held sideways has room for little more than the picture.
+    final low = MediaQuery.sizeOf(context).height < _lowHeight;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -134,13 +138,14 @@ class _CropScreenState extends State<_CropScreen> {
           child: Column(
             spacing: t.space4,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.cropTitle,
-                  style: t.titleM.copyWith(color: t.ink),
+              if (!low)
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.cropTitle,
+                    style: t.titleM.copyWith(color: t.ink),
+                  ),
                 ),
-              ),
               Expanded(
                 child: image != null
                     ? LayoutBuilder(
@@ -158,11 +163,12 @@ class _CropScreenState extends State<_CropScreen> {
                     : const LoadingIndicator(),
               ),
               if (image != null) ...[
-                Text(
-                  l10n.cropHint,
-                  textAlign: TextAlign.center,
-                  style: t.caption.copyWith(color: t.inkMuted),
-                ),
+                if (!low)
+                  Text(
+                    l10n.cropHint,
+                    textAlign: TextAlign.center,
+                    style: t.caption.copyWith(color: t.inkMuted),
+                  ),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: t.sizeWide / 2),
                   child: ValueListenableBuilder(
@@ -175,7 +181,9 @@ class _CropScreenState extends State<_CropScreen> {
                       inactiveColor: t.line,
                       semanticFormatterCallback: (value) =>
                           '${l10n.cropZoom} ${(value * 100).round()} %',
-                      onChanged: (zoom) => _show(_area().center, zoom),
+                      onChanged: (zoom) {
+                        if (_frame != null) _show(_area().center, zoom);
+                      },
                     ),
                   ),
                 ),
@@ -195,7 +203,10 @@ class _CropScreenState extends State<_CropScreen> {
                       label: l10n.cropApply,
                       onPressed: image == null
                           ? null
-                          : () => Navigator.of(context).pop(_area()),
+                          : () {
+                              if (_frame == null) return;
+                              Navigator.of(context).pop(_area());
+                            },
                     ),
                   ),
                 ],

@@ -96,6 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ..invalidate(plannedRecipeProvider)
           ..invalidate(othersActivityProvider)
           ..invalidate(userPicturesProvider)
+          ..invalidate(currentAccountProvider)
           ..invalidate(booksProvider)
           ..invalidate(bookCoversProvider)
           ..invalidate(bookRecipeCountProvider);
@@ -127,6 +128,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..invalidate(plannedRecipeProvider)
         ..invalidate(recommendationsProvider(today))
         ..invalidate(othersActivityProvider)
+        ..invalidate(userPicturesProvider)
+        ..invalidate(currentAccountProvider)
         ..invalidate(booksProvider)
         ..invalidate(bookCoversProvider)
         ..invalidate(bookRecipeCountProvider);

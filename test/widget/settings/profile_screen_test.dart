@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +188,79 @@ void main() {
     expect(shown(tester), isTrue);
     expect(pictures.stored[1], Uri.parse('https://example.com/old.png'));
   });
+
+  testWidgets('leaving while the picture is sent still shows the new one', (
+    tester,
+  ) async {
+    await pumpProfile(tester);
+    final sent = Completer<void>();
+    pictures.gate = sent.future;
+    picker.nextPick = photo();
+    await tester.tap(find.text('Foto ändern'));
+    await settleImage(tester);
+    await tester.tap(find.text('Übernehmen'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.byTooltip('Zurück'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ProfileScreen), findsNothing);
+
+    sent.complete();
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byTooltip('Profil'),
+        matching: find.byType(Image),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a photo that cannot be cut is no endless spinner', (
+    tester,
+  ) async {
+    await pumpProfile(tester);
+    processor.fails = true;
+    picker.nextPick = photo();
+    await tester.tap(find.text('Foto ändern'));
+    await settleImage(tester);
+    await tester.tap(find.text('Übernehmen'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Nicht gespeichert.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('guests are told that they cannot have a picture', (
+    tester,
+  ) async {
+    pictures.guest = true;
+    await pumpProfile(tester);
+
+    expect(find.textContaining('Als Gast'), findsOneWidget);
+    await tester.tap(find.text('Foto ändern'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(picker.picks, isEmpty);
+  });
+
+  for (final size in const [Size(844, 280), Size(400, 700), Size(393, 852)]) {
+    testWidgets('the crop starts in the middle at $size', (tester) async {
+      await pumpProfile(tester);
+      picker.nextPick = photo(width: 2048, height: 1365);
+      await tester.tap(find.text('Foto ändern'));
+      await settleImage(tester);
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Übernehmen'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(processor.calls.single.crop!.center.dx, closeTo(0.5, 0.001));
+    });
+  }
 
   testWidgets('removing brings the initials back', (tester) async {
     pictures.stored[1] = Uri.parse('https://example.com/old.png');

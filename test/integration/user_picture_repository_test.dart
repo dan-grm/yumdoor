@@ -38,16 +38,16 @@ void main() {
     await anna.userPictures.setOwn(image, onProgress: progress.add);
     expect(progress.last, 1);
     await ben.userPictures.setOwn(image);
-    final first = await ben.userPictures.pictures();
+    final first = (await ben.userPictures.pictures())!;
     expect(first.keys, containsAll([annaId, benId]));
 
     await anna.userPictures.setOwn(image);
-    final second = await ben.userPictures.pictures();
+    final second = (await ben.userPictures.pictures())!;
     expect(second[annaId], isNot(first[annaId]));
     expect(second[benId], first[benId]);
 
     await anna.userPictures.removeOwn();
-    final third = await ben.userPictures.pictures();
+    final third = (await ben.userPictures.pictures())!;
     expect(third.keys, isNot(contains(annaId)));
     expect(third.keys, contains(benId));
   });
