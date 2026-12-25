@@ -201,6 +201,39 @@ void main() {
     expect(tester.widget<TextField>(searchField()).controller!.text, 'Ofen ');
   });
 
+  testWidgets('the ingredient list has room above the keyboard', (
+    tester,
+  ) async {
+    await pumpSearch(tester);
+    await tapTooltip(tester, 'Zutat hinzufügen');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Olivenöl'));
+    await tester.pumpAndSettle();
+    final list = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(ListView),
+    );
+    addTearDown(tester.view.resetViewInsets);
+    for (final (size, keyboard) in const [
+      (Size(390, 844), 336.0),
+      (Size(375, 667), 260.0),
+      (Size(844, 390), 200.0),
+    ]) {
+      tester.view
+        ..physicalSize = size
+        ..viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(list).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getBottomLeft(list).dy,
+        lessThanOrEqualTo(size.height - keyboard),
+      );
+      // The field stays the same one, so the keyboard stays open.
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+    }
+  });
+
   testWidgets('finds recipes by ingredient and keyword and says why', (
     tester,
   ) async {

@@ -101,87 +101,109 @@ class _FilterPickerSheetState extends ConsumerState<_FilterPickerSheet> {
             padding: EdgeInsets.fromLTRB(t.space5, 0, t.space5, t.space4),
             child: ValueListenableBuilder(
               valueListenable: widget.selected,
-              builder: (context, selected, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      food ? l10n.pickerFoodTitle : l10n.pickerKeywordTitle,
-                      style: t.titleM.copyWith(color: t.ink),
-                    ),
-                  ),
-                  SizedBox(height: t.space3),
-                  SearchField(
-                    controller: _controller,
-                    autofocus: true,
-                    label: food ? l10n.pickerFoodHint : l10n.pickerKeywordHint,
-                    hint: food ? l10n.pickerFoodHint : l10n.pickerKeywordHint,
-                    clearLabel: l10n.searchClear,
-                    onChanged: _onChanged,
-                    onSubmitted: _search,
-                  ),
-                  if (selected.isNotEmpty)
-                    // One row, so a long choice leaves room for the list.
-                    Padding(
-                      padding: EdgeInsets.only(top: t.space1),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          spacing: t.space2,
-                          children: [
-                            // The last one chosen first, where it shows.
-                            for (final id in selected.toList().reversed)
-                              if (food)
-                                FoodFilterChip(
-                                  key: ValueKey(id),
-                                  id: id,
-                                  onRemove: () => _toggle(id),
-                                )
-                              else
-                                KeywordFilterChip(
-                                  key: ValueKey(id),
-                                  id: id,
-                                  onRemove: () => _toggle(id),
-                                ),
-                          ],
+              builder: (context, selected, _) => LayoutBuilder(
+                builder: (context, constraints) {
+                  // With the keyboard open on a small phone there is no room
+                  // for the note, in landscape only for the search.
+                  bool fits(double buttons) =>
+                      constraints.maxHeight >=
+                      media.textScaler.scale(t.sizeButton * buttons);
+                  final roomy = fits(5.5);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (roomy) ...[
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            food
+                                ? l10n.pickerFoodTitle
+                                : l10n.pickerKeywordTitle,
+                            style: t.titleM.copyWith(color: t.ink),
+                          ),
                         ),
+                        SizedBox(height: t.space3),
+                      ],
+                      SearchField(
+                        // Stays itself when the title above it goes.
+                        key: const ValueKey('search'),
+                        controller: _controller,
+                        autofocus: true,
+                        label: food
+                            ? l10n.pickerFoodHint
+                            : l10n.pickerKeywordHint,
+                        hint: food
+                            ? l10n.pickerFoodHint
+                            : l10n.pickerKeywordHint,
+                        clearLabel: l10n.searchClear,
+                        onChanged: _onChanged,
+                        onSubmitted: _search,
                       ),
-                    ),
-                  if (food) ...[
-                    SizedBox(height: t.space2),
-                    Text(
-                      l10n.pickerFoodNote,
-                      style: t.caption.copyWith(color: t.inkMuted),
-                    ),
-                  ],
-                  SizedBox(height: t.space2),
-                  Expanded(
-                    child: switch (options) {
-                      AsyncData(:final value) => _OptionList(
-                        // From the top for another text.
-                        key: ValueKey(_query),
-                        options: value,
-                        selected: selected,
-                        onToggle: _toggle,
-                        onLoadMore: () =>
-                            ref.read(provider.notifier).loadMore(),
-                      ),
-                      AsyncError(:final error) => SingleChildScrollView(
-                        child: FailureView(
-                          error: error,
-                          onRetry: () => ref.invalidate(provider),
+                      if (roomy && selected.isNotEmpty)
+                        // One row, so a long choice leaves room for the list.
+                        Padding(
+                          padding: EdgeInsets.only(top: t.space1),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              spacing: t.space2,
+                              children: [
+                                // The last one chosen first, where it shows.
+                                for (final id in selected.toList().reversed)
+                                  if (food)
+                                    FoodFilterChip(
+                                      key: ValueKey(id),
+                                      id: id,
+                                      onRemove: () => _toggle(id),
+                                    )
+                                  else
+                                    KeywordFilterChip(
+                                      key: ValueKey(id),
+                                      id: id,
+                                      onRemove: () => _toggle(id),
+                                    ),
+                              ],
+                            ),
+                          ),
                         ),
+                      if (food && fits(7)) ...[
+                        SizedBox(height: t.space2),
+                        Text(
+                          l10n.pickerFoodNote,
+                          style: t.caption.copyWith(color: t.inkMuted),
+                        ),
+                      ],
+                      SizedBox(height: t.space2),
+                      Expanded(
+                        child: switch (options) {
+                          AsyncData(:final value) => _OptionList(
+                            // From the top for another text.
+                            key: ValueKey(_query),
+                            options: value,
+                            selected: selected,
+                            onToggle: _toggle,
+                            onLoadMore: () =>
+                                ref.read(provider.notifier).loadMore(),
+                          ),
+                          AsyncError(:final error) => SingleChildScrollView(
+                            child: FailureView(
+                              error: error,
+                              onRetry: () => ref.invalidate(provider),
+                            ),
+                          ),
+                          _ => const LoadingIndicator(),
+                        },
                       ),
-                      _ => const LoadingIndicator(),
-                    },
-                  ),
-                  SizedBox(height: t.space3),
-                  PillButton(
-                    label: l10n.pickerDone,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                      if (roomy) ...[
+                        SizedBox(height: t.space3),
+                        PillButton(
+                          label: l10n.pickerDone,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ),
