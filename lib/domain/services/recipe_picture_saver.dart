@@ -43,15 +43,25 @@ class RecipePictureSaver {
   /// (docs/TANDOOR_API.md#recipe-images), so the photo is kept as well.
   static const titleLimit = 500 * 1000;
 
+  /// [onRescued] is awaited before the title picture on the server is
+  /// replaced, with its photo among the pictures: from then on only the app
+  /// has it until it is stored again.
   Future<SavedPictures> save(
     int recipeId, {
     required RecipePictures stored,
     required List<DraftPicture> wanted,
     void Function(List<DraftPicture> pictures)? onChange,
+    Future<void> Function(List<DraftPicture> pictures)? onRescued,
   }) async {
-    final run = _Run(_recipes, _pictures, recipeId, stored, [
-      for (final picture in wanted) picture.withState(),
-    ], onChange ?? (_) {});
+    final run = _Run(
+      _recipes,
+      _pictures,
+      recipeId,
+      stored,
+      [for (final picture in wanted) picture.withState()],
+      onChange ?? (_) {},
+      onRescued,
+    );
     await run.save();
     return (
       stored: RecipePictures(
@@ -73,6 +83,7 @@ class _Run {
     RecipePictures stored,
     this.pictures,
     this.onChange,
+    this.onRescued,
   ) : title = stored.title,
       oldTitleId = pictures
           .where((picture) => picture.stored?.isTitle ?? false)
@@ -86,6 +97,7 @@ class _Run {
   final int recipeId;
   final List<DraftPicture> pictures;
   final void Function(List<DraftPicture>) onChange;
+  final Future<void> Function(List<DraftPicture>)? onRescued;
 
   /// The editor's id of what is the title picture so far, if it stays.
   final String? oldTitleId;
@@ -155,6 +167,7 @@ class _Run {
             keptOriginal: picture.keptOriginal,
           ),
         );
+        await onRescued?.call([...pictures]);
       } on Object catch (error) {
         _set(index, picture.withState(failure: _asFailure(error)));
         return false;
@@ -274,9 +287,18 @@ class _Run {
     ImageUpload? original,
   ) async {
     if (original != null) {
-      return stored.withOriginal(
-        await repository.addOriginal(recipeId, stored, original),
-      );
+      try {
+        return stored.withOriginal(
+          await repository.addOriginal(recipeId, stored, original),
+        );
+      } on ServerFailure catch (failure) {
+        // The file area is switched off or full, or closed to guests: the
+        // picture itself is stored, and trying again wouldn't help.
+        if (failure.statusCode != 400) rethrow;
+        return stored;
+      } on UnauthorizedFailure {
+        return stored;
+      }
     }
     if (picture.keptOriginal case final kept?) {
       await repository.moveOriginal(recipeId, kept, stored);

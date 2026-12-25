@@ -642,6 +642,67 @@ void main() {
       expect(drafts.drafts, isEmpty);
     });
 
+    test('closed while uploading, a new recipe is not created again', () async {
+      final gate = Completer<void>();
+      final edit = await editor(null);
+      edit
+        ..edit((d) => d.copyWith(name: 'Brot', servings: 1))
+        ..addPictures([photo, photo]);
+      await edit.flushDraft();
+      expect(drafts.drafts.keys, [null]);
+      pictures.addGate = gate.future;
+      final save = edit.save();
+      await pumpEventQueue();
+
+      final id = recipes.recipes.values.last.id;
+      expect(drafts.drafts.keys, [id]);
+      expect(drafts.drafts[id]!.pictures, hasLength(2));
+      gate.complete();
+      await save;
+      expect(drafts.drafts, isEmpty);
+    });
+
+    test('a picture deleted by saving is not brought back', () async {
+      pictures.put(7);
+      final edit = await editor(7);
+      final undo = edit.removePicture(ids().last);
+      edit.addPictures([photo]);
+      pictures.failures['add'] = const ServerFailure(statusCode: 500);
+      expect(await edit.save(), isNull);
+      undo();
+      expect(state(7).pictures, hasLength(2));
+    });
+
+    test('a restored draft takes a title picture replaced since', () async {
+      final edit = await editor(7);
+      edit.addPictures([photo]);
+      await edit.flushDraft();
+      container.dispose();
+      final newer = Uri.parse('https://example.com/media/recipes/b_7.jpg');
+      recipes.recipes[7] = ofenkarotten.copyWith(image: newer);
+
+      container = containerWith(recipes);
+      final again = await editor(7);
+      again.restoreDraft();
+      expect(state(7).pictures.first.stored!.url, newer);
+      expect(state(7).pictures, hasLength(2));
+    });
+
+    test('a restored draft writes its pictures again', () async {
+      final edit = await editor(7);
+      edit.addPictures([photo]);
+      await edit.flushDraft();
+      container.dispose();
+      container = containerWith(recipes);
+      final again = await editor(7);
+      again
+        ..restoreDraft()
+        ..edit((d) => d.copyWith(name: 'Neu'));
+      final before = drafts.pictureWrites;
+      await again.flushDraft();
+      expect(drafts.pictureWrites, before + 1);
+    });
+
     test('a failed recipe save uploads nothing', () async {
       final edit = await editor(7);
       edit.addPictures([photo]);

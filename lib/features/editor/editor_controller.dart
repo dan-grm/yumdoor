@@ -315,7 +315,9 @@ class RecipeEditor extends _$RecipeEditor {
       ),
     );
     _draftBase = stored.baseUpdatedAt;
-    _draftPictures = state.value?.pictures;
+    // The next write stores the pictures again: some may be left out, or the
+    // draft is from a version that stored them differently.
+    _draftPictures = null;
   }
 
   /// [pictures] of an older draft, without what is no longer on the server.
@@ -325,7 +327,12 @@ class RecipeEditor extends _$RecipeEditor {
   ) {
     final originals = {
       for (final picture in stored.all) ?picture.original?.fileId,
+      ...stored.leftOver,
     };
+    PictureOriginal? kept(DraftPicture picture) =>
+        originals.contains(picture.keptOriginal?.fileId)
+        ? picture.keptOriginal
+        : null;
     return [
       for (final picture in pictures)
         if (picture.stored case final old?)
@@ -335,20 +342,28 @@ class RecipeEditor extends _$RecipeEditor {
               stored: now,
               upload: picture.upload,
               original: picture.original,
-              keptOriginal: originals.contains(picture.keptOriginal?.fileId)
-                  ? picture.keptOriginal
-                  : null,
+              keptOriginal: kept(picture),
             )
           else if (picture.upload != null)
             DraftPicture(
               id: picture.id,
               upload: picture.upload,
               original: picture.original,
+              keptOriginal: kept(picture),
             )
+          // Replaced meanwhile: the draft only left it as it was.
+          else if (stored.title case final title? when old.isTitle)
+            DraftPicture.stored(title)
           else
             ...const []
         else
-          picture,
+          DraftPicture(
+            id: picture.id,
+            upload: picture.upload,
+            original: picture.original,
+            importUrl: picture.importUrl,
+            keptOriginal: kept(picture),
+          ),
     ];
   }
 
@@ -448,11 +463,13 @@ class RecipeEditor extends _$RecipeEditor {
     final removed = pictures[index];
     _editPictures((pictures) => pictures..removeAt(index));
     return () {
-      if (!ref.mounted) return;
+      final current = ref.mounted ? state.value : null;
+      if (current == null || current.pictures.any((p) => p.id == id)) return;
+      // Saving may have deleted it on the server meanwhile.
+      final back = _stillThere([removed], current.storedPictures);
       _editPictures(
-        (pictures) => pictures.any((p) => p.id == id)
-            ? pictures
-            : (pictures..insert(index.clamp(0, pictures.length), removed)),
+        (pictures) =>
+            pictures..insertAll(index.clamp(0, pictures.length), back),
       );
     };
   }
@@ -678,7 +695,30 @@ class RecipeEditor extends _$RecipeEditor {
       }
       return null;
     }
-    // The pictures go in requests of their own, once the recipe exists.
+    // The pictures go in requests of their own, once the recipe exists. The
+    // app may be closed meanwhile: then the draft has what is missing, for the
+    // recipe there is now.
+    Future<void> keep(List<DraftPicture> pictures) async {
+      _draftTimer?.cancel();
+      _pendingDraft = null;
+      try {
+        await _drafts.save(
+          saved.id,
+          StoredDraft(
+            draft: RecipeDraft.fromRecipe(saved),
+            pictures: pictures,
+            savedAt: _clock(),
+            baseUpdatedAt: saved.updatedAt,
+          ),
+        );
+      } on Object {
+        // Without the safety net, then.
+        return;
+      }
+      if (current.recipeId == null) await _deleteDraft(null);
+    }
+
+    if (current.picturesChanged) await keep(current.pictures);
     final result =
         await RecipePictureSaver(
           repository,
@@ -694,19 +734,9 @@ class RecipeEditor extends _$RecipeEditor {
               );
             }
           },
+          onRescued: keep,
         );
     saved = saved.copyWith(image: result.stored.title?.url);
-    // Saved: the draft has done its job.
-    await discardChanges();
-    _draftBase = saved.updatedAt;
-    if (!ref.mounted) return saved;
-    // Screens showing the recipe load it again, as saved, also the meal
-    // plans, which show its name and image.
-    ref
-      ..invalidate(recipeProvider(saved.id))
-      ..invalidate(recipePicturesProvider)
-      ..invalidate(searchResultsProvider)
-      ..invalidate(weekPlansProvider);
     final next = base._copyWith(
       saving: false,
       recipeId: saved.id,
@@ -717,16 +747,31 @@ class RecipeEditor extends _$RecipeEditor {
       pictures: result.pictures,
       pictureFailure: () => result.failure,
     );
-    if (!next.picturesIncomplete) {
-      state = AsyncData(next);
-      return saved;
-    }
+    _draftBase = saved.updatedAt;
     // Saved again, it is this recipe that changes, with its steps.
     final stored = RecipeDraft.fromRecipe(saved);
-    final incomplete = next._copyWith(draft: stored, original: stored);
-    state = AsyncData(incomplete);
-    _scheduleDraft(incomplete);
-    return null;
+    final incomplete = next.picturesIncomplete
+        ? next._copyWith(draft: stored, original: stored)
+        : null;
+    if (incomplete == null) {
+      // Saved: the draft has done its job.
+      await discardChanges();
+      if (current.recipeId == null) await _deleteDraft(saved.id);
+    } else {
+      // At once: a picture may be nowhere else.
+      _pendingDraft = incomplete;
+      await flushDraft();
+    }
+    if (!ref.mounted) return saved;
+    // Screens showing the recipe load it again, as saved, also the meal
+    // plans, which show its name and image.
+    ref
+      ..invalidate(recipeProvider(saved.id))
+      ..invalidate(recipePicturesProvider)
+      ..invalidate(searchResultsProvider)
+      ..invalidate(weekPlansProvider);
+    state = AsyncData(incomplete ?? next);
+    return incomplete == null ? saved : null;
   }
 
   /// Deletes the recipe from the server, and with it the draft stored for

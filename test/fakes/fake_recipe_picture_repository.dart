@@ -30,6 +30,9 @@ class FakeRecipePictureRepository implements RecipePictureRepository {
   /// Thrown by the methods called so (as in [calls]).
   final failures = <String, Failure>{};
 
+  /// Holds back [add] until it completes.
+  Future<void>? addGate;
+
   var _nextId = 100;
 
   static Uri fileUrl(int id) => Uri.parse('https://example.com/files/$id.png');
@@ -79,6 +82,7 @@ class FakeRecipePictureRepository implements RecipePictureRepository {
     UploadProgress? onProgress,
   }) async {
     onProgress?.call(0.5);
+    await addGate;
     _call('add ${image.fileName} $position');
     final id = _nextId++;
     files[id] = image;

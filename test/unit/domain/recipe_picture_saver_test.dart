@@ -180,6 +180,19 @@ void main() {
     expect(result.stored.title!.original, isNotNull);
   });
 
+  test('no file area: the title picture is saved without its photo', () async {
+    final (stored, _) = await open();
+    server.failures['addOriginal'] = const ServerFailure(statusCode: 400);
+    final result = await saver.save(
+      7,
+      stored: stored,
+      wanted: [_new('a.png').cut(_photo('part.png'), from: _photo('a.png'))],
+    );
+    expect(result.pictures.single.failure, isNull);
+    expect(result.stored.title!.original, isNull);
+    await expectConsistent(result);
+  });
+
   test('removing deletes the picture with its photo', () async {
     final further = server.put(7, withOriginal: true);
     final (stored, pictures) = await open();
@@ -292,11 +305,19 @@ void main() {
 
     test('a chosen title picture is put back afterwards', () async {
       final (stored, pictures) = await open();
+      var rescued = false;
       final result = await saver.save(
         7,
         stored: stored,
         wanted: [pictures.first, import('a.jpg')],
+        onRescued: (now) async {
+          // Before the server replaces it.
+          expect(recipes.importedImages, isEmpty);
+          expect(now.first.upload, isNotNull);
+          rescued = true;
+        },
       );
+      expect(rescued, isTrue);
       expect(server.calls.first, 'download $_title');
       expect(recipes.imageChanges.single.image!.fileName, 'old_7.jpg');
       expect(result.stored.all, hasLength(2));

@@ -688,7 +688,10 @@ void main() {
       final a = pictures.put(7);
       final b = pictures.put(7);
       await pumpEditor(tester);
-      expect(picture(1, 3), findsOneWidget);
+      expect(
+        tester.getSemantics(picture(1, 3)),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
 
       await tap(tester, picture(1, 3));
       expect(find.text('Als Titelbild verwenden'), findsNothing);

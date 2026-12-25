@@ -96,7 +96,8 @@ class TandoorRecipePictureRepository implements RecipePictureRepository {
     required int position,
     UploadProgress? onProgress,
   }) async {
-    final key = _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0');
+    // Compiled to JavaScript, `1 << 32` is 0.
+    final key = _random.nextInt(0x100000000).toRadixString(16).padLeft(8, '0');
     final file = await _files.upload(
       '${_prefix(recipeId)}$key-$position',
       image,

@@ -366,6 +366,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
   Future<void> _save() async {
     if (_busy) return;
+    // With the undo for a picture that saving deletes.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;

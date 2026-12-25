@@ -296,6 +296,7 @@ class _Tile extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onTap != null,
+      onTap: onTap,
       label: [
         l10n.picturePosition(index + 1, count),
         if (index == 0) l10n.pictureTitle,

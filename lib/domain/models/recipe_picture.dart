@@ -48,8 +48,12 @@ final class RecipePicture {
     ),
   };
 
-  bool isSame(RecipePicture other) =>
-      isTitle ? other.isTitle && other.url == url : other.fileId == fileId;
+  /// The title picture is known by its file name, which is new for every
+  /// upload; the rest of the address may differ between requests.
+  bool isSame(RecipePicture other) => isTitle
+      ? other.isTitle &&
+            other.url.pathSegments.lastOrNull == url.pathSegments.lastOrNull
+      : other.fileId == fileId;
 }
 
 /// All pictures of a recipe on the server.
