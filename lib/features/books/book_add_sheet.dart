@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
+import '../../design/components/buttons.dart';
 import '../../design/components/recipe_card.dart';
 import '../../design/components/search_field.dart';
 import '../../design/design.dart';
@@ -22,7 +23,8 @@ import 'book_providers.dart';
 /// Share of the screen height the sheet takes.
 const _heightFactor = 0.85;
 
-/// Lets the user find recipes and add them to [book], several in a row.
+/// Lets the user find recipes, add them to [book] and take them out again,
+/// several in a row.
 /// Completes when it is closed.
 Future<void> showBookAddSheet(BuildContext context, RecipeBook book) =>
     showPlannerSheet<void>(context, (context) => _BookAddSheet(book: book));
@@ -41,10 +43,13 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
   Timer? _debounce;
   var _query = const RecipeQuery();
 
-  /// Recipes added here, and those being added right now.
-  final _added = <int>{};
+  /// Whether the recipes changed here are in the book now, and those being
+  /// changed right now.
+  final _changed = <int, bool>{};
   final _busy = <int>{};
-  String? _error;
+
+  /// What happened last, or why a recipe can't be removed.
+  _Notice? _notice;
 
   @override
   void dispose() {
@@ -59,21 +64,39 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
     setState(() => _query = RecipeQuery(text: _text.text.trim()));
   }
 
-  Future<void> _add(int recipeId) async {
+  /// Puts the recipe [recipeId] into the book or takes it out, the recipe
+  /// itself stays. Afterwards [notice] is shown.
+  Future<void> _change(
+    int recipeId, {
+    required bool add,
+    _Notice? notice,
+  }) async {
+    if (_busy.contains(recipeId)) return;
     final container = ProviderScope.containerOf(context, listen: false);
+    final repository = ref.read(bookRepositoryProvider);
     setState(() {
       _busy.add(recipeId);
-      _error = null;
+      _notice = null;
     });
     try {
-      await ref.read(bookRepositoryProvider).add(widget.book.id, recipeId);
+      if (add) {
+        await repository.add(widget.book.id, recipeId);
+      } else {
+        await repository.remove(widget.book.id, recipeId);
+      }
       bookContentsChanged(container);
-      if (mounted) setState(() => _added.add(recipeId));
+      if (mounted) {
+        setState(() {
+          _changed[recipeId] = add;
+          _notice = notice;
+        });
+      }
     } on Failure catch (failure) {
       if (mounted) {
         setState(
-          () => _error = context.l10n.bookChangeFailed(
-            failureMessage(context, failure),
+          () => _notice = _Notice(
+            context.l10n.bookChangeFailed(failureMessage(context, failure)),
+            isError: true,
           ),
         );
       }
@@ -81,17 +104,51 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
     if (mounted) setState(() => _busy.remove(recipeId));
   }
 
+  void _tapped(int recipeId, _Membership membership, {required bool found}) {
+    final l10n = context.l10n;
+    final book = widget.book;
+    switch (membership) {
+      case _Membership.none:
+        unawaited(_change(recipeId, add: true));
+      case _Membership.found:
+        setState(() => _notice = _Notice(l10n.bookRemoveDynamicOnly));
+      case _Membership.added when !book.own:
+        setState(
+          () => _notice = _Notice(l10n.bookRemoveOwnerOnly(book.owner.name)),
+        );
+      case _Membership.added:
+        unawaited(
+          _change(
+            recipeId,
+            add: false,
+            notice: _Notice(
+              found
+                  ? l10n.bookRemovedStillFound(book.name)
+                  : l10n.bookRemovedFrom(book.name),
+              undo: () => unawaited(_change(recipeId, add: true)),
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
+    final book = widget.book;
     final provider = searchResultsProvider(_query);
     // Until they are known, adding one of them again does no harm
     // (docs/TANDOOR_API.md#recipe-books).
-    final contained = {
-      ...?ref.watch(bookEntryIdsProvider(widget.book.id)).value,
-      ..._added,
-    };
+    final added = ref.watch(bookEntryIdsProvider(book.id)).value ?? const {};
+    final found = book.isDynamic
+        ? ref.watch(bookFoundIdsProvider(book.id)).value ?? const <int>{}
+        : const <int>{};
+    _Membership membershipOf(int id) => _changed[id] ?? added.contains(id)
+        ? _Membership.added
+        : found.contains(id)
+        ? _Membership.found
+        : _Membership.none;
 
     Widget trailing(int id) => SizedBox.square(
       dimension: t.sizeTouch,
@@ -101,13 +158,19 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
                 dimension: t.space5,
                 child: const CircularProgressIndicator(),
               )
-            : contained.contains(id)
-            ? Icon(
-                Icons.check_circle_rounded,
-                color: t.sage,
-                semanticLabel: l10n.bookAddContained,
-              )
-            : Icon(Icons.add_rounded, color: t.inkMuted),
+            : switch (membershipOf(id)) {
+                _Membership.added => Icon(
+                  Icons.check_circle_rounded,
+                  color: t.sage,
+                ),
+                // As on the cards of dynamic books.
+                _Membership.found => Icon(
+                  Icons.auto_awesome_rounded,
+                  color: t.sage,
+                  semanticLabel: l10n.bookAddDynamic,
+                ),
+                _Membership.none => Icon(Icons.add_rounded, color: t.inkMuted),
+              },
       ),
     );
 
@@ -134,18 +197,27 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
           final recipe = value.items[index].recipe;
           return Padding(
             padding: EdgeInsets.only(bottom: t.space2),
-            child: RecipeCard(
-              title: recipe.name,
-              image: recipe.image,
-              meta: RecipeMetaLine(
-                time: recipe.workingTime + recipe.waitingTime,
-                rating: recipe.rating,
-                lastCooked: recipe.lastCooked,
+            child: MergeSemantics(
+              child: Semantics(
+                toggled: membershipOf(recipe.id) != _Membership.none,
+                child: RecipeCard(
+                  title: recipe.name,
+                  image: recipe.image,
+                  meta: RecipeMetaLine(
+                    time: recipe.workingTime + recipe.waitingTime,
+                    rating: recipe.rating,
+                    lastCooked: recipe.lastCooked,
+                  ),
+                  onTap: _busy.contains(recipe.id)
+                      ? null
+                      : () => _tapped(
+                          recipe.id,
+                          membershipOf(recipe.id),
+                          found: found.contains(recipe.id),
+                        ),
+                  trailing: trailing(recipe.id),
+                ),
               ),
-              onTap: contained.contains(recipe.id) || _busy.contains(recipe.id)
-                  ? null
-                  : () => unawaited(_add(recipe.id)),
-              trailing: trailing(recipe.id),
             ),
           );
         },
@@ -193,20 +265,64 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
                 },
                 onSubmitted: (_) => _search(),
               ),
-              if (_error case final error?) ...[
-                SizedBox(height: t.space2),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    error,
-                    style: t.caption.copyWith(color: t.danger),
-                  ),
-                ),
-              ],
               SizedBox(height: t.space3),
               Expanded(child: results),
+              if (_notice case final notice?) _NoticeBar(notice),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How a recipe is in the book: put there, only because its saved search finds
+/// it, or not at all.
+enum _Membership { added, found, none }
+
+class _Notice {
+  const _Notice(this.text, {this.isError = false, this.undo});
+
+  final String text;
+  final bool isError;
+  final VoidCallback? undo;
+}
+
+/// A [_Notice] below the list. A snack bar would be behind the sheet.
+class _NoticeBar extends StatelessWidget {
+  const _NoticeBar(this.notice);
+
+  final _Notice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: t.sizeButton),
+        child: Row(
+          spacing: t.space3,
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  notice.text,
+                  style: t.body.copyWith(
+                    color: notice.isError ? t.danger : t.ink,
+                  ),
+                ),
+              ),
+            ),
+            if (notice.undo case final undo?)
+              PillButton(
+                label: context.l10n.bookUndo,
+                kind: PillButtonKind.secondary,
+                compact: true,
+                onPressed: undo,
+              ),
+          ],
         ),
       ),
     );

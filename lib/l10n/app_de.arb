@@ -2208,9 +2208,29 @@
   "@bookAddHint": {
     "description": "Hint in the search field of the sheet that adds recipes to a book."
   },
-  "bookAddContained": "Im Buch",
-  "@bookAddContained": {
-    "description": "Accessible label of the check mark on a recipe that is in the book already."
+  "bookRemovedFrom": "Aus {book} entfernt",
+  "@bookRemovedFrom": {
+    "description": "Said in the sheet that adds recipes to a book after one was removed.",
+    "placeholders": {
+      "book": {
+        "type": "String",
+        "example": "Sonntagsessen"
+      }
+    }
+  },
+  "bookRemovedStillFound": "Aus {book} entfernt, gehört über die gespeicherte Suche aber weiter dazu",
+  "@bookRemovedStillFound": {
+    "description": "Like bookRemovedFrom, for a recipe the saved search of the book finds, too.",
+    "placeholders": {
+      "book": {
+        "type": "String",
+        "example": "Sonntagsessen"
+      }
+    }
+  },
+  "bookAddDynamic": "Über die gespeicherte Suche im Buch",
+  "@bookAddDynamic": {
+    "description": "Accessible state of a recipe in the sheet that adds recipes to a book: only the saved search of the book finds it."
   },
   "bookSearchLabel": "Im Buch suchen",
   "@bookSearchLabel": {

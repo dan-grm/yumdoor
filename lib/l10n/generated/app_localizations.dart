@@ -2528,11 +2528,23 @@ abstract class AppLocalizations {
   /// **'Rezept suchen…'**
   String get bookAddHint;
 
-  /// Accessible label of the check mark on a recipe that is in the book already.
+  /// Said in the sheet that adds recipes to a book after one was removed.
   ///
   /// In de, this message translates to:
-  /// **'Im Buch'**
-  String get bookAddContained;
+  /// **'Aus {book} entfernt'**
+  String bookRemovedFrom(String book);
+
+  /// Like bookRemovedFrom, for a recipe the saved search of the book finds, too.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus {book} entfernt, gehört über die gespeicherte Suche aber weiter dazu'**
+  String bookRemovedStillFound(String book);
+
+  /// Accessible state of a recipe in the sheet that adds recipes to a book: only the saved search of the book finds it.
+  ///
+  /// In de, this message translates to:
+  /// **'Über die gespeicherte Suche im Buch'**
+  String get bookAddDynamic;
 
   /// Accessible label of the search field on a book.
   ///
