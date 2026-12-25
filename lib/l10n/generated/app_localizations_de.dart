@@ -869,7 +869,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get searchNewRecipe => 'Neues Rezept';
+  String get addRecipe => 'Rezept hinzufügen';
 
   @override
   String get newRecipeCreate => 'Neu erstellen';

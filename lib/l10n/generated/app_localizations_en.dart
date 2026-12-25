@@ -862,7 +862,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchNewRecipe => 'New recipe';
+  String get addRecipe => 'Add recipe';
 
   @override
   String get newRecipeCreate => 'Create new';

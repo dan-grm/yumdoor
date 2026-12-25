@@ -28,13 +28,28 @@ const importRecipeLocation = '/recipe/import';
 /// Where [ImportScreen.url] is.
 const importUrlLocation = '/recipe/import-url';
 
-/// Asks how to add a recipe, by hand, from a web page or from JSON-LD, and opens the screen
-/// for it.
+/// The "+" that adds a recipe ([addRecipe]), on the start and search screens;
+/// disabled offline.
+class AddRecipeButton extends StatelessWidget {
+  const AddRecipeButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => OfflineDisabled(
+    builder: (context, enabled) => RoundIconButton(
+      icon: Icons.add_rounded,
+      label: context.l10n.addRecipe,
+      onPressed: enabled ? () => unawaited(addRecipe(context)) : null,
+    ),
+  );
+}
+
+/// Asks how to add a recipe, by hand, from a web page or from JSON-LD, and
+/// opens the screen for it.
 Future<void> addRecipe(BuildContext context) async {
   final l10n = context.l10n;
   final location = await showOptionSheet<String>(
     context,
-    title: l10n.searchNewRecipe,
+    title: l10n.addRecipe,
     options: [
       (l10n.newRecipeCreate, newRecipeLocation),
       (l10n.newRecipeImportUrl, importUrlLocation),

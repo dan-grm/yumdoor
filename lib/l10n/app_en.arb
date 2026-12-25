@@ -208,7 +208,7 @@
   "searchSavedNameTaken": "A saved search with this name already exists.",
   "searchSavedNameConflict": "Not saved. The name may already exist in Tandoor – try another one.",
   "searchPickTitle": "Recipe for {day}",
-  "searchNewRecipe": "New recipe",
+  "addRecipe": "Add recipe",
   "newRecipeCreate": "Create new",
   "newRecipeImportUrl": "Import from a URL",
   "newRecipeImport": "Import from JSON-LD",
