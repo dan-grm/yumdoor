@@ -4,6 +4,38 @@ import '../../design/design.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 
+/// "25 Min Arbeit · 90 Min Warten", without a time that isn't set. Draws
+/// nothing when neither is.
+///
+/// Uses the ambient text style, like [RecipeMetaLine].
+class RecipeTimesLine extends StatelessWidget {
+  const RecipeTimesLine({
+    super.key,
+    required this.workingTime,
+    required this.waitingTime,
+  });
+
+  final Duration workingTime;
+  final Duration waitingTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final parts = [
+      if (workingTime.inMinutes case final minutes when minutes > 0)
+        l10n.recipeWorkingTime(minutes),
+      if (waitingTime.inMinutes case final minutes when minutes > 0)
+        l10n.recipeWaitingTime(minutes),
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Text(
+      // Wraps between the times, not within one.
+      parts.map((part) => part.replaceAll(' ', '\u00a0')).join(' · '),
+      semanticsLabel: parts.join(', '),
+    );
+  }
+}
+
 /// "35 Min · 4,5 ★ · zuletzt gekocht 20. Okt. 2026", read aloud with words
 /// for the star. Draws nothing when there is nothing to say.
 ///
@@ -11,12 +43,12 @@ import '../../l10n/l10n.dart';
 class RecipeMetaLine extends StatelessWidget {
   const RecipeMetaLine({
     super.key,
-    required this.time,
+    this.time = Duration.zero,
     this.rating,
     this.lastCooked,
   });
 
-  /// Working plus waiting time.
+  /// Working plus waiting time; left out if zero.
   final Duration time;
   final double? rating;
   final DateTime? lastCooked;

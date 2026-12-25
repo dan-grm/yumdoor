@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
@@ -12,6 +13,7 @@ import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/common/loading_indicator.dart';
+import 'package:yumdoor/features/recipe/recipe_meta.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import 'package:yumdoor/features/recipe/shopping_sheet.dart';
 
@@ -96,8 +98,16 @@ void main() {
     await pumpRecipe(tester, ofenkarotten.id);
 
     expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
-    expect(find.text('35 Min · 4,5 ￼', findRichText: true), findsOneWidget);
-    expect(find.bySemanticsLabel('35 Min, 4,5 von 5 Sternen'), findsOneWidget);
+    expect(
+      find.text('15\u00a0Min\u00a0Arbeit · 20\u00a0Min\u00a0Warten'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('15 Min Arbeit, 20 Min Warten'),
+      findsOneWidget,
+    );
+    expect(find.text('4,5 ￼', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel('4,5 von 5 Sternen'), findsOneWidget);
     expect(find.text('Vegetarisch'), findsOneWidget);
     expect(find.text('2 Portionen'), findsOneWidget);
     expect(find.text('Karotten'), findsOneWidget);
@@ -111,6 +121,58 @@ void main() {
     expect(find.textContaining('SCHRITT'), findsNothing);
     // For the "recently viewed" search order.
     expect(repository.views, [ofenkarotten.id]);
+  });
+
+  for (final (working, waiting, shown) in [
+    (25, 0, '25 Min Arbeit'),
+    (0, 90, '90 Min Warten'),
+    (0, 0, null),
+  ]) {
+    testWidgets('with $working min work and $waiting min waiting: $shown', (
+      tester,
+    ) async {
+      repository = FakeRecipeRepository([
+        ofenkarotten.copyWith(
+          workingTime: Duration(minutes: working),
+          waitingTime: Duration(minutes: waiting),
+        ),
+      ]);
+      await pumpRecipe(tester, ofenkarotten.id);
+
+      if (shown == null) {
+        expect(find.byType(RecipeTimesLine), findsNothing);
+      } else {
+        expect(find.bySemanticsLabel(shown), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel('4,5 von 5 Sternen'), findsOneWidget);
+    });
+  }
+
+  testWidgets('the times wrap between them at 320 px with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpRecipe(tester, ofenkarotten.id, size: const Size(320, 640));
+
+    expect(tester.takeException(), isNull);
+    final line = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byType(RecipeTimesLine),
+        matching: find.byType(RichText),
+      ),
+    );
+    final text = line.text.toPlainText();
+    double top(String part) => line
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: text.indexOf(part),
+            extentOffset: text.indexOf(part) + part.length,
+          ),
+        )
+        .single
+        .top;
+    expect(top('20\u00a0Min\u00a0Warten'), greaterThan(top('15')));
   });
 
   testWidgets('the servings picker rescales the ingredients', (tester) async {

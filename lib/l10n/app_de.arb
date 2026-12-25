@@ -254,6 +254,26 @@
       }
     }
   },
+  "recipeWorkingTime": "{minutes} Min Arbeit",
+  "@recipeWorkingTime": {
+    "description": "Working time of a recipe under its title.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "recipeWaitingTime": "{minutes} Min Warten",
+  "@recipeWaitingTime": {
+    "description": "Waiting time of a recipe (baking, resting) under its title.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recipeRating": "{rating} von 5 Sternen",
   "@recipeRating": {
     "description": "Screen reader text for the user's own average rating; shown as the number and a star icon.",

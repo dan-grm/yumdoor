@@ -51,6 +51,24 @@
   "servingsDecrease": "Fewer servings",
   "servingsIncrease": "More servings",
   "recipeMinutes": "{minutes} min",
+  "recipeWorkingTime": "{minutes} min work",
+  "@recipeWorkingTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "recipeWaitingTime": "{minutes} min waiting",
+  "@recipeWaitingTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "recipeRating": "{rating} out of 5 stars",
   "recipeLastCooked": "last cooked {date}",
   "recipePlan": "Plan",
