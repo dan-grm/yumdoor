@@ -13,8 +13,8 @@ import 'package:yumdoor/features/shell/app_shell.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_recipe_repository.dart';
-import '../golden.dart';
 import '../fonts.dart';
+import '../golden.dart';
 import '../harness.dart';
 
 void main() {
@@ -53,9 +53,13 @@ void main() {
   String location(GoRouter router) => router.state.uri.toString();
 
   /// The vertical list of search results.
-  Finder resultList() => find.byWidgetPredicate(
-    (widget) =>
-        widget is Scrollable && widget.axisDirection == AxisDirection.down,
+  // Not the rail, which can scroll, too.
+  Finder resultList() => find.descendant(
+    of: find.byType(SearchScreen),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    ),
   );
 
   int selectedTab(WidgetTester tester) =>
