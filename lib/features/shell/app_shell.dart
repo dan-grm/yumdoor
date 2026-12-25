@@ -116,6 +116,8 @@ class AppShell extends ConsumerWidget {
                 border: ltr ? Border(right: border) : Border(left: border),
               ),
               child: NavigationRail(
+                // In landscape the keyboard leaves too little height.
+                scrollable: true,
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: _select,
                 destinations: [

@@ -13,6 +13,16 @@ abstract interface class FoodRepository {
     CancelSignal? cancel,
   });
 
+  /// One page of the foods whose name matches [query], all of them if it is
+  /// blank, starting with [page] 1: by name, or for a text the best matches
+  /// first. [cancel] aborts the request.
+  Future<ResultPage<Food>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  });
+
   /// Throws [NotFoundFailure] if the food doesn't exist.
   Future<Food> fetchFood(int id);
 

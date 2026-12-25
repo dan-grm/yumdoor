@@ -758,6 +758,12 @@ abstract class AppLocalizations {
   /// **'Untergeordnete Zutaten zählen mit.'**
   String get pickerFoodNote;
 
+  /// Closes the sheet that picks ingredients or keywords to filter by.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertig'**
+  String get pickerDone;
+
   /// Empty state of the ingredient, keyword and creator pickers.
   ///
   /// In de, this message translates to:

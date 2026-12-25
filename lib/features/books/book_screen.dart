@@ -24,7 +24,6 @@ import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../recipe/recipe_meta.dart';
 import '../shell/app_shell.dart';
-import '../search/filter_picker_sheet.dart';
 import '../search/history_filters.dart';
 import '../search/ingredient_filters.dart';
 import '../search/match_label.dart';

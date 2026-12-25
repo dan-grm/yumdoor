@@ -1,6 +1,7 @@
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
 import '../models/keyword.dart';
+import '../models/result_page.dart';
 
 /// Keywords of the current space. Methods throw a [Failure].
 abstract interface class KeywordRepository {
@@ -9,6 +10,16 @@ abstract interface class KeywordRepository {
   Future<List<Keyword>> autocomplete(
     String query, {
     int limit = 10,
+    CancelSignal? cancel,
+  });
+
+  /// One page of the keywords whose name matches [query], all of them if it is
+  /// blank, starting with [page] 1: by name, or for a text the best matches
+  /// first. [cancel] aborts the request.
+  Future<ResultPage<Keyword>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
     CancelSignal? cancel,
   });
 

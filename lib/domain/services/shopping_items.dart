@@ -317,8 +317,8 @@ class ShoppingItems {
   }
 }
 
-/// The foods of a space as ingredients: [autocomplete] leaves out the
-/// shopping items group and its children, and a food [create] finds in the
+/// The foods of a space as ingredients: [autocomplete] and [list] leave
+/// out the shopping items group and its children, and a food [create] finds in the
 /// group is moved out of it ([ShoppingItems.asIngredient]), as it now goes
 /// into a recipe. For the recipe editor and the search; the shopping list
 /// uses the [FoodRepository] itself.
@@ -342,6 +342,27 @@ class IngredientFoods implements FoodRepository {
     );
     if (cancel?.isCancelled ?? false) throw const CancelledFailure();
     return (await _items.withoutShoppingItems(found)).take(limit).toList();
+  }
+
+  /// A page can have fewer foods than asked for, or none, as shopping items
+  /// are left out.
+  @override
+  Future<ResultPage<Food>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) async {
+    final found = await _foods.list(
+      query,
+      page: page,
+      pageSize: pageSize,
+      cancel: cancel,
+    );
+    if (cancel?.isCancelled ?? false) throw const CancelledFailure();
+    return found.copyWith(
+      items: await _items.withoutShoppingItems(found.items),
+    );
   }
 
   @override

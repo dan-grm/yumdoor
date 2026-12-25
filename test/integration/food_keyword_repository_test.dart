@@ -7,6 +7,7 @@ import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 
 import 'seeded_tandoor.dart';
@@ -39,6 +40,51 @@ void main() {
 
     test('returns at most limit foods', () async {
       expect(await repositories.foods.autocomplete('', limit: 3), hasLength(3));
+    });
+
+    test('lists all foods and keywords by name, page by page', () async {
+      Future<List<String>> all(
+        Future<ResultPage<String>> Function(int page) list,
+      ) async {
+        final names = <String>[];
+        for (var page = 1; ; page++) {
+          final found = await list(page);
+          names.addAll(found.items);
+          if (!found.hasMore) {
+            expect(names, hasLength(found.totalCount));
+            return names;
+          }
+        }
+      }
+
+      final foods = await all((page) async {
+        final found = await repositories.foods.list(
+          '',
+          page: page,
+          pageSize: 7,
+        );
+        return ResultPage(
+          items: [for (final f in found.items) f.name],
+          totalCount: found.totalCount,
+          hasMore: found.hasMore,
+        );
+      });
+      expect(foods.toSet(), hasLength(foods.length));
+      expect(foods.length, greaterThan(7));
+
+      final keywords = await all((page) async {
+        final found = await repositories.keywords.list(
+          '',
+          page: page,
+          pageSize: 7,
+        );
+        return ResultPage(
+          items: [for (final k in found.items) k.name],
+          totalCount: found.totalCount,
+          hasMore: found.hasMore,
+        );
+      });
+      expect(keywords.toSet(), hasLength(keywords.length));
     });
 
     test('fetches a food by id', () async {

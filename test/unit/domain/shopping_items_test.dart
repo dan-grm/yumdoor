@@ -298,6 +298,7 @@ void main() {
       final ingredients = IngredientFoods(foods, items());
 
       expect(await ingredients.autocomplete('o'), [karotte]);
+      expect((await ingredients.list('o', page: 1)).items, [karotte]);
     });
 
     test('IngredientFoods takes a shopping item put in a recipe out of the '

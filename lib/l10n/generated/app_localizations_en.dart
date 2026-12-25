@@ -454,6 +454,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickerFoodNote => 'Child ingredients count too.';
 
   @override
+  String get pickerDone => 'Done';
+
+  @override
   String get pickerEmpty => 'Nothing found';
 
   @override

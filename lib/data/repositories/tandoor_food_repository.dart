@@ -36,6 +36,28 @@ class TandoorFoodRepository implements FoodRepository {
   });
 
   @override
+  Future<ResultPage<Food>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) => guardRequest(() async {
+    final response = requireBody(
+      (await _api.apiFoodList(
+        query: query.trim(),
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancelTokenFor(cancel),
+      )).data,
+    );
+    return ResultPage(
+      items: [for (final food in response.results) food.toDomain()],
+      totalCount: response.count,
+      hasMore: response.next != null && response.results.isNotEmpty,
+    );
+  });
+
+  @override
   Future<Food> fetchFood(int id) => guardRequest(() async {
     final response = await _api.apiFoodRetrieve(id: id);
     return requireBody(response.data).toDomain();

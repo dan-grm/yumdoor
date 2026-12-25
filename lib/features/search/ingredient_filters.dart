@@ -1,11 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design/components/filter_chips.dart';
 import '../../domain/models/recipe_query.dart';
 import '../../l10n/l10n.dart';
+import 'filter_name_chips.dart';
 import 'filter_picker_sheet.dart';
-import 'match_label.dart';
 import 'search_providers.dart';
 
 /// The chips for the foods and keywords of [query], each removable, and those
@@ -19,13 +19,13 @@ List<Widget> ingredientFilterChips(
   final l10n = context.l10n;
   return [
     for (final id in query.foodIds)
-      _FoodChip(
+      FoodFilterChip(
         id: id,
         onRemove: () =>
             onChange(query.copyWith(foodIds: {...query.foodIds}..remove(id))),
       ),
     for (final id in query.keywordIds)
-      _KeywordChip(
+      KeywordFilterChip(
         id: id,
         onRemove: () => onChange(
           query.copyWith(keywordIds: {...query.keywordIds}..remove(id)),
@@ -44,23 +44,20 @@ List<Widget> ingredientFilterChips(
   ];
 }
 
-/// Asks for a food or keyword that isn't in [query] yet. The answer adds it
-/// to a query, which may have changed in the meantime; `null` if closed.
+/// Lets the user choose the foods or keywords to filter by, starting with those
+/// of [query]. The answer puts them into a query, which may have changed in the
+/// meantime; `null` if nothing changed.
 Future<RecipeQuery Function(RecipeQuery query)?> pickIngredientFilter(
   BuildContext context,
   FilterKind kind,
   RecipeQuery query,
 ) async {
   final food = kind == FilterKind.food;
-  final id = await showFilterPicker(
-    context,
-    kind: kind,
-    exclude: food ? query.foodIds : query.keywordIds,
-  );
-  if (id == null) return null;
-  return (RecipeQuery query) => food
-      ? query.copyWith(foodIds: {...query.foodIds, id})
-      : query.copyWith(keywordIds: {...query.keywordIds, id});
+  final before = food ? query.foodIds : query.keywordIds;
+  final ids = await showFilterPicker(context, kind: kind, selected: before);
+  if (setEquals(ids, before)) return null;
+  return (RecipeQuery query) =>
+      food ? query.copyWith(foodIds: ids) : query.copyWith(keywordIds: ids);
 }
 
 /// The filters that are set before the "+" chips, so they show without
@@ -69,47 +66,3 @@ List<Widget> selectedFirst(List<Widget> chips) => [
   ...chips.where((chip) => chip is! AddFilterChip),
   ...chips.whereType<AddFilterChip>(),
 ];
-
-class _FoodChip extends ConsumerWidget {
-  const _FoodChip({required this.id, required this.onRemove});
-
-  final int id;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final label = switch (ref.watch(foodProvider(id))) {
-      AsyncData(:final value) => foodFilterLabel(context, value),
-      AsyncError() => l10n.searchFilterUnknown,
-      _ => l10n.searchFilterLoading,
-    };
-    return SelectedFilterChip(
-      label: label,
-      removeLabel: l10n.searchRemoveFilter(label),
-      onRemove: onRemove,
-    );
-  }
-}
-
-class _KeywordChip extends ConsumerWidget {
-  const _KeywordChip({required this.id, required this.onRemove});
-
-  final int id;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final label = switch (ref.watch(keywordProvider(id))) {
-      AsyncData(:final value) => value.name,
-      AsyncError() => l10n.searchFilterUnknown,
-      _ => l10n.searchFilterLoading,
-    };
-    return SelectedFilterChip(
-      label: label,
-      removeLabel: l10n.searchRemoveFilter(label),
-      onRemove: onRemove,
-    );
-  }
-}
