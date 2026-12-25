@@ -1593,6 +1593,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Yumdoor couldn\'t be loaded. Check your connection and try again.';
 
   @override
+  String bookDetails(String count, String owner) {
+    return '$count • $owner';
+  }
+
+  @override
   String get bookNotFound => 'This book doesn\'t exist.';
 
   @override

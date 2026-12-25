@@ -84,9 +84,9 @@ void main() {
 
     expect(find.text('Eure Bücher'), findsOneWidget);
     expect(find.text('Wochenküche'), findsOneWidget);
-    expect(find.text('6 Rezepte'), findsOneWidget);
-    expect(find.text('1 Rezept'), findsOneWidget);
-    expect(find.text('0 Rezepte'), findsOneWidget);
+    expect(find.text('6 Rezepte • von dir'), findsOneWidget);
+    expect(find.text('1 Rezept • von dir'), findsOneWidget);
+    expect(find.text('0 Rezepte • von dir'), findsOneWidget);
     expect(find.text('Weihnachten'), findsNothing);
   });
 
@@ -222,7 +222,7 @@ void main() {
     await pumpHome(tester);
 
     expect(
-      find.semantics.byLabel(RegExp(r'^Wochenküche\n6 Rezepte$')),
+      find.semantics.byLabel(RegExp(r'^Wochenküche\n6 Rezepte • von dir$')),
       findsOne,
     );
     semantics.dispose();

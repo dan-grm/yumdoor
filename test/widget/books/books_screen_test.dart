@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
@@ -10,6 +13,7 @@ import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/book_repository.dart';
+import 'package:yumdoor/features/books/book_card.dart';
 import 'package:yumdoor/features/books/books_screen.dart';
 import 'package:yumdoor/features/shell/app_shell.dart';
 
@@ -83,14 +87,11 @@ void main() {
     expect(find.text('4 Bücher · 1 mit dir geteilt'), findsOneWidget);
     expect(find.text('Schnell unter der Woche'), findsOneWidget);
     expect(find.text('Lenas Lieblinge'), findsOneWidget);
-    expect(find.text('von dir'), findsNWidgets(3));
-    expect(find.text('geteilt von Lena'), findsOneWidget);
-    expect(find.text('7'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('7 Rezepte • von dir'), findsOneWidget);
+    expect(find.text('1 Rezept • von dir'), findsOneWidget);
+    expect(find.text('2 Rezepte • geteilt von Lena'), findsOneWidget);
     // A dynamic book counts its entries and what its saved search finds.
-    expect(find.text('5'), findsOneWidget);
-    expect(labelled('geteilt'), findsOneWidget);
+    expect(find.text('5 Rezepte • von dir'), findsOneWidget);
     expect(labelled('Dynamisches Buch'), findsOneWidget);
   });
 
@@ -108,8 +109,8 @@ void main() {
     await pumpBooks(tester, _CountFailingRepository(_books()));
 
     expect(find.text('Herbstküche'), findsOneWidget);
-    expect(labelled('1 Rezept'), findsNothing);
-    expect(find.text('1'), findsNothing);
+    expect(find.textContaining('Rezept'), findsNothing);
+    expect(find.text('von dir'), findsWidgets);
   });
 
   testWidgets('explains an empty list', (tester) async {
@@ -159,10 +160,10 @@ void main() {
     );
   });
 
-  testWidgets('does not overflow with long German names at 390 px', (
-    tester,
-  ) async {
+  testWidgets('cards next to each other are equally tall and cut nothing off '
+      'but the name', (tester) async {
     final books = FakeBookRepository([
+      _books().first,
       const RecipeBook(
         id: 1,
         name: 'Donaudampfschifffahrtsgesellschaftskochbuch für Gäste',
@@ -170,9 +171,31 @@ void main() {
         own: false,
       ),
     ]);
-    await pumpBooks(tester, books);
+    await pumpBooks(tester, books, size: const Size(320, 640));
 
     expect(tester.takeException(), isNull);
+    final cards = find.byType(BookCard);
+    expect(cards, findsNWidgets(2));
+    expect(tester.getSize(cards.at(0)), tester.getSize(cards.at(1)));
+    final details = tester.renderObject<RenderParagraph>(
+      find.text('0 Rezepte • geteilt von Maximiliane Musterfrau-Schmidt'),
+    );
+    expect(details.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('nothing moves when the number of recipes arrives', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final books = repository()..countGate = gate.future;
+    await pumpBooks(tester, books);
+    final before = tester.getRect(find.byType(BookCard).last);
+    expect(labelled('10 Rezepte • von dir'), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('7 Rezepte • von dir'), findsOneWidget);
+    expect(tester.getRect(find.byType(BookCard).last), before);
   });
 
   group('offline', () {
@@ -191,7 +214,7 @@ void main() {
 
       expect(find.text('Offline · Stand vom 17. Nov., 19:30'), findsOneWidget);
       expect(find.text('Schnell unter der Woche'), findsOneWidget);
-      expect(find.text('7'), findsOneWidget);
+      expect(find.text('7 Rezepte • von dir'), findsOneWidget);
       expect(newBook(tester).onPressed, isNull);
     });
 

@@ -55,7 +55,7 @@ const bookCoverCount = 4;
 /// Pictures of the first recipes of [book] that have one, up to
 /// [bookCoverCount]. Reads the pages the book's screen reads, so they come
 /// from its offline copy, too.
-@Riverpod(retry: _noRetry)
+@Riverpod(keepAlive: true, retry: _noRetry)
 Future<List<Uri>> bookCovers(Ref ref, RecipeBook book) async {
   final repository = ref.watch(bookRepositoryProvider);
   final images = <Uri>{};

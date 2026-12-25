@@ -1602,6 +1602,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Yumdoor konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.';
 
   @override
+  String bookDetails(String count, String owner) {
+    return '$count • $owner';
+  }
+
+  @override
   String get bookNotFound => 'Dieses Buch gibt es nicht.';
 
   @override
