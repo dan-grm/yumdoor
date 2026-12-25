@@ -20,6 +20,7 @@ import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
+import '../common/single_touch.dart';
 import '../common/offline_as_of.dart';
 import '../search/option_sheet.dart';
 import 'add_item_field.dart';
@@ -91,6 +92,9 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   /// while it is.
   var _showDone = false;
 
+  /// Several fingers on the list check nothing off.
+  final _touch = SingleTouch();
+
   @override
   void initState() {
     super.initState();
@@ -151,6 +155,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 
   @override
   void dispose() {
+    _touch.dispose();
     _lifecycle.dispose();
     unawaited(_network.cancel());
     _sync.dispose();
@@ -776,9 +781,16 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                     showSources: showSources,
                     pendingIds: pendingIds,
                     selected: _selected,
-                    onToggle: _toggle,
-                    onMore: _more,
-                    onSelect: _select,
+                    onToggle: (row, name, {required checked}) async {
+                      if (_touch.isAmbiguous) return;
+                      await _toggle(row, name, checked: checked);
+                    },
+                    onMore: (row, name) {
+                      if (!_touch.isAmbiguous) _more(row, name);
+                    },
+                    onSelect: (row) {
+                      if (!_touch.isAmbiguous) _select(row);
+                    },
                   ),
                   showDone: _showDone,
                   onShowDone: _setShowDone,

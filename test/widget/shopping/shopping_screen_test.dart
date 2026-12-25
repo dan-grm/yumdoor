@@ -167,6 +167,72 @@ void main() {
     expect(repository.entries.where((e) => e.checked), hasLength(3));
   });
 
+  group('several fingers', () {
+    /// Whether the row called [name] is still open.
+    bool open(WidgetTester tester, String name) =>
+        find.text(name).evaluate().isNotEmpty;
+
+    testWidgets('at the same time check nothing off', (tester) async {
+      await pumpList(tester, size: const Size(390, 1400));
+      final one = await tester.startGesture(tester.getCenter(row('Karotten')));
+      final two = await tester.startGesture(tester.getCenter(row('Zitronen')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await one.up();
+      await two.up();
+      await tester.pumpAndSettle();
+
+      expect(open(tester, 'Karotten'), isTrue);
+      expect(open(tester, 'Zitronen'), isTrue);
+      expect(find.text('Erledigt · 3'), findsOneWidget);
+      expect(repository.checkCalls, isEmpty);
+      // Nor does the last finger, or the menu.
+      final first = await tester.startGesture(
+        tester.getCenter(row('Karotten')),
+      );
+      final menu = await tester.startGesture(
+        tester.getCenter(find.byTooltip('Mehr zu Zitronen')),
+      );
+      await first.up();
+      await tester.pumpAndSettle();
+      await menu.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(repository.checkCalls, isEmpty);
+
+      // All lifted: taps count again.
+      await tester.tap(row('Karotten'));
+      await tester.pumpAndSettle();
+      expect(open(tester, 'Karotten'), isFalse);
+    });
+
+    testWidgets('a cancelled touch does not block the next tap', (
+      tester,
+    ) async {
+      await pumpList(tester, size: const Size(390, 1400));
+      final one = await tester.startGesture(tester.getCenter(row('Karotten')));
+      final two = await tester.startGesture(const Offset(5, 5));
+      await one.cancel();
+      await two.cancel();
+      await tester.tap(row('Zitronen'));
+      await tester.pumpAndSettle();
+
+      expect(open(tester, 'Karotten'), isTrue);
+      expect(open(tester, 'Zitronen'), isFalse);
+    });
+
+    testWidgets('one after another, quickly, check each off', (tester) async {
+      await pumpList(tester, size: const Size(390, 1400));
+      final lemons = tester.getCenter(row('Zitronen'));
+      await tester.tap(row('Karotten'));
+      await tester.tapAt(lemons);
+      await tester.pumpAndSettle();
+
+      expect(open(tester, 'Karotten'), isFalse);
+      expect(open(tester, 'Zitronen'), isFalse);
+      expect(find.text('Erledigt · 5'), findsOneWidget);
+    });
+  });
+
   testWidgets('unchecks a row from Erledigt', (tester) async {
     await pumpList(tester, size: const Size(390, 1400));
 
