@@ -421,6 +421,61 @@ void main() {
       expect(adapter.requests.last.method, 'DELETE');
     });
 
+    test('a retry first deletes what a failed cleanup left', () async {
+      final attempt = Object();
+      var online = false;
+      var id = 41;
+      final adapter = FakeHttpAdapter((request) {
+        if (request.uri.path.endsWith('/shopping-list-recipe/')) {
+          return jsonResponse({'id': ++id}, status: 201);
+        }
+        if (!online) {
+          throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'offline',
+          );
+        }
+        // Deleted on another device by now.
+        if (request.method == 'DELETE') {
+          return jsonResponse({'detail': 'Not found.'}, status: 404);
+        }
+        return jsonResponse(request.data);
+      });
+      final repository = shopping(adapter);
+      await expectLater(
+        repository.addRecipe(salad, 4, attempt: attempt),
+        throwsA(isA<OfflineFailure>()),
+      );
+
+      online = true;
+      adapter.requests.clear();
+      // Something else: what may have arrived stays.
+      await repository.addRecipe(salad, 4, attempt: Object());
+      expect(adapter.requests.map((r) => r.method), isNot(contains('DELETE')));
+
+      adapter.requests.clear();
+      await repository.addRecipe(
+        salad,
+        4,
+        ingredientIds: {101},
+        attempt: attempt,
+      );
+      await repository.addRecipe(salad, 4, attempt: attempt);
+
+      expect(
+        [for (final r in adapter.requests) describe(r)],
+        [
+          'DELETE /shopping-list-recipe/42/',
+          'POST /shopping-list-recipe/',
+          'POST /shopping-list-recipe/44/bulk_create_entries/',
+          'POST /shopping-list-recipe/',
+          'POST /shopping-list-recipe/45/bulk_create_entries/',
+        ],
+      );
+      final entries = jsonDecode(jsonEncode(adapter.requests[2].data));
+      expect((entries as Map)['entries'], hasLength(1));
+    });
+
     test('creates no entries when the recipe fails', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse({'recipe': 'Invalid'}, status: 400),

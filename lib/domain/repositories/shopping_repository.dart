@@ -45,14 +45,17 @@ abstract interface class ShoppingRepository {
   Future<void> setFoodCategory(int foodId, SupermarketCategory? category);
 
   /// Puts the ingredients of [recipe] for [servings] on the list, as
-  /// [buildRecipeShopping] picks them, linked to the meal plan [mealPlanId]
+  /// [buildRecipeShopping] picks them ([ingredientIds] if the user chose),
+  /// linked to the meal plan [mealPlanId]
   /// if given. The plan is then [MealPlan.onShoppingList].
   ///
   /// Returns what was added and how many ingredients were on hand. When
   /// there is nothing to add ([RecipeShopping.isEmpty]), nothing is created
   /// and the plan is not marked. If adding fails, the recipe is taken off the
   /// list again where the server can be reached, so a retry doesn't add it
-  /// twice; read the list again before retrying.
+  /// twice; read the list again before retrying. Where it can't, a retry with
+  /// the same [attempt] object takes it off first; without one, entries that
+  /// did arrive are never touched.
   ///
   /// For a meal plan, pass its servings: Tandoor rescales the entries to
   /// them whenever the plan is saved. Skip plans that are
@@ -64,6 +67,8 @@ abstract interface class ShoppingRepository {
     Recipe recipe,
     double servings, {
     int? mealPlanId,
+    Set<int>? ingredientIds,
+    Object? attempt,
   });
 
   /// Adds [amount] (0 for none) of the food [foodId] in [unitId] (`null` for

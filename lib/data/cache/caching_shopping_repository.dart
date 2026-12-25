@@ -212,7 +212,15 @@ class CachingShoppingRepository implements ShoppingRepository {
     Recipe recipe,
     double servings, {
     int? mealPlanId,
-  }) => _remote.addRecipe(recipe, servings, mealPlanId: mealPlanId);
+    Set<int>? ingredientIds,
+    Object? attempt,
+  }) => _remote.addRecipe(
+    recipe,
+    servings,
+    mealPlanId: mealPlanId,
+    ingredientIds: ingredientIds,
+    attempt: attempt,
+  );
 
   @override
   Future<ShoppingEntry> addItem(
