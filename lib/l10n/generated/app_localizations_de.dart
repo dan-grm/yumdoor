@@ -1309,6 +1309,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String ingredientEntryRetry(String line) {
+    return '„$line“ erneut versuchen';
+  }
+
+  @override
+  String ingredientEntryDiscard(String line) {
+    return '„$line“ verwerfen';
+  }
+
+  @override
   String get ingredientEntryDone => 'Fertig';
 
   @override

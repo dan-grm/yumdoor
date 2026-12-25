@@ -522,6 +522,63 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget<TextField>(entryField()).controller!.text, '1 EL Öl');
+
+    // Adding the next one doesn't hide it; it can be tried again.
+    parser
+      ..gate = null
+      ..failure = null;
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('„200 g Karotten“ nicht'), findsOneWidget);
+    await tap(tester, find.byTooltip('„200 g Karotten“ erneut versuchen'));
+    expect(find.textContaining('„200 g Karotten“ nicht'), findsNothing);
+    expect(rowNames(tester), contains('Karotte'));
+    expect(rowNames(tester), hasLength(8));
+  });
+
+  testWidgets('a failed line is tried again before saving, or discarded', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    final gate = parser.gate = Completer<void>();
+    parser.failure = const ServerFailure(statusCode: 500);
+    await tester.ensureVisible(entryField());
+    await tester.enterText(entryField(), '200 g Karotten');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(entryField(), '1 EL Öl');
+    gate.complete();
+    await tester.pumpAndSettle();
+    await tester.enterText(entryField(), '');
+    await tap(tester, find.text('Speichern'));
+    expect(recipes.saves, isEmpty);
+    // Back in the empty field.
+    expect(
+      tester.widget<TextField>(entryField()).controller!.text,
+      '200 g Karotten',
+    );
+  });
+
+  testWidgets('a waiting line is added although the tab was left', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    final gate = parser.gate = Completer<void>();
+    await tester.ensureVisible(entryField());
+    for (final line in ['200 g Karotten', '1 EL Öl']) {
+      await tester.enterText(entryField(), line);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+    }
+    await tester.pump();
+    await tester.ensureVisible(find.text('Schritte'));
+    await tester.tap(find.text('Schritte'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(IngredientsTab), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(parser.parsed, ['200 g Karotten', '1 EL Öl']);
+    await tap(tester, find.text('Zutaten'));
+    expect(rowNames(tester), hasLength(8));
   });
 
   testWidgets('only an amount is not an ingredient', (tester) async {
@@ -586,6 +643,41 @@ void main() {
       expect(find.text('Fertig'), findsNothing);
       expect(rowNames(tester), hasLength(6));
     });
+  });
+
+  testWidgets('"Fertig" twice closes only the sheet, or gives up', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+    Future<void> open() async {
+      showIngredientEntrySheet(
+        tester.element(find.byType(IngredientsTab)),
+        recipeId: 7,
+        step: 0,
+      ).ignore();
+      await tester.pumpAndSettle();
+      await tester.enterText(entryField().last, '200 g Karotten');
+      await tester.pump();
+    }
+
+    await open();
+    final gate = parser.gate = Completer<void>();
+    await tester.tap(find.text('Fertig'));
+    await tester.pump();
+    await tester.tap(find.text('Fertig'));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Fertig'), findsNothing);
+    expect(find.byType(IngredientsTab), findsOneWidget);
+    expect(rowNames(tester), hasLength(7));
+
+    await open();
+    parser.failure = const ServerFailure(statusCode: 500);
+    await tap(tester, find.text('Fertig'));
+    expect(find.text('Fertig'), findsOneWidget);
+    await tap(tester, find.text('Fertig'));
+    expect(find.text('Fertig'), findsNothing);
+    expect(find.byType(IngredientsTab), findsOneWidget);
   });
 
   testWidgets('the entry sheet adds lines to one step', (tester) async {

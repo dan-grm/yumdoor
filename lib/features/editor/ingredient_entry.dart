@@ -50,7 +50,7 @@ class IngredientEntry extends ConsumerStatefulWidget {
 
   /// Closing the route this is in (a sheet) adds a line still typed here
   /// first, and keeps the route open if that fails. Closing it again then
-  /// gives the line up.
+  /// gives the line up ("Fertig" tries once more before).
   final bool addOnClose;
 
   @override
@@ -65,39 +65,79 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
   String? _message;
   var _messageIsError = false;
 
+  /// The text in the field that was tried and couldn't be added, until it is
+  /// changed or tried again.
+  String? _rejected;
+
+  /// Lines that couldn't be added while the next one was typed, with the
+  /// reason. They stay listed until they are added or discarded.
+  final _failed = <({String line, String reason})>[];
+
   /// The lines being added, one after the other: completes with whether all
   /// of them were. `null` if there are none.
   Future<bool>? _adding;
 
   late final void Function() _removePendingLine;
 
+  var _closing = false;
+
   bool get _hasText => _controller.text.trim().isNotEmpty;
+
+  /// Whether every line was added, or tried with an error to show for it.
+  bool get _canPop =>
+      _adding == null && (!_hasText || _controller.text == _rejected);
 
   @override
   void initState() {
     super.initState();
     _removePendingLine = ref
         .read(recipeEditorProvider(widget.recipeId).notifier)
-        .addPendingLine(_finish, hasText: () => _hasText || _adding != null);
+        .addPendingLine(
+          _finish,
+          hasText: () => _hasText || _adding != null || _failed.isNotEmpty,
+        );
   }
 
   @override
   void dispose() {
-    _removePendingLine();
+    // Lines still being added go on (another tab was opened), and saving
+    // still waits for them.
+    if (_adding case final adding?) {
+      unawaited(adding.whenComplete(_removePendingLine));
+    } else {
+      _removePendingLine();
+    }
     _controller.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  /// Adds what is typed (or still being added), before the recipe is saved
-  /// or the sheet closes. Returns `false` if it can't be added; this entry
-  /// then says why.
-  Future<bool> _finish() =>
-      _hasText ? _submit() : _adding ?? Future.value(true);
+  /// Adds what is typed (or still being added, or failed before), before the
+  /// recipe is saved or the sheet closes. Returns `false` if it can't be
+  /// added; this entry then says why.
+  Future<bool> _finish() {
+    if (!mounted) return _adding ?? Future.value(true);
+    final failed = [..._failed];
+    if (failed.isNotEmpty) setState(_failed.clear);
+    for (final (:line, reason: _) in failed) {
+      _enqueue(line);
+    }
+    return _hasText ? _submit() : _adding ?? Future.value(true);
+  }
 
-  /// Adds the last line and closes the route this is in.
+  /// Adds the last line and closes the route this is in. If that fails, the
+  /// route stays open, unless it had failed before.
   Future<void> close() async {
-    if (await _finish() && mounted) Navigator.of(context).pop();
+    // A second tap would close the page below, too.
+    if (_closing) return;
+    _closing = true;
+    final givenUp = _canPop && (_hasText || _failed.isNotEmpty);
+    final added = await _finish();
+    if (mounted && (added || (givenUp && _canPop))) {
+      Navigator.of(context).pop();
+    } else {
+      _closing = false;
+    }
   }
 
   void _pressed() {
@@ -114,13 +154,21 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
     final line = _controller.text;
     if (!_hasText) return _adding ?? Future.value(true);
     if (_onlyAmount.hasMatch(line)) {
+      _rejected = line;
       _say(context.l10n.ingredientEntryNoFood, isError: true);
       return Future.value(false);
     }
     _controller.clear();
+    return _enqueue(line);
+  }
+
+  /// Adds [line] once the lines before it are.
+  Future<bool> _enqueue(String line) {
     final before = _adding;
+    // For when this is gone before the line is added.
+    final add = _add(line);
     late final Future<bool> adding;
-    adding = _addAfter(before, line).whenComplete(() {
+    adding = _addAfter(before, add).whenComplete(() {
       if (!identical(_adding, adding)) return;
       _adding = null;
       if (mounted) setState(() {});
@@ -128,45 +176,68 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
     setState(() {
       _adding = adding;
       _message = null;
+      _messageIsError = false;
+      _rejected = null;
     });
     return adding;
   }
 
-  Future<bool> _addAfter(Future<bool>? before, String line) async {
+  Future<bool> _addAfter(
+    Future<bool>? before,
+    Future<bool> Function() add,
+  ) async {
     final all = before == null || await before;
-    return mounted && await _add(line) && all;
+    return await add() && all;
   }
 
-  Future<bool> _add(String line) async {
+  Future<bool> Function() _add(String line) {
     final l10n = context.l10n;
-    try {
-      final added = await ref
-          .read(recipeEditorProvider(widget.recipeId).notifier)
-          .addLine(line, step: widget.step);
-      if (!mounted) return true;
-      if (added == null) {
-        // The recipe is being saved.
-        _restore(line);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final editor = ref.read(recipeEditorProvider(widget.recipeId).notifier);
+    void failed(Failure failure) {
+      if (!mounted) {
+        if (messenger == null || !messenger.mounted) return;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.ingredientEntryLineFailed(
+                line.trim(),
+                failureMessage(messenger.context, failure),
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+      final reason = failureMessage(context, failure);
+      if (_restore(line)) {
+        _say(l10n.ingredientEntryFailed(reason), isError: true);
+      } else {
+        setState(() => _failed.add((line: line, reason: reason)));
+      }
+    }
+
+    return () async {
+      try {
+        final added = await editor.addLine(line, step: widget.step);
+        if (added == null) {
+          // The recipe is being saved, or the editor is gone.
+          if (mounted) failed(const ServerFailure());
+          return false;
+        }
+        if (mounted) {
+          _say(
+            added.food == null && added.note == line.trim()
+                ? l10n.ingredientEntryUnparsed(line.trim())
+                : l10n.ingredientEntryAdded(ingredientName(context, added)),
+          );
+        }
+        return true;
+      } on Object catch (error) {
+        failed(error is Failure ? error : ServerFailure(cause: error));
         return false;
       }
-      _say(
-        added.food == null && added.note == line.trim()
-            ? l10n.ingredientEntryUnparsed(line.trim())
-            : l10n.ingredientEntryAdded(ingredientName(context, added)),
-      );
-      return true;
-    } on Object catch (error) {
-      if (!mounted) return false;
-      final failure = error is Failure ? error : ServerFailure(cause: error);
-      final reason = failureMessage(context, failure);
-      _say(
-        _restore(line)
-            ? l10n.ingredientEntryFailed(reason)
-            : l10n.ingredientEntryLineFailed(line.trim(), reason),
-        isError: true,
-      );
-      return false;
-    }
+    };
   }
 
   /// Puts [line] back into the field, unless the next one is there already.
@@ -176,7 +247,15 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
       text: line,
       selection: TextSelection.collapsed(offset: line.length),
     );
+    _rejected = line;
     return true;
+  }
+
+  /// Tries the failed line at [index] again.
+  void _retry(int index) {
+    late final String line;
+    setState(() => line = _failed.removeAt(index).line);
+    unawaited(_enqueue(line));
   }
 
   void _say(String? message, {bool isError = false}) => setState(() {
@@ -223,6 +302,7 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
                         ],
                         onChanged: (_) {
                           // Changed, it can be added again.
+                          _rejected = null;
                           if (_messageIsError) _say(null);
                         },
                         onSubmitted: (_) => _pressed(),
@@ -254,6 +334,37 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
                 ],
               ),
             ),
+            for (final (index, (:line, :reason)) in _failed.indexed)
+              Padding(
+                padding: EdgeInsets.only(top: t.space2),
+                child: Row(
+                  spacing: t.space1,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l10n.ingredientEntryLineFailed(line.trim(), reason),
+                          style: t.caption.copyWith(
+                            color: t.danger,
+                            fontWeight: t.label.fontWeight,
+                          ),
+                        ),
+                      ),
+                    ),
+                    RoundIconButton(
+                      icon: Icons.refresh_rounded,
+                      label: l10n.ingredientEntryRetry(line.trim()),
+                      onPressed: enabled ? () => _retry(index) : null,
+                    ),
+                    RoundIconButton(
+                      icon: Icons.close_rounded,
+                      label: l10n.ingredientEntryDiscard(line.trim()),
+                      onPressed: () => setState(() => _failed.removeAt(index)),
+                    ),
+                  ],
+                ),
+              ),
             if (message != null)
               Padding(
                 padding: EdgeInsets.only(top: t.space2),
@@ -276,7 +387,7 @@ class _IngredientEntryState extends ConsumerState<IngredientEntry> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, child) => PopScope(
-        canPop: (!_hasText && _adding == null) || _messageIsError,
+        canPop: _canPop,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) unawaited(close());
         },

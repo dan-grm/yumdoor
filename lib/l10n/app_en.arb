@@ -378,6 +378,22 @@
       }
     }
   },
+  "ingredientEntryRetry": "Try “{line}” again",
+  "@ingredientEntryRetry": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientEntryDiscard": "Discard “{line}”",
+  "@ingredientEntryDiscard": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
   "ingredientEntryDone": "Done",
   "ingredientAddHeader": "Add section",
   "ingredientHeaderTitle": "Section",
