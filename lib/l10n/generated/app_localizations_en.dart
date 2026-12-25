@@ -1093,7 +1093,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepInstruction => 'Instructions';
 
   @override
-  String get stepName => 'Name (optional)';
+  String get stepName => 'Heading (optional)';
 
   @override
   String get stepIngredients => 'Ingredients in this step';

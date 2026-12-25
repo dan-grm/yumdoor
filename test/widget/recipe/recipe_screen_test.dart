@@ -100,9 +100,9 @@ void main() {
     expect(find.text('¼ Bund'), findsOneWidget);
     expect(find.text('Salz'), findsOneWidget);
     expect(find.textContaining('Rezept ist für'), findsNothing);
-    // Grouped by step, titled with the step's name or number.
-    expect(find.text('SCHRITT 2'), findsOneWidget);
-    expect(find.text('SCHRITT 3 · ANRICHTEN'), findsOneWidget);
+    // Under the headings of the steps; those before the first have none.
+    expect(find.text('ANRICHTEN'), findsOneWidget);
+    expect(find.textContaining('SCHRITT'), findsNothing);
     // For the "recently viewed" search order.
     expect(repository.views, [ofenkarotten.id]);
   });
@@ -433,7 +433,7 @@ void main() {
       await pumpRecipe(tester, ofenkarotten.id, size: tabletSize);
 
       expect(find.text('SCHRITT 1'), findsNothing);
-      expect(find.text('SCHRITT 2'), findsWidgets);
+      expect(find.text('SCHRITT 2'), findsOneWidget);
       // A named step keeps its number, with the name below.
       expect(find.text('SCHRITT 3'), findsOneWidget);
       expect(find.text('Anrichten'), findsOneWidget);

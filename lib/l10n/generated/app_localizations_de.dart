@@ -1101,7 +1101,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stepInstruction => 'Anleitung';
 
   @override
-  String get stepName => 'Name (optional)';
+  String get stepName => 'Überschrift (optional)';
 
   @override
   String get stepIngredients => 'Zutaten in diesem Schritt';

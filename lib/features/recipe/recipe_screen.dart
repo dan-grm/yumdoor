@@ -317,10 +317,9 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                               ),
                             ],
                             SizedBox(height: t.space2),
-                            IngredientGroups(
+                            IngredientOverview(
                               steps: recipe.steps,
                               scaling: scaling,
-                              dividers: true,
                             ),
                           ],
                         );

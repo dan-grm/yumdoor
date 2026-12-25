@@ -514,7 +514,7 @@ class _StepCardState extends ConsumerState<_StepCard> {
   }
 }
 
-/// The expanded card's fields: instruction, name, ingredient chips and
+/// The expanded card's fields: heading (the step's name), instruction, ingredient chips and
 /// duration.
 class _StepForm extends ConsumerWidget {
   const _StepForm({
@@ -560,18 +560,18 @@ class _StepForm extends ConsumerWidget {
       spacing: t.space4,
       children: [
         EditorField(
-          label: l10n.stepInstruction,
-          controller: instruction,
-          onChanged: onInstruction,
-          enabled: enabled,
-          multiline: true,
-        ),
-        EditorField(
           label: l10n.stepName,
           controller: name,
           onChanged: onName,
           enabled: enabled,
           maxLength: stepNameMaxLength,
+        ),
+        EditorField(
+          label: l10n.stepInstruction,
+          controller: instruction,
+          onChanged: onInstruction,
+          enabled: enabled,
+          multiline: true,
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
