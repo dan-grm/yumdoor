@@ -1085,7 +1085,7 @@ abstract class AppLocalizations {
   /// Button on the recipe screen that opens the cook log screen to rate the recipe.
   ///
   /// In de, this message translates to:
-  /// **'Als gekocht eintragen'**
+  /// **'Als gekocht markieren'**
   String get recipeCooked;
 
   /// Add chip for the filter on what is on hand at home.

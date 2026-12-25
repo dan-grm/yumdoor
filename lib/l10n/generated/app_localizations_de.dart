@@ -684,7 +684,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get recipeCooked => 'Als gekocht eintragen';
+  String get recipeCooked => 'Als gekocht markieren';
 
   @override
   String get searchAddCookable => 'Kochbar';

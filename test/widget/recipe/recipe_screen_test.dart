@@ -174,13 +174,13 @@ void main() {
     expect(find.text('cook /recipe/7/cook?servings=4'), findsOneWidget);
   });
 
-  testWidgets('"Als gekocht eintragen" opens the cook log with the servings', (
+  testWidgets('"Als gekocht markieren" opens the cook log with the servings', (
     tester,
   ) async {
     await pumpRecipe(tester, ofenkarotten.id);
 
     await tapTooltip(tester, 'Mehr Portionen');
-    await tester.tap(find.text('Als gekocht eintragen'));
+    await tester.tap(find.text('Als gekocht markieren'));
     await tester.pumpAndSettle();
 
     expect(

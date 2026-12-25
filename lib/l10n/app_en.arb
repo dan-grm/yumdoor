@@ -164,7 +164,7 @@
   "cookLogSkip": "Skip",
   "cookLogSaved": "Saved to the cook log",
   "cookLogFailed": "Not saved. {reason}",
-  "recipeCooked": "Log as cooked",
+  "recipeCooked": "Mark as cooked",
   "searchAddCookable": "Cookable",
   "searchCookableTitle": "Filter by what you have",
   "searchCookableHint": "Counts what anyone in your household has on hand, and substitutes.",
