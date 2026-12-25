@@ -1603,7 +1603,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookAddHint => 'Rezept suchen…';
 
   @override
-  String get bookAddContained => 'Im Buch';
+  String bookRemovedFrom(String book) {
+    return 'Aus $book entfernt';
+  }
+
+  @override
+  String bookRemovedStillFound(String book) {
+    return 'Aus $book entfernt, gehört über die gespeicherte Suche aber weiter dazu';
+  }
+
+  @override
+  String get bookAddDynamic => 'Über die gespeicherte Suche im Buch';
 
   @override
   String get bookSearchLabel => 'Im Buch suchen';

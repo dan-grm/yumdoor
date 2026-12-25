@@ -345,7 +345,7 @@ final class BookEntryIdsProvider
   }
 }
 
-String _$bookEntryIdsHash() => r'295ecfe1856bb869545de12eaf7f988384472b87';
+String _$bookEntryIdsHash() => r'462930716083d23df8ca81000dd2f22390146a66';
 
 /// The ids of all recipes added to the book [bookId], as opposed to those only
 /// its saved search finds. For recipes found by a search, which doesn't say.
@@ -369,6 +369,90 @@ final class BookEntryIdsFamily extends $Family
 
   @override
   String toString() => r'bookEntryIdsProvider';
+}
+
+/// The ids of all recipes the saved search of the book [bookId] finds, added
+/// to it or not; none for a book without one.
+
+@ProviderFor(bookFoundIds)
+final bookFoundIdsProvider = BookFoundIdsFamily._();
+
+/// The ids of all recipes the saved search of the book [bookId] finds, added
+/// to it or not; none for a book without one.
+
+final class BookFoundIdsProvider
+    extends
+        $FunctionalProvider<AsyncValue<Set<int>>, Set<int>, FutureOr<Set<int>>>
+    with $FutureModifier<Set<int>>, $FutureProvider<Set<int>> {
+  /// The ids of all recipes the saved search of the book [bookId] finds, added
+  /// to it or not; none for a book without one.
+  BookFoundIdsProvider._({
+    required BookFoundIdsFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'bookFoundIdsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookFoundIdsHash();
+
+  @override
+  String toString() {
+    return r'bookFoundIdsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Set<int>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Set<int>> create(Ref ref) {
+    final argument = this.argument as int;
+    return bookFoundIds(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookFoundIdsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookFoundIdsHash() => r'46ef98df9005d60824873737bf7bb91713385507';
+
+/// The ids of all recipes the saved search of the book [bookId] finds, added
+/// to it or not; none for a book without one.
+
+final class BookFoundIdsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Set<int>>, int> {
+  BookFoundIdsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'bookFoundIdsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The ids of all recipes the saved search of the book [bookId] finds, added
+  /// to it or not; none for a book without one.
+
+  BookFoundIdsProvider call(int bookId) =>
+      BookFoundIdsProvider._(argument: bookId, from: this);
+
+  @override
+  String toString() => r'bookFoundIdsProvider';
 }
 
 /// The recipes of [book], one page at a time: first the ones added to it, in

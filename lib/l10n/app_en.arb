@@ -486,7 +486,23 @@
   },
   "bookAddRecipe": "Add recipe",
   "bookAddHint": "Search recipes…",
-  "bookAddContained": "In the book",
+  "bookRemovedFrom": "Removed from {book}",
+  "@bookRemovedFrom": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "bookRemovedStillFound": "Removed from {book}, but its saved search still finds it",
+  "@bookRemovedStillFound": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "bookAddDynamic": "In the book through its saved search",
   "bookSearchLabel": "Search in this book",
   "bookSearchHint": "Search in this book…",
   "bookSearchCount": "{count, plural, =1{1 match} other{{count} matches}}",

@@ -283,8 +283,15 @@ void main() {
       await pumpBook(tester, 1);
       await open(tester);
 
-      // The one in the book has a check mark and can't be added again.
-      expect(find.bySemanticsLabel(RegExp('Im Buch\$')), findsOneWidget);
+      // The one in the book has a check mark.
+      expect(
+        tester.getSemantics(find.text('Apfelkuchen').last),
+        isSemantics(isToggled: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Bohneneintopf').last),
+        isSemantics(isToggled: false),
+      );
       await tester.tap(find.text('Bohneneintopf').last);
       await tester.pumpAndSettle();
 
@@ -295,6 +302,74 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bohneneintopf'), findsOneWidget);
       expect(find.text('2 Rezepte'), findsOneWidget);
+    });
+
+    testWidgets('a tap on the check mark removes, with undo', (tester) async {
+      addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
+      await pumpBook(tester, 1);
+      await open(tester);
+      final name = books.list.firstWhere((b) => b.id == 1).name;
+      final row = find.text('Apfelkuchen').last;
+
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(books.entries[1], isEmpty);
+        expect(find.text('Aus $name entfernt'), findsOneWidget);
+        expect(tester.getSemantics(row), isSemantics(isToggled: false));
+        // The recipe itself stays.
+        expect(recipes.recipes, contains(2));
+
+        if (i == 0) {
+          await tester.tap(find.text('Rückgängig'));
+        } else {
+          await tester.tap(row);
+        }
+        await tester.pumpAndSettle();
+        expect(books.entries[1], {2});
+        expect(find.text('Aus $name entfernt'), findsNothing);
+        expect(tester.getSemantics(row), isSemantics(isToggled: true));
+      }
+    });
+
+    testWidgets('a failed removal keeps the check mark and says why', (
+      tester,
+    ) async {
+      addEntries(1, {2: 'Apfelkuchen'});
+      recipes.bookEntries[1] = {2};
+      await pumpBook(tester, 1);
+      await open(tester);
+      books.failure = const ServerFailure();
+      await tester.tap(find.text('Apfelkuchen').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Das Buch konnte nicht geändert werden'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    });
+
+    testWidgets('what the saved search finds is explained, not removed', (
+      tester,
+    ) async {
+      books.found[4] = [_summary(2, 'Apfelkuchen')];
+      recipes.savedSearches[4] = {2};
+      await pumpBook(tester, 4);
+      await open(tester);
+
+      expect(
+        find.bySemanticsLabel(RegExp('Über die gespeicherte Suche im Buch')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Apfelkuchen').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Nur über die gespeicherte Suche'),
+        findsOneWidget,
+      );
+      expect(find.text('Rückgängig'), findsNothing);
     });
 
     testWidgets('says when adding failed', (tester) async {

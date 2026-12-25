@@ -92,7 +92,16 @@ void bookContentsChanged(ProviderContainer container) => container
 /// The ids of all recipes added to the book [bookId], as opposed to those only
 /// its saved search finds. For recipes found by a search, which doesn't say.
 @Riverpod(retry: _noRetry)
-Future<Set<int>> bookEntryIds(Ref ref, int bookId) async {
+Future<Set<int>> bookEntryIds(Ref ref, int bookId) =>
+    _allIds(ref, RecipeQuery(bookIds: {bookId}));
+
+/// The ids of all recipes the saved search of the book [bookId] finds, added
+/// to it or not; none for a book without one.
+@Riverpod(retry: _noRetry)
+Future<Set<int>> bookFoundIds(Ref ref, int bookId) =>
+    _allIds(ref, RecipeQuery(savedSearchOfBook: bookId));
+
+Future<Set<int>> _allIds(Ref ref, RecipeQuery query) async {
   ref.watch(bookContentsProvider);
   final cancel = CancelSignal();
   ref.onDispose(cancel.cancel);
@@ -104,7 +113,7 @@ Future<Set<int>> bookEntryIds(Ref ref, int bookId) async {
       found = await reloadOnline(
         ref,
         repository.search(
-          RecipeQuery(bookIds: {bookId}),
+          query,
           page: page,
           pageSize: _entryIdsPageSize,
           cancel: cancel,

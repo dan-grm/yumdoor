@@ -1594,7 +1594,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookAddHint => 'Search recipes…';
 
   @override
-  String get bookAddContained => 'In the book';
+  String bookRemovedFrom(String book) {
+    return 'Removed from $book';
+  }
+
+  @override
+  String bookRemovedStillFound(String book) {
+    return 'Removed from $book, but its saved search still finds it';
+  }
+
+  @override
+  String get bookAddDynamic => 'In the book through its saved search';
 
   @override
   String get bookSearchLabel => 'Search in this book';
