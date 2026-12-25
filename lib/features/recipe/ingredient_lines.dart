@@ -4,6 +4,7 @@ import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
 import '../../domain/models/ingredient.dart';
 import '../../domain/models/recipe_step.dart';
+import '../../domain/services/ingredient_sections.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
@@ -83,7 +84,74 @@ class IngredientLines extends StatelessWidget {
   }
 }
 
-/// The ingredients of [steps], grouped by step. Step titles only appear when
+/// The title above a group of ingredients.
+class IngredientGroupTitle extends StatelessWidget {
+  const IngredientGroupTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: EdgeInsets.only(top: t.space4, bottom: t.space1),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title.toUpperCase(),
+          style: t.overline.copyWith(color: t.sage),
+        ),
+      ),
+    );
+  }
+}
+
+/// The ingredients of a recipe on its screen, under the headings its steps
+/// have ([ingredientSections]). Steps themselves don't show here.
+class IngredientOverview extends StatelessWidget {
+  const IngredientOverview({
+    super.key,
+    required this.steps,
+    required this.scaling,
+  });
+
+  final List<RecipeStep> steps;
+  final ScalingService scaling;
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = ingredientSections(steps);
+    if (sections.isEmpty) return const _NoIngredients();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (:heading, :ingredients) in sections) ...[
+          if (heading.isNotEmpty) IngredientGroupTitle(heading),
+          IngredientLines(
+            ingredients: ingredients,
+            scaling: scaling,
+            dividers: true,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _NoIngredients extends StatelessWidget {
+  const _NoIngredients();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Text(
+      context.l10n.recipeNoIngredients,
+      style: t.body.copyWith(color: t.inkMuted),
+    );
+  }
+}
+
+/// The ingredients of [steps] in cooking mode, grouped by step. Step titles only appear when
 /// more than one step has ingredients.
 ///
 /// [steps] is either all of the recipe's steps, which are numbered by their
@@ -95,7 +163,6 @@ class IngredientGroups extends StatelessWidget {
     super.key,
     required this.steps,
     required this.scaling,
-    this.dividers = false,
     this.alwaysTitled = false,
     this.isDone,
     this.onToggle,
@@ -107,24 +174,16 @@ class IngredientGroups extends StatelessWidget {
   /// for another step's (cooking mode's "Alle").
   final bool alwaysTitled;
   final ScalingService scaling;
-  final bool dividers;
   final bool Function(RecipeStep step, Ingredient ingredient)? isDone;
   final void Function(RecipeStep step, Ingredient ingredient)? onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
     final groups = [
       for (final (index, step) in steps.indexed)
         if (step.ingredients.isNotEmpty) (index, step),
     ];
-    if (groups.isEmpty) {
-      return Text(
-        l10n.recipeNoIngredients,
-        style: t.body.copyWith(color: t.inkMuted),
-      );
-    }
+    if (groups.isEmpty) return const _NoIngredients();
 
     final isDone = this.isDone;
     final onToggle = this.onToggle;
@@ -133,20 +192,10 @@ class IngredientGroups extends StatelessWidget {
       children: [
         for (final (index, step) in groups) ...[
           if (alwaysTitled || groups.length > 1)
-            Padding(
-              padding: EdgeInsets.only(top: t.space4, bottom: t.space1),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  stepTitle(context, step.name, index).toUpperCase(),
-                  style: t.overline.copyWith(color: t.sage),
-                ),
-              ),
-            ),
+            IngredientGroupTitle(stepTitle(context, step.name, index)),
           IngredientLines(
             ingredients: step.ingredients,
             scaling: scaling,
-            dividers: dividers,
             isDone: isDone == null ? null : (i) => isDone(step, i),
             onToggle: onToggle == null ? null : (i) => onToggle(step, i),
           ),

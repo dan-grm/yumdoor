@@ -1494,9 +1494,9 @@
   "@stepInstruction": {
     "description": "Label of the instruction field of a step."
   },
-  "stepName": "Name (optional)",
+  "stepName": "Überschrift (optional)",
   "@stepName": {
-    "description": "Label of the optional name field of a step."
+    "description": "Label of the optional heading of a step, which the recipe page groups the ingredients by."
   },
   "stepIngredients": "Zutaten in diesem Schritt",
   "@stepIngredients": {

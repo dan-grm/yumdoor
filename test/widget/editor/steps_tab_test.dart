@@ -169,6 +169,27 @@ void main() {
     expect(saved().steps[1].id, 2);
   });
 
+  testWidgets('the heading is above the instruction and can be removed', (
+    tester,
+  ) async {
+    await pumpTab(tester);
+
+    // The third step has one.
+    await tap(tester, find.text('3'));
+    final heading = find.widgetWithText(TextField, 'Anrichten');
+    expect(
+      tester.getTopLeft(find.text('Überschrift (optional)')).dy,
+      lessThan(tester.getTopLeft(find.text('Anleitung')).dy),
+    );
+    await tester.enterText(heading, '');
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(saved().steps[2].name, '');
+    expect(saved().steps[2].id, 3);
+    expect(saved().steps[2].ingredients, isNotEmpty);
+  });
+
   testWidgets('the duration takes only digits', (tester) async {
     await pumpTab(tester);
 

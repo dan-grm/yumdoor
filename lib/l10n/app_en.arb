@@ -292,7 +292,7 @@
   "stepDeleteTitle": "Delete step {number}?",
   "stepDeleteBody": "{count, plural, =0{The text of this step is deleted.} =1{The text and the ingredient of this step are deleted.} other{The text and the {count} ingredients of this step are deleted.}}",
   "stepInstruction": "Instructions",
-  "stepName": "Name (optional)",
+  "stepName": "Heading (optional)",
   "stepIngredients": "Ingredients in this step",
   "stepAddIngredient": "Ingredient",
   "stepAddIngredientTooltip": "Add an ingredient to step {number}",

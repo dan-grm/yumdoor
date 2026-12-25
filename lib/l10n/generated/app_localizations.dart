@@ -1724,10 +1724,10 @@ abstract class AppLocalizations {
   /// **'Anleitung'**
   String get stepInstruction;
 
-  /// Label of the optional name field of a step.
+  /// Label of the optional heading of a step, which the recipe page groups the ingredients by.
   ///
   /// In de, this message translates to:
-  /// **'Name (optional)'**
+  /// **'Überschrift (optional)'**
   String get stepName;
 
   /// Label above the ingredient chips of a step.
