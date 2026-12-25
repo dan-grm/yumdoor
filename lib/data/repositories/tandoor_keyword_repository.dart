@@ -2,6 +2,7 @@ import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../core/cancellation.dart';
 import '../../domain/models/keyword.dart';
+import '../../domain/models/result_page.dart';
 import '../../domain/repositories/keyword_repository.dart';
 import '../api/api_failures.dart';
 import '../mappers/keyword_mapper.dart';
@@ -27,6 +28,28 @@ class TandoorKeywordRepository implements KeywordRepository {
       for (final keyword in requireBody(response.data).results)
         keyword.toDomain(),
     ];
+  });
+
+  @override
+  Future<ResultPage<Keyword>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) => guardRequest(() async {
+    final response = requireBody(
+      (await _api.apiKeywordList(
+        query: query.trim(),
+        page: page,
+        pageSize: pageSize,
+        cancelToken: cancelTokenFor(cancel),
+      )).data,
+    );
+    return ResultPage(
+      items: [for (final keyword in response.results) keyword.toDomain()],
+      totalCount: response.count,
+      hasMore: response.next != null && response.results.isNotEmpty,
+    );
   });
 
   @override

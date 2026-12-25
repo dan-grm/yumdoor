@@ -36,6 +36,22 @@ class FakeFoodRepository implements FoodRepository {
   }
 
   @override
+  Future<ResultPage<Food>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) async {
+    queries.add(query);
+    pages.add(page);
+    if (failure case final failure?) throw failure;
+    return _page(foods, (x) => x.name, query, page, pageSize);
+  }
+
+  /// The pages [list] was asked for.
+  final pages = <int>[];
+
+  @override
   Future<Food> fetchFood(int id) async =>
       foods.where((f) => f.id == id).firstOrNull ??
       (throw const NotFoundFailure());
@@ -143,6 +159,21 @@ class FakeKeywordRepository implements KeywordRepository {
   }
 
   @override
+  Future<ResultPage<Keyword>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) async {
+    pages.add(page);
+    if (failure case final failure?) throw failure;
+    return _page(keywords, (x) => x.name, query, page, pageSize);
+  }
+
+  /// The pages [list] was asked for.
+  final pages = <int>[];
+
+  @override
   Future<Keyword> fetchKeyword(int id) async =>
       keywords.where((k) => k.id == id).firstOrNull ??
       (throw const NotFoundFailure());
@@ -228,4 +259,20 @@ T _getOrCreate<T>(
   final item = make(next + 1);
   items.add(item);
   return item;
+}
+
+ResultPage<T> _page<T>(
+  List<T> all,
+  String Function(T) name,
+  String query,
+  int page,
+  int pageSize,
+) {
+  final found = _complete(all, name, query, all.length)
+    ..sort((a, b) => name(a).toLowerCase().compareTo(name(b).toLowerCase()));
+  return ResultPage(
+    items: found.skip((page - 1) * pageSize).take(pageSize).toList(),
+    totalCount: found.length,
+    hasMore: page * pageSize < found.length,
+  );
 }

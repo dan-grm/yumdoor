@@ -634,6 +634,10 @@
   "@pickerFoodNote": {
     "description": "Note in the ingredient picker: picking a food also finds recipes with its child foods in the food tree."
   },
+  "pickerDone": "Fertig",
+  "@pickerDone": {
+    "description": "Closes the sheet that picks ingredients or keywords to filter by."
+  },
   "pickerEmpty": "Nichts gefunden",
   "@pickerEmpty": {
     "description": "Empty state of the ingredient, keyword and creator pickers."

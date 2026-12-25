@@ -21,6 +21,7 @@ import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/search/search_location.dart';
+import 'package:yumdoor/features/search/filter_name_chips.dart';
 import 'package:yumdoor/features/search/search_providers.dart';
 import 'package:yumdoor/features/search/search_screen.dart';
 
@@ -154,6 +155,11 @@ void main() {
       find.descendant(of: find.byType(BottomSheet), matching: find.text(pick)),
     );
     await tester.pumpAndSettle();
+    // The sheet for foods and keywords stays open for more.
+    if (find.text('Fertig').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Fertig'));
+      await tester.pumpAndSettle();
+    }
   }
 
   testWidgets('lists all recipes without a query', (tester) async {
@@ -330,21 +336,118 @@ void main() {
     );
   });
 
-  testWidgets('the picker leaves out filters already chosen', (tester) async {
-    await pumpSearch(tester, location: '/search?food=1');
-
-    await tapTooltip(tester, 'Zutat hinzufügen');
-    await tester.pumpAndSettle();
-
+  group('the food picker with more foods than one page', () {
+    final many = [
+      for (var i = 0; i < 130; i++)
+        Food(id: 100 + i, name: 'Zutat ${'$i'.padLeft(3, '0')}'),
+    ];
     final sheet = find.byType(BottomSheet);
-    expect(
-      find.descendant(of: sheet, matching: find.text('Karotte')),
-      findsNothing,
-    );
-    expect(
-      find.descendant(of: sheet, matching: find.text('Olivenöl')),
-      findsOneWidget,
-    );
+    final list = find.descendant(of: sheet, matching: find.byType(ListView));
+    Finder row(String name) =>
+        find.descendant(of: list, matching: find.text(name));
+
+    setUp(() {
+      foods.foods.addAll(many);
+      foods.pages.clear();
+    });
+    tearDown(() {
+      foods.foods.removeWhere(many.contains);
+      foods.failure = null;
+    });
+
+    testWidgets('all can be reached by scrolling, by name', (tester) async {
+      final router = await pumpSearch(tester);
+      await tapTooltip(tester, 'Zutat hinzufügen');
+      await tester.pumpAndSettle();
+      final names = <String>[];
+      for (var i = 0; i < 80; i++) {
+        for (final text in tester.widgetList<Text>(
+          find.descendant(of: list, matching: find.byType(Text)),
+        )) {
+          if (!names.contains(text.data)) names.add(text.data!);
+        }
+        await tester.drag(list, const Offset(0, -200));
+        await tester.pumpAndSettle();
+      }
+
+      expect(names, [
+        for (final food in [
+          ...foods.foods,
+        ]..sort((a, b) => a.name.compareTo(b.name)))
+          food.name,
+      ]);
+      expect(foods.pages, [1, 2, 3]);
+      // Any of them filters the recipes.
+      await tester.tap(row('Zutat 129'));
+      await tester.pump();
+      await tester.tap(find.text('Fertig'));
+      await tester.pumpAndSettle();
+      expect(location(router), '/search?food=229');
+      expect(recipes.searches.last.query.foodIds, {229});
+    });
+
+    testWidgets('typing finds foods that are not loaded yet; chosen ones '
+        'stay', (tester) async {
+      final router = await pumpSearch(tester, location: '/search?food=1');
+      await tapTooltip(tester, 'Zutat hinzufügen');
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(row('Karotte')), isSemantics(isChecked: true));
+      expect(row('Zutat 129'), findsNothing);
+
+      final field = find.descendant(
+        of: sheet,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(field, 'zutat 129');
+      await tester.pump(searchDebounce);
+      await tester.pumpAndSettle();
+      await tester.tap(row('Zutat 129'));
+      await tester.pump();
+      // Both show above the list, whatever is typed.
+      final chips = find.descendant(
+        of: sheet,
+        matching: find.byType(FoodFilterChip),
+      );
+      expect(chips, findsNWidgets(2));
+      await tester.enterText(field, '');
+      await tester.pump(searchDebounce);
+      await tester.pumpAndSettle();
+      expect(chips, findsNWidgets(2));
+
+      // A tap on a chosen one takes it away again; closing the sheet any way
+      // keeps the choice.
+      await tester.tap(row('Karotte'));
+      await tester.pump();
+      expect(chips, findsOneWidget);
+      await tester.tapAt(const Offset(195, 20));
+      await tester.pumpAndSettle();
+      expect(location(router), '/search?food=229');
+    });
+
+    testWidgets('a page that fails keeps the others and can be retried', (
+      tester,
+    ) async {
+      await pumpSearch(tester);
+      await tapTooltip(tester, 'Zutat hinzufügen');
+      await tester.pumpAndSettle();
+      foods.failure = const OfflineFailure();
+      await tester.dragUntilVisible(
+        find.descendant(of: list, matching: find.text('Nochmal versuchen')),
+        list,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: list, matching: find.byType(Text)),
+        findsAtLeast(3),
+      );
+
+      foods.failure = null;
+      await tester.tap(find.text('Nochmal versuchen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nochmal versuchen'), findsNothing);
+      expect(foods.pages, [1, 2, 2]);
+    });
   });
 
   testWidgets('adds a keyword filter', (tester) async {
@@ -1084,6 +1187,17 @@ void main() {
 
   group('goldens', skip: goldenSkip, () {
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('food picker in $name', tags: goldenTags, (tester) async {
+        await pumpSearch(tester, location: '/search?food=1', theme: theme);
+        await tapTooltip(tester, 'Zutat hinzufügen');
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../goldens/search_food_picker_$name.png'),
+        );
+      });
+
       testWidgets('match reasons in $name', tags: goldenTags, (tester) async {
         const karotte = Food(id: 1, name: 'Karotte', pluralName: 'Karotten');
         Recipe withCarrots(int id, String name) => Recipe(

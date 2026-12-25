@@ -680,6 +680,14 @@ class _AllFoods implements FoodRepository {
   }) async => foods;
 
   @override
+  Future<ResultPage<Food>> list(
+    String query, {
+    required int page,
+    int pageSize = 50,
+    CancelSignal? cancel,
+  }) => throw UnimplementedError();
+
+  @override
   Future<Food> fetchFood(int id) => throw UnimplementedError();
 
   @override

@@ -12,6 +12,8 @@ import '../../domain/models/recipe_query.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/models/unit.dart';
 import '../../domain/models/user_ref.dart';
+import '../../domain/repositories/food_repository.dart';
+import '../../domain/repositories/keyword_repository.dart';
 import '../../domain/services/shopping_items.dart';
 import '../../domain/services/universal_search.dart';
 import '../common/reload_online.dart';
@@ -157,6 +159,125 @@ Future<Food> food(Ref ref, int id) =>
 @Riverpod(retry: _noRetry)
 Future<Keyword> keyword(Ref ref, int id) =>
     ref.watch(keywordRepositoryProvider).fetchKeyword(id);
+
+/// Foods or keywords per request while scrolling through a filter's list.
+const _filterPageSize = 50;
+
+/// What a filter sheet lists.
+enum FilterKind { food, keyword }
+
+/// A food or keyword to filter by.
+typedef FilterOption = ({int id, String name});
+
+/// The foods or keywords loaded so far for a filter's list.
+class FilterOptionList {
+  const FilterOptionList({
+    required this.items,
+    required this.hasMore,
+    this.loadMoreError,
+  });
+
+  final List<FilterOption> items;
+  final bool hasMore;
+
+  /// Why the next page failed to load; [FilterOptions.loadMore] retries.
+  final Failure? loadMoreError;
+}
+
+/// All foods or keywords matching what was typed, one page at a time.
+@Riverpod(retry: _noRetry)
+class FilterOptions extends _$FilterOptions {
+  late FoodRepository _foods;
+  late KeywordRepository _keywords;
+  late CancelSignal _cancel;
+  var _page = 0;
+  var _loading = false;
+
+  @override
+  Future<FilterOptionList> build(FilterKind kind, String query) {
+    _foods = ref.watch(ingredientFoodsProvider);
+    _keywords = ref.watch(keywordRepositoryProvider);
+    _cancel = CancelSignal();
+    ref.onDispose(_cancel.cancel);
+    _page = 0;
+    _loading = false;
+    return _next(const []);
+  }
+
+  /// [before] and the next page. One without anything new, as all of it is
+  /// left out or known already, is followed by another.
+  Future<FilterOptionList> _next(List<FilterOption> before) async {
+    final known = {for (final option in before) option.id};
+    final cancel = _cancel;
+    while (true) {
+      final page = _page + 1;
+      final (options, hasMore) = switch (kind) {
+        FilterKind.food =>
+          await _foods
+              .list(
+                query,
+                page: page,
+                pageSize: _filterPageSize,
+                cancel: cancel,
+              )
+              .then(
+                (found) => (
+                  [for (final f in found.items) (id: f.id, name: f.name)],
+                  found.hasMore,
+                ),
+              ),
+        FilterKind.keyword =>
+          await _keywords
+              .list(
+                query,
+                page: page,
+                pageSize: _filterPageSize,
+                cancel: cancel,
+              )
+              .then(
+                (found) => (
+                  [for (final k in found.items) (id: k.id, name: k.name)],
+                  found.hasMore,
+                ),
+              ),
+      };
+      if (cancel.isCancelled) throw const CancelledFailure();
+      _page = page;
+      final added = options.where((option) => known.add(option.id)).toList();
+      if (added.isNotEmpty || !hasMore) {
+        return FilterOptionList(items: [...before, ...added], hasMore: hasMore);
+      }
+    }
+  }
+
+  /// Appends the next page. Does nothing while one is loading or when there
+  /// is none.
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || state.isLoading || !current.hasMore || _loading) {
+      return;
+    }
+    _loading = true;
+    final cancel = _cancel;
+    if (current.loadMoreError != null) {
+      state = AsyncData(FilterOptionList(items: current.items, hasMore: true));
+    }
+    FilterOptionList result;
+    try {
+      result = await _next(current.items);
+    } on Failure catch (failure) {
+      result = FilterOptionList(
+        items: current.items,
+        // Fewer than there were: something was deleted meanwhile.
+        hasMore: failure is! NotFoundFailure,
+        loadMoreError: failure is NotFoundFailure ? null : failure,
+      );
+    }
+    if (cancel.isCancelled || !ref.mounted) return;
+    _loading = false;
+    state = AsyncData(result);
+  }
+}
 
 /// Foods matching what was typed into the food picker.
 @Riverpod(retry: _noRetry)

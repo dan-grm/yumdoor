@@ -373,6 +373,107 @@ final class KeywordFamily extends $Family
   String toString() => r'keywordProvider';
 }
 
+/// All foods or keywords matching what was typed, one page at a time.
+
+@ProviderFor(FilterOptions)
+final filterOptionsProvider = FilterOptionsFamily._();
+
+/// All foods or keywords matching what was typed, one page at a time.
+final class FilterOptionsProvider
+    extends $AsyncNotifierProvider<FilterOptions, FilterOptionList> {
+  /// All foods or keywords matching what was typed, one page at a time.
+  FilterOptionsProvider._({
+    required FilterOptionsFamily super.from,
+    required (FilterKind, String) super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'filterOptionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$filterOptionsHash();
+
+  @override
+  String toString() {
+    return r'filterOptionsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  FilterOptions create() => FilterOptions();
+
+  @override
+  bool operator ==(Object other) {
+    return other is FilterOptionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$filterOptionsHash() => r'2e266fc77850b8d22a52961e298bb0d10f71684b';
+
+/// All foods or keywords matching what was typed, one page at a time.
+
+final class FilterOptionsFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          FilterOptions,
+          AsyncValue<FilterOptionList>,
+          FilterOptionList,
+          FutureOr<FilterOptionList>,
+          (FilterKind, String)
+        > {
+  FilterOptionsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'filterOptionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// All foods or keywords matching what was typed, one page at a time.
+
+  FilterOptionsProvider call(FilterKind kind, String query) =>
+      FilterOptionsProvider._(argument: (kind, query), from: this);
+
+  @override
+  String toString() => r'filterOptionsProvider';
+}
+
+/// All foods or keywords matching what was typed, one page at a time.
+
+abstract class _$FilterOptions extends $AsyncNotifier<FilterOptionList> {
+  late final _$args = ref.$arg as (FilterKind, String);
+  FilterKind get kind => _$args.$1;
+  String get query => _$args.$2;
+
+  FutureOr<FilterOptionList> build(FilterKind kind, String query);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref as $Ref<AsyncValue<FilterOptionList>, FilterOptionList>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<FilterOptionList>, FilterOptionList>,
+              AsyncValue<FilterOptionList>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args.$1, _$args.$2));
+  }
+}
+
 /// Foods matching what was typed into the food picker.
 
 @ProviderFor(foodSuggestions)
