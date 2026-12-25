@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -31,8 +33,45 @@ class AppBinding extends WidgetsFlutterBinding {
   }
 
   @override
+  Future<bool> handlePopRoute() =>
+      BrowserBack.run(_history.backWasAnimated, super.handlePopRoute);
+
+  @override
   BinaryMessenger createBinaryMessenger() =>
       SingleEntryHistoryMessenger(super.createBinaryMessenger(), _history);
+}
+
+/// The browser's back while the app follows it.
+abstract final class BrowserBack {
+  /// Whether the app is going back because the browser did, and the browser
+  /// has shown that with an animation of its own
+  /// ([BrowserHistory.backWasAnimated]).
+  static bool get wasAnimated => _current != null;
+
+  /// The back that was animated, until its page has left.
+  static Object? _current;
+
+  /// Runs [pop], the app's back, with [wasAnimated] as [animated].
+  static Future<bool> run(bool animated, Future<bool> Function() pop) async {
+    if (!animated) {
+      _current = null;
+      return pop();
+    }
+    final back = _current = Object();
+    try {
+      return await pop();
+    } finally {
+      // Routes with an `onExit` remove their page one frame later.
+      unawaited(_end(back));
+    }
+  }
+
+  static Future<void> _end(Object back) async {
+    for (var frame = 0; frame < 2; frame++) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (_current == back) _current = null;
+  }
 }
 
 /// Passes platform messages on to [_inner], except two to the web engine:

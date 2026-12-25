@@ -27,6 +27,9 @@ class _RecordingMessenger implements BinaryMessenger {
 }
 
 class _FakeHistory implements BrowserHistory {
+  @override
+  bool get backWasAnimated => false;
+
   int left = 0;
 
   @override

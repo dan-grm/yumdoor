@@ -53,8 +53,10 @@ German first, English second. Short, friendly, du-form for messages ("Du hast no
 
 ## Motion
 
-- Screens: on Apple devices the system's slide, elsewhere a 250 ms fade with a short slide
-  (`FadeSlidePageTransitionsBuilder`).
-- Tabs: a 200 ms fade in place (`TabStack`). Between start and search the search bar moves instead
+- Screens: slide in from the right over the page below (300 ms) and out again (250 ms), with a soft shadow at the
+  edge (`SlidePageTransitionsBuilder`). The native app on Apple devices keeps the system's slide. Routes use
+  `appPage`; with only a `builder`, go_router builds pages without a transition.
+- After a swipe back that the browser animated itself, the page is gone at once.
+- Tabs: a 150 ms fade in place (`TabStack`). Between start and search the search bar moves instead
   (`SearchHandoffScope`).
 - With reduced motion, tabs change at once and screens nearly so.

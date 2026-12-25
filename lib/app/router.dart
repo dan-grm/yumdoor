@@ -24,6 +24,7 @@ import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shopping/shopping_screen.dart';
+import 'app_page.dart';
 import 'session.dart';
 
 part 'router.g.dart';
@@ -37,7 +38,7 @@ GoRouter router(Ref ref) {
     (_, next) => session.value = next,
     fireImmediately: true,
   );
-  final router = GoRouter(
+  final router = AppRouter(
     refreshListenable: session,
     redirect: (context, state) => sessionRedirect(session.value, state.uri),
     routes: [
@@ -48,75 +49,105 @@ GoRouter router(Ref ref) {
         path: pickRecipePath,
         redirect: (context, state) =>
             pickDayFromUri(state.uri) == null ? planPath : null,
-        builder: (context, state) => SearchScreen(
-          query: searchQueryFromUri(state.uri),
-          pickDay: pickDayFromUri(state.uri),
+        pageBuilder: appPage(
+          (context, state) => SearchScreen(
+            query: searchQueryFromUri(state.uri),
+            pickDay: pickDayFromUri(state.uri),
+          ),
         ),
       ),
       GoRoute(
         path: settingsPath,
-        builder: (context, state) => SettingsScreen(
-          showSeasonal: state.uri.queryParameters['section'] == 'seasonal',
+        pageBuilder: appPage(
+          (context, state) => SettingsScreen(
+            showSeasonal: state.uri.queryParameters['section'] == 'seasonal',
+          ),
         ),
       ),
       GoRoute(
         path: recommendationsPath,
-        builder: (context, state) => const RecommendationsScreen(),
+        pageBuilder: appPage((context, state) => const RecommendationsScreen()),
       ),
-      GoRoute(path: feedPath, builder: (context, state) => const FeedScreen()),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-      GoRoute(path: loadingPath, builder: (context, state) => const Scaffold()),
+      GoRoute(
+        path: feedPath,
+        pageBuilder: appPage((context, state) => const FeedScreen()),
+      ),
+      GoRoute(
+        path: '/login',
+        pageBuilder: appPage(
+          (context, state) => const LoginScreen(),
+          slides: false,
+        ),
+      ),
+      GoRoute(
+        path: loadingPath,
+        pageBuilder: appPage(
+          (context, state) => const Scaffold(),
+          slides: false,
+        ),
+      ),
       // Before '/recipe/:id', which would take "new" and "import" for ids.
       GoRoute(
         path: newRecipeLocation,
-        builder: (context, state) => const EditorScreen(),
+        pageBuilder: appPage((context, state) => const EditorScreen()),
         onExit: confirmEditorExit,
       ),
       GoRoute(
         path: importRecipeLocation,
-        builder: (context, state) => const ImportScreen(),
+        pageBuilder: appPage((context, state) => const ImportScreen()),
       ),
       GoRoute(
         path: importUrlLocation,
-        builder: (context, state) => const ImportScreen.url(),
+        pageBuilder: appPage((context, state) => const ImportScreen.url()),
       ),
       GoRoute(
         path: '/recipe/:id',
         redirect: (context, state) =>
             int.tryParse(state.pathParameters['id']!) == null ? '/' : null,
-        builder: (context, state) => RecipeScreen(
-          recipeId: int.parse(state.pathParameters['id']!),
-          servings: _servings(state),
+        pageBuilder: appPage(
+          (context, state) => RecipeScreen(
+            recipeId: int.parse(state.pathParameters['id']!),
+            servings: _servings(state),
+          ),
         ),
         routes: [
           // A sub-route, so a link straight into cooking mode still has the
           // recipe below it to return to.
           GoRoute(
             path: 'cook',
-            builder: (context, state) => CookingScreen(
-              recipeId: int.parse(state.pathParameters['id']!),
-              servings: _servings(state),
+            pageBuilder: appPage(
+              (context, state) => CookingScreen(
+                recipeId: int.parse(state.pathParameters['id']!),
+                servings: _servings(state),
+              ),
             ),
           ),
           GoRoute(
             path: 'cooked',
-            builder: (context, state) => CookLogScreen(
-              recipeId: int.parse(state.pathParameters['id']!),
-              servings: _servings(state),
-              editId: int.tryParse(state.uri.queryParameters['edit'] ?? ''),
-              pickDate: state.uri.queryParameters['pickDate'] == '1',
+            pageBuilder: appPage(
+              (context, state) => CookLogScreen(
+                recipeId: int.parse(state.pathParameters['id']!),
+                servings: _servings(state),
+                editId: int.tryParse(state.uri.queryParameters['edit'] ?? ''),
+                pickDate: state.uri.queryParameters['pickDate'] == '1',
+              ),
             ),
           ),
           GoRoute(
             path: 'history',
-            builder: (context, state) => CookHistoryScreen(
-              recipeId: int.parse(state.pathParameters['id']!),
+            pageBuilder: appPage(
+              (context, state) => CookHistoryScreen(
+                recipeId: int.parse(state.pathParameters['id']!),
+              ),
             ),
           ),
           GoRoute(
             path: 'edit',
-            builder: (context, state) =>
-                EditorScreen(recipeId: int.parse(state.pathParameters['id']!)),
+            pageBuilder: appPage(
+              (context, state) => EditorScreen(
+                recipeId: int.parse(state.pathParameters['id']!),
+              ),
+            ),
             onExit: confirmEditorExit,
           ),
         ],
@@ -127,13 +158,15 @@ GoRouter router(Ref ref) {
             int.tryParse(state.pathParameters['id']!) == null
             ? booksPath
             : null,
-        builder: (context, state) =>
-            BookScreen(bookId: int.parse(state.pathParameters['id']!)),
+        pageBuilder: appPage(
+          (context, state) =>
+              BookScreen(bookId: int.parse(state.pathParameters['id']!)),
+        ),
       ),
       if (kDebugMode)
         GoRoute(
           path: '/debug/tokens',
-          builder: (context, state) => const TokenGalleryScreen(),
+          pageBuilder: appPage((context, state) => const TokenGalleryScreen()),
         ),
     ],
   );
@@ -149,7 +182,9 @@ GoRouter router(Ref ref) {
 /// recipe, cover the whole screen; back from them returns to the tab they
 /// were opened from.
 StatefulShellRoute tabsRoute() => StatefulShellRoute(
-  builder: (context, state, shell) => AppShell(shell: shell),
+  // Nothing to slide over: it is the first page, or comes after the login.
+  pageBuilder: (context, state, shell) =>
+      AppPage<void>.of(state, slides: false, child: AppShell(shell: shell)),
   navigatorContainerBuilder: (context, shell, children) =>
       TabStack(currentIndex: shell.currentIndex, children: children),
   branches: [
@@ -157,7 +192,7 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       routes: [
         GoRoute(
           path: homePath,
-          builder: (context, state) => const HomeScreen(),
+          pageBuilder: appPage((context, state) => const HomeScreen()),
         ),
       ],
     ),
@@ -168,8 +203,10 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       routes: [
         GoRoute(
           path: searchPath,
-          builder: (context, state) =>
-              SearchScreen(query: searchQueryFromUri(state.uri)),
+          pageBuilder: appPage(
+            (context, state) =>
+                SearchScreen(query: searchQueryFromUri(state.uri)),
+          ),
         ),
       ],
     ),
@@ -177,8 +214,10 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       routes: [
         GoRoute(
           path: planPath,
-          builder: (context, state) => PlannerScreen(
-            day: CalendarDay.tryParse(state.uri.queryParameters['day'] ?? ''),
+          pageBuilder: appPage(
+            (context, state) => PlannerScreen(
+              day: CalendarDay.tryParse(state.uri.queryParameters['day'] ?? ''),
+            ),
           ),
         ),
       ],
@@ -187,7 +226,7 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       routes: [
         GoRoute(
           path: shoppingPath,
-          builder: (context, state) => const ShoppingScreen(),
+          pageBuilder: appPage((context, state) => const ShoppingScreen()),
         ),
       ],
     ),
@@ -195,7 +234,7 @@ StatefulShellRoute tabsRoute() => StatefulShellRoute(
       routes: [
         GoRoute(
           path: booksPath,
-          builder: (context, state) => const BooksScreen(),
+          pageBuilder: appPage((context, state) => const BooksScreen()),
         ),
       ],
     ),

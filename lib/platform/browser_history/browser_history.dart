@@ -21,4 +21,8 @@ abstract interface class BrowserHistory {
   /// longer hand the browser's back to the app for the rest of the session.
   /// So back can't close the installed app on Android.
   void leaveApp();
+
+  /// Whether the browser animated the last back itself, as Safari does for the
+  /// swipe from the edge, so the app shouldn't again.
+  bool get backWasAnimated;
 }
