@@ -17,6 +17,31 @@ String servingsLabel(BuildContext context, int count, String servingsText) =>
     ? context.l10n.servings(count)
     : context.l10n.servingsCustom(count, servingsText.trim());
 
+/// Amount and unit of [line], "600 g", empty if it has neither.
+String ingredientAmount(LocaleFormat format, ScaledIngredient line) => [
+  if (line.amount case final amount?) format.quantity(amount),
+  line.unit,
+].where((part) => part.isNotEmpty).join(' ');
+
+/// A header line in a step's ingredients ("Für den Teig").
+class IngredientHeaderLine extends StatelessWidget {
+  const IngredientHeaderLine(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: EdgeInsets.only(top: t.space4, bottom: t.space1),
+      child: Semantics(
+        header: true,
+        child: Text(title, style: t.titleS.copyWith(color: t.ink)),
+      ),
+    );
+  }
+}
+
 /// Ingredients scaled by [scaling], as [IngredientRow]s with header lines
 /// ("Für den Teig") between them.
 class IngredientLines extends StatelessWidget {
@@ -54,13 +79,7 @@ class IngredientLines extends StatelessWidget {
           if (dividers && index > 0 && !line.isHeader)
             Divider(height: 1, thickness: 1, color: t.line),
           if (line.isHeader)
-            Padding(
-              padding: EdgeInsets.only(top: t.space4, bottom: t.space1),
-              child: Semantics(
-                header: true,
-                child: Text(line.name, style: t.titleS.copyWith(color: t.ink)),
-              ),
-            )
+            IngredientHeaderLine(line.name)
           else
             IngredientRow(
               name: line.name,
@@ -73,10 +92,7 @@ class IngredientLines extends StatelessWidget {
               toggleLabel: onToggle == null
                   ? ''
                   : context.l10n.ingredientTickOff(line.name),
-              amount: [
-                if (line.amount case final amount?) format.quantity(amount),
-                line.unit,
-              ].where((part) => part.isNotEmpty).join(' '),
+              amount: ingredientAmount(format, line),
             ),
         ],
       ],

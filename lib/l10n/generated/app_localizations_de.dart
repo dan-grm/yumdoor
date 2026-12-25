@@ -246,30 +246,27 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String recipeShopAddedOnHand(int needed, int onHand) {
-    final intl.NumberFormat neededNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String neededString = neededNumberFormat.format(needed);
-    final intl.NumberFormat onHandNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String onHandString = onHandNumberFormat.format(onHand);
+  String get recipeShopNoIngredients =>
+      'Das Rezept hat keine Zutaten für die Einkaufsliste.';
 
-    String _temp0 = intl.Intl.pluralLogic(
-      needed,
-      locale: localeName,
-      other: '$neededString Zutaten',
-      one: '1 Zutat',
-    );
-    return '$_temp0 auf der Liste · $onHandString hast du schon';
+  @override
+  String get shoppingSheetTitle => 'Zur Einkaufsliste';
+
+  @override
+  String shoppingSheetServings(String servings) {
+    return 'Für $servings';
   }
 
   @override
-  String get recipeShopNothing =>
-      'Alles hast du schon, es kommt nichts auf die Liste.';
+  String get shoppingSheetSelectAll => 'Alle auswählen';
 
   @override
-  String get recipeShopNoIngredients =>
-      'Das Rezept hat keine Zutaten für die Einkaufsliste.';
+  String get shoppingSheetSelectNone => 'Alle abwählen';
+
+  @override
+  String shoppingSheetAdd(int count) {
+    return 'Hinzufügen ($count)';
+  }
 
   @override
   String get recipeShopOpen => 'Zur Liste';

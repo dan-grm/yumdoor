@@ -57,9 +57,26 @@
   "recipeShop": "Shop",
   "recipeEdit": "Edit",
   "recipeShopAdded": "{needed, plural, =1{1 ingredient} other{{needed} ingredients}} on the list",
-  "recipeShopAddedOnHand": "{needed, plural, =1{1 ingredient} other{{needed} ingredients}} on the list · {onHand} already at home",
-  "recipeShopNothing": "You have everything already, so nothing goes on the list.",
   "recipeShopNoIngredients": "This recipe has no ingredients for the shopping list.",
+  "shoppingSheetTitle": "Add to shopping list",
+  "shoppingSheetServings": "For {servings}",
+  "@shoppingSheetServings": {
+    "placeholders": {
+      "servings": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingSheetSelectAll": "Select all",
+  "shoppingSheetSelectNone": "Deselect all",
+  "shoppingSheetAdd": "Add ({count})",
+  "@shoppingSheetAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recipeShopOpen": "Go to the list",
   "recipeShopFailed": "Couldn't be added to the list. {reason}",
   "recipeIngredients": "Ingredients",

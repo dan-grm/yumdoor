@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -6,8 +8,11 @@ import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/design/components/timer_chip.dart';
+import 'package:yumdoor/design/components/buttons.dart';
+import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
+import 'package:yumdoor/features/recipe/shopping_sheet.dart';
 
 import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
@@ -213,85 +218,230 @@ void main() {
   }
 
   group('"Einkaufen"', () {
-    testWidgets('puts the ingredients for the chosen servings on the list', (
+    Finder row(String name) => find.ancestor(
+      of: find.descendant(
+        of: find.byType(ShoppingSheet),
+        matching: find.text(name),
+      ),
+      matching: find.byType(IngredientRow),
+    );
+    bool selected(WidgetTester tester, String name) =>
+        tester.widget<IngredientRow>(row(name)).selected!;
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShoppingSheet),
+          matching: find.text(text),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    PillButton addButton(WidgetTester tester) => tester.widget<PillButton>(
+      find.descendant(
+        of: find.byType(ShoppingSheet),
+        matching: find.byType(PillButton),
+      ),
+    );
+
+    testWidgets('adds only the chosen ingredients, for the chosen servings', (
       tester,
     ) async {
       repository = FakeRecipeRepository([
         withOnHand({'Olivenöl', 'Kreuzkümmel, gemahlen'}),
       ]);
       await pumpRecipe(tester, ofenkarotten.id);
+      await tapTooltip(tester, 'Mehr Portionen');
+      await tapTooltip(tester, 'Mehr Portionen');
 
-      await tapTooltip(tester, 'Mehr Portionen');
-      await tapTooltip(tester, 'Mehr Portionen');
       await tapShop(tester);
-
-      expect(shopping.added, [(recipeId: 7, servings: 4.0, mealPlanId: null)]);
+      expect(shopping.added, isEmpty);
+      expect(find.text('Für 4 Portionen'), findsOneWidget);
+      expect(selected(tester, 'Karotten'), isTrue);
+      expect(tester.widget<IngredientRow>(row('Karotten')).amount, '600 g');
+      expect(selected(tester, 'Olivenöl'), isFalse);
       expect(
-        find.text('4 Zutaten auf der Liste · 2 hast du schon'),
+        tester.widget<IngredientRow>(row('Olivenöl')).note,
+        endsWith('Habe ich da'),
+      );
+      // The heading of the recipe.
+      expect(
+        find.descendant(
+          of: find.byType(ShoppingSheet),
+          matching: find.text('ANRICHTEN'),
+        ),
         findsOneWidget,
       );
+      expect(addButton(tester).label, 'Hinzufügen (4)');
+
+      // Anywhere on the row.
+      await tester.tapAt(
+        tester.getTopLeft(row('Karotten')) + const Offset(4, 4),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Olivenöl');
+      await tapText(tester, 'Feta');
+      expect(addButton(tester).label, 'Hinzufügen (3)');
+      await tapText(tester, 'Hinzufügen (3)');
+
+      expect(shopping.added, [(recipeId: 7, servings: 4.0, mealPlanId: null)]);
+      final foods = {
+        for (final step in ofenkarotten.steps)
+          for (final i in step.ingredients) ?i.food?.id: i.food!.name,
+      };
+      expect(
+        [for (final entry in shopping.addedEntries) foods[entry.foodId]],
+        ['Olivenöl', 'Salz', 'Petersilie'],
+      );
+      expect(shopping.addedEntries.first.amount, 2);
+      expect(find.byType(ShoppingSheet), findsNothing);
+      expect(find.text('3 Zutaten auf der Liste'), findsOneWidget);
+    });
+
+    testWidgets('closing the sheet adds nothing', (tester) async {
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tapShop(tester);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShoppingSheet), findsNothing);
+      expect(shopping.added, isEmpty);
+    });
+
+    testWidgets('selects all or none; none can\'t be added', (tester) async {
+      repository = FakeRecipeRepository([
+        withOnHand({'Olivenöl'}),
+      ]);
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tapShop(tester);
+
+      await tapText(tester, 'Alle abwählen');
+      expect(addButton(tester).label, 'Hinzufügen (0)');
+      expect(addButton(tester).onPressed, isNull);
+      await tapText(tester, 'Alle auswählen');
+      expect(addButton(tester).label, 'Hinzufügen (6)');
+      expect(selected(tester, 'Olivenöl'), isTrue);
     });
 
     testWidgets('"Zur Liste" opens the shopping list', (tester) async {
       await pumpRecipe(tester, ofenkarotten.id);
 
       await tapShop(tester);
+      await tapText(tester, 'Hinzufügen (6)');
       await tester.tap(find.text('Zur Liste'));
       await tester.pumpAndSettle();
 
       expect(find.text('shopping list'), findsOneWidget);
     });
 
-    testWidgets(
-      'leaves out the count of ingredients at home if there are none',
-      (tester) async {
-        await pumpRecipe(tester, ofenkarotten.id);
-
-        await tapShop(tester);
-
-        expect(find.text('6 Zutaten auf der Liste'), findsOneWidget);
-      },
-    );
-
-    testWidgets('says so when everything is on hand', (tester) async {
-      repository = FakeRecipeRepository([
-        withOnHand({
-          'Karotte',
-          'Olivenöl',
-          'Kreuzkümmel, gemahlen',
-          'Salz',
-          'Feta',
-          'Petersilie',
-        }),
-      ]);
-      await pumpRecipe(tester, ofenkarotten.id);
-
-      await tapShop(tester);
-
-      expect(
-        find.text('Alles hast du schon, es kommt nichts auf die Liste.'),
-        findsOneWidget,
-      );
-      expect(find.text('Zur Liste'), findsNothing);
-    });
-
-    testWidgets('explains a failure', (tester) async {
+    testWidgets('a failure keeps the sheet and the choice, to try again', (
+      tester,
+    ) async {
       shopping.failure = const ServerFailure();
       await pumpRecipe(tester, ofenkarotten.id);
 
       await tapShop(tester);
+      await tapText(tester, 'Feta');
+      await tapText(tester, 'Hinzufügen (5)');
 
       expect(shopping.added, isEmpty);
       expect(
         find.textContaining('Nicht auf die Liste gekommen.'),
         findsOneWidget,
       );
-      expect(find.text('Zur Liste'), findsNothing);
-      // Can be tried again.
+      expect(selected(tester, 'Feta'), isFalse);
       shopping.failure = null;
-      await tapShop(tester);
+      await tapText(tester, 'Hinzufügen (5)');
       expect(shopping.added, hasLength(1));
+      expect(find.byType(ShoppingSheet), findsNothing);
     });
+
+    testWidgets('says so when adding fails after the sheet was dragged away', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      shopping
+        ..failure = const ServerFailure()
+        ..addRecipeGate = gate.future;
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tapShop(tester);
+      await tapText(tester, 'Hinzufügen (6)');
+
+      await tester.fling(
+        find.text('Zur Einkaufsliste'),
+        const Offset(0, 600),
+        2000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShoppingSheet), findsNothing);
+      expect(
+        find.textContaining('Nicht auf die Liste gekommen.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a recipe that can\'t be read can be tried again', (
+      tester,
+    ) async {
+      await pumpRecipe(tester, ofenkarotten.id);
+      final recipe = repository.recipes.remove(ofenkarotten.id)!;
+      await tapShop(tester);
+
+      repository.recipes[ofenkarotten.id] = recipe;
+      await tapText(tester, 'Nochmal versuchen');
+      expect(row('Feta'), findsOneWidget);
+    });
+
+    testWidgets('rows are checkboxes of at least 44 px, and it fits 320 px', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpRecipe(tester, longNames.id, size: const Size(320, 640));
+      await tapShop(tester);
+
+      expect(tester.takeException(), isNull);
+      for (final element in find.byType(IngredientRow).evaluate()) {
+        expect(element.size!.height, greaterThanOrEqualTo(44));
+      }
+      final first = find.descendant(
+        of: find.byType(ShoppingSheet),
+        matching: find.byType(IngredientRow),
+      );
+      expect(
+        tester.getSemantics(first.first),
+        isSemantics(hasCheckedState: true, isChecked: true, hasTapAction: true),
+      );
+      // Stays in view while the list scrolls.
+      expect(
+        tester.getRect(find.textContaining('Hinzufügen (')).bottom,
+        lessThan(640),
+      );
+      semantics.dispose();
+    });
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets(
+        'sheet in $name',
+        skip: goldenSkip != null,
+        tags: goldenTags,
+        (tester) async {
+          repository = FakeRecipeRepository([
+            withOnHand({'Olivenöl'}),
+          ]);
+          await pumpRecipe(tester, ofenkarotten.id, theme: theme);
+          await tapShop(tester);
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('../goldens/recipe_shopping_$name.png'),
+          );
+        },
+      );
+    }
 
     testWidgets('is disabled offline, like planning', (tester) async {
       connectivity.isOnline = false;

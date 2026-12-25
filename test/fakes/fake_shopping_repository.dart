@@ -68,6 +68,9 @@ class FakeShoppingRepository implements ShoppingRepository {
   final failMealPlanIds = <int>{};
   Failure mealPlanFailure = const ServerFailure();
 
+  /// What [addRecipe] waits for.
+  Future<void>? addRecipeGate;
+
   /// Called with the meal plan id of each [addRecipe] that succeeded, to let
   /// a test mark the plan as on the list.
   void Function(int mealPlanId)? onPlanAdded;
@@ -75,12 +78,18 @@ class FakeShoppingRepository implements ShoppingRepository {
   /// The [addRecipe] calls that succeeded.
   final added = <AddRecipeCall>[];
 
+  /// The entries they created.
+  final addedEntries = <ShoppingEntryDraft>[];
+
   @override
   Future<RecipeShopping> addRecipe(
     Recipe recipe,
     double servings, {
     int? mealPlanId,
+    Set<int>? ingredientIds,
+    Object? attempt,
   }) async {
+    await addRecipeGate;
     if (failure case final failure?) throw failure;
     if (failMealPlanIds.contains(mealPlanId)) throw mealPlanFailure;
     added.add((
@@ -89,7 +98,13 @@ class FakeShoppingRepository implements ShoppingRepository {
       mealPlanId: mealPlanId,
     ));
     if (mealPlanId != null) onPlanAdded?.call(mealPlanId);
-    return buildRecipeShopping(recipe, servings: servings);
+    final shopping = buildRecipeShopping(
+      recipe,
+      servings: servings,
+      ingredientIds: ingredientIds,
+    );
+    addedEntries.addAll(shopping.entries);
+    return shopping;
   }
 
   /// The `updatedAfter` of each [fetch], in order; `null` for a full read.

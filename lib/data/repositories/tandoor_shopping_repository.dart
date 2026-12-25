@@ -179,6 +179,19 @@ class TandoorShoppingRepository implements ShoppingRepository {
         ),
       );
 
+  /// The last failed addition of [addRecipe] that couldn't be deleted again,
+  /// and the `attempt` it was part of.
+  ({Object of, int listRecipeId})? _leftover;
+
+  /// Deletes a `ShoppingListRecipe` with its entries, if it is still there.
+  Future<void> _deleteListRecipe(int id) async {
+    try {
+      await _dio.delete<Object?>('/api/shopping-list-recipe/$id/');
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 404) rethrow;
+    }
+  }
+
   /// The client path of docs/TANDOOR_API.md#meal-plan--shopping-list: a
   /// `ShoppingListRecipe`, then its entries in bulk. The recipe alone already
   /// marks the meal plan as on the list, so it is deleted again if the
@@ -188,11 +201,22 @@ class TandoorShoppingRepository implements ShoppingRepository {
     Recipe recipe,
     double servings, {
     int? mealPlanId,
+    Set<int>? ingredientIds,
+    Object? attempt,
   }) async {
     final scaledTo = servings > 0 ? servings : 1.0;
-    final shopping = buildRecipeShopping(recipe, servings: scaledTo);
+    final shopping = buildRecipeShopping(
+      recipe,
+      servings: scaledTo,
+      ingredientIds: ingredientIds,
+    );
     if (shopping.isEmpty) return shopping;
     await guardRequest(() async {
+      if (_leftover case (of: final of, :final listRecipeId)
+          when attempt != null && identical(attempt, of)) {
+        await _deleteListRecipe(listRecipeId);
+        _leftover = null;
+      }
       final created = await _dio.post<Object?>(
         '/api/shopping-list-recipe/',
         data: {
@@ -226,12 +250,13 @@ class TandoorShoppingRepository implements ShoppingRepository {
         );
       } on Object {
         try {
-          await _dio.delete<Object?>(
-            '/api/shopping-list-recipe/$listRecipeId/',
-          );
+          await _deleteListRecipe(listRecipeId);
         } on Object {
-          // It stays: the plan is marked without entries until they are
-          // added again and deleted.
+          // It stays, unless [attempt] tries again; its entries may be on
+          // the list by now, though the answer never came.
+          if (attempt != null) {
+            _leftover = (of: attempt, listRecipeId: listRecipeId);
+          }
         }
         rethrow;
       }

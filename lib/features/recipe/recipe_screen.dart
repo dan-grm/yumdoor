@@ -7,8 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
-import '../../app/repository_providers.dart';
-import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
@@ -34,6 +32,7 @@ import '../recommendations/recommendation_providers.dart';
 import '../shell/app_shell.dart';
 import 'cook_history_section.dart';
 import 'ingredient_lines.dart';
+import 'shopping_sheet.dart';
 import 'recipe_meta.dart';
 import 'recipe_providers.dart';
 
@@ -122,101 +121,50 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     );
   }
 
-  /// Whether the ingredients are being put on the shopping list.
-  var _shopping = false;
-
-  /// Puts the ingredients for the chosen servings on the shopping list, and
-  /// says how it went in a snackbar that outlives this screen.
-  Future<void> _shop() async {
-    if (_shopping) return;
+  /// Lets the user choose the ingredients for the shopping list, and says how
+  /// it went in a snackbar that outlives this screen.
+  Future<void> _shop() {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    final recipes = ref.read(recipeRepositoryProvider);
-    final shoppingList = ref.read(shoppingRepositoryProvider);
-    final recipeId = widget.recipe.id;
-    final servings = _servings;
-    setState(() => _shopping = true);
 
-    Failure? failure;
-    var added = false;
-    var hasIngredients = true;
-    var needed = 0;
-    var onHand = 0;
-    try {
-      // Freshly read: what is on hand may have changed since it was opened.
-      final recipe = await recipes.fetchRecipe(recipeId);
-      final result = await shoppingList.addRecipe(recipe, servings.toDouble());
-      needed = result.neededCount;
-      onHand = result.onHandCount;
-      added = !result.isEmpty;
-      hasIngredients = needed + onHand > 0;
-    } on Failure catch (error) {
-      failure = error;
-    } on Object catch (error, stack) {
-      // A bug rather than the server; reported, and said like a server error.
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'shopping',
-        ),
-      );
-      failure = ServerFailure(cause: error);
+    void report(
+      String Function(BuildContext context) message, {
+      Duration duration = _snackBarDuration,
+      SnackBarAction? action,
+    }) {
+      if (!messenger.mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message(messenger.context)),
+            // With an action, a snackbar would stay until it is closed.
+            persist: false,
+            duration: duration,
+            action: action,
+          ),
+        );
     }
-    if (mounted) setState(() => _shopping = false);
-    _report(
-      messenger,
-      router,
-      failure: failure,
-      added: added,
-      hasIngredients: hasIngredients,
-      needed: needed,
-      onHand: onHand,
-    );
-  }
 
-  /// Says how adding to the shopping list went. Through the messenger, which
-  /// outlives this screen.
-  static void _report(
-    ScaffoldMessengerState messenger,
-    GoRouter router, {
-    required Failure? failure,
-    required bool added,
-    required bool hasIngredients,
-    required int needed,
-    required int onHand,
-  }) {
-    if (!messenger.mounted) return;
-    final messengerContext = messenger.context;
-    final l10n = messengerContext.l10n;
-    final message = switch (failure) {
-      final failure? => l10n.recipeShopFailed(
-        failureMessage(messengerContext, failure),
+    return showShoppingSheet(
+      context,
+      recipeId: widget.recipe.id,
+      servings: _servings,
+      onAdded: (count) => report(
+        (context) => context.l10n.recipeShopAdded(count),
+        action: messenger.mounted
+            ? SnackBarAction(
+                label: messenger.context.l10n.recipeShopOpen,
+                onPressed: () => router.go(shoppingPath),
+              )
+            : null,
       ),
-      null when added && onHand > 0 => l10n.recipeShopAddedOnHand(
-        needed,
-        onHand,
+      onFailedAfterClose: (failure) => report(
+        (context) =>
+            context.l10n.recipeShopFailed(failureMessage(context, failure)),
+        duration: _failureDuration,
       ),
-      null when added => l10n.recipeShopAdded(needed),
-      null when hasIngredients => l10n.recipeShopNothing,
-      null => l10n.recipeShopNoIngredients,
-    };
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          // With an action, a snackbar would stay until it is closed.
-          persist: false,
-          duration: failure == null ? _snackBarDuration : _failureDuration,
-          action: added
-              ? SnackBarAction(
-                  label: l10n.recipeShopOpen,
-                  onPressed: () => router.go(shoppingPath),
-                )
-              : null,
-        ),
-      );
+    );
   }
 
   @override
@@ -274,7 +222,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                                 servings: _servings,
                                 servingsText: recipe.servingsText,
                               ),
-                              onShop: _shopping ? null : _shop,
+                              onShop: _shop,
                               onBook: () => showBookSheet(
                                 context,
                                 recipeId: recipe.id,
@@ -528,8 +476,8 @@ class _WriteActions extends ConsumerWidget {
   /// Opens the plan sheet for the chosen servings.
   final VoidCallback onPlan;
 
-  /// Puts the ingredients on the shopping list; `null` while that is going on.
-  final VoidCallback? onShop;
+  /// Opens the sheet that puts ingredients on the shopping list.
+  final VoidCallback onShop;
 
   /// Opens the sheet that adds the recipe to books.
   final VoidCallback onBook;

@@ -1,4 +1,7 @@
+import '../models/ingredient.dart';
 import '../models/recipe.dart';
+import '../models/recipe_step.dart';
+import 'ingredient_sections.dart';
 import 'scaling_service.dart';
 
 /// Decides which ingredients of a recipe go on the shopping list, and how
@@ -18,7 +21,14 @@ import 'scaling_service.dart';
 ///
 /// Limitation: a step that is another recipe is not expanded; only the
 /// ingredients listed in this recipe's own steps are added.
-RecipeShopping buildRecipeShopping(Recipe recipe, {required num servings}) {
+///
+/// With [ingredientIds], the user has chosen: exactly those ingredients are
+/// added, also ones that are on hand.
+RecipeShopping buildRecipeShopping(
+  Recipe recipe, {
+  required num servings,
+  Set<int>? ingredientIds,
+}) {
   final factor = ScalingService(
     recipeServings: recipe.servings,
     servings: servings > 0 ? servings : 1,
@@ -27,10 +37,10 @@ RecipeShopping buildRecipeShopping(Recipe recipe, {required num servings}) {
   var onHand = 0;
   for (final step in recipe.steps) {
     for (final ingredient in step.ingredients) {
-      final food = ingredient.food;
-      if (ingredient.isHeader || food == null || food.ignoreShopping) continue;
-      if (food.onHand) {
-        onHand++;
+      if (!_isShoppable(ingredient)) continue;
+      final food = ingredient.food!;
+      if (!(ingredientIds?.contains(ingredient.id) ?? !food.onHand)) {
+        if (food.onHand) onHand++;
         continue;
       }
       entries.add(
@@ -49,6 +59,33 @@ RecipeShopping buildRecipeShopping(Recipe recipe, {required num servings}) {
     entries: List.unmodifiable(entries),
     onHandCount: onHand,
   );
+}
+
+bool _isShoppable(Ingredient ingredient) =>
+    !ingredient.isHeader && !(ingredient.food?.ignoreShopping ?? true);
+
+/// The ingredients of [steps] to choose from for the shopping list, on hand
+/// or not, under the headings of the recipe ([ingredientSections]). Header
+/// lines and headings with nothing to choose under them are left out.
+List<IngredientSection> shoppableSections(Iterable<RecipeStep> steps) {
+  final sections = <IngredientSection>[];
+  for (final section in ingredientSections(steps)) {
+    final kept = <Ingredient>[];
+    Ingredient? header;
+    for (final ingredient in section.ingredients) {
+      if (ingredient.isHeader) {
+        header = ingredient;
+      } else if (_isShoppable(ingredient)) {
+        if (header != null) kept.add(header);
+        header = null;
+        kept.add(ingredient);
+      }
+    }
+    if (kept.isNotEmpty) {
+      sections.add((heading: section.heading, ingredients: kept));
+    }
+  }
+  return sections;
 }
 
 /// What adding a recipe to the shopping list creates, with counts for the UI.

@@ -440,23 +440,41 @@ abstract class AppLocalizations {
   /// **'{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} auf der Liste'**
   String recipeShopAdded(int needed);
 
-  /// Snackbar after the recipe's ingredients were put on the shopping list; some were left out because they are at home.
-  ///
-  /// In de, this message translates to:
-  /// **'{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} auf der Liste · {onHand} hast du schon'**
-  String recipeShopAddedOnHand(int needed, int onHand);
-
-  /// Snackbar when every ingredient of the recipe is on hand, so nothing was added to the shopping list.
-  ///
-  /// In de, this message translates to:
-  /// **'Alles hast du schon, es kommt nichts auf die Liste.'**
-  String get recipeShopNothing;
-
   /// Snackbar when the recipe has no ingredients to put on the shopping list.
   ///
   /// In de, this message translates to:
   /// **'Das Rezept hat keine Zutaten für die Einkaufsliste.'**
   String get recipeShopNoIngredients;
+
+  /// Title of the sheet that chooses which ingredients of a recipe go on the shopping list.
+  ///
+  /// In de, this message translates to:
+  /// **'Zur Einkaufsliste'**
+  String get shoppingSheetTitle;
+
+  /// How many servings the amounts in the sheet are for.
+  ///
+  /// In de, this message translates to:
+  /// **'Für {servings}'**
+  String shoppingSheetServings(String servings);
+
+  /// Selects every ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle auswählen'**
+  String get shoppingSheetSelectAll;
+
+  /// Unselects every ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle abwählen'**
+  String get shoppingSheetSelectNone;
+
+  /// Button that puts the selected ingredients on the list.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen ({count})'**
+  String shoppingSheetAdd(int count);
 
   /// Action of the snackbar after shopping from the recipe: open the shopping list.
   ///

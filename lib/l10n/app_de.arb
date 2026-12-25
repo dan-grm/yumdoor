@@ -296,27 +296,41 @@
       }
     }
   },
-  "recipeShopAddedOnHand": "{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} auf der Liste · {onHand} hast du schon",
-  "@recipeShopAddedOnHand": {
-    "description": "Snackbar after the recipe's ingredients were put on the shopping list; some were left out because they are at home.",
-    "placeholders": {
-      "needed": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "onHand": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "recipeShopNothing": "Alles hast du schon, es kommt nichts auf die Liste.",
-  "@recipeShopNothing": {
-    "description": "Snackbar when every ingredient of the recipe is on hand, so nothing was added to the shopping list."
-  },
   "recipeShopNoIngredients": "Das Rezept hat keine Zutaten für die Einkaufsliste.",
   "@recipeShopNoIngredients": {
     "description": "Snackbar when the recipe has no ingredients to put on the shopping list."
+  },
+  "shoppingSheetTitle": "Zur Einkaufsliste",
+  "@shoppingSheetTitle": {
+    "description": "Title of the sheet that chooses which ingredients of a recipe go on the shopping list."
+  },
+  "shoppingSheetServings": "Für {servings}",
+  "@shoppingSheetServings": {
+    "description": "How many servings the amounts in the sheet are for.",
+    "placeholders": {
+      "servings": {
+        "type": "String",
+        "example": "3 Portionen"
+      }
+    }
+  },
+  "shoppingSheetSelectAll": "Alle auswählen",
+  "@shoppingSheetSelectAll": {
+    "description": "Selects every ingredient."
+  },
+  "shoppingSheetSelectNone": "Alle abwählen",
+  "@shoppingSheetSelectNone": {
+    "description": "Unselects every ingredient."
+  },
+  "shoppingSheetAdd": "Hinzufügen ({count})",
+  "@shoppingSheetAdd": {
+    "description": "Button that puts the selected ingredients on the list.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   },
   "recipeShopOpen": "Zur Liste",
   "@recipeShopOpen": {

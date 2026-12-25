@@ -188,4 +188,53 @@ void main() {
     expect(result.neededCount, 0);
     expect(result.onHandCount, 2);
   });
+
+  test('with chosen ingredients, exactly those, also on hand', () {
+    final result = buildRecipeShopping(
+      recipe([
+        const Ingredient(id: 100, food: carrot, amount: 1),
+        const Ingredient(id: 101, food: butter, amount: 1),
+        const Ingredient(id: 102, food: salt, amount: 1),
+        const Ingredient(id: 103, food: onion, amount: 1),
+      ]),
+      servings: 2,
+      ingredientIds: {101, 102, 103},
+    );
+    expect([for (final e in result.entries) e.ingredientId], [101, 103]);
+    expect(result.onHandCount, 0);
+  });
+
+  test('offers what can be bought, without headings that have nothing', () {
+    const header = Ingredient(id: 1, isHeader: true, note: 'Teig');
+    const empty = Ingredient(id: 2, isHeader: true, note: 'Gewürze');
+    const steps = [
+      RecipeStep(
+        id: 1,
+        ingredients: [
+          header,
+          Ingredient(id: 100, food: carrot),
+          Ingredient(id: 101, note: 'etwas Wasser'),
+          empty,
+          Ingredient(id: 102, food: salt),
+        ],
+      ),
+      RecipeStep(
+        id: 2,
+        name: 'Nur Salz',
+        ingredients: [Ingredient(id: 103, food: salt)],
+      ),
+      RecipeStep(
+        id: 3,
+        name: 'Belag',
+        ingredients: [Ingredient(id: 104, food: butter)],
+      ),
+    ];
+    expect(
+      [
+        for (final s in shoppableSections(steps))
+          (s.heading, [for (final i in s.ingredients) i.id].join(',')),
+      ],
+      [('', '1,100'), ('Belag', '104')],
+    );
+  });
 }
