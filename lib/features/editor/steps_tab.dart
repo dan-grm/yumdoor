@@ -697,22 +697,31 @@ class _IngredientChip extends StatelessWidget {
     final t = context.tokens;
     final l10n = context.l10n;
     final name = ingredientName(context, ingredient);
-    final amount = ingredient.noAmount
-        ? ''
+    // Without an amount, a unit alone ("EL Öl") says nothing.
+    final label = ingredient.noAmount || ingredient.amount <= 0
+        ? name
         : [
-            if (ingredient.amount > 0)
-              ingredientAmountText(LocaleFormat.of(context), ingredient.amount),
+            ingredientAmountText(LocaleFormat.of(context), ingredient.amount),
             ?ingredient.unit?.name,
+            name,
           ].join(' ');
-    final label = amount.isEmpty ? name : '$name · $amount';
-    final text = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: t.label.copyWith(color: t.ink),
-    );
     final iconSize = t.label.fontSize! + t.space1;
     final inset = (t.sizeTouch - t.sizeChip) / 2;
+    // The x is centered in its touch target, so the text keeps the same
+    // distance from the left edge as the x from the right one.
+    final text = Padding(
+      padding: EdgeInsets.only(
+        left: (t.sizeTouch - iconSize) / 2,
+        top: inset,
+        bottom: inset,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: t.label.copyWith(color: t.ink),
+      ),
+    );
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: t.sizeWide / 2),
@@ -729,22 +738,19 @@ class _IngredientChip extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(
-            height: t.sizeTouch,
+          // Taller with large text.
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: t.sizeTouch),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
                   child: otherSteps.isEmpty
-                      ? Padding(
-                          padding: EdgeInsets.only(left: t.space3),
-                          child: text,
-                        )
+                      ? text
                       : PopupMenuButton<int>(
                           enabled: enabled,
                           tooltip: l10n.stepMoveIngredient(name),
                           color: t.surface,
-                          padding: EdgeInsets.only(left: t.space3),
                           onSelected: onMove,
                           itemBuilder: (context) => [
                             for (final s in otherSteps)
@@ -753,7 +759,14 @@ class _IngredientChip extends StatelessWidget {
                                 child: Text(l10n.stepMoveIngredientTo(s + 1)),
                               ),
                           ],
-                          child: Center(widthFactor: 1, child: text),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: t.sizeTouch),
+                            child: Center(
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: text,
+                            ),
+                          ),
                         ),
                 ),
                 Tooltip(
@@ -765,9 +778,8 @@ class _IngredientChip extends StatelessWidget {
                     child: InkWell(
                       onTap: enabled ? onRemove : null,
                       borderRadius: BorderRadius.circular(t.radiusM),
-                      child: SizedBox(
-                        width: t.sizeTouch - t.space2,
-                        height: t.sizeTouch,
+                      child: SizedBox.square(
+                        dimension: t.sizeTouch,
                         child: Icon(
                           Icons.close_rounded,
                           size: iconSize,

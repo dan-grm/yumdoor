@@ -270,14 +270,45 @@ void main() {
     await pumpTab(tester);
 
     await tap(tester, find.textContaining('Karotten **schräg**'));
-    expect(find.text('Karotte · 300 g'), findsOneWidget);
-    expect(find.text('Olivenöl · 1 EL'), findsOneWidget);
+    expect(find.text('300 g Karotte'), findsOneWidget);
+    expect(find.text('1 EL Olivenöl'), findsOneWidget);
     await tap(tester, find.byTooltip('Karotte aus diesem Schritt entfernen'));
-    expect(find.text('Karotte · 300 g'), findsNothing);
+    expect(find.text('300 g Karotte'), findsNothing);
     await save(tester);
 
     expect(saved().steps[1].ingredients.map((i) => i.id), [2, 3, 4]);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('a chip has equal padding and a full touch target, '
+        'text x$scale', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 1600)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpTab(tester);
+      await tap(tester, find.textContaining('Karotten **schräg**'));
+
+      final text = tester.getRect(find.text('300 g Karotte'));
+      final remove = find.byTooltip('Karotte aus diesem Schritt entfernen');
+      final button = tester.getRect(remove);
+      final icon = tester.getRect(
+        find.descendant(of: remove, matching: find.byType(RichText)),
+      );
+      final chip = tester.getRect(
+        find.ancestor(of: remove, matching: find.byType(Stack)).first,
+      );
+      expect(button.width, greaterThanOrEqualTo(44));
+      expect(button.height, greaterThanOrEqualTo(44));
+      expect(text.left - chip.left, closeTo(chip.right - icon.right, 0.5));
+      expect(text.right, lessThanOrEqualTo(button.left));
+      expect(chip.right, lessThanOrEqualTo(320));
+      expect(text.height, lessThanOrEqualTo(chip.height));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('moves an ingredient chip to another step', (tester) async {
     await pumpTab(tester);
@@ -307,7 +338,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Fertig'));
 
-    expect(find.text('Karotte · 200 g'), findsOneWidget);
+    expect(find.text('200 g Karotte'), findsOneWidget);
     await save(tester);
 
     expect(saved().steps[0].ingredients.single.food?.id, 1);
