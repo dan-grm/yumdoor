@@ -511,6 +511,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String ingredientHighlight(String ingredient) {
+    return '$ingredient, show amount';
+  }
+
+  @override
   String timerHighlight(String duration) {
     return '$duration, start timer';
   }

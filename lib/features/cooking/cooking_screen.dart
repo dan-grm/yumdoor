@@ -9,13 +9,16 @@ import '../../app/platform_providers.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/filter_chips.dart';
 import '../../design/components/step_dots.dart';
+import '../../design/components/term_highlight.dart';
 import '../../design/design.dart';
 import '../../domain/models/cooking_progress.dart';
 import '../../domain/models/ingredient.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_step.dart';
+import '../../domain/services/ingredient_mentions.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
+import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/wake_lock/wake_lock_service.dart';
 import '../common/failure_view.dart';
@@ -224,13 +227,18 @@ class _CookingViewState extends State<_CookingView> {
   var _page = 0;
   var _allIngredients = false;
 
+  /// The amounts shown for a word in the step's text.
+  final _details = TermDetailsController();
+
   @override
   void dispose() {
+    _details.dispose();
     _pages.dispose();
     super.dispose();
   }
 
   void _goTo(int page) {
+    _details.close();
     if (MediaQuery.disableAnimationsOf(context)) {
       _pages.jumpToPage(page);
     } else {
@@ -325,7 +333,10 @@ class _CookingViewState extends State<_CookingView> {
           Expanded(
             child: PageView(
               controller: _pages,
-              onPageChanged: (page) => setState(() => _page = page),
+              onPageChanged: (page) {
+                _details.close();
+                setState(() => _page = page);
+              },
               children: [
                 for (final (index, step) in steps.indexed)
                   _StepPage(
@@ -339,6 +350,7 @@ class _CookingViewState extends State<_CookingView> {
                     isLast: index == steps.length - 1,
                     scaling: scaling,
                     servings: servings,
+                    details: _details,
                   ),
               ],
             ),
@@ -386,6 +398,7 @@ class _StepPage extends StatelessWidget {
     required this.isLast,
     required this.scaling,
     required this.servings,
+    required this.details,
     required this.allIngredients,
     required this.onAllIngredientsChanged,
   });
@@ -399,6 +412,7 @@ class _StepPage extends StatelessWidget {
   final bool isLast;
   final ScalingService scaling;
   final String servings;
+  final TermDetailsController details;
 
   /// Wide layout: the right column lists every step's ingredients.
   final bool allIngredients;
@@ -497,55 +511,93 @@ class _StepPage extends StatelessWidget {
     final l10n = context.l10n;
     final name = step.name.trim();
     final instruction = step.instruction.trim();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.surface,
-        border: Border.all(color: t.line),
-        borderRadius: BorderRadius.circular(t.radiusL),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(t.space5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              (isLast
-                      ? l10n.cookingLastStep(number)
-                      : l10n.recipeStepTitle(number))
-                  .toUpperCase(),
-              style: t.overline.copyWith(color: t.sage),
-            ),
-            if (name.isNotEmpty) ...[
-              SizedBox(height: t.space1),
-              Text(name, style: t.titleS.copyWith(color: t.ink)),
-            ],
-            if (instruction.isNotEmpty) ...[
-              SizedBox(height: t.space2),
-              // Durations in the text are highlighted; a tap starts a timer.
-              Consumer(
-                builder: (context, ref, _) => MarkdownText(
-                  instruction,
-                  style: t.step.copyWith(color: t.ink),
-                  spanBuilder: stepTemplateSpans(
-                    context,
-                    _template,
-                    onDuration: (duration) => unawaited(
-                      startTimer(
-                        context,
-                        ref,
-                        recipeId: recipeId,
-                        label: _timerLabel(context),
-                        duration: duration,
-                        stepId: step.id,
+    return TermTouchArea(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.surface,
+          border: Border.all(color: t.line),
+          borderRadius: BorderRadius.circular(t.radiusL),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(t.space5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                (isLast
+                        ? l10n.cookingLastStep(number)
+                        : l10n.recipeStepTitle(number))
+                    .toUpperCase(),
+                style: t.overline.copyWith(color: t.sage),
+              ),
+              if (name.isNotEmpty) ...[
+                SizedBox(height: t.space1),
+                Text(name, style: t.titleS.copyWith(color: t.ink)),
+              ],
+              if (instruction.isNotEmpty) ...[
+                SizedBox(height: t.space2),
+                // Durations in the text are highlighted; a tap starts a timer.
+                // So are the step's ingredients; a tap shows how much.
+                Consumer(
+                  builder: (context, ref, _) => MarkdownText(
+                    instruction,
+                    style: t.step.copyWith(color: t.ink),
+                    spanBuilder: stepTemplateSpans(
+                      context,
+                      _template,
+                      mentions: IngredientMentions(step.ingredients),
+                      mentionDetails: _mentionDetails,
+                      detailsController: details,
+                      onDuration: (duration) => unawaited(
+                        startTimer(
+                          context,
+                          ref,
+                          recipeId: recipeId,
+                          label: _timerLabel(context),
+                          duration: duration,
+                          stepId: step.id,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// How much of an ingredient in the text the step needs, a line for each
+  /// time it is on the list: "200 g · gesiebt", or its name if the recipe
+  /// has no amount.
+  Widget _mentionDetails(BuildContext context, IngredientMention mention) {
+    final t = context.tokens;
+    final format = LocaleFormat.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: t.space1,
+      children: [
+        for (final line in mention.ingredients.map(scaling.scale))
+          Text.rich(
+            TextSpan(
+              text: switch (ingredientAmount(format, line)) {
+                '' => line.name,
+                final amount => amount,
+              },
+              style: t.label.copyWith(color: t.ink),
+              children: [
+                if (line.note.trim() case final note when note.isNotEmpty)
+                  TextSpan(
+                    text: ' · $note',
+                    style: t.body.copyWith(color: t.inkMuted),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

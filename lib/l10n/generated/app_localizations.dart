@@ -836,6 +836,12 @@ abstract class AppLocalizations {
   /// **'Timer starten · {time}'**
   String timerStart(String time);
 
+  /// Screen-reader label of an ingredient highlighted in step text; tapping it shows how much of it the step needs.
+  ///
+  /// In de, this message translates to:
+  /// **'{ingredient}, Menge anzeigen'**
+  String ingredientHighlight(String ingredient);
+
   /// Screen-reader label of a duration highlighted in step text; tapping it starts a timer.
   ///
   /// In de, this message translates to:
