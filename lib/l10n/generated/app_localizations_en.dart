@@ -1175,8 +1175,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorDescription => 'Description';
 
   @override
-  String get editorDescriptionHelp =>
-      'Markdown works, e.g. **bold** or *italic*.';
+  String get formattingHelp => 'Formatting help';
+
+  @override
+  String get formattingHelpTitle => 'Emphasize text';
+
+  @override
+  String get formattingHelpIntro => 'Put asterisks around a word:';
+
+  @override
+  String get formattingHelpWord => 'word';
+
+  @override
+  String get formattingHelpBecomes => 'becomes';
+
+  @override
+  String get formattingHelpBold => 'bold';
+
+  @override
+  String get formattingHelpItalic => 'italic';
 
   @override
   String get editorServings => 'Servings';

@@ -151,7 +151,7 @@ class _GeneralTabState extends ConsumerState<GeneralTab> {
           controller: _description,
           enabled: enabled,
           multiline: true,
-          help: l10n.editorDescriptionHelp,
+          formattingHelp: true,
           error: error(DraftField.description),
           onChanged: (text) =>
               _edit((draft) => draft.copyWith(description: text)),

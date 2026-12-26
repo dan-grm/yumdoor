@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1118,6 +1119,34 @@ void main() {
     });
   });
 
+  testWidgets('explains formatting on demand and keeps the keyboard as it is', (
+    tester,
+  ) async {
+    await pumpEditor(tester);
+    final info = find.byTooltip('Hilfe zur Formatierung');
+    final help = find.text('Setze Sternchen um ein Wort:');
+    expect(find.textContaining('Markdown'), findsNothing);
+    expect(help, findsNothing);
+    expect(tester.getSize(info).shortestSide, greaterThanOrEqualTo(44));
+
+    await tester.ensureVisible(info);
+    await tester.tap(info);
+    await tester.pumpAndSettle();
+    expect(help, findsOneWidget);
+    expect(find.text('**Wort** wird fett', findRichText: true), findsOneWidget);
+    expect(find.text('*Wort* wird kursiv', findRichText: true), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    // Also with a mouse, whose taps outside a field take its focus.
+    await tester.tap(field('Beschreibung'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(info, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(help, findsNothing);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   group('goldens', skip: goldenSkip, () {
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('draft offered in $name', tags: goldenTags, (tester) async {
@@ -1165,6 +1194,17 @@ void main() {
         await expectLater(
           find.byType(EditorScreen),
           matchesGoldenFile('../goldens/editor_general_$name.png'),
+        );
+      });
+
+      testWidgets('formatting help in $name', tags: goldenTags, (tester) async {
+        await pumpEditor(tester, theme: theme);
+        await tester.tap(find.byTooltip('Hilfe zur Formatierung'));
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(EditorScreen),
+          matchesGoldenFile('../goldens/editor_formatting_$name.png'),
         );
       });
 
