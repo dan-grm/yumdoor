@@ -3237,11 +3237,33 @@
   "@shoppingEdit": {
     "description": "Action of an open shopping row, and the title of the sheet it opens."
   },
-  "shoppingEditInfo": "Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.",
+  "shoppingEditName": "Artikel",
+  "@shoppingEditName": {
+    "description": "Label of the name field when editing a shopping item."
+  },
+  "shoppingItemPickerTitle": "Artikel wählen",
+  "@shoppingItemPickerTitle": {
+    "description": "Title of the sheet that finds or names a shopping item."
+  },
+  "shoppingItemPickerHint": "Artikel suchen oder benennen",
+  "@shoppingItemPickerHint": {
+    "description": "Hint of the search field in that sheet."
+  },
+  "shoppingItemPickerUse": "„{name}“ verwenden",
+  "@shoppingItemPickerUse": {
+    "description": "Row that takes the typed text as the name of the shopping item.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dose Tomatenstücke"
+      }
+    }
+  },
+  "shoppingEditInfo": "Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zum Artikel: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Artikel werden in Tandoor als Zutat angelegt. Rezepte bleiben unverändert.",
   "@shoppingEditInfo": {
     "description": "Explains what editing a shopping item does, shown on demand."
   },
-  "shoppingEditTooLong": "Zutat und Notiz dürfen zusammen höchstens {max} Zeichen haben.",
+  "shoppingEditTooLong": "Artikel und Notiz dürfen zusammen höchstens {max} Zeichen haben.",
   "@shoppingEditTooLong": {
     "description": "Error when the ingredient and its note, which Tandoor stores as one name, are too long.",
     "placeholders": {

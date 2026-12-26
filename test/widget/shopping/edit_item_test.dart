@@ -119,7 +119,7 @@ void main() {
 
   final saveButton = find.widgetWithText(PillButton, 'Speichern');
   Future<void> save(WidgetTester tester) => tapAndSettle(tester, saveButton);
-  bool isOpen() => picker('Zutat').evaluate().isNotEmpty;
+  bool isOpen() => picker('Artikel').evaluate().isNotEmpty;
 
   /// The entries as the server has them.
   Iterable<ShoppingEntry> entries(Iterable<int> ids) =>
@@ -129,7 +129,7 @@ void main() {
     await pumpList(tester);
     await openSheet(tester, 'Karotten');
 
-    expect(picked(tester, 'Zutat'), 'Karotte');
+    expect(picked(tester, 'Artikel'), 'Karotte');
     expect(text(tester, 'Menge'), '1,1');
     expect(picked(tester, 'Einheit'), 'kg');
     expect(text(tester, 'Notiz'), '');
@@ -167,7 +167,7 @@ void main() {
   testWidgets('saves every field, still there after a reload', (tester) async {
     await pumpList(tester);
     await openSheet(tester, 'Feta');
-    await pick(tester, 'Zutat', 'Schafskäse', search: 'schaf');
+    await pick(tester, 'Artikel', 'Schafskäse', search: 'schaf');
     await enter(tester, 'Menge', '2.5');
     await pick(tester, 'Einheit', 'Dose');
     await enter(tester, 'Notiz', ' vom Markt ');
@@ -249,7 +249,7 @@ void main() {
     await pumpList(tester);
     await openSheet(tester, 'Burger Patties');
 
-    expect(picked(tester, 'Zutat'), 'Burger Patties');
+    expect(picked(tester, 'Artikel'), 'Burger Patties');
     expect(text(tester, 'Notiz'), 'von Vegetarian Butcher, 2er');
 
     await enter(tester, 'Notiz', '');
@@ -260,9 +260,9 @@ void main() {
   testWidgets('a picked food brings its note and category', (tester) async {
     await pumpList(tester);
     await openSheet(tester, 'Feta');
-    await pick(tester, 'Zutat', 'Kreuzkümmel, gemahlen', search: 'kreuz');
+    await pick(tester, 'Artikel', 'Kreuzkümmel, gemahlen', search: 'kreuz');
 
-    expect(picked(tester, 'Zutat'), 'Kreuzkümmel');
+    expect(picked(tester, 'Artikel'), 'Kreuzkümmel');
     expect(text(tester, 'Notiz'), 'gemahlen');
     expect(picked(tester, 'Kategorie'), 'Vorrat');
     await save(tester);
@@ -279,7 +279,7 @@ void main() {
     await pumpList(tester);
     await openSheet(tester, 'Feta');
     await pick(tester, 'Kategorie', 'Obst und Gemüse');
-    await pick(tester, 'Zutat', 'Reis', search: 'reis');
+    await pick(tester, 'Artikel', 'Reis', search: 'reis');
     expect(picked(tester, 'Kategorie'), 'Obst und Gemüse');
     await save(tester);
 
@@ -295,7 +295,7 @@ void main() {
     await tapAndSettle(
       tester,
       find
-          .descendant(of: picker('Zutat'), matching: find.byType(InkWell))
+          .descendant(of: picker('Artikel'), matching: find.byType(InkWell))
           .first,
     );
     await tester.enterText(find.byType(TextField).last, 'o');
@@ -311,8 +311,8 @@ void main() {
   ) async {
     await pumpList(tester);
     await openSheet(tester, 'Feta');
-    await pick(tester, 'Zutat', '„Halloumi“ anlegen', search: 'Halloumi');
-    expect(picked(tester, 'Zutat'), 'Halloumi');
+    await pick(tester, 'Artikel', '„Halloumi“ verwenden', search: 'Halloumi');
+    expect(picked(tester, 'Artikel'), 'Halloumi');
     expect(foods.created, isEmpty);
     await save(tester);
 
@@ -320,6 +320,49 @@ void main() {
     // In the category shown.
     expect(foods.categories['Halloumi'], 'Kühlregal');
     expect(entries([105]).single.food.name, 'Halloumi');
+  });
+
+  testWidgets('the search starts with the name, to correct it', (tester) async {
+    await pumpList(tester);
+    await openSheet(tester, 'Feta');
+    Future<void> openSearch() => tapAndSettle(
+      tester,
+      find
+          .descendant(of: picker('Artikel'), matching: find.byType(InkWell))
+          .first,
+    );
+    TextField search() => tester.widget(find.byType(TextField).last);
+
+    await openSearch();
+    expect(find.text('Artikel wählen'), findsOneWidget);
+    expect(search().controller!.text, 'Feta');
+    expect(
+      search().controller!.selection,
+      const TextSelection.collapsed(offset: 4),
+    );
+    // Browsers select all otherwise.
+    expect(search().selectAllOnFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(foods.queries.last, 'Feta');
+
+    // Clearing takes one tap; closing keeps the name.
+    await tapAndSettle(tester, find.byTooltip('Suchtext löschen'));
+    expect(search().controller!.text, '');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(picked(tester, 'Artikel'), 'Feta');
+
+    // Filled in again every time, also with the text typed before.
+    await openSearch();
+    expect(search().controller!.text, 'Feta');
+    await tester.enterText(find.byType(TextField).last, 'Feta light');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    // Found by one of the words.
+    expect(find.text('Feta'), findsWidgets);
+    await tapAndSettle(tester, find.text('„Feta light“ verwenden'));
+    expect(picked(tester, 'Artikel'), 'Feta light');
+    await openSearch();
+    expect(search().controller!.text, 'Feta light');
   });
 
   testWidgets('units can only be picked, not created', (tester) async {
@@ -382,7 +425,7 @@ void main() {
     await pumpList(tester);
     // Without a unit comes first.
     await openSheet(tester, 'Karotten');
-    await pick(tester, 'Zutat', 'Reis', search: 'reis');
+    await pick(tester, 'Artikel', 'Reis', search: 'reis');
     await save(tester);
 
     expect(entries([301]).single.food.id, 31);
@@ -398,10 +441,10 @@ void main() {
     repository.entries.add(
       repository.entries[4].copyWith(id: 300, amount: 100),
     );
-    await ProviderScope.containerOf(tester.element(picker('Zutat')))
+    await ProviderScope.containerOf(tester.element(picker('Artikel')))
         .read(shoppingListProvider.notifier)
         .refresh();
-    await pick(tester, 'Zutat', 'Schafskäse', search: 'schaf');
+    await pick(tester, 'Artikel', 'Schafskäse', search: 'schaf');
     await enter(tester, 'Menge', '250');
     await save(tester);
 
@@ -512,12 +555,12 @@ void main() {
         await pumpList(tester);
         await openSheet(tester, 'Feta');
         await enter(tester, 'Notiz', 'mild');
-        final before = tester.getTopLeft(picker('Zutat'));
+        final before = tester.getTopLeft(picker('Artikel'));
         await close(tester);
 
         expect(find.text('Änderungen verwerfen?'), findsOneWidget);
         await tapAndSettle(tester, find.text('Weiter bearbeiten'));
-        expect(tester.getTopLeft(picker('Zutat')), before);
+        expect(tester.getTopLeft(picker('Artikel')), before);
         expect(text(tester, 'Notiz'), 'mild');
 
         await close(tester);
@@ -530,9 +573,9 @@ void main() {
     testWidgets('a short drag springs back', (tester) async {
       await pumpList(tester);
       await openSheet(tester, 'Feta');
-      final before = tester.getTopLeft(picker('Zutat'));
+      final before = tester.getTopLeft(picker('Artikel'));
       await drag(tester, by: 60);
-      expect(tester.getTopLeft(picker('Zutat')), before);
+      expect(tester.getTopLeft(picker('Artikel')), before);
     });
   });
 
@@ -574,7 +617,7 @@ void main() {
     foods.foods.add(const Food(id: 40, name: 'Karotten'));
     await pumpList(tester);
     await openSheet(tester, 'Karotten');
-    await pick(tester, 'Zutat', 'Karotten', search: 'karotten');
+    await pick(tester, 'Artikel', 'Karotten', search: 'karotten');
     await save(tester);
     expect(entries([101, 102]).map((e) => e.food.id).toSet(), {40});
   });
@@ -584,8 +627,8 @@ void main() {
   ) async {
     await pumpList(tester);
     await openSheet(tester, 'Feta');
-    await pick(tester, 'Zutat', 'Kreuzkümmel, gemahlen', search: 'kreuz');
-    await pick(tester, 'Zutat', 'Reis', search: 'reis');
+    await pick(tester, 'Artikel', 'Kreuzkümmel, gemahlen', search: 'kreuz');
+    await pick(tester, 'Artikel', 'Reis', search: 'reis');
     expect(text(tester, 'Notiz'), '');
     await save(tester);
     expect(entries([105]).single.food.id, 31);
@@ -623,7 +666,7 @@ void main() {
       completedAt: DateTime.utc(2026, 11, 18, 11),
       updatedAt: DateTime.utc(2026, 11, 18, 11),
     );
-    await ProviderScope.containerOf(tester.element(picker('Zutat')))
+    await ProviderScope.containerOf(tester.element(picker('Artikel')))
         .read(shoppingListProvider.notifier)
         .refresh();
     await enter(tester, 'Menge', '300');
@@ -701,6 +744,23 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('../goldens/shopping_edit_info_light.png'),
+      );
+    });
+
+    testWidgets('item search', tags: goldenTags, (tester) async {
+      await pumpList(tester);
+      await openSheet(tester, 'Karotten');
+      await tapAndSettle(
+        tester,
+        find
+            .descendant(of: picker('Artikel'), matching: find.byType(InkWell))
+            .first,
+      );
+      await tester.enterText(find.byType(TextField).last, 'Bund Karotte');
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../goldens/shopping_edit_search_light.png'),
       );
     });
 

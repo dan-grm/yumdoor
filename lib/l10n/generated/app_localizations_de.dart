@@ -2262,12 +2262,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingEdit => 'Artikel bearbeiten';
 
   @override
+  String get shoppingEditName => 'Artikel';
+
+  @override
+  String get shoppingItemPickerTitle => 'Artikel wählen';
+
+  @override
+  String get shoppingItemPickerHint => 'Artikel suchen oder benennen';
+
+  @override
+  String shoppingItemPickerUse(String name) {
+    return '„$name“ verwenden';
+  }
+
+  @override
   String get shoppingEditInfo =>
-      'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.';
+      'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zum Artikel: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Artikel werden in Tandoor als Zutat angelegt. Rezepte bleiben unverändert.';
 
   @override
   String shoppingEditTooLong(int max) {
-    return 'Zutat und Notiz dürfen zusammen höchstens $max Zeichen haben.';
+    return 'Artikel und Notiz dürfen zusammen höchstens $max Zeichen haben.';
   }
 
   @override

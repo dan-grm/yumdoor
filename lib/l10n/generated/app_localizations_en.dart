@@ -2252,12 +2252,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingEdit => 'Edit item';
 
   @override
+  String get shoppingEditName => 'Item';
+
+  @override
+  String get shoppingItemPickerTitle => 'Choose an item';
+
+  @override
+  String get shoppingItemPickerHint => 'Find or name an item';
+
+  @override
+  String shoppingItemPickerUse(String name) {
+    return 'Use “$name”';
+  }
+
+  @override
   String get shoppingEditInfo =>
-      'Changes apply to your whole household. The category belongs to the ingredient: it applies to everyone in this Tandoor space, on every list and from now on. New ingredients are created in Tandoor. Recipes stay as they are.';
+      'Changes apply to your whole household. The category belongs to the item: it applies to everyone in this Tandoor space, on every list and from now on. New items are created in Tandoor as ingredients. Recipes stay as they are.';
 
   @override
   String shoppingEditTooLong(int max) {
-    return 'Ingredient and note can have at most $max characters together.';
+    return 'Item and note can have at most $max characters together.';
   }
 
   @override

@@ -293,19 +293,40 @@ Future<List<Food>> foodSuggestions(Ref ref, String query) {
 /// one.
 typedef ItemFood = ({String name, Food? food});
 
+/// The most words [itemSuggestions] searches one by one, and the fewest
+/// characters of such a word.
+const _maxItemWords = 3;
+const _minItemWordLength = 3;
+
 /// Foods and shopping items matching what was typed into the shopping
 /// list's food picker, without the group of the shopping items itself.
+///
+/// Below those with the whole text in their name come those with one of its
+/// words, the longest word first: "Dose Tomatenstücke" also finds
+/// "Tomatenstücke".
 @Riverpod(retry: _noRetry)
 Future<List<ItemFood>> itemSuggestions(Ref ref, String query) async {
   final cancel = CancelSignal();
   ref.onDispose(cancel.cancel);
-  final foods = await ref
-      .watch(foodRepositoryProvider)
-      .autocomplete(query, limit: _suggestionLimit, cancel: cancel);
+  final repository = ref.watch(foodRepositoryProvider);
+  final words = query.split(RegExp(r'\s+'));
+  final long = {
+    for (final word in words)
+      if (word.length >= _minItemWordLength) word,
+  }.toList()..sort((a, b) => b.length.compareTo(a.length));
+  final found = await Future.wait([
+    for (final text in [
+      query,
+      if (words.length > 1) ...long.take(_maxItemWords),
+    ])
+      repository.autocomplete(text, limit: _suggestionLimit, cancel: cancel),
+  ]);
+  final ids = <int>{};
   return [
-    for (final food in foods)
-      if (!ShoppingItems.isGroup(food)) (name: food.name, food: food),
-  ];
+    for (final food in found.expand((foods) => foods))
+      if (!ShoppingItems.isGroup(food) && ids.add(food.id))
+        (name: food.name, food: food),
+  ].take(_suggestionLimit).toList();
 }
 
 /// Keywords matching what was typed into the keyword picker.

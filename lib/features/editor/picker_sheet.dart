@@ -68,12 +68,17 @@ Future<Food?> showFoodPicker(
 
 /// Lets the user find a food or shopping item by name, or name a new one,
 /// and returns it; `null` if the sheet was closed. A new one is **not**
-/// created yet.
-Future<ItemFood?> showItemFoodPicker(BuildContext context) => _showPicker(
+/// created yet. The search starts with [name], to change it.
+Future<ItemFood?> showItemFoodPicker(
+  BuildContext context, {
+  required String name,
+}) => _showPicker(
   context,
   _PickerConfig<ItemFood>(
-    title: (l10n) => l10n.foodPickerTitle,
-    hint: (l10n) => l10n.foodPickerHint,
+    initialText: name,
+    title: (l10n) => l10n.shoppingItemPickerTitle,
+    hint: (l10n) => l10n.shoppingItemPickerHint,
+    createLabel: (l10n, name) => l10n.shoppingItemPickerUse(name),
     suggestions: itemSuggestionsProvider.call,
     create: (_, name) async => (name: name, food: null),
     id: (item) => item.food?.id ?? 0,
@@ -111,10 +116,21 @@ final class _PickerConfig<T extends Object> {
     required this.name,
     this.exclude = const {},
     this.allowCreate = true,
+    this.initialText = '',
+    this.createLabel = _createLabel,
   });
+
+  static String _createLabel(AppLocalizations l10n, String name) =>
+      l10n.pickerCreate(name);
 
   final String Function(AppLocalizations l10n) title;
   final String Function(AppLocalizations l10n) hint;
+
+  /// What the search field starts with, the cursor at its end.
+  final String initialText;
+
+  /// The text of the row that creates an item with the typed name.
+  final String Function(AppLocalizations l10n, String name) createLabel;
 
   /// The suggestions for the typed text.
   final ProviderBase<AsyncValue<List<T>>> Function(String query) suggestions;
@@ -147,9 +163,14 @@ class _PickerSheet<T extends Object> extends ConsumerStatefulWidget {
 
 class _PickerSheetState<T extends Object>
     extends ConsumerState<_PickerSheet<T>> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController.fromValue(
+    TextEditingValue(
+      text: _config.initialText,
+      selection: TextSelection.collapsed(offset: _config.initialText.length),
+    ),
+  );
   Timer? _debounce;
-  var _query = '';
+  late var _query = _config.initialText.trim();
   var _creating = false;
   Failure? _createFailure;
 
@@ -251,6 +272,8 @@ class _PickerSheetState<T extends Object>
                 SearchField(
                   controller: _controller,
                   autofocus: true,
+                  // Browsers would select a text to edit.
+                  selectAllOnFocus: config.initialText.isEmpty ? null : false,
                   label: config.hint(l10n),
                   hint: config.hint(l10n),
                   clearLabel: l10n.searchClear,
@@ -262,7 +285,7 @@ class _PickerSheetState<T extends Object>
                   OfflineDisabled(
                     builder: (context, enabled) => _Row(
                       icon: Icons.add_rounded,
-                      text: l10n.pickerCreate(_query),
+                      text: config.createLabel(l10n, _query),
                       busy: _creating,
                       onTap: enabled && !_creating
                           ? () => _create(_query)
