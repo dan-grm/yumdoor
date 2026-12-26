@@ -1,5 +1,6 @@
 import '../../core/failures.dart';
 import '../models/meal_type.dart';
+import '../services/meal_kind.dart';
 
 /// The meal types of the current space. Methods throw a [Failure].
 abstract interface class MealTypeRepository {

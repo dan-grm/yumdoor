@@ -3,6 +3,7 @@ import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../domain/models/meal_type.dart';
 import '../../domain/repositories/meal_type_repository.dart';
+import '../../domain/services/meal_kind.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
 import '../mappers/meal_plan_mapper.dart';

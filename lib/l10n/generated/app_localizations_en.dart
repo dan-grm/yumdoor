@@ -1870,17 +1870,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'The ingredients couldn\'t be loaded.';
 
   @override
-  String get planSheetNoMealTypes =>
-      'There are no meals like breakfast or dinner on this server yet. Create the first one.';
+  String get planSheetMealTypeHint => 'e.g. Dessert';
 
   @override
-  String get planSheetMealTypeName => 'Name of the meal';
+  String get mealBreakfast => 'Breakfast';
 
   @override
-  String get planSheetMealTypeHint => 'e.g. Dinner';
+  String get mealLunch => 'Lunch';
 
   @override
-  String get planSheetMealTypeCreate => 'Create meal';
+  String get mealDinner => 'Dinner';
+
+  @override
+  String get mealSnack => 'Snack';
+
+  @override
+  String get mealTypeNew => 'New';
+
+  @override
+  String get mealTypeNewTooltip => 'Add a new meal type';
+
+  @override
+  String get mealTypeNewTitle => 'New meal type';
+
+  @override
+  String get mealTypeNewName => 'Name';
+
+  @override
+  String get mealTypeNewAdd => 'Add';
+
+  @override
+  String get mealTypeNewEmpty => 'Enter a name.';
+
+  @override
+  String get mealTypeNewExists => 'This meal type already exists.';
 
   @override
   String planSheetMealTypeCreateFailed(String reason) {

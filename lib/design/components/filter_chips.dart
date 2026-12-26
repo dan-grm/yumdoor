@@ -184,7 +184,15 @@ class _ChipBody extends StatelessWidget {
               Icon(icon, size: iconSize, color: t.ink),
               SizedBox(width: t.space1),
             ],
-            Text(label, style: t.label.copyWith(color: t.ink)),
+            // Names can be longer than the screen is wide.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.label.copyWith(color: t.ink),
+              ),
+            ),
             if (trailing case final icon?) ...[
               SizedBox(width: t.space1),
               Icon(icon, size: iconSize, color: t.ink),

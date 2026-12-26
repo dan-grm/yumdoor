@@ -3,6 +3,7 @@ import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/meal_plan.dart';
 import 'package:yumdoor/domain/models/meal_type.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
+import 'package:yumdoor/domain/services/meal_kind.dart';
 
 void main() {
   const dinner = MealType(id: 3, name: 'Abendessen', order: 2);
@@ -157,21 +158,27 @@ void main() {
     });
   });
 
-  test('meal types sort by order, then name, then id', () {
+  test('meal types sort by the usual meal, order, name, then id', () {
     const types = [
       MealType(id: 5, name: 'snack', order: 1),
       MealType(id: 1, name: 'Abendessen', order: 2),
       MealType(id: 4, name: 'Mittagessen', order: 1),
       MealType(id: 2, name: 'Frühstück'),
       MealType(id: 3, name: 'mittagessen', order: 1),
+      MealType(id: 6, name: 'Dessert', order: 1),
+      MealType(id: 7, name: 'Brunch', order: 1),
+      MealType(id: 8, name: 'Tee'),
     ];
 
     expect([...types]..sort(compareMealTypes), [
       types[3],
       types[4],
       types[2],
-      types[0],
       types[1],
+      types[0],
+      types[7],
+      types[6],
+      types[5],
     ]);
   });
 }

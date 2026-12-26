@@ -172,7 +172,7 @@ void main() {
   void expectSelected(WidgetTester tester, Finder finder) =>
       expect(tester.getSemantics(finder), isSemantics(isSelected: true));
 
-  testWidgets('starts with today, the first meal, the recipe\'s servings and '
+  testWidgets('starts with today, dinner, the recipe\'s servings and '
       'what\'s missing', (tester) async {
     await openSheet(tester);
 
@@ -188,7 +188,7 @@ void main() {
       tester.getSemantics(inSheet(find.text('19'))),
       isSemantics(label: 'Donnerstag, 19. Nov.', hasTapAction: true),
     );
-    expectSelected(tester, inSheet(find.text('Frühstück')));
+    expectSelected(tester, inSheet(find.text('Abendessen')));
     expect(inSheet(find.text('2')), findsOneWidget);
     expect(inSheet(find.text('3 von 5 Zutaten fehlen noch')), findsOneWidget);
     expect(shoppingSwitch(tester).value, isTrue);
@@ -383,24 +383,93 @@ void main() {
     expect(inSheet(find.text('Für Samstag einplanen')), findsOneWidget);
   });
 
-  testWidgets('a space without meal types gets its first one', (tester) async {
+  testWidgets('a space without meal types gets the one that is used', (
+    tester,
+  ) async {
     mealTypes.types.clear();
     await openSheet(tester);
 
+    for (final name in ['Frühstück', 'Mittag', 'Abend', 'Snack']) {
+      expect(inSheet(find.text(name)), findsOneWidget);
+    }
+    expectSelected(tester, inSheet(find.text('Abend')));
+    // Nothing is created just by looking.
+    expect(mealTypes.types, isEmpty);
+
+    await tap(tester, inSheet(find.text('Snack')));
+    expectSelected(tester, inSheet(find.text('Snack')));
+    await tap(tester, inSheet(find.text('Für heute einplanen')));
+    expect(mealTypes.types.map((type) => type.name), ['Snack']);
+    expect(plans.created.single.mealType, mealTypes.types.single);
+  });
+
+  testWidgets('a missing usual meal is created once, also after a failure', (
+    tester,
+  ) async {
+    mealTypes.types.removeWhere((type) => type.id != _dinner.id);
+    plans.createFailure = const ServerFailure();
+    await openSheet(tester);
+
+    // "Abendessen" is there, so no "Abend".
+    expect(inSheet(find.text('Abend')), findsNothing);
+    await tap(tester, inSheet(find.text('Mittag')));
+    await tap(tester, inSheet(find.text('Für heute einplanen')));
+    expect(inSheet(find.textContaining('Nicht eingeplant.')), findsOneWidget);
+    expectSelected(tester, inSheet(find.text('Mittag')));
+
+    plans.createFailure = null;
+    await tap(tester, inSheet(find.text('Für heute einplanen')));
+    expect(mealTypes.types.map((type) => type.name), ['Abendessen', 'Mittag']);
+    expect(plans.created.single.mealType.name, 'Mittag');
+  });
+
+  testWidgets('"Neu" adds a meal type and selects it', (tester) async {
+    await openSheet(tester);
+    final chip = inSheet(find.byTooltip('Neue Mahlzeit hinzufügen'));
+    expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
+    await tap(tester, chip);
+    expect(find.text('Neue Mahlzeit'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+
+    await tap(tester, find.text('Hinzufügen'));
+    expect(find.text('Gib einen Namen ein.'), findsOneWidget);
+    await tester.enterText(field, ' snack ');
+    await tap(tester, find.text('Hinzufügen'));
+    expect(find.text('Diese Mahlzeit gibt es schon.'), findsOneWidget);
+    expect(mealTypes.types, hasLength(4));
+
+    await tester.enterText(field, ' Dessert ');
+    await tap(tester, find.text('Hinzufügen'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(mealTypes.types.last.name, 'Dessert');
+    expectSelected(tester, inSheet(find.text('Dessert')));
+    // After the usual ones.
     expect(
-      inSheet(find.textContaining('noch keine Mahlzeiten')),
+      tester.getCenter(inSheet(find.text('Dessert'))).dy,
+      greaterThanOrEqualTo(tester.getCenter(inSheet(find.text('Snack'))).dy),
+    );
+
+    await tap(tester, inSheet(find.text('Für heute einplanen')));
+    expect(plans.created.single.mealType.name, 'Dessert');
+  });
+
+  testWidgets('a meal type that could not be added says why', (tester) async {
+    await openSheet(tester);
+    await tap(tester, inSheet(find.byTooltip('Neue Mahlzeit hinzufügen')));
+    mealTypes.failure = const ServerFailure();
+    await tester.enterText(find.byType(TextField).last, 'Dessert');
+    await tap(tester, find.text('Hinzufügen'));
+
+    expect(
+      find.textContaining('Die Mahlzeit wurde nicht angelegt.'),
       findsOneWidget,
     );
-    expect(submit(tester, 'Für heute einplanen').onPressed, isNull);
-
-    await tester.enterText(inSheet(find.byType(TextField)), ' Abendessen ');
-    await tester.pump();
-    await tap(tester, inSheet(find.text('Mahlzeit anlegen')));
-
-    expect(mealTypes.types.single.name, 'Abendessen');
-    expectSelected(tester, inSheet(find.text('Abendessen')));
-    await tap(tester, inSheet(find.text('Für heute einplanen')));
-    expect(plans.created.single.mealType.name, 'Abendessen');
+    await tap(tester, find.text('Abbrechen'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(PlanSheet), findsOneWidget);
   });
 
   testWidgets('a failed meal type load can be retried', (tester) async {
@@ -482,6 +551,7 @@ void main() {
     mealTypes.types.add(
       const MealType(id: 9, name: 'Zweites Frühstück am Vormittag', order: 9),
     );
+    mealTypes.types.add(MealType(id: 10, name: 'Mitternachts' * 10, order: 10));
     await openSheet(tester, id: longNames.id);
 
     expect(tester.takeException(), isNull);
