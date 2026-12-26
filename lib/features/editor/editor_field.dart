@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../design/components/buttons.dart';
 import '../../design/design.dart';
+import '../../l10n/l10n.dart';
 
 /// Outline width of the editor's fields (mockup 09-rezept-bearbeiten).
 const _borderWidth = 2.0;
@@ -20,9 +22,9 @@ class EditorField extends StatelessWidget {
     required this.onChanged,
     this.error,
     this.hint,
-    this.help,
     this.enabled = true,
     this.multiline = false,
+    this.formattingHelp = false,
     this.keyboardType,
     this.textCapitalization = TextCapitalization.sentences,
     this.maxLength,
@@ -39,7 +41,6 @@ class EditorField extends StatelessWidget {
     required this.onChanged,
     this.error,
     this.hint,
-    this.help,
     this.enabled = true,
   }) : number = true,
        maxLength = null,
@@ -47,6 +48,7 @@ class EditorField extends StatelessWidget {
        onSubmitted = null,
        autofocus = false,
        multiline = false,
+       formattingHelp = false,
        keyboardType = TextInputType.number,
        textCapitalization = TextCapitalization.none;
 
@@ -58,10 +60,11 @@ class EditorField extends StatelessWidget {
   final String? error;
   final String? hint;
 
-  /// A line of help below the field, when there is no [error].
-  final String? help;
   final bool enabled;
   final bool multiline;
+
+  /// Whether a button next to the label explains how to emphasize words.
+  final bool formattingHelp;
   final bool number;
   final TextInputType? keyboardType;
   final TextCapitalization textCapitalization;
@@ -82,8 +85,11 @@ class EditorField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Screen readers get the label as the field's name instead.
-        ExcludeSemantics(child: EditorLabel(label)),
-        SizedBox(height: t.space2),
+        if (formattingHelp)
+          _LabelWithFormattingHelp(label)
+        else
+          ExcludeSemantics(child: EditorLabel(label)),
+        SizedBox(height: formattingHelp ? t.space1 : t.space2),
         Semantics(
           label: label,
           textField: true,
@@ -112,11 +118,91 @@ class EditorField extends StatelessWidget {
               context,
               hint: hint,
               error: error,
-              help: help,
               suffixIcon: suffixIcon,
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The label of a field whose text can be formatted, with a button that shows
+/// or hides how.
+class _LabelWithFormattingHelp extends StatefulWidget {
+  const _LabelWithFormattingHelp(this.label);
+
+  final String label;
+
+  @override
+  State<_LabelWithFormattingHelp> createState() =>
+      _LabelWithFormattingHelpState();
+}
+
+class _LabelWithFormattingHelpState extends State<_LabelWithFormattingHelp> {
+  var _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final style = t.body.copyWith(color: t.inkMuted);
+    Widget example(String mark, String result, TextStyle resultStyle) =>
+        Text.rich(
+          TextSpan(
+            text: '$mark${l10n.formattingHelpWord}$mark',
+            children: [
+              TextSpan(text: ' ${l10n.formattingHelpBecomes} '),
+              TextSpan(text: result, style: resultStyle),
+            ],
+          ),
+          style: style,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: t.space2,
+          children: [
+            Flexible(child: ExcludeSemantics(child: EditorLabel(widget.label))),
+            InfoButton(
+              label: l10n.formattingHelp,
+              shown: _shown,
+              onPressed: () => setState(() => _shown = !_shown),
+            ),
+          ],
+        ),
+        if (_shown)
+          // Tapping the explanation doesn't close the keyboard, either.
+          TextFieldTapRegion(
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: t.space1),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.formattingHelpTitle,
+                      style: t.label.copyWith(color: t.ink),
+                    ),
+                    Text(l10n.formattingHelpIntro, style: style),
+                    example(
+                      '**',
+                      l10n.formattingHelpBold,
+                      TextStyle(color: t.ink, fontWeight: FontWeight.w800),
+                    ),
+                    example(
+                      '*',
+                      l10n.formattingHelpItalic,
+                      TextStyle(color: t.ink, fontStyle: FontStyle.italic),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -147,7 +233,6 @@ InputDecoration editorInputDecoration(
   BuildContext context, {
   String? hint,
   String? error,
-  String? help,
   Widget? suffixIcon,
 }) {
   final t = context.tokens;
@@ -166,9 +251,6 @@ InputDecoration editorInputDecoration(
     errorText: error,
     errorStyle: small.copyWith(color: t.danger),
     errorMaxLines: 3,
-    helperText: help,
-    helperStyle: small.copyWith(color: t.inkMuted),
-    helperMaxLines: 3,
     suffixIcon: suffixIcon,
     // A suffix button doesn't make the field taller than the others.
     suffixIconConstraints: BoxConstraints(

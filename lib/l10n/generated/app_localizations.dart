@@ -1868,11 +1868,47 @@ abstract class AppLocalizations {
   /// **'Beschreibung'**
   String get editorDescription;
 
-  /// Help below the description field: it takes Markdown.
+  /// Accessible name of the (i) button next to a text field that shows or hides how to emphasize words.
   ///
   /// In de, this message translates to:
-  /// **'Markdown geht, z. B. **fett** oder *kursiv*.'**
-  String get editorDescriptionHelp;
+  /// **'Hilfe zur Formatierung'**
+  String get formattingHelp;
+
+  /// Title of the explanation of how to emphasize words.
+  ///
+  /// In de, this message translates to:
+  /// **'Text hervorheben'**
+  String get formattingHelpTitle;
+
+  /// Introduces the two examples of formattingHelpExample.
+  ///
+  /// In de, this message translates to:
+  /// **'Setze Sternchen um ein Wort:'**
+  String get formattingHelpIntro;
+
+  /// The example word, shown between asterisks.
+  ///
+  /// In de, this message translates to:
+  /// **'Wort'**
+  String get formattingHelpWord;
+
+  /// Between what is typed and how it looks: "**Wort** wird fett".
+  ///
+  /// In de, this message translates to:
+  /// **'wird'**
+  String get formattingHelpBecomes;
+
+  /// The word "bold", shown in bold.
+  ///
+  /// In de, this message translates to:
+  /// **'fett'**
+  String get formattingHelpBold;
+
+  /// The word "italic", shown in italics.
+  ///
+  /// In de, this message translates to:
+  /// **'kursiv'**
+  String get formattingHelpItalic;
 
   /// Label of the servings field (a number).
   ///

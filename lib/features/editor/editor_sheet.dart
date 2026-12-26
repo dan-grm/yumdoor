@@ -185,14 +185,10 @@ class _EditorSheetFrameState extends State<EditorSheetFrame> {
               spacing: t.space2,
               children: [
                 Expanded(child: title),
-                Semantics(
-                  expanded: _showInfo,
-                  child: RoundIconButton(
-                    icon: Icons.info_outline_rounded,
-                    label: context.l10n.sheetInfo,
-                    selected: _showInfo,
-                    onPressed: () => setState(() => _showInfo = !_showInfo),
-                  ),
+                InfoButton(
+                  label: context.l10n.sheetInfo,
+                  shown: _showInfo,
+                  onPressed: () => setState(() => _showInfo = !_showInfo),
                 ),
               ],
             ),

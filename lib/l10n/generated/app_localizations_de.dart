@@ -1183,8 +1183,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editorDescription => 'Beschreibung';
 
   @override
-  String get editorDescriptionHelp =>
-      'Markdown geht, z. B. **fett** oder *kursiv*.';
+  String get formattingHelp => 'Hilfe zur Formatierung';
+
+  @override
+  String get formattingHelpTitle => 'Text hervorheben';
+
+  @override
+  String get formattingHelpIntro => 'Setze Sternchen um ein Wort:';
+
+  @override
+  String get formattingHelpWord => 'Wort';
+
+  @override
+  String get formattingHelpBecomes => 'wird';
+
+  @override
+  String get formattingHelpBold => 'fett';
+
+  @override
+  String get formattingHelpItalic => 'kursiv';
 
   @override
   String get editorServings => 'Portionen';

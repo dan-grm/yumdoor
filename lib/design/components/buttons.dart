@@ -122,6 +122,35 @@ class PillButton extends StatelessWidget {
   }
 }
 
+/// The (i) button that shows or hides an explanation; [shown] says whether it
+/// is visible. A tap keeps the focus, and with it the keyboard, as it is.
+class InfoButton extends StatelessWidget {
+  const InfoButton({
+    super.key,
+    required this.label,
+    required this.shown,
+    required this.onPressed,
+  });
+
+  /// The accessible label, also shown as a tooltip.
+  final String label;
+  final bool shown;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextFieldTapRegion(
+    child: Semantics(
+      expanded: shown,
+      child: RoundIconButton(
+        icon: Icons.info_outline_rounded,
+        label: label,
+        selected: shown,
+        onPressed: onPressed,
+      ),
+    ),
+  );
+}
+
 /// A round icon-only button, `size-touch` unless [size] says otherwise.
 ///
 /// Plain: `surface` with a `line` border. [outlined]: transparent with a
