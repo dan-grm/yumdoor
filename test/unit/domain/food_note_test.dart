@@ -23,4 +23,25 @@ void main() {
     expect(joinFoodNote('Milch', ' laktosefrei '), 'Milch, laktosefrei');
     expect(joinFoodNote('Milch', ' '), 'Milch');
   });
+
+  test('shows a note in the food name before the one of the entry', () {
+    expect(shownItem('Zucchini', 'groß'), (name: 'Zucchini', note: 'groß'));
+    expect(shownItem('Kreuzkümmel, gemahlen', ''), (
+      name: 'Kreuzkümmel',
+      note: 'gemahlen',
+    ));
+    expect(shownItem('Kreuzkümmel, gemahlen', 'bio'), (
+      name: 'Kreuzkümmel',
+      note: 'gemahlen, bio',
+    ));
+  });
+
+  test('splits a text in every way, the longest name first', () {
+    expect(noteSplits('Zucchini'), [(name: 'Zucchini', note: '')]);
+    expect(noteSplits('Kreuzkümmel, gemahlen, fein'), [
+      (name: 'Kreuzkümmel, gemahlen, fein', note: ''),
+      (name: 'Kreuzkümmel, gemahlen', note: 'fein'),
+      (name: 'Kreuzkümmel', note: 'gemahlen, fein'),
+    ]);
+  });
 }

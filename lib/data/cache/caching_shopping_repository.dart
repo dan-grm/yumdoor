@@ -227,8 +227,14 @@ class CachingShoppingRepository implements ShoppingRepository {
     int foodId,
     double amount, {
     int? unitId,
+    String note = '',
   }) async {
-    final entry = await _remote.addItem(foodId, amount, unitId: unitId);
+    final entry = await _remote.addItem(
+      foodId,
+      amount,
+      unitId: unitId,
+      note: note,
+    );
     _changed([entry.id]);
     _foodFrom([entry.id], _clock);
     _store(() => _cache.add(entry, epoch: _epoch));

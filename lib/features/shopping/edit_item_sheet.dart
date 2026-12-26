@@ -52,9 +52,8 @@ class _EditItemSheet extends ConsumerStatefulWidget {
 }
 
 class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
-  /// The food's name as the list has it: Tandoor has no note on an entry, so
-  /// it is part of the name.
-  late final _initial = splitFoodNote(widget.row.food.name);
+  /// The name and note as the list shows them.
+  late final _initial = shownItem(widget.row.food.name, widget.row.note);
 
   late String _name = _initial.name;
 
@@ -108,10 +107,17 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
   bool get _dirty =>
       _foodChanged || _amountChanged || _unitChanged || _categoryChosen;
 
-  /// The food's name with its note, as Tandoor stores it.
+  /// The item as it would be typed into "Artikel hinzufügen".
   String get _fullName => joinFoodNote(_name, _note.text);
 
-  bool get _tooLong => _fullName.runes.length > nameLength;
+  bool get _nameTooLong => _name.runes.length > nameLength;
+
+  /// Whether the note is too long for Tandoor; one in the name of the food
+  /// itself ("Kreuzkümmel, gemahlen") isn't stored as a note.
+  bool get _noteTooLong =>
+      _note.text.trim().runes.length > maxItemNoteLength &&
+      _foodChanged &&
+      _fullName != _food?.name;
 
   void _changed([VoidCallback? change]) => setState(() {
     change?.call();
@@ -204,16 +210,11 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
       return;
     }
     final fullName = _fullName;
-    final food = widget.row.food;
-    final picked = _food?.name == fullName ? _food : null;
-    // The food's own name or plural in another case is no new name: Tandoor
-    // would find the same food.
-    final sameFood =
-        !_foodChanged ||
-        (picked != null
-            ? picked.id == food.id
-            : fullName.toLowerCase() == food.name.toLowerCase() ||
-                  fullName.toLowerCase() == food.pluralName?.toLowerCase());
+    // An older item with its note in the food's name gets it as a note, unless
+    // it doesn't fit.
+    final hasNoteInName =
+        splitFoodNote(widget.row.food.name).note.isNotEmpty &&
+        _initial.note.runes.length <= maxItemNoteLength;
     setState(() {
       _saving = true;
       _error = null;
@@ -223,8 +224,8 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
         .editItem(
           ShoppingItemChange(
             row: widget.row,
-            foodName: sameFood ? null : fullName,
-            food: picked,
+            item: _foodChanged || hasNoteInName ? fullName : null,
+            food: _food,
             shownCategory: _newCategoryName ?? _category?.name,
             amount: amount,
             unit: _unitChanged ? (unit: _unit) : null,
@@ -242,6 +243,13 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
       setState(() {
         _saving = false;
         _error = l10n.shoppingEditFailed(failureMessage(context, failure));
+      });
+      return;
+    }
+    if (outcome == ShoppingItemOutcome.noteTooLong) {
+      setState(() {
+        _saving = false;
+        _error = l10n.shoppingNoteTooLong(maxItemNoteLength);
       });
       return;
     }
@@ -284,12 +292,15 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
     final l10n = context.l10n;
     final error = ref.watch(isOfflineProvider)
         ? l10n.offlineWriteDisabled
+        : _nameTooLong
+        ? l10n.shoppingNameTooLong(nameLength)
         : _error;
     final canSave =
         !_saving &&
         !ref.watch(isOfflineProvider) &&
         _name.trim().isNotEmpty &&
-        !_tooLong;
+        !_nameTooLong &&
+        !_noteTooLong;
     return PopScope<Object?>(
       canPop: !_dirty && !_saving,
       onPopInvokedWithResult: (didPop, _) {
@@ -365,8 +376,8 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
                     label: l10n.ingredientNote,
                     controller: _note,
                     textCapitalization: TextCapitalization.none,
-                    error: _tooLong
-                        ? l10n.shoppingEditTooLong(nameLength)
+                    error: _noteTooLong
+                        ? l10n.shoppingNoteTooLong(maxItemNoteLength)
                         : null,
                     onChanged: (_) => _changed(),
                   ),

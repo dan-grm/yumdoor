@@ -561,13 +561,23 @@ class ShoppingList extends _$ShoppingList {
     return failure;
   }
 
-  /// Adds [amount] (0 for none) of the food [foodId] in [unitId] by hand and
-  /// shows it at once. Returns the [Failure] if it didn't work.
-  Future<Failure?> addItem(int foodId, double amount, {int? unitId}) =>
-      _edit((repository) async {
-        final entry = await repository.addItem(foodId, amount, unitId: unitId);
-        return (add: [entry], remove: const <int>{});
-      });
+  /// Adds [amount] (0 for none) of the food [foodId] in [unitId] by hand,
+  /// with [note], and shows it at once. Returns the [Failure] if it didn't
+  /// work.
+  Future<Failure?> addItem(
+    int foodId,
+    double amount, {
+    int? unitId,
+    String note = '',
+  }) => _edit((repository) async {
+    final entry = await repository.addItem(
+      foodId,
+      amount,
+      unitId: unitId,
+      note: note,
+    );
+    return (add: [entry], remove: const <int>{});
+  });
 
   /// The entries of the list with these [ids], as shown.
   List<ShoppingEntry> entriesOf(Iterable<int> ids) {
@@ -610,7 +620,8 @@ class ShoppingList extends _$ShoppingList {
         if (!entry.checked &&
             (row.entryIds.contains(entry.id) ||
                 (entry.food.id == row.food.id &&
-                    entry.unit?.id == row.unit?.id)))
+                    entry.unit?.id == row.unit?.id &&
+                    entry.note == row.note)))
           entry,
     ];
     final entries = open();
@@ -627,21 +638,36 @@ class ShoppingList extends _$ShoppingList {
     }
 
     var foodId = row.food.id;
+    // `null` leaves each entry's as it is, maybe changed by someone else since.
+    String? note;
     // The category of a food just read; the list may show an old one.
     ({SupermarketCategory? category})? known;
-    if (change.foodName case final name?) {
+    if (change.item case final text?) {
+      final foods = [
+        ?change.food,
+        Food(
+          id: row.food.id,
+          name: row.food.name,
+          pluralName: row.food.pluralName,
+        ),
+      ];
       try {
-        final food =
-            change.food ??
-            await ref
-                .read(shoppingItemsProvider)
-                .foodFor(
-                  name,
-                  groupText: groupText,
-                  category: change.shownCategory,
-                );
-        foodId = food.id;
-        if (change.food == null) known = (category: food.category);
+        final item = await ref
+            .read(shoppingItemsProvider)
+            .itemFor(
+              text,
+              groupText: groupText,
+              category: change.shownCategory,
+              known: foods,
+            );
+        if (item == null) {
+          return (failure: null, outcome: ShoppingItemOutcome.noteTooLong);
+        }
+        foodId = item.food.id;
+        note = item.note;
+        if (!foods.any((food) => food.id == foodId)) {
+          known = (category: item.food.category);
+        }
       } on Failure catch (error) {
         return failed(error);
       } on Object catch (error, stack) {
@@ -687,6 +713,7 @@ class ShoppingList extends _$ShoppingList {
           foodId: foodId,
           unit: change.unit == null ? entry.unit : change.unit!.unit,
           amount: amounts[entry.id] ?? entry.amount,
+          note: note,
         ),
     ].where((edit) => edit.changesAnything).toList();
     if (edits.isNotEmpty) {
@@ -725,6 +752,7 @@ class ShoppingList extends _$ShoppingList {
             entry.food.id,
             entry.amount,
             unitId: entry.unit?.id,
+            note: entry.note,
           );
           if (!entry.checked) {
             added.add(created);
@@ -1032,7 +1060,7 @@ Duration? _noRetry(int retryCount, Object error) => null;
 class ShoppingItemChange {
   const ShoppingItemChange({
     required this.row,
-    this.foodName,
+    this.item,
     this.food,
     this.shownCategory,
     this.amount,
@@ -1042,11 +1070,11 @@ class ShoppingItemChange {
 
   final ShoppingListRow row;
 
-  /// The name of the food to move the row to, with its note
-  /// (`joinFoodNote`); a new one becomes a shopping item.
-  final String? foodName;
+  /// The name of the item the row should be, with its note (`joinFoodNote`),
+  /// as [ShoppingItems.itemFor] takes it.
+  final String? item;
 
-  /// The food called [foodName], if it is known.
+  /// The food picked for [item], if Tandoor has it.
   final Food? food;
 
   /// The name of the category shown for the food, for a new one.
@@ -1069,6 +1097,10 @@ enum ShoppingItemOutcome {
 
   /// Everything was that way already.
   unchanged,
+
+  /// The note is longer than Tandoor allows (`maxItemNoteLength`); nothing
+  /// was changed.
+  noteTooLong,
 
   /// The entries were ticked off meanwhile, and are not changed.
   checkedOff,

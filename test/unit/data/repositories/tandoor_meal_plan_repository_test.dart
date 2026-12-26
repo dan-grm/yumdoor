@@ -251,6 +251,121 @@ void main() {
       expect(saved.toDay, monday.addDays(3));
     });
 
+    test('rescales entries with a note, which Tandoor leaves out', () async {
+      Map<String, Object?> entry(
+        int id, {
+        required int listRecipe,
+        double servings = 2,
+        bool checked = false,
+        int? ingredient = 1,
+      }) => {
+        'id': id,
+        'list_recipe': listRecipe,
+        'shopping_lists': <Object?>[],
+        'food': {
+          'id': 100,
+          'name': 'Tomate',
+          'plural_name': null,
+          'supermarket_category': null,
+          'shopping_lists': <Object?>[],
+        },
+        'unit': null,
+        'amount': 3.0,
+        'order': 0,
+        'checked': checked,
+        'ingredient': ingredient,
+        'list_recipe_data': {
+          'id': listRecipe,
+          'name': 'reif',
+          'recipe': 7,
+          'recipe_data': null,
+          'mealplan': 12,
+          'meal_plan_data': null,
+          'servings': servings,
+          'created_by': {'id': 1, 'username': 'anna', 'display_name': 'Anna'},
+        },
+        'created_by': {'id': 1, 'username': 'anna', 'display_name': 'Anna'},
+        'created_at': '2026-11-20T10:00:00+01:00',
+        'updated_at': '2026-11-20T10:00:00+01:00',
+        'completed_at': null,
+        'delay_until': null,
+      };
+      final adapter = FakeHttpAdapter((request) {
+        final path = request.uri.path.replaceFirst('/tandoor/api/', '');
+        return switch ((request.method, path)) {
+          ('GET', 'meal-plan/12/') => jsonResponse({
+            ...plan(12, monday),
+            'shopping': true,
+          }),
+          ('PATCH', 'meal-plan/12/') => jsonResponse({
+            ...plan(12, monday),
+            'shopping': true,
+            'servings': 4.0,
+          }),
+          ('GET', 'shopping-list-entry/') => jsonResponse(
+            page([
+              // Rescaled by Tandoor.
+              entry(1, listRecipe: 20, servings: 4),
+              // The user's own.
+              entry(2, listRecipe: 21),
+              // Someone else's, missed by an earlier change.
+              entry(3, listRecipe: 22, servings: 1),
+              entry(4, listRecipe: 22, servings: 1, checked: true),
+              entry(5, listRecipe: 22, servings: 1, ingredient: null),
+            ]),
+          ),
+          ('PATCH', 'shopping-list-recipe/22/') => jsonResponse({
+            'detail': 'Not yours',
+          }, status: 403),
+          ('GET', 'food/100/') => jsonResponse({
+            'id': 100,
+            'food_onhand': true,
+          }),
+          ('POST', 'shopping-list-recipe/') => jsonResponse({'id': 30}),
+          _ => jsonResponse(<String, Object?>{}),
+        };
+      });
+
+      final saved = await plans(adapter)
+          .update(12, MealPlanChanges(servings: 4));
+
+      expect(saved.servings, 4);
+      expect(
+        [
+          for (final r in adapter.requests.skip(3))
+            '${r.method} ${r.uri.path.replaceFirst('/tandoor/api/', '')} '
+                '${r.data ?? ''}',
+        ],
+        [
+          'PATCH shopping-list-recipe/21/ {servings: 4.0}',
+          'PATCH shopping-list-recipe/22/ {servings: 4.0}',
+          'POST shopping-list-recipe/ '
+              '{name: reif, recipe: 7, mealplan: 12, servings: 4.0}',
+          'GET food/100/ ',
+          'PATCH shopping-list-entry/3/ '
+              '{list_recipe: 30, amount: 12.0, checked: false}',
+          'PATCH shopping-list-entry/5/ {list_recipe: 30, checked: false}',
+          'PATCH food/100/ {food_onhand: true}',
+        ],
+      );
+    });
+
+    test('a failed rescale leaves the plan saved', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => request.uri.path.contains('meal-plan')
+            ? jsonResponse({
+                ...plan(12, monday),
+                'shopping': true,
+                if (request.method == 'PATCH') 'servings': 4.0,
+              })
+            : jsonResponse({'detail': 'boom'}, status: 500),
+      );
+
+      final saved = await plans(adapter)
+          .update(12, MealPlanChanges(servings: 4));
+      expect(saved.servings, 4);
+    });
+
     test('fails with NotFoundFailure for an unknown plan', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse({'detail': 'Not found.'}, status: 404),

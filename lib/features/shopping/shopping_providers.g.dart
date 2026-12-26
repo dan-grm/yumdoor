@@ -108,7 +108,7 @@ final class ShoppingListProvider
   ShoppingList create() => ShoppingList();
 }
 
-String _$shoppingListHash() => r'e90e9a8818d668107f39f6ba788c5379ccab8099';
+String _$shoppingListHash() => r'4b168a7059e4521db29f774b7a4922245079cf2c';
 
 /// The entries of the household's shopping list, with the check states set
 /// on this device shown at once.

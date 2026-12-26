@@ -42,11 +42,13 @@ void main() {
     DateTime? completedAt,
     UserRef createdBy = anna,
     String? recipe,
+    String note = '',
   }) => ShoppingEntry(
     id: nextId++,
     food: food,
     unit: unit,
     amount: amount,
+    note: note,
     checked: checked,
     completedAt: completedAt,
     updatedAt: completedAt ?? time,
@@ -131,6 +133,21 @@ void main() {
   });
 
   group('rows', () {
+    test('merge entries with the same note only, without one first', () {
+      final rows = groupShoppingList([
+        entry(carrot, note: 'groß'),
+        entry(carrot, note: 'bio'),
+        entry(carrot, amount: 2, note: 'groß', recipe: 'Salat'),
+        entry(carrot),
+      ]).sections.single.rows;
+
+      expect(
+        [for (final row in rows) (row.note, row.amount)],
+        [('', 1), ('bio', 1), ('groß', 3)],
+      );
+      expect(rows.last.recipeNames, ['Salat']);
+    });
+
     test('merge open entries of the same food and unit', () {
       final a = entry(carrot, unit: gram, amount: 300, recipe: 'Ofenkarotten');
       final b = entry(carrot, unit: gram, amount: 500, recipe: 'Bolognese');

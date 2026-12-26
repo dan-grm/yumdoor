@@ -514,7 +514,8 @@ There are two server paths and one client path:
 
 1. Creating a meal plan with `addshopping: true` makes the server add the recipe's ingredients. It honors the
    **creator's** preferences `mealplan_autoexclude_onhand` (default true) and `mealplan_autoinclude_related`, and
-   skips `ignore_shopping` foods. Updating a meal plan's servings rescales its linked entries.
+   skips `ignore_shopping` foods. Updating a meal plan's servings rescales its linked entries,
+   but only those of its oldest `ShoppingListRecipe` (see Notes in [Shopping list](#shopping-list)).
 2. `PUT /api/recipe/{id}/shopping/` exists, but its `mealplan` argument is read from raw request data (not in the
    schema) and an integer id does not work (`shopping_helper.py:48`). Do not use it for meal plans.
 3. What Tandoor's own Vue frontend does, and what Yumdoor does:
@@ -620,18 +621,38 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
     Changing how a food is written would mean renaming the food itself, in every recipe; Yumdoor doesn't offer that.
 - **Notes:** Tandoor has none. `ShoppingListEntry` (2.6.15 and 2.7.8) has no note or comment field (`list_recipe`,
   `shopping_lists`, `food`, `unit`, `ingredient`, `amount`, `order`, `checked`, `created_by`, `created_at`,
-  `updated_at`, `completed_at`, `delay_until`), and Tandoor's own UI offers none. The only free text near the list
-  is `ShoppingListRecipe.name` (32 characters, empty for recipes, shown nowhere in Tandoor's UI) and the
-  `description` of a named list (`ShoppingList`). Yumdoor keeps the note in the **food name**: the text after the
-  first `", "` is the note (`lib/domain/services/food_note.dart`). Rows show the name and, smaller under it, the
-  note; this also applies to existing foods with a comma ("Kreuzkümmel, gemahlen"). Rows merge entries of the same
-  food and unit only, so different notes stay separate rows. Adding "Burger Patties, von Vegetarian Butcher" does
-  **not** use the ingredient parser (it creates units, see [Ingredient parser](#ingredient-parser)): the app splits
-  the line itself (`lib/domain/services/shopping_line.dart`): amount at the start, then the next word as the unit
-  only if the space already has a unit with that name or plural name (ignoring case; read with `GET /api/unit/`),
-  all the rest, note included, is the food name. It gets or creates that food with `POST /api/food/` (a new one in
-  the [shopping items group](#shopping-items)) and adds the entry with it. No unit is created from this field.
-  The edit sheet shows name and note in two fields and joins them again. What the parser
+  `updated_at`, `completed_at`, `delay_until`), and Tandoor's own UI offers none. Yumdoor keeps the note of an entry
+  in the **name of its `ShoppingListRecipe`**, so a note never makes a food of its own. Tandoor leaves that name empty
+  for recipes and shows it nowhere; every read of the list embeds it (`list_recipe_data.name`). Checked on 2.6.15:
+  - Add: `POST /api/shopping-list-recipe/ {"name": "groß", "recipe": null, "mealplan": null, "servings": 1}`, then the
+    entry with `list_recipe: <id>`. One with neither recipe nor meal plan is no source: the entry counts as added by
+    hand. The name has at most **32 characters** (400 beyond); Yumdoor says so and never cuts a note.
+  - Change or remove: only who created a `ShoppingListRecipe` may rename it (others in the household get **403**), so
+    Yumdoor creates another one with the same recipe, meal plan and servings and moves the entry there:
+    `PATCH /api/shopping-list-entry/{id}/ {"list_recipe": <id>, "checked": false}` (`null` for an item added by hand
+    without a note). Everyone in the household may do that, and it changes `updated_at`. The old one, once empty, is
+    invisible (404) and does no harm.
+  - An entry from a recipe keeps its links that way, but its plan then has several `ShoppingListRecipe`s, and
+    **changing the plan's servings rescales only the oldest one**. Yumdoor rescales the others itself
+    (`TandoorMealPlanRepository.update`): by PATCHing `servings`, or for someone else's by moving its entries to a new
+    one. Tandoor's own UI doesn't, so a change made there leaves entries with a note as they were,
+    until the servings are changed in Yumdoor.
+  - If someone else created one of them, the plan stays marked as on the list (`shopping`) after its last entry is
+    deleted, as only they can unlink it. Yumdoor can't tell that from a plan whose entries were bought a while ago
+    (Tandoor no longer lists those), so "add the week" skips it.
+  - Rows merge entries of the same food, unit **and** note; different notes stay separate rows.
+  - Typing "Burger Patties, von Vegetarian Butcher" makes the food "Burger Patties" with the note after the first
+    `", "` (`ShoppingItems.itemFor`). A food whose own name has the comma ("Kreuzkümmel, gemahlen") is used as it is;
+    a [shopping item](#shopping-items) isn't.
+  - **Older entries** have the note in the food's name, from when Yumdoor kept it there. They show the same
+    (`lib/domain/services/food_note.dart`), and saving a change in the edit sheet moves them to the food without the
+    note. The foods left over ("Zucchini, groß" in the shopping items group) aren't suggested when there is a food
+    "Zucchini"; Yumdoor doesn't delete them.
+- **Adding a line** does **not** use the ingredient parser (it creates units, see
+  [Ingredient parser](#ingredient-parser)): the app splits the line itself (`lib/domain/services/shopping_line.dart`):
+  amount at the start, then the next word as the unit only if the space already has a unit with that name or plural
+  name (ignoring case; read with `GET /api/unit/`), all the rest is the item with its note. No unit is created from
+  this field. What the parser
   would make of it on 2.6.15, and why it isn't used here:
 
   | Line | amount | unit | food | note |

@@ -632,7 +632,7 @@ final class ItemSuggestionsProvider
   }
 }
 
-String _$itemSuggestionsHash() => r'363ee97149fac17615e0a8ac12a9a6771649611e';
+String _$itemSuggestionsHash() => r'ca5f68af9402bdf47d7aa1cdcca6b731f9bbd2b8';
 
 /// Foods and shopping items matching what was typed into the shopping
 /// list's food picker, without the group of the shopping items itself.

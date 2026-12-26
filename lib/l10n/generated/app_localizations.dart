@@ -3578,11 +3578,23 @@ abstract class AppLocalizations {
   /// **'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zum Artikel: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Artikel werden in Tandoor als Zutat angelegt. Rezepte bleiben unverändert.'**
   String get shoppingEditInfo;
 
-  /// Error when the ingredient and its note, which Tandoor stores as one name, are too long.
+  /// Error under the note of a shopping item when the note is too long.
   ///
   /// In de, this message translates to:
-  /// **'Artikel und Notiz dürfen zusammen höchstens {max} Zeichen haben.'**
-  String shoppingEditTooLong(int max);
+  /// **'Die Notiz darf höchstens {max} Zeichen haben.'**
+  String shoppingNoteTooLong(int max);
+
+  /// Error when the name of a shopping item is too long.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Artikel darf höchstens {max} Zeichen haben.'**
+  String shoppingNameTooLong(int max);
+
+  /// Snackbar when a typed shopping item's note is too long.
+  ///
+  /// In de, this message translates to:
+  /// **'„{text}“ nicht hinzugefügt: Die Notiz nach dem Komma darf höchstens {max} Zeichen haben.'**
+  String shoppingAddNoteTooLong(String text, int max);
 
   /// In the sheet when saving a shopping item failed.
   ///

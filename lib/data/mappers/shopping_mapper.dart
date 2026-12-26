@@ -47,11 +47,23 @@ extension ShoppingEntrySourceMapper on api.ShoppingListRecipe {
   ShoppingEntrySource toDomain() => ShoppingEntrySource(
     listRecipeId: requireId(id, 'ShoppingListRecipe'),
     recipeId: recipe ?? recipeData?.id,
-    // `name` is empty for entries added for a recipe; the recipe has it.
-    recipeName: optionalText(recipeData?.name) ?? name ?? '',
+    // `name` isn't the recipe's: Yumdoor keeps the note there ([note]).
+    recipeName: optionalText(recipeData?.name) ?? '',
     servings: servings,
     mealPlan: _mealPlan,
   );
+
+  /// Whether it links a recipe or a meal plan. One that doesn't only holds
+  /// the [note] of an item added by hand.
+  bool get hasSource =>
+      recipe != null || recipeData != null || mealplan != null;
+
+  /// The note of its entries, which Yumdoor keeps in the `name`
+  /// (docs/TANDOOR_API.md#shopping-list). The recipe's own name is none.
+  String get note {
+    final note = name?.trim() ?? '';
+    return note == recipeData?.name.trim() ? '' : note;
+  }
 
   /// The entry still loads if its meal plan can't be mapped; only the link
   /// to the plan is lost.
@@ -80,6 +92,10 @@ extension ShoppingEntryMapper on api.ShoppingListEntry {
     createdBy:
         createdBy?.toDomain() ??
         (throw const FormatException('ShoppingListEntry without owner')),
-    source: listRecipeData?.toDomain(),
+    note: listRecipeData?.note ?? '',
+    source: switch (listRecipeData) {
+      final listRecipe? when listRecipe.hasSource => listRecipe.toDomain(),
+      _ => null,
+    },
   );
 }

@@ -87,6 +87,10 @@ abstract class ShoppingEntry with _$ShoppingEntry {
 
     /// 0 for an entry without an amount.
     required double amount,
+
+    /// What was noted for this entry ("groß"), empty if nothing. An older
+    /// entry may have its note in the food's name instead (`splitFoodNote`).
+    @Default('') String note,
     @Default(false) bool checked,
 
     /// When it was checked off; `null` while it is unchecked.

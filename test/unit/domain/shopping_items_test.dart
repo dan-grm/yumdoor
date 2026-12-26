@@ -6,6 +6,16 @@ import 'package:yumdoor/domain/services/shopping_items.dart';
 
 import '../../fakes/fake_food_keyword_repositories.dart';
 
+/// The food of an item without a note.
+extension on ShoppingItems {
+  Future<Food> foodFor(
+    String name, {
+    required ShoppingItemsGroupText groupText,
+    String? category,
+  }) async =>
+      (await itemFor(name, groupText: groupText, category: category))!.food;
+}
+
 void main() {
   const text = (
     name: 'Einkaufsartikel',
@@ -32,7 +42,78 @@ void main() {
 
   setUp(() => foods = FakeFoodRepository(const [karotte]));
 
-  group('foodFor', () {
+  group('itemFor', () {
+    Future<(String, String)?> itemFor(
+      String line, {
+      List<Food> known = const [],
+    }) async {
+      final item = await items().itemFor(line, groupText: text, known: known);
+      return item == null ? null : (item.food.name, item.note);
+    }
+
+    test('uses the food before the comma, with the rest as note', () async {
+      expect(await itemFor('karotte, groß, bio'), ('Karotte', 'groß, bio'));
+      expect(await itemFor('Karotte'), ('Karotte', ''));
+      expect(foods.created, isEmpty);
+    });
+
+    test('creates only the name before the comma', () async {
+      expect(await itemFor('Oropax, weich'), ('Oropax', 'weich'));
+      expect(foods.created, ['Oropax', 'Einkaufsartikel']);
+    });
+
+    test('ignores a shopping item with the note in its name', () async {
+      foods.foods.addAll([
+        theGroup,
+        const Food(id: 60, name: 'Karotte, groß', parentId: 50),
+      ]);
+      expect(await itemFor('Karotte, groß'), ('Karotte', 'groß'));
+    });
+
+    test('keeps an ingredient that has a comma in its name', () async {
+      foods.foods.addAll(const [
+        Food(id: 60, name: 'Kreuzkümmel, gemahlen'),
+        Food(id: 61, name: 'Karotte, gerieben'),
+      ]);
+      expect(await itemFor('Kreuzkümmel, gemahlen, fein'), (
+        'Kreuzkümmel, gemahlen',
+        'fein',
+      ));
+      expect(await itemFor('Karotte, gerieben'), ('Karotte, gerieben', ''));
+      expect(foods.created, isEmpty);
+    });
+
+    test('a note that is too long creates nothing', () async {
+      expect(await itemFor('Oropax, ${'ä' * 33}'), isNull);
+      expect(foods.created, isEmpty);
+      expect(await itemFor('Karotte, ${'ä' * 32}'), ('Karotte', 'ä' * 32));
+    });
+
+    test('known foods are not looked up', () async {
+      foods.foods.clear();
+      expect(await itemFor('Karotten, groß', known: const [karotte]), (
+        'Karotte',
+        'groß',
+      ));
+      expect(foods.queries, ['Karotten, groß']);
+    });
+  });
+
+  test('withoutNotes suggests the food in place of an old item', () async {
+    const old = Food(id: 60, name: 'Karotte, groß', parentId: 50);
+    const alone = Food(id: 61, name: 'Oropax, weich', parentId: 50);
+    const ingredient = Food(id: 62, name: 'Kreuzkümmel, gemahlen');
+    foods.foods.addAll([theGroup, old, alone, ingredient]);
+
+    expect(await items().withoutNotes([old, karotte, alone, ingredient]), [
+      karotte,
+      alone,
+      ingredient,
+    ]);
+    expect(await items().withoutNotes([old]), [karotte]);
+  });
+
+  group('itemFor without a note', () {
     test('an existing food, in any case, is used as it is', () async {
       final food = await items().foodFor('KAROTTE', groupText: text);
 

@@ -229,37 +229,115 @@ void main() {
       foodId: 20,
       amount: 2.0,
       unitId: null,
+      note: '',
     ));
     expect(find.text('2 Zitronen auf die Liste gesetzt'), findsOneWidget);
     expect(find.text('Food 20'), findsOneWidget);
     expectReadyForNext(tester);
   });
 
-  testWidgets('a note goes into the food name and shows under the name', (
+  testWidgets('a note goes to the entry and shows under the name', (
     tester,
   ) async {
     const line = '4,0 Burger Patties, von Vegetarian Butcher';
-    repository.foods[21] = const ShoppingFood(
-      id: 21,
-      name: 'Burger Patties, von Vegetarian Butcher',
-    );
+    repository.foods[21] = const ShoppingFood(id: 21, name: 'Burger Patties');
     await pumpList(tester);
 
     await type(tester, line);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(foods.created, [
-      'Burger Patties, von Vegetarian Butcher',
-      'Einkaufsartikel',
-    ]);
+    expect(foods.created, ['Burger Patties', 'Einkaufsartikel']);
     expect(units.created, isEmpty);
     expect(repository.addedItems.single.unitId, isNull);
     expect(repository.addedItems.single.foodId, 21);
     expect(repository.addedItems.single.amount, 4.0);
+    expect(repository.addedItems.single.note, 'von Vegetarian Butcher');
     expect(find.text('Burger Patties'), findsOneWidget);
     expect(find.text('von Vegetarian Butcher'), findsOneWidget);
     expect(find.text('Burger Patties, von Vegetarian Butcher'), findsNothing);
+  });
+
+  testWidgets('an existing food is used, not one with the note in its name', (
+    tester,
+  ) async {
+    // Left from when notes were part of the name.
+    foods.foods.addAll(const [
+      Food(id: 30, name: 'Gruppe', description: shoppingItemsMarker),
+      Food(id: 31, name: 'Karotte, groß', parentId: 30),
+    ]);
+    repository.entries.clear();
+    repository.foods[1] = const ShoppingFood(id: 1, name: 'Karotte');
+    await pumpList(tester);
+
+    for (final line in ['2 Karotte, groß', '1 Karotte, klein', 'Karotte']) {
+      await type(tester, line);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    expect(foods.created, isEmpty);
+    expect(
+      [for (final item in repository.addedItems) (item.foodId, item.note)],
+      [(1, 'groß'), (1, 'klein'), (1, '')],
+    );
+    // Different notes are different rows.
+    expect(find.text('Karotte'), findsNWidgets(3));
+    expect(find.text('groß'), findsOneWidget);
+    expect(find.text('klein'), findsOneWidget);
+  });
+
+  testWidgets('picking a suggestion keeps the note typed after it', (
+    tester,
+  ) async {
+    await pumpList(tester);
+
+    await type(tester, '200 g Karott, groß');
+    await tester.tap(find.text('Karotte'));
+    await tester.pumpAndSettle();
+
+    expect(repository.addedItems.single, (
+      foodId: 1,
+      amount: 200.0,
+      unitId: 5,
+      note: 'groß',
+    ));
+  });
+
+  testWidgets('picking an ingredient with a comma adds no note', (
+    tester,
+  ) async {
+    foods.foods.add(const Food(id: 32, name: 'Kreuzkümmel, gemahlen'));
+    await pumpList(tester);
+
+    await type(tester, '200 g Kreuzkümmel, gem');
+    await tester.tap(find.text('Kreuzkümmel, gemahlen'));
+    await tester.pumpAndSettle();
+
+    expect(repository.addedItems.single, (
+      foodId: 32,
+      amount: 200.0,
+      unitId: 5,
+      note: '',
+    ));
+  });
+
+  testWidgets('a note that is too long is not cut: the line stays', (
+    tester,
+  ) async {
+    await pumpList(tester);
+    final line = 'Karotte, ${'x' * 33}';
+
+    await type(tester, line);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('darf höchstens 32 Zeichen haben'),
+      findsOneWidget,
+    );
+    expect(repository.addedItems, isEmpty);
+    expect(field(tester).controller.text, line);
   });
 
   testWidgets('an existing unit is used, none is ever created', (tester) async {
@@ -382,6 +460,7 @@ void main() {
       foodId: 20,
       amount: 2.0,
       unitId: null,
+      note: '',
     ));
     // Nothing is created: the food exists.
     expect(foods.created, isEmpty);
@@ -399,7 +478,12 @@ void main() {
     await tester.tap(find.text('Karotte'));
     await tester.pumpAndSettle();
 
-    expect(repository.addedItems.single, (foodId: 1, amount: 200.0, unitId: 5));
+    expect(repository.addedItems.single, (
+      foodId: 1,
+      amount: 200.0,
+      unitId: 5,
+      note: '',
+    ));
   });
 
   testWidgets('a line without a food says so and keeps the text', (

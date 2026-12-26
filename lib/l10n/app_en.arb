@@ -843,9 +843,28 @@
     }
   },
   "shoppingEditInfo": "Changes apply to your whole household. The category belongs to the item: it applies to everyone in this Tandoor space, on every list and from now on. New items are created in Tandoor as ingredients. Recipes stay as they are.",
-  "shoppingEditTooLong": "Item and note can have at most {max} characters together.",
-  "@shoppingEditTooLong": {
+  "shoppingNoteTooLong": "The note can have at most {max} characters.",
+  "@shoppingNoteTooLong": {
     "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingNameTooLong": "The item can have at most {max} characters.",
+  "@shoppingNameTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingAddNoteTooLong": "“{text}” not added: the note after the comma can have at most {max} characters.",
+  "@shoppingAddNoteTooLong": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
       "max": {
         "type": "int"
       }

@@ -12,11 +12,13 @@ import 'package:yumdoor/data/cache/cache_database.dart';
 import 'package:yumdoor/data/cache/shopping_check_cache.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
+import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/meal_plan.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
+import 'package:yumdoor/domain/services/food_note.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/domain/services/shopping_edit.dart';
 import 'package:yumdoor/domain/services/shopping_list_groups.dart';
@@ -35,6 +37,16 @@ const _groupText = (
   takenName: 'Einkaufsartikel (Yumdoor)',
   description: 'Dinge, die keine Lebensmittel sind.',
 );
+
+/// The food of an item without a note.
+extension on ShoppingItems {
+  Future<Food> foodFor(
+    String name, {
+    required ShoppingItemsGroupText groupText,
+    String? category,
+  }) async =>
+      (await itemFor(name, groupText: groupText, category: category))!.food;
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -505,6 +517,103 @@ void main() {
       annasPhone.dispose();
       await db.close();
       await ben.shopping.deleteEntries([kept, deleted]);
+    }
+  });
+
+  // Here for the same reason as the tests above.
+  test('adds, changes and removes the note of an item', () async {
+    final foods = await anna.foods.autocomplete('Mozzarella');
+    final food = foods.firstWhere((f) => f.name == 'Mozzarella');
+    final items = ShoppingItems(anna.foods, groupNames: [_groupText.name]);
+    final wanted = await items.itemFor(
+      'Mozzarella, groß',
+      groupText: _groupText,
+    );
+    expect((wanted!.food.id, wanted.note), (food.id, 'groß'));
+
+    var item = await anna.shopping.addItem(food.id, 2, note: wanted.note);
+    Future<void> setNote(TandoorRepositories by, String note) async {
+      [item] = await by.shopping.editEntries([
+        ShoppingEntryEdit(
+          entry: item,
+          foodId: food.id,
+          unit: item.unit,
+          amount: item.amount,
+          note: note,
+        ),
+      ]);
+      expect((item.food.id, item.note, item.source), (food.id, note, null));
+      for (final reader in [anna, ben]) {
+        final list = await reader.shopping.fetch();
+        expect(list.entries.singleWhere((e) => e.id == item.id), item);
+      }
+    }
+
+    try {
+      expect((item.note, item.source), ('groß', null));
+      // Ben can't rename what Anna created, but changes the note all the same.
+      await setNote(ben, 'klein');
+      await setNote(anna, 'x' * maxItemNoteLength);
+      await setNote(ben, '');
+      final after = await anna.foods.autocomplete('Mozzarella');
+      expect(after.map((f) => f.name), foods.map((f) => f.name));
+    } finally {
+      await anna.shopping.deleteEntries([item]);
+    }
+  });
+
+  test('an ingredient with a note keeps its plan, rescaled with it', () async {
+    final recipe = await salad();
+    final types = await anna.mealTypes.list();
+    final plan = await anna.mealPlans.create(
+      NewMealPlan(
+        day: CalendarDay(2027, 2, 3),
+        mealType: types.first,
+        recipeId: recipe.id,
+        servings: 2,
+      ),
+    );
+    Future<List<ShoppingEntry>> entries() async => [
+      for (final entry in (await ben.shopping.fetch()).entries)
+        if (entry.source?.mealPlan?.id == plan.id) entry,
+    ];
+    try {
+      await anna.shopping.addRecipe(recipe, 2, mealPlanId: plan.id);
+      final before = await entries();
+      // Ben's note: a recipe on the list Anna can't change; and one by Anna.
+      for (final (by, entry, note) in [
+        (ben, before[0], 'reif'),
+        (anna, before[1], 'bio'),
+      ]) {
+        final [noted] = await by.shopping.editEntries([
+          ShoppingEntryEdit(
+            entry: entry,
+            foodId: entry.food.id,
+            unit: entry.unit,
+            amount: entry.amount,
+            note: note,
+          ),
+        ]);
+        expect(noted.note, note);
+        expect(noted.source?.recipeId, recipe.id);
+        expect(noted.source?.mealPlan?.id, plan.id);
+      }
+
+      await anna.mealPlans.update(plan.id, MealPlanChanges(servings: 4));
+
+      final after = await entries();
+      expect(after, hasLength(before.length));
+      for (final entry in after) {
+        final old = before.singleWhere((e) => e.id == entry.id);
+        expect(entry.amount, closeTo(old.amount * 2, 1e-3));
+        expect(entry.source?.servings, 4);
+      }
+      expect({for (final entry in after) entry.note}, {'', 'reif', 'bio'});
+
+      await anna.shopping.deleteEntries(after);
+      expect(await entries(), isEmpty);
+    } finally {
+      await anna.mealPlans.delete(plan.id);
     }
   });
 

@@ -9,6 +9,7 @@ class ShoppingEntryEdit {
     required this.foodId,
     required this.unit,
     required this.amount,
+    this._note,
   });
 
   final ShoppingEntry entry;
@@ -20,10 +21,17 @@ class ShoppingEntryEdit {
   /// 0 for none.
   final double amount;
 
+  final String? _note;
+
+  /// Empty for none.
+  String get note => _note ?? entry.note;
+
+  bool get changesNote => note != entry.note;
   bool get changesFood => foodId != entry.food.id;
   bool get changesUnit => unit?.id != entry.unit?.id;
   bool get changesAmount => amount != entry.amount;
-  bool get changesAnything => changesFood || changesUnit || changesAmount;
+  bool get changesAnything =>
+      changesFood || changesUnit || changesAmount || changesNote;
 }
 
 /// The amounts of [entries], in order, once their row's amount is [total]:

@@ -72,15 +72,21 @@ abstract interface class ShoppingRepository {
   });
 
   /// Adds [amount] (0 for none) of the food [foodId] in [unitId] (`null` for
-  /// none) by hand, without a recipe.
-  Future<ShoppingEntry> addItem(int foodId, double amount, {int? unitId});
+  /// none) by hand, without a recipe, with [note] (at most
+  /// `maxItemNoteLength` characters).
+  Future<ShoppingEntry> addItem(
+    int foodId,
+    double amount, {
+    int? unitId,
+    String note = '',
+  });
 
-  /// Changes the food, unit and amount of entries for the whole household,
-  /// each as its [ShoppingEntryEdit] says, and returns the ones that are now
+  /// Changes the food, unit, amount and note of entries for the whole
+  /// household, each as its [ShoppingEntryEdit] says, and returns the ones that are now
   /// as wanted. Entries that are checked off or gone on the server by now are
   /// left alone, and missing from the result. The foods themselves keep their
-  /// names and on-hand flags, so recipes don't change. If one fails, the ones
-  /// changed so far are changed back where the server can be reached.
+  /// names and on-hand flags, so recipes don't change. An entry keeps its link
+  /// to a recipe and meal plan. If one fails, the ones changed so far are changed back where the server can be reached.
   Future<List<ShoppingEntry>> editEntries(Iterable<ShoppingEntryEdit> edits);
 
   /// Deletes [entries]; ones already gone are ignored. A meal plan left

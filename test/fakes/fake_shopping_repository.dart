@@ -221,7 +221,8 @@ class FakeShoppingRepository implements ShoppingRepository {
   Future<void>? editGate;
 
   /// The [addItem] calls that succeeded.
-  final addedItems = <({int foodId, double amount, int? unitId})>[];
+  final addedItems =
+      <({int foodId, double amount, int? unitId, String note})>[];
 
   /// The ids passed to [deleteEntries] that succeeded, in order.
   final deletedIds = <int>[];
@@ -233,15 +234,22 @@ class FakeShoppingRepository implements ShoppingRepository {
     int foodId,
     double amount, {
     int? unitId,
+    String note = '',
   }) async {
     if (addGate case final gate?) await gate;
     if (editFailure case final failure?) throw failure;
-    addedItems.add((foodId: foodId, amount: amount, unitId: unitId));
+    addedItems.add((
+      foodId: foodId,
+      amount: amount,
+      unitId: unitId,
+      note: note,
+    ));
     final entry = ShoppingEntry(
       id: _nextId++,
       food: foods[foodId] ?? ShoppingFood(id: foodId, name: 'Food $foodId'),
       unit: units[unitId],
       amount: amount,
+      note: note,
       updatedAt: now,
       createdBy: const UserRef(id: 1, name: 'Anna'),
     );
@@ -275,6 +283,7 @@ class FakeShoppingRepository implements ShoppingRepository {
           food: edit.changesFood ? _food(edit.foodId) : entry.food,
           unit: edit.unit,
           amount: edit.amount,
+          note: edit.note,
           updatedAt: now,
         ),
       );

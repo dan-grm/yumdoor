@@ -3305,13 +3305,37 @@
   "@shoppingEditInfo": {
     "description": "Explains what editing a shopping item does, shown on demand."
   },
-  "shoppingEditTooLong": "Artikel und Notiz dürfen zusammen höchstens {max} Zeichen haben.",
-  "@shoppingEditTooLong": {
-    "description": "Error when the ingredient and its note, which Tandoor stores as one name, are too long.",
+  "shoppingNoteTooLong": "Die Notiz darf höchstens {max} Zeichen haben.",
+  "@shoppingNoteTooLong": {
+    "description": "Error under the note of a shopping item when the note is too long.",
+    "placeholders": {
+      "max": {
+        "type": "int",
+        "example": "32"
+      }
+    }
+  },
+  "shoppingNameTooLong": "Der Artikel darf höchstens {max} Zeichen haben.",
+  "@shoppingNameTooLong": {
+    "description": "Error when the name of a shopping item is too long.",
     "placeholders": {
       "max": {
         "type": "int",
         "example": "128"
+      }
+    }
+  },
+  "shoppingAddNoteTooLong": "„{text}“ nicht hinzugefügt: Die Notiz nach dem Komma darf höchstens {max} Zeichen haben.",
+  "@shoppingAddNoteTooLong": {
+    "description": "Snackbar when a typed shopping item's note is too long.",
+    "placeholders": {
+      "text": {
+        "type": "String",
+        "example": "Zucchini, groß"
+      },
+      "max": {
+        "type": "int",
+        "example": "32"
       }
     }
   },
