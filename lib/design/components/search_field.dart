@@ -18,6 +18,7 @@ class SearchField extends StatelessWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.focusNode,
+    this.selectAllOnFocus,
   });
 
   final TextEditingController controller;
@@ -35,6 +36,10 @@ class SearchField extends StatelessWidget {
   final bool autofocus;
   final FocusNode? focusNode;
 
+  /// Whether focusing the field selects its text; `null` for what the
+  /// platform does.
+  final bool? selectAllOnFocus;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -47,6 +52,7 @@ class SearchField extends StatelessWidget {
         controller: controller,
         autofocus: autofocus,
         focusNode: focusNode,
+        selectAllOnFocus: selectAllOnFocus,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.search,

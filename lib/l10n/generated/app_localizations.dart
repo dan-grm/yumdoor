@@ -3494,16 +3494,40 @@ abstract class AppLocalizations {
   /// **'Artikel bearbeiten'**
   String get shoppingEdit;
 
+  /// Label of the name field when editing a shopping item.
+  ///
+  /// In de, this message translates to:
+  /// **'Artikel'**
+  String get shoppingEditName;
+
+  /// Title of the sheet that finds or names a shopping item.
+  ///
+  /// In de, this message translates to:
+  /// **'Artikel wählen'**
+  String get shoppingItemPickerTitle;
+
+  /// Hint of the search field in that sheet.
+  ///
+  /// In de, this message translates to:
+  /// **'Artikel suchen oder benennen'**
+  String get shoppingItemPickerHint;
+
+  /// Row that takes the typed text as the name of the shopping item.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ verwenden'**
+  String shoppingItemPickerUse(String name);
+
   /// Explains what editing a shopping item does, shown on demand.
   ///
   /// In de, this message translates to:
-  /// **'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zur Zutat: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Zutaten werden in Tandoor angelegt. Rezepte bleiben unverändert.'**
+  /// **'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zum Artikel: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Artikel werden in Tandoor als Zutat angelegt. Rezepte bleiben unverändert.'**
   String get shoppingEditInfo;
 
   /// Error when the ingredient and its note, which Tandoor stores as one name, are too long.
   ///
   /// In de, this message translates to:
-  /// **'Zutat und Notiz dürfen zusammen höchstens {max} Zeichen haben.'**
+  /// **'Artikel und Notiz dürfen zusammen höchstens {max} Zeichen haben.'**
   String shoppingEditTooLong(int max);
 
   /// In the sheet when saving a shopping item failed.

@@ -559,12 +559,20 @@ final class FoodSuggestionsFamily extends $Family
 
 /// Foods and shopping items matching what was typed into the shopping
 /// list's food picker, without the group of the shopping items itself.
+///
+/// Below those with the whole text in their name come those with one of its
+/// words, the longest word first: "Dose Tomatenstücke" also finds
+/// "Tomatenstücke".
 
 @ProviderFor(itemSuggestions)
 final itemSuggestionsProvider = ItemSuggestionsFamily._();
 
 /// Foods and shopping items matching what was typed into the shopping
 /// list's food picker, without the group of the shopping items itself.
+///
+/// Below those with the whole text in their name come those with one of its
+/// words, the longest word first: "Dose Tomatenstücke" also finds
+/// "Tomatenstücke".
 
 final class ItemSuggestionsProvider
     extends
@@ -576,6 +584,10 @@ final class ItemSuggestionsProvider
     with $FutureModifier<List<ItemFood>>, $FutureProvider<List<ItemFood>> {
   /// Foods and shopping items matching what was typed into the shopping
   /// list's food picker, without the group of the shopping items itself.
+  ///
+  /// Below those with the whole text in their name come those with one of its
+  /// words, the longest word first: "Dose Tomatenstücke" also finds
+  /// "Tomatenstücke".
   ItemSuggestionsProvider._({
     required ItemSuggestionsFamily super.from,
     required String super.argument,
@@ -620,10 +632,14 @@ final class ItemSuggestionsProvider
   }
 }
 
-String _$itemSuggestionsHash() => r'a2cf2817e3e4e0f8f3413a5c33ecbfdf359fa1e2';
+String _$itemSuggestionsHash() => r'363ee97149fac17615e0a8ac12a9a6771649611e';
 
 /// Foods and shopping items matching what was typed into the shopping
 /// list's food picker, without the group of the shopping items itself.
+///
+/// Below those with the whole text in their name come those with one of its
+/// words, the longest word first: "Dose Tomatenstücke" also finds
+/// "Tomatenstücke".
 
 final class ItemSuggestionsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<ItemFood>>, String> {
@@ -638,6 +654,10 @@ final class ItemSuggestionsFamily extends $Family
 
   /// Foods and shopping items matching what was typed into the shopping
   /// list's food picker, without the group of the shopping items itself.
+  ///
+  /// Below those with the whole text in their name come those with one of its
+  /// words, the longest word first: "Dose Tomatenstücke" also finds
+  /// "Tomatenstücke".
 
   ItemSuggestionsProvider call(String query) =>
       ItemSuggestionsProvider._(argument: query, from: this);

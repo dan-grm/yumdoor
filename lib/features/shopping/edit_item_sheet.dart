@@ -119,7 +119,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
   });
 
   Future<void> _pickFood() async {
-    final picked = await showItemFoodPicker(context);
+    final picked = await showItemFoodPicker(context, name: _name);
     if (picked == null || !mounted) return;
     final (:name, :note) = splitFoodNote(picked.name);
     _changed(() {
@@ -325,9 +325,9 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
                 spacing: t.space4,
                 children: [
                   EditorPickerField(
-                    label: l10n.ingredientFood,
+                    label: l10n.shoppingEditName,
                     value: _name,
-                    placeholder: l10n.foodPickerTitle,
+                    placeholder: l10n.shoppingItemPickerTitle,
                     onTap: _pickFood,
                   ),
                   Row(
