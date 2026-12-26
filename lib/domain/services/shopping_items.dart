@@ -5,6 +5,7 @@ import '../../core/failures.dart';
 import '../models/food.dart';
 import '../models/result_page.dart';
 import '../repositories/food_repository.dart';
+import 'food_note.dart';
 
 /// What marks the shopping items group: it is in the group food's
 /// description, which may say more around it. Fixed, so every device and
@@ -27,6 +28,10 @@ typedef ShoppingItemsGroupText = ({
   String takenName,
   String description,
 });
+
+/// The food and the note of an item on the shopping list, with a note that
+/// fits ([maxItemNoteLength]).
+typedef ShoppingItemFood = ({Food food, String note});
 
 /// What a food on the shopping list is to Yumdoor.
 enum ShoppingFoodKind {
@@ -202,29 +207,97 @@ class ShoppingItems {
     );
   }
 
-  /// The food for an item called [name] on the shopping list, as "Artikel
-  /// hinzufügen" and "Artikel bearbeiten" need it: a food or shopping item of
-  /// that name (ignoring case) if the space has one, else a new food in the
-  /// shopping items group (created with [groupText] if needed), in the
-  /// supermarket category called [category] if given.
+  /// What [text], a name with an optional note ("Zucchini, groß"), is on the
+  /// shopping list: the food "Zucchini" with the note "groß", so a note never
+  /// makes a food of its own. That is a food or shopping item of the name
+  /// (ignoring case) if the space has one, else a new shopping item.
+  ///
+  /// An ingredient may have a comma in its name ("Kreuzkümmel, gemahlen") and
+  /// is taken as it is. A shopping item isn't: it is left from when the note
+  /// was kept in the name.
+  ///
+  /// [known] are foods that needn't be looked up by name, such as the one the
+  /// item has now. Returns `null`, creating nothing, if the note is too long.
+  Future<ShoppingItemFood?> itemFor(
+    String text, {
+    required ShoppingItemsGroupText groupText,
+    String? category,
+    List<Food> known = const [],
+  }) async {
+    Future<Food?> named(String name) async =>
+        known.where((food) => _isNamed(food, name)).firstOrNull ??
+        await _existing(name);
+
+    final splits = noteSplits(text);
+    final base = splits.removeLast();
+    for (final split in splits) {
+      if (split.note.runes.length > maxItemNoteLength) continue;
+      final food = await named(split.name);
+      if (food != null && !await _isShoppingItem(food.id)) {
+        return (food: food, note: split.note);
+      }
+    }
+    if (base.note.runes.length > maxItemNoteLength) return null;
+    return (
+      food:
+          await named(base.name) ??
+          await _create(base.name, groupText: groupText, category: category),
+      note: base.note,
+    );
+  }
+
+  /// [foods] to suggest for the shopping list: in place of a shopping item
+  /// left from when notes were kept in the name ("Zucchini, groß"), the food
+  /// it is about, if there is one. Each food comes once.
+  Future<List<Food>> withoutNotes(Iterable<Food> foods) async {
+    final list = foods.toList();
+    Future<Food> resolve(Food food) async {
+      final (:name, :note) = splitFoodNote(food.name);
+      if (note.isEmpty || !await isShoppingItem(food)) return food;
+      try {
+        return list.where((other) => _isNamed(other, name)).firstOrNull ??
+            await _existing(name) ??
+            food;
+      } on Failure {
+        return food;
+      }
+    }
+
+    final ids = <int>{};
+    return [
+      for (final food in await Future.wait(list.map(resolve)))
+        if (ids.add(food.id)) food,
+    ];
+  }
+
+  static bool _isNamed(Food food, String name) {
+    final wanted = name.trim().toLowerCase();
+    return food.name.toLowerCase() == wanted ||
+        food.pluralName?.toLowerCase() == wanted;
+  }
+
+  /// The food or shopping item called [name] (ignoring case), if the space
+  /// has one. Tandoor searches names, not plurals.
+  Future<Food?> _existing(String name) async => (await _foods.autocomplete(
+    name,
+    limit: 25,
+  )).where((food) => _isNamed(food, name)).firstOrNull;
+
+  /// Creates a food called [name] in the shopping items group (created with
+  /// [groupText] if needed), in the supermarket category called [category] if
+  /// given. Or finds it by its plural, which [_existing] doesn't.
   ///
   /// A new food is created at the top first and then moved into the group,
   /// as Tandoor can't create it there. If that fails, it stays at the top.
   /// Tandoor doesn't say whether it created the food, and its name search
   /// may miss one (fuzzy, accents, more matches than asked for), so a food
   /// some recipe has stays where it is.
-  Future<Food> foodFor(
+  Future<Food> _create(
     String name, {
     required ShoppingItemsGroupText groupText,
     String? category,
   }) async {
     final wanted = name.trim().toLowerCase();
-    bool named(Food food) =>
-        food.name.toLowerCase() == wanted ||
-        food.pluralName?.toLowerCase() == wanted;
-    // Tandoor searches names, not plurals; creating finds those.
-    final existing = (await _foods.autocomplete(name, limit: 25)).where(named);
-    if (existing.firstOrNull case final food?) return food;
     final food = await _foods.create(name, category: category);
     // Another name: Tandoor found a food by its plural, which isn't new.
     if (food.name.toLowerCase() != wanted || food.parentId != null) {
@@ -274,14 +347,16 @@ class ShoppingItems {
     }
   }
 
+  /// Like [isShoppingItem], but strict: a parent that can't be read fails,
+  /// rather than making a shopping item look like none.
+  Future<bool> _isShoppingItem(int foodId) async {
+    final food = await _foods.fetchFood(foodId);
+    return isGroup(food) || await _isInGroup(food.parentId, _maxDepth);
+  }
+
   /// What the food [foodId] is: a shopping item, in recipes, or neither.
   Future<ShoppingFoodKind> kindOf(int foodId) async {
-    final food = await _foods.fetchFood(foodId);
-    // Strict: a parent that can't be read fails, rather than calling a
-    // shopping item unused.
-    if (isGroup(food) || await _isInGroup(food.parentId, _maxDepth)) {
-      return ShoppingFoodKind.shoppingItem;
-    }
+    if (await _isShoppingItem(foodId)) return ShoppingFoodKind.shoppingItem;
     if (await _foods.isInRecipes(foodId)) return ShoppingFoodKind.inRecipes;
     return ShoppingFoodKind.unused;
   }

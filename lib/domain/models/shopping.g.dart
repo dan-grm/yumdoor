@@ -82,6 +82,7 @@ _ShoppingEntry _$ShoppingEntryFromJson(Map<String, dynamic> json) =>
           ? null
           : Unit.fromJson(json['unit'] as Map<String, dynamic>),
       amount: (json['amount'] as num).toDouble(),
+      note: json['note'] as String? ?? '',
       checked: json['checked'] as bool? ?? false,
       completedAt: json['completedAt'] == null
           ? null
@@ -101,6 +102,7 @@ Map<String, dynamic> _$ShoppingEntryToJson(_ShoppingEntry instance) =>
       'food': instance.food.toJson(),
       'unit': instance.unit?.toJson(),
       'amount': instance.amount,
+      'note': instance.note,
       'checked': instance.checked,
       'completedAt': instance.completedAt?.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),

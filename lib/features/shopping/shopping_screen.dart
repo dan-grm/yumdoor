@@ -311,6 +311,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final list = ref.read(shoppingListProvider.notifier);
     final groupText = shoppingItemsGroupText(context.l10n);
     Failure? failure;
+    var noteTooLong = false;
     final foodId = await () async {
       try {
         final parsed = await parseShoppingLine(
@@ -318,18 +319,22 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           () => ref.read(unitRepositoryProvider).autocomplete('', limit: 200),
         );
         if (parsed != null) {
-          // Tandoor has no note on an entry: it stays in the food's name,
-          // which is found or created (docs/TANDOOR_API.md#shopping-list),
-          // a new one as a shopping item.
-          final food = await ref
+          // The note goes to the entry, so "Zucchini, groß" is the food
+          // "Zucchini"; a new food becomes a shopping item.
+          final item = await ref
               .read(shoppingItemsProvider)
-              .foodFor(parsed.food, groupText: groupText);
+              .itemFor(parsed.food, groupText: groupText);
+          if (item == null) {
+            noteTooLong = true;
+            return null;
+          }
           failure = await list.addItem(
-            food.id,
+            item.food.id,
             parsed.amount,
             unitId: parsed.unit?.id,
+            note: item.note,
           );
-          return food.id;
+          return item.food.id;
         }
       } on Failure catch (error) {
         failure = error;
@@ -359,7 +364,9 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     if (foodId == null) {
       _show(
         messenger,
-        (context) => context.l10n.shoppingAddUnparsed(line),
+        (context) => noteTooLong
+            ? context.l10n.shoppingAddNoteTooLong(line, maxItemNoteLength)
+            : context.l10n.shoppingAddUnparsed(line),
         failed: true,
       );
       return false;
@@ -508,6 +515,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         ShoppingItemOutcome.unchanged => context.l10n.shoppingEditNothing(name),
         ShoppingItemOutcome.checkedOff => context.l10n.shoppingEditChecked(
           name,
+        ),
+        // The sheet says so and stays open.
+        ShoppingItemOutcome.noteTooLong => context.l10n.shoppingNoteTooLong(
+          maxItemNoteLength,
         ),
       },
       failed: outcome == ShoppingItemOutcome.checkedOff,
@@ -835,13 +846,14 @@ enum _RowAction { edit, onHand, delete, notFood }
 bool _isPending(ShoppingListRow row, Set<int> pendingIds) =>
     row.entryIds.any(pendingIds.contains);
 
-/// What tells a row from the others: open rows are one per food and unit,
-/// checked ones also per completion time ([groupShoppingList]).
-typedef _RowKey = ({int food, int? unit, int? completedAt});
+/// What tells a row from the others: open rows are one per food, unit
+/// and note, checked ones also per completion time ([groupShoppingList]).
+typedef _RowKey = ({int food, int? unit, String note, int? completedAt});
 
 _RowKey _keyOf(ShoppingListRow row) => (
   food: row.food.id,
   unit: row.unit?.id,
+  note: row.note,
   completedAt: row.completedAt?.microsecondsSinceEpoch,
 );
 
@@ -1096,12 +1108,13 @@ class _Row extends StatelessWidget {
     final format = LocaleFormat.of(context);
     final quantity = row.hasAmount ? Quantity.of(row.amount) : null;
     final plural = ScalingService.isPlural(quantity);
-    final (:name, note: foodNote) = splitFoodNote(
+    final (:name, note: itemNote) = shownItem(
       ScalingService.pickName(
         row.food.name,
         row.food.pluralName,
         plural: plural,
       ),
+      row.note,
     );
     final unit = switch (row.unit) {
       final unit? => ScalingService.pickName(
@@ -1124,7 +1137,7 @@ class _Row extends StatelessWidget {
           child: IngredientRow(
             name: name,
             note: [
-              foodNote,
+              itemNote,
               if (setup.showSources) _source(context),
             ].where((part) => part.isNotEmpty).join(' · '),
             amount: row.someWithoutAmount && amount.isNotEmpty

@@ -1202,7 +1202,9 @@ mixin _$ShoppingEntry {
 
  int get id; ShoppingFood get food;/// `null` for an entry without a unit, such as "2 Eier".
  Unit? get unit;/// 0 for an entry without an amount.
- double get amount; bool get checked;/// When it was checked off; `null` while it is unchecked.
+ double get amount;/// What was noted for this entry ("groß"), empty if nothing. An older
+/// entry may have its note in the food's name instead (`splitFoodNote`).
+ String get note; bool get checked;/// When it was checked off; `null` while it is unchecked.
  DateTime? get completedAt;/// When it last changed on the server, including being checked off.
  DateTime get updatedAt; UserRef get createdBy;/// `null` for an item added by hand.
  ShoppingEntrySource? get source;
@@ -1219,20 +1221,20 @@ $ShoppingEntryCopyWith<ShoppingEntry> get copyWith => _$ShoppingEntryCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as ShoppingEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.food, _this.food) || other.food == _this.food)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.checked, _this.checked) || other.checked == _this.checked)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.source, _this.source) || other.source == _this.source));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShoppingEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.food, _this.food) || other.food == _this.food)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.checked, _this.checked) || other.checked == _this.checked)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.source, _this.source) || other.source == _this.source));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ShoppingEntry;
-  return Object.hash(runtimeType,_this.id,_this.food,_this.unit,_this.amount,_this.checked,_this.completedAt,_this.updatedAt,_this.createdBy,_this.source);
+  return Object.hash(runtimeType,_this.id,_this.food,_this.unit,_this.amount,_this.note,_this.checked,_this.completedAt,_this.updatedAt,_this.createdBy,_this.source);
 }
 
 @override
 String toString() {
   final _this = this as ShoppingEntry;
-  return 'ShoppingEntry(id: ${_this.id}, food: ${_this.food}, unit: ${_this.unit}, amount: ${_this.amount}, checked: ${_this.checked}, completedAt: ${_this.completedAt}, updatedAt: ${_this.updatedAt}, createdBy: ${_this.createdBy}, source: ${_this.source})';
+  return 'ShoppingEntry(id: ${_this.id}, food: ${_this.food}, unit: ${_this.unit}, amount: ${_this.amount}, note: ${_this.note}, checked: ${_this.checked}, completedAt: ${_this.completedAt}, updatedAt: ${_this.updatedAt}, createdBy: ${_this.createdBy}, source: ${_this.source})';
 }
 
 
@@ -1243,7 +1245,7 @@ abstract mixin class $ShoppingEntryCopyWith<$Res>  {
   factory $ShoppingEntryCopyWith(ShoppingEntry value, $Res Function(ShoppingEntry) _then) = _$ShoppingEntryCopyWithImpl;
 @useResult
 $Res call({
- int id, ShoppingFood food, Unit? unit, double amount, bool checked, DateTime? completedAt, DateTime updatedAt, UserRef createdBy, ShoppingEntrySource? source
+ int id, ShoppingFood food, Unit? unit, double amount, String note, bool checked, DateTime? completedAt, DateTime updatedAt, UserRef createdBy, ShoppingEntrySource? source
 });
 
 
@@ -1260,13 +1262,14 @@ class _$ShoppingEntryCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? food = null,Object? unit = freezed,Object? amount = null,Object? checked = null,Object? completedAt = freezed,Object? updatedAt = null,Object? createdBy = null,Object? source = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? food = null,Object? unit = freezed,Object? amount = null,Object? note = null,Object? checked = null,Object? completedAt = freezed,Object? updatedAt = null,Object? createdBy = null,Object? source = freezed,}) {
   return _then(ShoppingEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,food: null == food ? _self.food : food // ignore: cast_nullable_to_non_nullable
 as ShoppingFood,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as Unit?,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
-as double,checked: null == checked ? _self.checked : checked // ignore: cast_nullable_to_non_nullable
+as double,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String,checked: null == checked ? _self.checked : checked // ignore: cast_nullable_to_non_nullable
 as bool,completedAt: freezed == completedAt ? _self.completedAt : completedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdBy: null == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
@@ -1398,10 +1401,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  String note,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShoppingEntry() when $default != null:
-return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
+return $default(_that.id,_that.food,_that.unit,_that.amount,_that.note,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
   return orElse();
 
 }
@@ -1419,10 +1422,10 @@ return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  String note,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingEntry():
-return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
+return $default(_that.id,_that.food,_that.unit,_that.amount,_that.note,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1439,10 +1442,10 @@ return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ShoppingFood food,  Unit? unit,  double amount,  String note,  bool checked,  DateTime? completedAt,  DateTime updatedAt,  UserRef createdBy,  ShoppingEntrySource? source)?  $default,) {final _that = this;
 switch (_that) {
 case _ShoppingEntry() when $default != null:
-return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
+return $default(_that.id,_that.food,_that.unit,_that.amount,_that.note,_that.checked,_that.completedAt,_that.updatedAt,_that.createdBy,_that.source);case _:
   return null;
 
 }
@@ -1454,7 +1457,7 @@ return $default(_that.id,_that.food,_that.unit,_that.amount,_that.checked,_that.
 @JsonSerializable()
 
 class _ShoppingEntry implements ShoppingEntry {
-  const _ShoppingEntry({required this.id, required this.food, this.unit, required this.amount, this.checked = false, this.completedAt, required this.updatedAt, required this.createdBy, this.source});
+  const _ShoppingEntry({required this.id, required this.food, this.unit, required this.amount, this.note = '', this.checked = false, this.completedAt, required this.updatedAt, required this.createdBy, this.source});
   factory _ShoppingEntry.fromJson(Map<String, dynamic> json) => _$ShoppingEntryFromJson(json);
 
 @override final  int id;
@@ -1463,6 +1466,9 @@ class _ShoppingEntry implements ShoppingEntry {
 @override final  Unit? unit;
 /// 0 for an entry without an amount.
 @override final  double amount;
+/// What was noted for this entry ("groß"), empty if nothing. An older
+/// entry may have its note in the food's name instead (`splitFoodNote`).
+@override@JsonKey() final  String note;
 @override@JsonKey() final  bool checked;
 /// When it was checked off; `null` while it is unchecked.
 @override final  DateTime? completedAt;
@@ -1485,18 +1491,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.food, food) || other.food == food)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.source, source) || other.source == source));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShoppingEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.food, food) || other.food == food)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.note, note) || other.note == note)&&(identical(other.checked, checked) || other.checked == checked)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.source, source) || other.source == source));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,food,unit,amount,checked,completedAt,updatedAt,createdBy,source);
+    return Object.hash(runtimeType,id,food,unit,amount,note,checked,completedAt,updatedAt,createdBy,source);
 }
 
 @override
 String toString() {
-    return 'ShoppingEntry(id: $id, food: $food, unit: $unit, amount: $amount, checked: $checked, completedAt: $completedAt, updatedAt: $updatedAt, createdBy: $createdBy, source: $source)';
+    return 'ShoppingEntry(id: $id, food: $food, unit: $unit, amount: $amount, note: $note, checked: $checked, completedAt: $completedAt, updatedAt: $updatedAt, createdBy: $createdBy, source: $source)';
 }
 
 
@@ -1507,7 +1513,7 @@ abstract mixin class _$ShoppingEntryCopyWith<$Res> implements $ShoppingEntryCopy
   factory _$ShoppingEntryCopyWith(_ShoppingEntry value, $Res Function(_ShoppingEntry) _then) = __$ShoppingEntryCopyWithImpl;
 @override @useResult
 $Res call({
- int id, ShoppingFood food, Unit? unit, double amount, bool checked, DateTime? completedAt, DateTime updatedAt, UserRef createdBy, ShoppingEntrySource? source
+ int id, ShoppingFood food, Unit? unit, double amount, String note, bool checked, DateTime? completedAt, DateTime updatedAt, UserRef createdBy, ShoppingEntrySource? source
 });
 
 
@@ -1524,13 +1530,14 @@ class __$ShoppingEntryCopyWithImpl<$Res>
 
 /// Create a copy of ShoppingEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? food = null,Object? unit = freezed,Object? amount = null,Object? checked = null,Object? completedAt = freezed,Object? updatedAt = null,Object? createdBy = null,Object? source = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? food = null,Object? unit = freezed,Object? amount = null,Object? note = null,Object? checked = null,Object? completedAt = freezed,Object? updatedAt = null,Object? createdBy = null,Object? source = freezed,}) {
   return _then(_ShoppingEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,food: null == food ? _self.food : food // ignore: cast_nullable_to_non_nullable
 as ShoppingFood,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as Unit?,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
-as double,checked: null == checked ? _self.checked : checked // ignore: cast_nullable_to_non_nullable
+as double,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String,checked: null == checked ? _self.checked : checked // ignore: cast_nullable_to_non_nullable
 as bool,completedAt: freezed == completedAt ? _self.completedAt : completedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdBy: null == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable

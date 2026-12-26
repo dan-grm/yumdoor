@@ -11,7 +11,7 @@ class ShoppingLine {
   /// One of the space's existing units, or `null`.
   final Unit? unit;
 
-  /// The food's name, with a note after a comma still in it
+  /// The item's name, with a note after a comma still in it
   /// ("Burger Patties, von Vegetarian Butcher").
   final String food;
 }
@@ -24,6 +24,8 @@ final _leadingAmount = RegExp(
   r'^(?:\d{1,6}(?:[.,]\d{1,6})?(?:\s+\d{1,3}\s*/\s*\d{1,3}|\s*[½¼¾⅓⅔⅛])?'
   r'|\d{1,3}\s*/\s*\d{1,3}|[½¼¾⅓⅔⅛])(?![\d.,/\-–½¼¾⅓⅔⅛])',
 );
+
+final _tightComma = RegExp(r',(?=\p{L})', unicode: true);
 
 /// Splits [line] into amount, unit and food in the app, without Tandoor's
 /// ingredient parser, which creates every unit it doesn't know.
@@ -66,6 +68,10 @@ Future<ShoppingLine?> parseShoppingLine(
       }
     }
   }
+  // "Zucchini,": no note yet.
+  rest = rest.replaceFirst(RegExp(r'[\s,]+$'), '');
   if (rest.isEmpty) return null;
+  // "Zucchini,groß"; a number ("0,5") stays.
+  rest = rest.replaceAll(_tightComma, ', ');
   return ShoppingLine(amount: amount, unit: unit, food: rest);
 }

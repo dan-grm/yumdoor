@@ -107,4 +107,11 @@ void main() {
     expect(await parse('2'), isNull);
     expect(await parse('2 '), isNull);
   });
+
+  test('commas without a space or a note', () async {
+    expect((await parse('Zucchini,groß'))!.food, 'Zucchini, groß');
+    expect((await parse('2 Zucchini, '))!.food, 'Zucchini');
+    expect((await parse('Milch 1,5'))!.food, 'Milch 1,5');
+    expect(await parse('2 ,'), isNull);
+  });
 }

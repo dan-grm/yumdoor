@@ -185,12 +185,11 @@ void main() {
 
     expectShown();
     final entry = entries([105]).single;
-    expect(entry.food.name, 'Schafskäse, vom Markt');
+    expect((entry.food.name, entry.note), ('Schafskäse', 'vom Markt'));
     expect((entry.amount, entry.unit?.id), (2.5, 6));
-    // The new food goes into the shopping items group.
-    final food = foods.foods.singleWhere((f) => f.id == entry.food.id);
-    expect(food.parentId, 33);
-    expect(repository.categorySets.isEmpty || food.category != null, isTrue);
+    // The food exists: the note makes no other one.
+    expect(entry.food.id, 30);
+    expect(foods.created, isEmpty);
 
     await ProviderScope.containerOf(tester.element(find.text('Schafskäse')))
         .read(shoppingListProvider.notifier)
@@ -475,6 +474,7 @@ void main() {
     repository.entries[4] = repository.entries[4].copyWith(
       food: const ShoppingFood(id: 4, name: 'Feta, bio'),
     );
+    foods.foods.add(const Food(id: 4, name: 'Feta, bio'));
     await pumpList(tester);
     await openSheet(tester, 'Feta');
     await enter(tester, 'Notiz', 'Bio');
@@ -501,12 +501,74 @@ void main() {
     expect(entries([105]).single.amount, 300);
   });
 
-  testWidgets('refuses a name longer than Tandoor stores', (tester) async {
+  testWidgets('a note is changed and removed on the same food', (tester) async {
+    repository.entries[4] = repository.entries[4].copyWith(note: 'mild');
+    foods.foods.add(const Food(id: 4, name: 'Feta'));
+    await pumpList(tester);
+    expect(find.text('mild'), findsOneWidget);
+    await openSheet(tester, 'Feta');
+    expect(text(tester, 'Notiz'), 'mild');
+    await enter(tester, 'Notiz', 'würzig');
+    await save(tester);
+    expect(entries([105]).single.note, 'würzig');
+    expect(find.text('würzig'), findsOneWidget);
+
+    await openSheet(tester, 'Feta');
+    await enter(tester, 'Notiz', '');
+    await save(tester);
+    final entry = entries([105]).single;
+    expect((entry.food.id, entry.note), (4, ''));
+    expect(find.text('würzig'), findsNothing);
+    expect(foods.created, isEmpty);
+  });
+
+  testWidgets('another amount keeps a note someone changed meanwhile', (
+    tester,
+  ) async {
+    repository.entries[4] = repository.entries[4].copyWith(note: 'mild');
     await pumpList(tester);
     await openSheet(tester, 'Feta');
-    await enter(tester, 'Notiz', 'x' * 130);
+    repository.entries[4] = repository.entries[4].copyWith(
+      note: 'würzig',
+      updatedAt: repository.entries[4].updatedAt.add(const Duration(days: 1)),
+    );
+    await ProviderScope.containerOf(tester.element(field('Menge')))
+        .read(shoppingListProvider.notifier)
+        .refresh();
+    await tester.pumpAndSettle();
+    await enter(tester, 'Menge', '3');
+    await save(tester);
 
-    expect(find.textContaining('höchstens 128 Zeichen'), findsOneWidget);
+    final entry = entries([105]).single;
+    expect((entry.note, entry.amount), ('würzig', 3));
+  });
+
+  testWidgets('an older item with the note in its name gets the food', (
+    tester,
+  ) async {
+    foods.foods.add(const Food(id: 40, name: 'Karotte, groß', parentId: 33));
+    repository.entries[4] = repository.entries[4].copyWith(
+      food: const ShoppingFood(id: 40, name: 'Karotte, groß'),
+    );
+    await pumpList(tester);
+    expect(find.text('groß'), findsOneWidget);
+    await openSheet(tester, 'Karotte');
+    expect(picked(tester, 'Artikel'), 'Karotte');
+    expect(text(tester, 'Notiz'), 'groß');
+    await enter(tester, 'Menge', '3');
+    await save(tester);
+
+    final entry = entries([105]).single;
+    expect((entry.food.id, entry.note, entry.amount), (1, 'groß', 3));
+    expect(foods.created, isEmpty);
+  });
+
+  testWidgets('refuses a note longer than Tandoor stores', (tester) async {
+    await pumpList(tester);
+    await openSheet(tester, 'Feta');
+    await enter(tester, 'Notiz', 'x' * 33);
+
+    expect(find.textContaining('höchstens 32 Zeichen'), findsOneWidget);
     expect(tester.widget<PillButton>(saveButton).onPressed, isNull);
   });
 

@@ -2298,8 +2298,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes apply to your whole household. The category belongs to the item: it applies to everyone in this Tandoor space, on every list and from now on. New items are created in Tandoor as ingredients. Recipes stay as they are.';
 
   @override
-  String shoppingEditTooLong(int max) {
-    return 'Item and note can have at most $max characters together.';
+  String shoppingNoteTooLong(int max) {
+    return 'The note can have at most $max characters.';
+  }
+
+  @override
+  String shoppingNameTooLong(int max) {
+    return 'The item can have at most $max characters.';
+  }
+
+  @override
+  String shoppingAddNoteTooLong(String text, int max) {
+    return '“$text” not added: the note after the comma can have at most $max characters.';
   }
 
   @override

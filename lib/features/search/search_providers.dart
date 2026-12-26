@@ -309,6 +309,7 @@ Future<List<ItemFood>> itemSuggestions(Ref ref, String query) async {
   final cancel = CancelSignal();
   ref.onDispose(cancel.cancel);
   final repository = ref.watch(foodRepositoryProvider);
+  final items = ref.watch(shoppingItemsProvider);
   final words = query.split(RegExp(r'\s+'));
   final long = {
     for (final word in words)
@@ -321,12 +322,14 @@ Future<List<ItemFood>> itemSuggestions(Ref ref, String query) async {
     ])
       repository.autocomplete(text, limit: _suggestionLimit, cancel: cancel),
   ]);
-  final ids = <int>{};
-  return [
+  final foods = await items.withoutNotes([
     for (final food in found.expand((foods) => foods))
-      if (!ShoppingItems.isGroup(food) && ids.add(food.id))
-        (name: food.name, food: food),
-  ].take(_suggestionLimit).toList();
+      if (!ShoppingItems.isGroup(food)) food,
+  ]);
+  return [
+    for (final food in foods.take(_suggestionLimit))
+      (name: food.name, food: food),
+  ];
 }
 
 /// Keywords matching what was typed into the keyword picker.

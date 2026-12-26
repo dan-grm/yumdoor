@@ -510,6 +510,31 @@ void main() {
       });
     });
 
+    test('keeps a note in a recipe on the list without a recipe', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => jsonResponse(
+          request.uri.path.contains('list-recipe') ? {'id': 9} : entry(5),
+          status: 201,
+        ),
+      );
+
+      await shopping(adapter).addItem(105, 1, note: 'groß');
+
+      final [recipe, item] = adapter.requests;
+      expect(recipe.data, {
+        'name': 'groß',
+        'recipe': null,
+        'mealplan': null,
+        'servings': 1.0,
+      });
+      expect(item.data, {
+        'food': 105,
+        'unit': null,
+        'amount': 1.0,
+        'list_recipe': 9,
+      });
+    });
+
     test('sends a null unit without one', () async {
       final adapter = FakeHttpAdapter(
         (_) => jsonResponse(entry(5), status: 201),
@@ -614,6 +639,54 @@ void main() {
         'GET shopping-list-entry/2/',
         'GET food/102/',
         'PATCH shopping-list-entry/2/ {"food":900,"checked":false}',
+      ]);
+    });
+
+    test('a new note moves the entry, keeping recipe and plan', () async {
+      Map<String, Object?> listed(int listRecipe, String name) => {
+        ...entry(1),
+        'list_recipe': listRecipe,
+        'list_recipe_data': {
+          'id': listRecipe,
+          'name': name,
+          'recipe': 7,
+          'recipe_data': null,
+          'mealplan': 9,
+          // Can't be mapped; the link stays all the same.
+          'meal_plan_data': null,
+          'servings': 4.0,
+          'created_by': {'id': 1, 'username': 'anna', 'display_name': 'Anna'},
+        },
+      };
+      final adapter = FakeHttpAdapter(
+        (request) => jsonResponse(switch ((request.method, request.uri.path)) {
+          ('POST', _) => {'id': 43},
+          ('PATCH', _) => listed(43, 'reif'),
+          (_, final path) when path.contains('/food/') => {
+            'id': 101,
+            'food_onhand': false,
+          },
+          _ => listed(42, ''),
+        }),
+      );
+
+      final [edited] = await shopping(adapter).editEntries([
+        ShoppingEntryEdit(
+          entry: domainEntry(1),
+          foodId: 101,
+          unit: null,
+          amount: 1,
+          note: 'reif',
+        ),
+      ]);
+
+      expect((edited.note, edited.source?.recipeId), ('reif', 7));
+      expect(calls(adapter), [
+        'GET shopping-list-entry/1/',
+        'GET food/101/',
+        'POST shopping-list-recipe/ '
+            '{"name":"reif","recipe":7,"mealplan":9,"servings":4.0}',
+        'PATCH shopping-list-entry/1/ {"list_recipe":43,"checked":false}',
       ]);
     });
 

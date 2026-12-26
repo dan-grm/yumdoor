@@ -7,6 +7,7 @@ import '../../app/repository_providers.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/food.dart';
+import '../../domain/services/food_note.dart';
 import '../../l10n/l10n.dart';
 
 /// How many food suggestions show under the field.
@@ -61,8 +62,9 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     super.dispose();
   }
 
-  /// What to look foods up by: the text after the amount, or its last word
-  /// if that finds nothing (a unit may stand in between).
+  /// What to look foods up by: the text after the amount. If that finds
+  /// nothing, the name before a note, then its last word (a unit may stand in
+  /// between).
   String _query(String text) =>
       text.replaceFirst(_leadingAmount, '').trimLeft();
 
@@ -76,10 +78,16 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     final foods = ref.read(foodRepositoryProvider);
     try {
       var found = await foods.autocomplete(query, limit: _maxSuggestions);
-      final words = query.split(RegExp(r'\s+'));
+      final (:name, note: _) = splitFoodNote(query);
+      if (found.isEmpty && name != query) {
+        found = await foods.autocomplete(name, limit: _maxSuggestions);
+      }
+      final words = name.split(RegExp(r'\s+'));
       if (found.isEmpty && words.length > 1) {
         found = await foods.autocomplete(words.last, limit: _maxSuggestions);
       }
+      if (!mounted || id != _queries) return;
+      found = await ref.read(shoppingItemsProvider).withoutNotes(found);
       if (!mounted || id != _queries) return;
       setState(() => _suggestions = found);
     } on Object {
@@ -88,17 +96,22 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     }
   }
 
-  /// Replaces what was typed of the food (all after the amount, or its last
+  /// Replaces what was typed of the food (all after the amount, or the last
   /// word) with [food] and adds the line at once, keeping the keyboard open.
+  /// A note typed after it stays.
   void _pick(Food food) {
     ++_queries;
     final text = _controller.text.trimRight();
     final query = _query(text);
-    final typed = food.name.toLowerCase().startsWith(query.toLowerCase())
-        ? query
-        : query.split(RegExp(r'\s+')).last;
-    final keep = text.substring(0, text.length - typed.length);
-    unawaited(_submit('$keep${food.name}'));
+    bool startsWith(String typed) =>
+        food.name.toLowerCase().startsWith(typed.toLowerCase());
+    final name = startsWith(query) ? query : splitFoodNote(query).name;
+    final typed = startsWith(name) ? name : name.split(RegExp(r'\s+')).last;
+    final before = text.length - query.length + name.length - typed.length;
+    var note = query.substring(name.length);
+    // What was typed of a name with a comma ("200 g Kreuzkümmel, gem").
+    if (startsWith('$typed$note')) note = '';
+    unawaited(_submit('${text.substring(0, before)}${food.name}$note'));
   }
 
   void _pressed() {
