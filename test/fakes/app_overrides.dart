@@ -19,6 +19,7 @@ import 'fake_meal_plan_repository.dart';
 import 'fake_meal_type_repository.dart';
 import 'fake_offline_cache.dart';
 import 'fake_page_background.dart';
+import 'fake_safe_area_insets.dart';
 import 'fake_recipe_page_reader.dart';
 import 'fake_recipe_picture_repository.dart';
 import 'fake_recipe_repository.dart';
@@ -73,6 +74,7 @@ List<Override> appOverrides({
   FakeLinkOpener? linkOpener,
   InMemoryLocalStore? localStore,
   FakePageBackground? pageBackground,
+  FakeSafeAreaInsets? safeArea,
   FakeImagePickerService? imagePicker,
   FakeImageProcessor? imageProcessor,
   Uri? webOrigin,
@@ -132,6 +134,7 @@ List<Override> appOverrides({
   ),
   linkOpenerProvider.overrideWithValue(linkOpener ?? FakeLinkOpener()),
   localStoreProvider.overrideWithValue(localStore ?? InMemoryLocalStore()),
+  safeAreaInsetsProvider.overrideWithValue(safeArea ?? FakeSafeAreaInsets()),
   pageBackgroundProvider.overrideWithValue(
     pageBackground ?? FakePageBackground(),
   ),

@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import 'locale.dart';
 import 'page_background_sync.dart';
 import 'router.dart';
+import 'safe_area_sync.dart';
 import 'theme_mode.dart';
 
 /// Root widget: wires the router, themes and localization into
@@ -41,7 +42,7 @@ class YumdoorApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => PageBackgroundSync(
         color: background,
-        child: OfflineBanner(child: child!),
+        child: SafeAreaSync(child: OfflineBanner(child: child!)),
       ),
     );
   }

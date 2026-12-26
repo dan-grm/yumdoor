@@ -445,6 +445,47 @@ final class PageBackgroundProvider
 
 String _$pageBackgroundHash() => r'a96cc46adce15fcaeb5f5a2b91e53e12052213b5';
 
+@ProviderFor(safeAreaInsets)
+final safeAreaInsetsProvider = SafeAreaInsetsProvider._();
+
+final class SafeAreaInsetsProvider
+    extends $FunctionalProvider<SafeAreaInsets, SafeAreaInsets, SafeAreaInsets>
+    with $Provider<SafeAreaInsets> {
+  SafeAreaInsetsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'safeAreaInsetsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$safeAreaInsetsHash();
+
+  @$internal
+  @override
+  $ProviderElement<SafeAreaInsets> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SafeAreaInsets create(Ref ref) {
+    return safeAreaInsets(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SafeAreaInsets value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SafeAreaInsets>(value),
+    );
+  }
+}
+
+String _$safeAreaInsetsHash() => r'221472f584549607920079c1b278c58acdfd279c';
+
 /// The current time; tests override it to move the clock.
 
 @ProviderFor(clock)

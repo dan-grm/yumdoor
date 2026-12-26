@@ -684,7 +684,13 @@ class _Body extends ConsumerWidget {
         : tab;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, t.space6),
+      padding: EdgeInsets.fromLTRB(
+        t.space5,
+        t.space3,
+        t.space5,
+        // Down to the edge of the screen, the end clear of the home indicator.
+        t.space6 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(

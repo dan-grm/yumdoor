@@ -166,8 +166,9 @@
       #loading.cached > * { animation-duration: 0s; }
     }
   </style>
-  <!-- Not async: it must run before the first paint. -->
+  <!-- Not async: they must run before the first paint. -->
   <script src="page_background.js"></script>
+  <script src="safe_area.js"></script>
 </head>
 <body>
   <div id="status-bar-tint" aria-hidden="true"></div>
