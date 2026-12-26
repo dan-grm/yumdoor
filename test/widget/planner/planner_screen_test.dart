@@ -75,11 +75,12 @@ void main() {
     FakeUserRepository? users,
     InMemoryLocalStore? store,
     FakeConnectivityService? connectivity,
+    Size size = const Size(390, 1200),
   }) => pumpRoutes(
     tester,
     // Tall enough for the whole week, whose days are taller with the add
     // buttons.
-    size: const Size(390, 1200),
+    size: size,
     location: location,
     theme: theme,
     overrides: [
@@ -147,6 +148,45 @@ void main() {
     // Opening the picker is covered by plan_from_day_test.
     expect(find.text('Rezept planen'), findsNWidgets(2));
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets("the buttons are as tall as the days' blocks, text x$scale", (
+      tester,
+    ) async {
+      repository.plans.removeWhere((plan) => plan.id != 5);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpPlanner(tester, size: const Size(320, 2000));
+
+      Rect block(int day) => tester.getRect(
+        find
+            .ancestor(
+              of: find.text('$day', skipOffstage: false),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final buttons = find.ancestor(
+        of: find.text('Rezept planen'),
+        matching: find.byType(InkWell),
+      );
+      for (final (i, day) in [16, 17, 18, 19, 20, 22].indexed) {
+        final button = tester.getRect(buttons.at(i));
+        expect(button.top, moreOrLessEquals(block(day).top), reason: '$day');
+        expect(button.bottom, moreOrLessEquals(block(day).bottom));
+        expect(button.height, greaterThanOrEqualTo(44));
+        final text = tester.getCenter(find.text('Rezept planen').at(i));
+        expect(text.dy, moreOrLessEquals(button.center.dy, epsilon: 1));
+        expect(text.dx, moreOrLessEquals(button.center.dx, epsilon: 1));
+      }
+      final card = find.ancestor(
+        of: find.text('Pizza bestellen'),
+        matching: find.byType(Material),
+      );
+      expect(tester.getRect(card.first).top, moreOrLessEquals(block(21).top));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a plan without a recipe shows its title and is not tappable', (
     tester,
