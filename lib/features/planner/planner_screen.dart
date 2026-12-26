@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +34,7 @@ import 'week_labels.dart';
 import 'week_shopping.dart';
 
 /// The week planner (mockup 10-wochenplan): the days of one week with their
-/// planned meals, and buttons to browse the weeks.
+/// planned meals. Swiping sideways or the buttons browse the weeks.
 ///
 /// A meal can be dragged to another day (after a long press on touch
 /// screens), and its menu edits, moves or deletes it. Offline, all of that is
@@ -41,23 +43,311 @@ import 'week_shopping.dart';
 /// It shows the week of [day], the current week if `null`. Browsing changes
 /// the location ([planLocation]), so going to a day always shows its week,
 /// even one shown before.
-class PlannerScreen extends ConsumerWidget {
+class PlannerScreen extends ConsumerStatefulWidget {
   const PlannerScreen({super.key, this.day});
 
   /// A day whose week to show.
   final CalendarDay? day;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
+}
+
+/// How long the next week takes to slide in.
+const _weekSlide = Duration(milliseconds: 300);
+
+/// The weeks are pages counted from this day; earlier ones can't be shown.
+final _firstDay = CalendarDay(1900, 1, 1);
+
+class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+  int? _firstWeekday;
+  PageController? _pages;
+
+  /// The first day of the week shown: while sliding, of the one that takes up
+  /// more of the screen. The location follows once the week is in place.
+  late CalendarDay _week;
+
+  /// The week the location last stood for: `/plan` alone follows the clock.
+  late CalendarDay _located;
+
+  late final AppLifecycleListener _lifecycle;
+  Timer? _midnight;
+
+  /// How many slides to [_week] are going on; a new one ends the one before.
+  var _slides = 0;
+
+  /// With reduced motion: how far the finger has swiped.
+  var _swiped = 0.0;
+
+  CalendarDay get _today => CalendarDay.of(ref.read(clockProvider)());
+
+  /// The first day of the week of [day], today if `null`.
+  CalendarDay _weekOf(CalendarDay? day) =>
+      _weekAt(_pageOf(startOfWeek(day ?? _today, _firstWeekday!)));
+
+  int _pageOf(CalendarDay week) => math.max(
+    0,
+    week.differenceInDays(startOfWeek(_firstDay, _firstWeekday!)) ~/ daysInWeek,
+  );
+
+  CalendarDay _weekAt(int page) =>
+      startOfWeek(_firstDay, _firstWeekday!).addDays(page * daysInWeek);
+
+  @override
+  void initState() {
+    super.initState();
+    // Timers don't run while the app is in the background.
+    _lifecycle = AppLifecycleListener(onResume: _newDay);
+    _awaitMidnight();
+  }
+
+  void _awaitMidnight() {
+    final now = ref.read(clockProvider)();
+    _midnight?.cancel();
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      _newDay,
+    );
+  }
+
+  /// Today is another day, maybe in a new week.
+  void _newDay() {
+    setState(_locate);
+    _awaitMidnight();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final firstWeekday = firstWeekdayOf(context);
+    if (firstWeekday == _firstWeekday) return;
+    _firstWeekday = firstWeekday;
+    _located = _week = _weekOf(widget.day);
+    if (_pages == null) {
+      _pages = PageController(initialPage: _pageOf(_week));
+    } else {
+      // Another language, whose weeks start on another day.
+      _slideAfterFrame(animate: false);
+    }
+  }
+
+  @override
+  void didUpdateWidget(PlannerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _locate();
+  }
+
+  /// Goes to the week of the location if that is another one now.
+  void _locate() {
+    final week = _weekOf(widget.day);
+    if (week == _located) return;
+    _located = week;
+    if (week == _week) return;
+    final adjacent = week.differenceInDays(_week).abs() == daysInWeek;
+    _week = week;
+    _slideAfterFrame(animate: adjacent);
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    _lifecycle.dispose();
+    _pages?.dispose();
+    super.dispose();
+  }
+
+  /// Scrolling reports back at once, which isn't allowed while building.
+  void _slideAfterFrame({required bool animate}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_slide(animate: animate));
+      });
+
+  /// Brings the page of [_week] in place.
+  Future<void> _slide({required bool animate}) async {
+    final pages = _pages!;
+    final page = _pageOf(_week);
+    if (!pages.hasClients) return;
+    if (!animate || MediaQuery.disableAnimationsOf(context)) {
+      pages.jumpToPage(page);
+      return;
+    }
+    _slides++;
+    // Ends early if the user swipes meanwhile.
+    await pages.animateToPage(
+      page,
+      duration: _weekSlide,
+      curve: Curves.easeOut,
+    );
+    _slides--;
+  }
+
+  /// Shows [week] and puts it in the location.
+  void _show(CalendarDay week) {
+    if (week != _week) {
+      final adjacent = week.differenceInDays(_week).abs() == daysInWeek;
+      setState(() => _week = week);
+      unawaited(_slide(animate: adjacent));
+    }
+    context.go(plannerLocation(context, week, _today));
+  }
+
+  void _pageChanged(int page) {
+    // Sliding on its own passes other weeks; they aren't meant.
+    if (_slides == 0) setState(() => _week = _weekAt(page));
+  }
+
+  /// A week is in place, after a swipe or sliding on its own.
+  bool _settled(ScrollEndNotification notification) {
+    if (notification.depth != 0) return false;
+    void follow() {
+      final page = _pages!.hasClients ? _pages!.page : null;
+      // Between two pages, it goes on.
+      if (!mounted || page == null || (page - page.round()).abs() > 0.01) {
+        return;
+      }
+      final week = _weekAt(page.round());
+      if (week != _week) setState(() => _week = week);
+      if (week != _weekOf(widget.day)) {
+        context.go(plannerLocation(context, week, _today));
+      }
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => follow());
+    } else {
+      follow();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
     final today = CalendarDay.of(ref.watch(clockProvider)());
-    final firstWeekday = firstWeekdayOf(context);
-    final thisWeek = startOfWeek(today, firstWeekday);
-    final start = startOfWeek(day ?? today, firstWeekday);
+    final thisWeek = _weekOf(today);
+    final start = _week;
+    final previous = start.addDays(-daysInWeek);
+    final next = start.addDays(daysInWeek);
 
-    void show(CalendarDay week) =>
-        context.go(plannerLocation(context, week, today));
+    // The weeks next to it load as soon as it is there, to swipe to.
+    if (ref.watch(weekPlansProvider(start).select((plans) => plans.hasValue))) {
+      for (final week in [previous, next]) {
+        ref.watch(weekPlansProvider(week).select((_) => null));
+      }
+    }
+
+    final still = MediaQuery.disableAnimationsOf(context);
+    Widget pages = NotificationListener<ScrollEndNotification>(
+      onNotification: _settled,
+      child: PageView.builder(
+        controller: _pages,
+        onPageChanged: _pageChanged,
+        physics: still ? const NeverScrollableScrollPhysics() : null,
+        itemBuilder: (context, page) {
+          final week = _weekAt(page);
+          return _Week(
+            key: ValueKey(week),
+            start: week,
+            isShown: week == start,
+          );
+        },
+      ),
+    );
+    if (still) {
+      // The next week is just there.
+      pages = GestureDetector(
+        excludeFromSemantics: true,
+        onHorizontalDragStart: (_) => _swiped = 0,
+        onHorizontalDragUpdate: (details) => _swiped += details.delta.dx,
+        onHorizontalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          final flung =
+              velocity.abs() > kMinFlingVelocity * 4 &&
+              velocity.sign == _swiped.sign;
+          if (!flung && _swiped.abs() < t.sizeTouch * 2) return;
+          _show(_swiped < 0 ? next : previous);
+        },
+        child: pages,
+      );
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  l10n.navPlanTitle,
+                  style: t.titleL.copyWith(color: t.ink),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
+              child: _WeekBar(
+                start: start,
+                today: today,
+                isCurrent: start == thisWeek,
+                onPrevious: () => _show(previous),
+                onNext: () => _show(next),
+                onCurrent: () => _show(thisWeek),
+              ),
+            ),
+            _HouseholdBar(
+              onlyMine: ref.watch(plannerOnlyMineProvider),
+              onChanged: ref.read(plannerOnlyMineProvider.notifier).set,
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  pages,
+                  // Swipes from the edges are the system's, to go back.
+                  for (final right in [false, true])
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: right ? null : 0,
+                      right: right ? 0 : null,
+                      width: t.space6,
+                      // Above the pages, so it takes a swipe before them.
+                      // Taps and scrolling go through.
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        excludeFromSemantics: true,
+                        supportedDevices: const {PointerDeviceKind.touch},
+                        onHorizontalDragStart: (_) {},
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The week from [start]: its days and what they need from the shop.
+class _Week extends ConsumerWidget {
+  const _Week({super.key, required this.start, required this.isShown});
+
+  final CalendarDay start;
+
+  /// Whether it is the week shown, not one that slides in or out.
+  final bool isShown;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final today = CalendarDay.of(ref.watch(clockProvider)());
 
     /// Loads the week again, for pull to refresh.
     Future<void> refresh() async {
@@ -123,85 +413,54 @@ class PlannerScreen extends ConsumerWidget {
                 context.push(pickRecipeLocation(const RecipeQuery(), day)),
           );
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.navPlanTitle,
-                  style: t.titleL.copyWith(color: t.ink),
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (plans case AsyncData(
+          value: MealPlanList(:final cachedAt?),
+          isLoading: false,
+        ))
+          Padding(
+            padding: EdgeInsets.fromLTRB(t.space5, t.space2, t.space5, 0),
+            child: OfflineAsOf(
+              cachedAt: cachedAt,
+              now: ref.watch(clockProvider)(),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
-              child: _WeekBar(
-                start: start,
-                today: today,
-                isCurrent: start == thisWeek,
-                onPrevious: () => show(start.addDays(-daysInWeek)),
-                onNext: () => show(start.addDays(daysInWeek)),
-                onCurrent: () => show(thisWeek),
-              ),
+          ),
+        SizedBox(height: t.space3),
+        Expanded(
+          child: switch (plans) {
+            AsyncData(:final value) => _Days(
+              start: start,
+              isShown: isShown,
+              today: today,
+              plans: [
+                for (final loaded in value.plans)
+                  if ((pending.containsKey(loaded.id)
+                          ? pending[loaded.id]
+                          : loaded)
+                      case final plan?
+                      when (!onlyMine || me == null || plan.createdBy == me) &&
+                          !plan.toDay.isBefore(start) &&
+                          !plan.fromDay.isAfter(end))
+                    plan,
+              ],
+              actions: actions,
+              pending: pending.keys.toSet(),
+              me: me,
+              names: names,
+              onRefresh: refresh,
             ),
-            _HouseholdBar(
-              onlyMine: onlyMine,
-              onChanged: ref.read(plannerOnlyMineProvider.notifier).set,
+            AsyncError(:final error) => FailureView(
+              error: error,
+              onRetry: () => ref.invalidate(weekPlansProvider(start)),
             ),
-            if (plans case AsyncData(
-              value: MealPlanList(:final cachedAt?),
-              isLoading: false,
-            ))
-              Padding(
-                padding: EdgeInsets.fromLTRB(t.space5, t.space2, t.space5, 0),
-                child: OfflineAsOf(
-                  cachedAt: cachedAt,
-                  now: ref.watch(clockProvider)(),
-                ),
-              ),
-            SizedBox(height: t.space3),
-            Expanded(
-              child: switch (plans) {
-                AsyncData(:final value) => _Days(
-                  start: start,
-                  today: today,
-                  plans: [
-                    for (final loaded in value.plans)
-                      if ((pending.containsKey(loaded.id)
-                              ? pending[loaded.id]
-                              : loaded)
-                          case final plan?
-                          when (!onlyMine ||
-                                  me == null ||
-                                  plan.createdBy == me) &&
-                              !plan.toDay.isBefore(start) &&
-                              !plan.fromDay.isAfter(end))
-                        plan,
-                  ],
-                  actions: actions,
-                  pending: pending.keys.toSet(),
-                  me: me,
-                  names: names,
-                  onRefresh: refresh,
-                ),
-                AsyncError(:final error) => FailureView(
-                  error: error,
-                  onRetry: () => ref.invalidate(weekPlansProvider(start)),
-                ),
-                _ => const LoadingIndicator(),
-              },
-            ),
-            if (plans.hasValue)
-              WeekShoppingCard(key: ValueKey(start), start: start),
-          ],
+            _ => const LoadingIndicator(),
+          },
         ),
-      ),
+        if (plans.hasValue)
+          WeekShoppingCard(key: ValueKey(start), start: start),
+      ],
     );
   }
 }
@@ -329,6 +588,7 @@ class _WeekBar extends StatelessWidget {
 class _Days extends StatefulWidget {
   const _Days({
     required this.start,
+    required this.isShown,
     required this.today,
     required this.plans,
     required this.me,
@@ -339,6 +599,7 @@ class _Days extends StatefulWidget {
   });
 
   final CalendarDay start;
+  final bool isShown;
   final CalendarDay today;
   final List<MealPlan> plans;
 
@@ -358,8 +619,9 @@ class _Days extends StatefulWidget {
 }
 
 class _DaysState extends State<_Days> {
-  /// Used if there is no [PrimaryScrollController], which the list
-  /// otherwise uses as before (tapping the status bar on iOS scrolls up).
+  /// Used if there is no [PrimaryScrollController] or the week isn't shown:
+  /// the primary one takes a single list (tapping the status bar on iOS
+  /// scrolls it up).
   final _ownController = ScrollController();
   final _listKey = GlobalKey();
   late final _autoScroll = _AutoScroll(_listKey);
@@ -385,8 +647,10 @@ class _DaysState extends State<_Days> {
       :pending,
       :onRefresh,
     ) = widget;
-    final controller =
-        PrimaryScrollController.maybeOf(context) ?? _ownController;
+    final primary = PrimaryScrollController.maybeOf(context);
+    final controller = widget.isShown && primary != null
+        ? primary
+        : _ownController;
     _autoScroll
       ..controller = controller
       ..edge = t.sizeTouch
