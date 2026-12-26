@@ -8,6 +8,7 @@ import '../platform/image_processor/image_processor.dart';
 import '../platform/link_opener/link_opener.dart';
 import '../platform/local_store/local_store.dart';
 import '../platform/page_background/page_background.dart';
+import '../platform/safe_area/safe_area_insets.dart';
 import '../platform/timers/timer_alert_service.dart';
 import '../platform/token_store/secure_storage_token_store.dart';
 import '../platform/token_store/token_store.dart';
@@ -63,6 +64,13 @@ LocalStore localStore(Ref ref) => LocalStore();
 
 @Riverpod(keepAlive: true)
 PageBackground pageBackground(Ref ref) => PageBackground();
+
+@Riverpod(keepAlive: true)
+SafeAreaInsets safeAreaInsets(Ref ref) {
+  final insets = SafeAreaInsets();
+  ref.onDispose(insets.dispose);
+  return insets;
+}
 
 /// The current time; tests override it to move the clock.
 @Riverpod(keepAlive: true)

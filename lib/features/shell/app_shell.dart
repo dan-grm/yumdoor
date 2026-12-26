@@ -139,7 +139,13 @@ class AppShell extends ConsumerWidget {
                   context: context,
                   removeLeft: ltr,
                   removeRight: !ltr,
-                  child: shell,
+                  // Next to the rail, the tabs reach the bottom edge.
+                  child: SafeArea(
+                    left: false,
+                    top: false,
+                    right: false,
+                    child: shell,
+                  ),
                 ),
               ),
             ),
@@ -148,22 +154,33 @@ class AppShell extends ConsumerWidget {
       );
     }
 
+    final media = MediaQuery.of(context);
+    final inset = media.padding.bottom;
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(border: Border(top: border)),
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: _select,
-          destinations: [
-            for (final tab in tabs)
-              NavigationDestination(
-                icon: Icon(tab.icon),
-                selectedIcon: Icon(tab.selectedIcon),
-                label: tab.label,
-              ),
-          ],
+        child: MediaQuery(
+          // A little more space than the home indicator takes. The bar's
+          // color goes on below its content, down to the edge.
+          data: media.copyWith(
+            padding: media.padding.copyWith(
+              bottom: inset > 0 ? inset + t.space2 : 0,
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: _select,
+            destinations: [
+              for (final tab in tabs)
+                NavigationDestination(
+                  icon: Icon(tab.icon),
+                  selectedIcon: Icon(tab.selectedIcon),
+                  label: tab.label,
+                ),
+            ],
+          ),
         ),
       ),
     );
