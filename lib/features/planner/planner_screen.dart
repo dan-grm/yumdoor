@@ -206,6 +206,9 @@ class PlannerScreen extends ConsumerWidget {
   }
 }
 
+/// The text scale from which the planner's header stacks its parts.
+const _largeText = 1.3;
+
 /// The note that plans are shared with the household, and the choice between
 /// all plans and the current user's own.
 class _HouseholdBar extends StatelessWidget {
@@ -218,29 +221,39 @@ class _HouseholdBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
+    final note = Text(
+      l10n.planSharedWithHousehold,
+      style: t.caption.copyWith(color: t.inkMuted),
+    );
+    final filter = Wrap(
+      spacing: t.space2,
+      children: [
+        ChoiceFilterChip(
+          label: l10n.planFilterAll,
+          selected: !onlyMine,
+          onSelected: () => onChanged(false),
+        ),
+        ChoiceFilterChip(
+          label: l10n.planFilterMine,
+          selected: onlyMine,
+          onSelected: () => onChanged(true),
+        ),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(t.space5, t.space2, t.space5, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.planSharedWithHousehold,
-              style: t.caption.copyWith(color: t.inkMuted),
+      // Large text leaves no room for both side by side.
+      child: MediaQuery.textScalerOf(context).scale(1) > _largeText
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [note, filter],
+            )
+          : Row(
+              children: [
+                Expanded(child: note),
+                filter,
+              ],
             ),
-          ),
-          ChoiceFilterChip(
-            label: l10n.planFilterAll,
-            selected: !onlyMine,
-            onSelected: () => onChanged(false),
-          ),
-          SizedBox(width: t.space2),
-          ChoiceFilterChip(
-            label: l10n.planFilterMine,
-            selected: onlyMine,
-            onSelected: () => onChanged(true),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -592,63 +605,79 @@ class _DayRow extends StatelessWidget {
     final name = dayLabel(context, day);
     final label = isToday ? l10n.planToday(name) : name;
     final add = actions == null ? null : () => actions!.add(day);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final row = Row(
+      crossAxisAlignment: plans.isEmpty
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.start,
       children: [
-        Column(
-          children: [
-            Semantics(
-              label: label,
-              excludeSemantics: true,
-              container: true,
-              child: _DayLabel(
-                weekday: format.weekdayShort(date),
-                number: format.integer(day.day),
-                isToday: isToday,
+        SizedBox(
+          // As wide as the add button's tap area, also without it, so that
+          // all days line up.
+          width: kMinInteractiveDimension,
+          child: Column(
+            children: [
+              Semantics(
+                label: label,
+                excludeSemantics: true,
+                container: true,
+                child: _DayLabel(
+                  weekday: format.weekdayShort(date),
+                  number: format.integer(day.day),
+                  isToday: isToday,
+                ),
               ),
-            ),
-            // Days without meals have the placeholder instead. Under the
-            // date, where the cards leave room.
-            if (plans.isNotEmpty && add != null)
-              RoundIconButton(
-                icon: Icons.add_rounded,
-                label: l10n.planAddRecipe,
-                onPressed: add,
-              ),
-          ],
+              // Days without meals have the placeholder instead. Under the
+              // date, where the cards leave room.
+              if (plans.isNotEmpty && add != null)
+                RoundIconButton(
+                  icon: Icons.add_rounded,
+                  label: l10n.planAddRecipe,
+                  onPressed: add,
+                ),
+            ],
+          ),
         ),
         SizedBox(width: t.space3),
         Expanded(
           // "Hier ablegen" covers the day instead of adding to it: a day
           // that changes its height would move the others under the finger.
-          child: Stack(
-            children: [
-              plans.isEmpty
-                  ? _EmptyDay(onAdd: add)
-                  : Column(
-                      children: [
-                        for (final (i, plan) in plans.indexed) ...[
-                          if (i > 0) SizedBox(height: t.space2),
-                          _PlanCard(
-                            key: ValueKey(plan.id),
-                            plan: plan,
-                            day: day,
-                            plannedBy: me == null || plan.createdBy == me
-                                ? null
-                                : names[plan.createdBy] ?? '',
-                            actions: pending.contains(plan.id) ? null : actions,
-                            autoScroll: autoScroll,
-                            offline: actions == null,
-                          ),
+          // It starts at the top edge of the day's block.
+          child: Padding(
+            padding: EdgeInsets.only(top: _DayLabel.inset(t)),
+            child: Stack(
+              fit: plans.isEmpty ? StackFit.expand : StackFit.loose,
+              children: [
+                plans.isEmpty
+                    ? _EmptyDay(onAdd: add)
+                    : Column(
+                        children: [
+                          for (final (i, plan) in plans.indexed) ...[
+                            if (i > 0) SizedBox(height: t.space2),
+                            _PlanCard(
+                              key: ValueKey(plan.id),
+                              plan: plan,
+                              day: day,
+                              plannedBy: me == null || plan.createdBy == me
+                                  ? null
+                                  : names[plan.createdBy] ?? '',
+                              actions: pending.contains(plan.id)
+                                  ? null
+                                  : actions,
+                              autoScroll: autoScroll,
+                              offline: actions == null,
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-              if (hovered) const Positioned.fill(child: _DropHere()),
-            ],
+                      ),
+                if (hovered) const Positioned.fill(child: _DropHere()),
+              ],
+            ),
           ),
         ),
       ],
     );
+    // An empty day's button is as tall as the day's block.
+    return plans.isEmpty ? IntrinsicHeight(child: row) : row;
   }
 }
 
@@ -663,13 +692,16 @@ class _DayLabel extends StatelessWidget {
   final String number;
   final bool isToday;
 
+  /// The space above the block.
+  static double inset(YumdoorTokens t) => t.space1;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return SizedBox(
       width: context.tokens.sizeTouch,
       child: Padding(
-        padding: EdgeInsets.only(top: t.space1),
+        padding: EdgeInsets.only(top: inset(t)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: isToday ? t.sage : Colors.transparent,
@@ -718,14 +750,15 @@ class _EmptyDay extends StatelessWidget {
         onTap: onAdd,
         borderRadius: BorderRadius.circular(t.radiusM),
         child: Container(
-          height: t.sizeTouch,
           alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: t.space2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(t.radiusM),
             border: Border.all(color: t.line),
           ),
           child: Text(
             label,
+            textAlign: TextAlign.center,
             style: t.label.copyWith(color: onAdd == null ? t.inkMuted : t.ink),
           ),
         ),
