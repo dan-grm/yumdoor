@@ -1,12 +1,19 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/repository_providers.dart';
+import 'package:yumdoor/design/components/ingredient_row.dart';
+import 'package:yumdoor/design/components/term_highlight.dart';
 import 'package:yumdoor/design/components/timer_chip.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/models/ingredient.dart';
+import 'package:yumdoor/domain/models/recipe_step.dart';
+import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/features/cooking/cooking_screen.dart';
 import 'package:yumdoor/platform/timers/timer_alert_service.dart';
 import 'package:yumdoor/platform/wake_lock/wake_lock_service.dart';
@@ -90,6 +97,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// [name] in the list of ingredients, not in the step's text.
+  Finder listed(String name) => find.descendant(
+    of: find.byType(IngredientRow),
+    matching: find.text(name),
+  );
+
   testWidgets('shows the first step and the recipe name', (tester) async {
     await pumpCooking(tester);
 
@@ -106,7 +119,7 @@ void main() {
 
     await next(tester, 'Weiter zu Schritt 2');
     expect(find.text('Schritt 2 von 3'), findsOneWidget);
-    expect(find.textContaining('Karotten schräg'), findsOneWidget);
+    expect(find.textContaining(' in 1 cm dicke Scheiben'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Zurück zu Schritt 1'));
     await tester.pumpAndSettle();
@@ -153,11 +166,11 @@ void main() {
     await next(tester, 'Weiter zu Schritt 2');
 
     expect(find.text('für 4 Portionen'), findsOneWidget);
-    expect(find.text('Karotten'), findsOneWidget);
+    expect(listed('Karotten'), findsOneWidget);
     expect(find.text('600 g'), findsOneWidget);
     expect(find.text('2 EL'), findsOneWidget);
     expect(find.text('1 TL'), findsOneWidget);
-    expect(find.text('Salz'), findsOneWidget);
+    expect(listed('Salz'), findsOneWidget);
     // Nothing here changes the servings.
     expect(find.byTooltip('Mehr Portionen'), findsNothing);
     expect(find.byTooltip('Weniger Portionen'), findsNothing);
@@ -303,14 +316,233 @@ void main() {
     await pumpCooking(tester, query: '?servings=4');
     await next(tester, 'Weiter zu Schritt 2');
 
+    // "Öl" is highlighted, a widget of its own.
     expect(
       find.text(
-        '600 g Karotten schräg schneiden, mit 2 EL Öl mischen und auf ein '
+        '600 g Karotten schräg schneiden, mit 2 EL \uFFFC mischen und auf ein '
         'Blech (60 × 40 cm) geben. {{ unbekannt }}',
         findRichText: true,
       ),
       findsOneWidget,
     );
+  });
+
+  group('ingredients in the text', () {
+    Finder word(String text) => find.byWidgetPredicate(
+      (widget) => widget is TermHighlight && widget.text == text,
+    );
+
+    const gram = Unit(id: 1, name: 'g');
+
+    /// Two steps, for 2 servings.
+    void recipe(String instruction, List<Ingredient> ingredients) =>
+        repository.recipes[7] = ofenkarotten.copyWith(
+          steps: [
+            RecipeStep(
+              id: 1,
+              instruction: instruction,
+              ingredients: ingredients,
+            ),
+            const RecipeStep(id: 2, instruction: 'Karotten servieren.'),
+          ],
+        );
+
+    testWidgets('a tap shows the amount for the servings, another hides it', (
+      tester,
+    ) async {
+      await pumpCooking(tester);
+      await next(tester, 'Weiter zu Schritt 2');
+      expect(find.byType(TermHighlight), findsNWidgets(3));
+      expect(find.text('600 g'), findsOneWidget);
+
+      await tester.tap(word('Karotten'));
+      await tester.pumpAndSettle();
+      // In the list and next to the word.
+      expect(find.text('600 g'), findsNWidgets(2));
+      expect(find.text('Schritt 2 von 3'), findsOneWidget);
+
+      // It stays.
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text('600 g'), findsNWidgets(2));
+
+      await tester.tap(word('Karotten'));
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsOneWidget);
+    });
+
+    testWidgets('shows one at a time, and none after a tap elsewhere', (
+      tester,
+    ) async {
+      await pumpCooking(tester);
+      await next(tester, 'Weiter zu Schritt 2');
+      await tester.tap(word('Karotten'));
+      await tester.pumpAndSettle();
+      await tester.tap(word('Öl'));
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsOneWidget);
+      expect(find.text('2 EL'), findsNWidgets(2));
+
+      await tester.tap(find.text('SCHRITT 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 EL'), findsOneWidget);
+    });
+
+    testWidgets('another step closes it and has its own ingredients', (
+      tester,
+    ) async {
+      recipe('Karotten schneiden.', const [
+        Ingredient(
+          id: 1,
+          food: Food(id: 1, name: 'Karotte'),
+          unit: gram,
+          amount: 300,
+        ),
+      ]);
+      await pumpCooking(tester);
+      await tester.tap(word('Karotten'));
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsNWidgets(2));
+
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('Schritt 2 von 2'), findsOneWidget);
+      expect(find.text('600 g'), findsNothing);
+      expect(find.byType(TermHighlight), findsNothing);
+    });
+
+    testWidgets('lists every entry with its note, or the name without amount', (
+      tester,
+    ) async {
+      const butter = Food(id: 1, name: 'Butter');
+      recipe('Butter schmelzen und mit Salz mischen.', const [
+        Ingredient(id: 1, food: butter, unit: gram, amount: 50),
+        Ingredient(id: 2, food: butter, unit: gram, amount: 20, note: 'weich'),
+        Ingredient(
+          id: 3,
+          food: Food(id: 2, name: 'Salz'),
+          noAmount: true,
+          note: 'grob',
+        ),
+      ]);
+      await pumpCooking(tester);
+      await tester.tap(word('Butter'));
+      await tester.pumpAndSettle();
+      expect(find.text('100 g'), findsNWidgets(2));
+      expect(find.text('40 g · weich'), findsOneWidget);
+
+      await tester.tap(word('Salz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Salz · grob'), findsOneWidget);
+    });
+
+    testWidgets('the card stays on the screen, with large text too', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final note = 'sehr fein gehackt und gut abgetropft ' * 3;
+      recipe('Karotten schneiden, dann auch die Zwiebel', [
+        for (final (i, name) in ['Karotte', 'Zwiebel'].indexed)
+          Ingredient(
+            id: i,
+            food: Food(id: i, name: name),
+            unit: gram,
+            amount: 1,
+            note: '$name $note',
+          ),
+      ]);
+      await pumpCooking(tester);
+      for (final (text, name) in [
+        ('Karotten', 'Karotte'),
+        ('Zwiebel', 'Zwiebel'),
+      ]) {
+        await tester.tap(word(text));
+        await tester.pumpAndSettle();
+        final card = tester.getRect(
+          find
+              .ancestor(
+                of: find.textContaining('· $name'),
+                matching: find.byType(SingleChildScrollView),
+              )
+              .first,
+        );
+        expect(card.left, greaterThanOrEqualTo(0));
+        expect(card.top, greaterThanOrEqualTo(0));
+        expect(card.right, lessThanOrEqualTo(phoneSize.width));
+        expect(card.bottom, lessThanOrEqualTo(phoneSize.height));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the card keeps clear of the notch', (tester) async {
+      tester.view.padding = const FakeViewPadding(left: 47, right: 47);
+      addTearDown(tester.view.resetPadding);
+      final note = 'fein gehackt und gut abgetropft ' * 3;
+      recipe('Karotten schneiden.', [
+        Ingredient(
+          id: 1,
+          food: const Food(id: 1, name: 'Karotte'),
+          unit: gram,
+          amount: 1,
+          note: note.trim(),
+        ),
+      ]);
+      await pumpCooking(tester, size: landscapeSize);
+      await tester.tap(word('Karotten'));
+      await tester.pumpAndSettle();
+      final card = tester.getRect(find.textContaining('· fein').last);
+      expect(card.left, greaterThan(47));
+      expect(card.right, lessThan(landscapeSize.width - 47));
+    });
+
+    testWidgets('can be hit a little beside the word', (tester) async {
+      await pumpCooking(tester);
+      await next(tester, 'Weiter zu Schritt 2');
+      final rect = tester.getRect(
+        find.descendant(of: word('Karotten'), matching: find.byType(InkWell)),
+      );
+      await tester.tapAt(rect.topCenter - const Offset(0, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsNWidgets(2));
+
+      // Beside a short word, but not far from it.
+      final oil = tester.getRect(
+        find.descendant(of: word('Öl'), matching: find.byType(InkWell)),
+      );
+      await tester.tapAt(oil.centerLeft - const Offset(8, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 EL'), findsNWidgets(2));
+      await tester.tapAt(oil.centerLeft - const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 EL'), findsOneWidget);
+    });
+
+    testWidgets('works by keyboard and is a button to screen readers', (
+      tester,
+    ) async {
+      await pumpCooking(tester);
+      await next(tester, 'Weiter zu Schritt 2');
+      final label = find.bySemanticsLabel('Karotten, Menge anzeigen');
+      expect(
+        tester.getSemantics(label),
+        isSemantics(isButton: true, hasTapAction: true, isExpanded: false),
+      );
+
+      Focus.of(
+        tester.element(
+          find.descendant(of: word('Karotten'), matching: find.byType(Text)),
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsNWidgets(2));
+      expect(tester.getSemantics(label), isSemantics(isExpanded: true));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('600 g'), findsOneWidget);
+    });
   });
 
   group('ticking off ingredients', () {
@@ -327,12 +559,12 @@ void main() {
       await next(tester, 'Weiter zu Schritt 2');
 
       expect(isDone(tester, 'Karotten'), isFalse);
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
       expect(isDone(tester, 'Karotten'), isTrue);
       expect(isDone(tester, 'Olivenöl'), isFalse);
 
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
       expect(isDone(tester, 'Karotten'), isFalse);
     });
@@ -340,7 +572,7 @@ void main() {
     testWidgets('survives paging and a reload', (tester) async {
       await pumpCooking(tester);
       await next(tester, 'Weiter zu Schritt 2');
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
 
       await next(tester, 'Weiter zu Schritt 3');
@@ -359,7 +591,7 @@ void main() {
       localStore.refuseWrites = true;
       await pumpCooking(tester);
       await next(tester, 'Weiter zu Schritt 2');
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
 
       // Step 1 has no ingredients, so step 2's rows are gone meanwhile.
@@ -383,7 +615,7 @@ void main() {
       );
       await pumpCooking(tester);
       await next(tester, 'Weiter zu Schritt 2');
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
 
       await next(tester, 'Weiter zu Schritt 3');
@@ -393,10 +625,10 @@ void main() {
     testWidgets('is forgotten after Fertig', (tester) async {
       await pumpCooking(tester);
       await next(tester, 'Weiter zu Schritt 2');
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
       await next(tester, 'Weiter zu Schritt 3');
-      await tester.tap(find.text('Feta'));
+      await tester.tap(listed('Feta'));
       await tester.pump();
 
       await next(tester, 'Fertig gekocht');
@@ -410,7 +642,7 @@ void main() {
     testWidgets('is forgotten a day after the last change', (tester) async {
       await pumpCooking(tester);
       await next(tester, 'Weiter zu Schritt 2');
-      await tester.tap(find.text('Karotten'));
+      await tester.tap(listed('Karotten'));
       await tester.pump();
       await tester.tap(find.byTooltip('Kochmodus beenden'));
       await tester.pumpAndSettle();
@@ -857,12 +1089,15 @@ void main() {
           await next(tester, 'Weiter zu Schritt 2');
 
           expect(tester.takeException(), isNull);
-          expect(find.textContaining('Karotten schräg'), findsOneWidget);
-          expect(find.text('Karotten'), findsOneWidget);
-          final step = tester.getTopLeft(
-            find.textContaining('Karotten schräg'),
+          expect(
+            find.textContaining(' in 1 cm dicke Scheiben'),
+            findsOneWidget,
           );
-          final ingredient = tester.getTopLeft(find.text('Karotten'));
+          expect(listed('Karotten'), findsOneWidget);
+          final step = tester.getTopLeft(
+            find.textContaining(' in 1 cm dicke Scheiben'),
+          );
+          final ingredient = tester.getTopLeft(listed('Karotten'));
           if (size.width >= YumdoorTokens.light.sizeWide) {
             // Side by side: the ingredients right of the step, not below it.
             expect(ingredient.dx, greaterThan(step.dx + size.width / 3));
@@ -879,21 +1114,21 @@ void main() {
     ) async {
       await pumpCooking(tester, size: tabletSize);
       await next(tester, 'Weiter zu Schritt 2');
-      expect(find.text('Feta'), findsNothing);
+      expect(listed('Feta'), findsNothing);
 
       await tester.tap(find.text('Alle'));
       await tester.pumpAndSettle();
-      expect(find.text('Feta'), findsOneWidget);
+      expect(listed('Feta'), findsOneWidget);
       expect(find.text('SCHRITT 3 · ANRICHTEN'), findsOneWidget);
-      await tester.tap(find.text('Feta'));
+      await tester.tap(listed('Feta'));
       await tester.pump();
 
       // The choice stays while paging; the tick belongs to step 3.
       await next(tester, 'Weiter zu Schritt 3');
-      expect(find.text('Karotten'), findsOneWidget);
+      expect(listed('Karotten'), findsOneWidget);
       await tester.tap(find.text('Dieser Schritt'));
       await tester.pumpAndSettle();
-      expect(find.text('Karotten'), findsNothing);
+      expect(listed('Karotten'), findsNothing);
       expect(
         tester
             .getSemantics(find.bySemanticsLabel('Feta abhaken'))
@@ -933,7 +1168,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('SCHRITT 2'), findsWidgets);
-      expect(find.text('Karotten'), findsOneWidget);
+      expect(listed('Karotten'), findsOneWidget);
     });
 
     testWidgets('notches count: narrow inside the safe area', (tester) async {
@@ -987,7 +1222,7 @@ void main() {
         await tester.tap(find.text('Weiter zu Schritt 2'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
-        await tester.tap(find.text('Karotten'));
+        await tester.tap(listed('Karotten'));
         await tester.pump();
 
         await expectLater(
@@ -1020,7 +1255,7 @@ void main() {
         await tester.tap(find.text('Weiter zu Schritt 3'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
-        await tester.tap(find.text('Feta'));
+        await tester.tap(listed('Feta'));
         await tester.pump();
 
         await expectLater(
@@ -1034,7 +1269,7 @@ void main() {
       ) async {
         await pumpCooking(tester, theme: theme, size: tabletSize);
         await next(tester, 'Weiter zu Schritt 2');
-        await tester.tap(find.text('Karotten'));
+        await tester.tap(listed('Karotten'));
         await tester.pump();
 
         await expectLater(
@@ -1055,13 +1290,27 @@ void main() {
         );
       });
 
+      testWidgets('an ingredient in the text in $name', tags: goldenTags, (
+        tester,
+      ) async {
+        await pumpCooking(tester, theme: theme);
+        await next(tester, 'Weiter zu Schritt 2');
+        await tester.tap(find.bySemanticsLabel('Öl, Menge anzeigen'));
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('../goldens/cooking_ingredient_$name.png'),
+        );
+      });
+
       testWidgets('step 2 at 4 servings in $name', tags: goldenTags, (
         tester,
       ) async {
         await pumpCooking(tester, theme: theme);
         await next(tester, 'Weiter zu Schritt 2');
         // As in the mockup: the first ingredient is already in the pot.
-        await tester.tap(find.text('Karotten'));
+        await tester.tap(listed('Karotten'));
         await tester.pump();
 
         await expectLater(

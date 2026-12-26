@@ -8,7 +8,7 @@ It is the reference for both the mockups and the Flutter code. In the app, every
 
 1. **Kitchen-proof.** Every tappable thing is at least `size-touch` (44px). Primary actions are `size-button` (56px) pills. Cooking-mode text uses the `step` style so it reads from arm's length. Nothing important hides behind a long press or a swipe alone.
 2. **Calm, then one clear action.** Screens are mostly `bg`, `surface` and `ink`. `sage` marks the one or two things to do next. If three sage elements compete on a screen, demote one to `sage-soft` or an outline.
-3. **Butter means time.** `butter` is reserved for timers, detected durations in step text and "today" in the planner. Users learn to scan for it.
+3. **Butter means time.** `butter` is reserved for timers, detected durations in step text and "today" in the planner. Users learn to scan for it. Ingredients in step text have the color of links and a dashed underline instead; a tap shows how much.
 4. **Borders, not shadows.** Cards are `surface` with a `line` border. `shadow-lift` exists only for something being dragged and for bottom sheets.
 5. **No accidental changes while cooking.** Settings that change the recipe (servings, units) are chosen before cooking mode starts and are read-only inside it. Cooking mode offers only navigation, timers and ticking off ingredients.
 

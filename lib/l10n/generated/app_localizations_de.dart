@@ -517,6 +517,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String ingredientHighlight(String ingredient) {
+    return '$ingredient, Menge anzeigen';
+  }
+
+  @override
   String timerHighlight(String duration) {
     return '$duration, Timer starten';
   }

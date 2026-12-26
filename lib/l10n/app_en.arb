@@ -153,6 +153,14 @@
   "cookingNoStepIngredients": "This step needs no ingredients.",
   "recipeMethod": "Method",
   "timerStart": "Start timer · {time}",
+  "ingredientHighlight": "{ingredient}, show amount",
+  "@ingredientHighlight": {
+    "placeholders": {
+      "ingredient": {
+        "type": "String"
+      }
+    }
+  },
   "timerHighlight": "{duration}, start timer",
   "timerFinished": "done",
   "timerChipRunning": "{label}, {time} left",
