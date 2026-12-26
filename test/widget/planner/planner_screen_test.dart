@@ -51,7 +51,8 @@ void main() {
   setUpAll(loadBundledFonts);
 
   /// Wednesday; the week runs from Monday the 16th to Sunday the 22nd.
-  final now = DateTime(2026, 11, 18, 12);
+  final today = DateTime(2026, 11, 18, 12);
+  late DateTime now;
 
   final plans = [
     _plan(1, 16, _dinner, recipe: 'Linsen-Bolognese'),
@@ -66,7 +67,10 @@ void main() {
 
   late FakeMealPlanRepository repository;
 
-  setUp(() => repository = FakeMealPlanRepository([...plans]));
+  setUp(() {
+    now = today;
+    repository = FakeMealPlanRepository([...plans]);
+  });
 
   Future<GoRouter> pumpPlanner(
     WidgetTester tester, {
@@ -111,15 +115,25 @@ void main() {
     ],
   );
 
+  /// How often the current week was loaded.
+  int loads() => repository.listCalls
+      .where((call) => call.from == CalendarDay(2026, 11, 16))
+      .length;
+
   testWidgets('shows the week with its meals by day', (tester) async {
     await pumpPlanner(tester);
 
     expect(find.text('16. Nov. – 22. Nov.'), findsOneWidget);
     expect(find.text('Diese Woche'), findsOneWidget);
-    expect(repository.listCalls.single, (
+    expect(repository.listCalls.first, (
       from: CalendarDay(2026, 11, 16),
       to: CalendarDay(2026, 11, 22),
     ));
+    // The weeks next to it, to swipe to.
+    expect(repository.listCalls.skip(1).map((call) => call.from), [
+      CalendarDay(2026, 11, 9),
+      CalendarDay(2026, 11, 23),
+    ]);
     expect(find.text('Linsen-Bolognese'), findsOneWidget);
     expect(find.text('Abendessen · 4 Port.'), findsWidgets);
     expect(find.text('Mittagessen · 2 Port.'), findsOneWidget);
@@ -234,7 +248,7 @@ void main() {
     expect(find.text('Porridge'), findsOneWidget);
     expect(find.text('Linsen-Bolognese'), findsNothing);
     expect(find.text('Diese Woche'), findsNothing);
-    expect(repository.listCalls.last.from, CalendarDay(2026, 11, 23));
+    expect(repository.listCalls.last.from, CalendarDay(2026, 11, 30));
 
     await tester.tap(find.byTooltip('Vorherige Woche'));
     await tester.pumpAndSettle();
@@ -251,6 +265,145 @@ void main() {
     expect(find.text('16. Nov. – 22. Nov.'), findsOneWidget);
     expect(find.text('Diese Woche'), findsOneWidget);
     expect(find.text('Linsen-Bolognese'), findsOneWidget);
+  });
+
+  group('swiping', () {
+    const thisWeek = '16. Nov. – 22. Nov.';
+    const nextWeek = '23. Nov. – 29. Nov.';
+    const lastWeek = '9. Nov. – 15. Nov.';
+
+    testWidgets('left shows the next week, right the one before', (
+      tester,
+    ) async {
+      final router = await pumpPlanner(tester);
+
+      // On a card, which stays closed.
+      await tester.fling(
+        find.text('Ofenkarotten mit Feta'),
+        const Offset(-200, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(nextWeek), findsOneWidget);
+      expect(find.text('Porridge'), findsOneWidget);
+      expect(find.text('Linsen-Bolognese'), findsNothing);
+      expect(router.state.uri.toString(), '/plan?day=2026-11-23');
+
+      for (final week in [thisWeek, lastWeek]) {
+        await tester.fling(find.byType(ListView), const Offset(200, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text(week), findsOneWidget);
+      }
+      expect(router.state.uri.toString(), '/plan?day=2026-11-09');
+    });
+
+    testWidgets('a fast swipe changes one week', (tester) async {
+      await pumpPlanner(tester);
+      await tester.fling(find.byType(ListView), const Offset(-300, 0), 9000);
+      await tester.pumpAndSettle();
+      expect(find.text(nextWeek), findsOneWidget);
+    });
+
+    testWidgets('follows the finger and snaps back if too short', (
+      tester,
+    ) async {
+      final router = await pumpPlanner(tester);
+      final meal = find.text('Linsen-Bolognese');
+      final before = tester.getTopLeft(meal);
+      final header = tester.getTopLeft(find.text('Wochenplan'));
+
+      final gesture = await tester.startGesture(const Offset(200, 500));
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(meal).dx, lessThan(before.dx - 50));
+      expect(tester.getTopLeft(find.text('Wochenplan')), header);
+      // The next week is there already.
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(meal), before);
+      expect(find.text(thisWeek), findsOneWidget);
+      expect(router.state.uri.toString(), '/plan');
+    });
+
+    testWidgets('scrolling down does not change the week', (tester) async {
+      await pumpPlanner(tester, size: const Size(390, 700));
+      final gesture = await tester.startGesture(const Offset(200, 450));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(-8, -20));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text(thisWeek), findsOneWidget);
+    });
+
+    testWidgets('from the edges it is left to the system', (tester) async {
+      await pumpPlanner(tester);
+      await tester.flingFrom(const Offset(5, 500), const Offset(250, 0), 1000);
+      await tester.pumpAndSettle();
+      await tester.flingFrom(
+        const Offset(385, 500),
+        const Offset(-250, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(thisWeek), findsOneWidget);
+    });
+
+    testWidgets('crosses the year', (tester) async {
+      await pumpPlanner(tester, location: '/plan?day=2026-12-31');
+      expect(find.text('28. Dez. – 3. Jan. 2027'), findsOneWidget);
+      await tester.fling(find.byType(ListView), const Offset(-200, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('4. Jan. 2027 – 10. Jan. 2027'), findsOneWidget);
+    });
+
+    testWidgets('comes back from a recipe to the same week', (tester) async {
+      final router = await pumpPlanner(tester);
+      await tester.fling(find.byType(ListView), const Offset(-200, 0), 1000);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Porridge'));
+      await tester.pumpAndSettle();
+      expect(find.text('recipe 107'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(nextWeek), findsOneWidget);
+    });
+
+    testWidgets('with reduced motion the week is just there', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpPlanner(tester);
+      final left = tester.getTopLeft(find.text('Linsen-Bolognese')).dx;
+
+      final gesture = await tester.startGesture(const Offset(300, 500));
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-120, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Linsen-Bolognese')).dx, left);
+      await gesture.up();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(nextWeek), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Porridge')).dx, left);
+    });
+
+    testWidgets('the buttons can be tapped quickly', (tester) async {
+      final router = await pumpPlanner(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('Nächste Woche'));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('7. Dez. – 13. Dez.'), findsOneWidget);
+      expect(router.state.uri.toString(), '/plan?day=2026-12-07');
+    });
   });
 
   testWidgets('opens at the week of the day in the location', (tester) async {
@@ -271,6 +424,33 @@ void main() {
     await tester.tap(find.byTooltip('Vorherige Woche'));
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/plan');
+    expect(find.text('Diese Woche'), findsOneWidget);
+  });
+
+  testWidgets('follows the clock into a new week', (tester) async {
+    now = DateTime(2026, 11, 22, 23);
+    await pumpPlanner(tester);
+    expect(find.text('16. Nov. – 22. Nov.'), findsOneWidget);
+
+    now = DateTime(2026, 11, 23);
+    await tester.pump(const Duration(hours: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('23. Nov. – 29. Nov.'), findsOneWidget);
+    expect(find.text('Diese Woche'), findsOneWidget);
+    expect(find.text('Porridge'), findsOneWidget);
+
+    // Back in the app a week later.
+    now = DateTime(2026, 11, 30, 8);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('30. Nov. – 6. Dez.'), findsOneWidget);
     expect(find.text('Diese Woche'), findsOneWidget);
   });
 
@@ -299,7 +479,7 @@ void main() {
 
   testWidgets('pull to refresh loads the week again', (tester) async {
     await pumpPlanner(tester);
-    expect(repository.listCalls, hasLength(1));
+    expect(loads(), 1);
 
     repository.plans.add(_plan(8, 22, _dinner, recipe: 'Neues Rezept'));
     await tester.fling(
@@ -309,7 +489,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(repository.listCalls, hasLength(2));
+    expect(loads(), 2);
     expect(find.text('Neues Rezept'), findsOneWidget);
   });
 
@@ -343,13 +523,13 @@ void main() {
       repository.cachedAt = cachedAt;
       final connectivity = FakeConnectivityService(isOnline: false);
       await pumpPlanner(tester, connectivity: connectivity);
-      expect(repository.listCalls, hasLength(1));
+      expect(loads(), 1);
 
       repository.cachedAt = null;
       connectivity.isOnline = true;
       await tester.pumpAndSettle();
 
-      expect(repository.listCalls, hasLength(2));
+      expect(loads(), 2);
       expect(find.textContaining('Offline · Stand vom'), findsNothing);
       expect(find.text('Linsen-Bolognese'), findsOneWidget);
     });
@@ -374,7 +554,7 @@ void main() {
       repository.cachedAt = null;
       await tester.pump(const Duration(seconds: 15));
       await tester.pumpAndSettle();
-      expect(repository.listCalls, hasLength(2));
+      expect(loads(), 2);
       expect(find.textContaining('Offline · Stand vom'), findsNothing);
     });
 

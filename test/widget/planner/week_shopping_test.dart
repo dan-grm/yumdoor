@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -180,6 +182,31 @@ void main() {
 
     expect(shopping.added.map((call) => call.mealPlanId), [1, 3]);
     expect(find.textContaining('Nicht auf die Liste gekommen'), findsNothing);
+    expect(find.text(allDone), findsOneWidget);
+  });
+
+  testWidgets('adding goes on while another week is shown', (tester) async {
+    final gate = Completer<void>();
+    shopping.addRecipeGate = gate.future;
+    await pumpPlanner(tester);
+    await tester.tap(addButton());
+    await tester.pump();
+
+    // Two weeks on, so this one is gone, and back.
+    for (final button in ['Nächste Woche', 'Vorherige Woche']) {
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byTooltip(button));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(tester.widget<TextButton>(addButton()).enabled, isFalse);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(shopping.added.map((call) => call.mealPlanId), [1, 3]);
     expect(find.text(allDone), findsOneWidget);
   });
 

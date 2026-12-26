@@ -80,6 +80,66 @@ Future<WeekShoppingPreview> weekShopping(Ref ref, CalendarDay start) async {
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
+/// Putting a week on the shopping list: how many meals are done and how many
+/// there are, `null` if it isn't going on, and the names of the meals the last
+/// attempt couldn't add.
+typedef WeekShoppingState = ({
+  ({int done, int total})? progress,
+  List<String> failed,
+});
+
+/// Puts the meals of the week from [start] on the shopping list. It goes on,
+/// and is known to, while another week or screen is shown, so nothing is
+/// added twice.
+@riverpod
+class WeekShoppingAdding extends _$WeekShoppingAdding {
+  @override
+  WeekShoppingState build(CalendarDay start) {
+    // Starts over with another server or login.
+    ref.watch(shoppingRepositoryProvider);
+    return (progress: null, failed: const []);
+  }
+
+  /// Adds the meals [open], one by one; does nothing while adding.
+  Future<void> add(List<MealPlan> open) async {
+    if (state.progress != null) return;
+    // This build's ref: unmounted once it starts over.
+    final ref = this.ref;
+    final link = ref.keepAlive();
+    final recipes = ref.read(recipeRepositoryProvider);
+    final shoppingList = ref.read(shoppingRepositoryProvider);
+    final failed = <String>[];
+    state = (progress: (done: 0, total: open.length), failed: const []);
+    try {
+      for (final (index, plan) in open.indexed) {
+        try {
+          // Freshly read: what is at home may have changed since the count.
+          final recipe = await recipes.fetchRecipe(plan.recipe!.id);
+          await shoppingList.addRecipe(
+            recipe,
+            plan.servings,
+            mealPlanId: plan.id,
+          );
+        } on Failure {
+          failed.add(plan.label);
+        }
+        if (!ref.mounted) return;
+        state = (
+          progress: (done: index + 1, total: open.length),
+          failed: const [],
+        );
+      }
+    } finally {
+      if (ref.mounted) {
+        // Plans added to the list are marked, so the counts start over.
+        ref.invalidate(weekPlansProvider);
+        state = (progress: null, failed: failed);
+        link.close();
+      }
+    }
+  }
+}
+
 /// The card under the week planner (mockup 10-wochenplan): how many
 /// ingredients the week's meals need, a button that puts them all on the
 /// shopping list and one that opens the list.
@@ -88,72 +148,18 @@ Duration? _noRetry(int retryCount, Object error) => null;
 /// now is respected; a meal that fails is named and the others stay on the
 /// list. It shows nothing while the week has no meal with a recipe, and
 /// can't add anything offline.
-class WeekShoppingCard extends ConsumerStatefulWidget {
+class WeekShoppingCard extends ConsumerWidget {
   const WeekShoppingCard({super.key, required this.start});
 
   /// The first day of the week.
   final CalendarDay start;
 
   @override
-  ConsumerState<WeekShoppingCard> createState() => _WeekShoppingCardState();
-}
-
-class _WeekShoppingCardState extends ConsumerState<WeekShoppingCard> {
-  /// How many meals are done and how many there are, while adding.
-  ({int done, int total})? _progress;
-
-  /// The names of the meals the last attempt couldn't add.
-  List<String> _failed = const [];
-
-  @override
-  void didUpdateWidget(WeekShoppingCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.start != widget.start) _failed = const [];
-  }
-
-  Future<void> _add(List<MealPlan> open) async {
-    if (_progress != null) return;
-    // Read before the first await: the planner may be left meanwhile, and the
-    // adding goes on.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final recipes = ref.read(recipeRepositoryProvider);
-    final shoppingList = ref.read(shoppingRepositoryProvider);
-    setState(() {
-      _failed = const [];
-      _progress = (done: 0, total: open.length);
-    });
-    final failed = <String>[];
-    for (final (index, plan) in open.indexed) {
-      try {
-        // Freshly read: what is at home may have changed since the count.
-        final recipe = await recipes.fetchRecipe(plan.recipe!.id);
-        await shoppingList.addRecipe(
-          recipe,
-          plan.servings,
-          mealPlanId: plan.id,
-        );
-      } on Failure {
-        failed.add(plan.label);
-      }
-      if (mounted) {
-        setState(() => _progress = (done: index + 1, total: open.length));
-      }
-    }
-    // Plans added to the list are marked, so the counts start over.
-    container.invalidate(weekPlansProvider);
-    if (!mounted) return;
-    setState(() {
-      _progress = null;
-      _failed = failed;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final preview = ref.watch(weekShoppingProvider(widget.start));
-    final progress = _progress;
+    final preview = ref.watch(weekShoppingProvider(start));
+    final (:progress, :failed) = ref.watch(weekShoppingAddingProvider(start));
     final data = preview.value;
     if (data != null && !data.hasRecipes && progress == null) {
       return const SizedBox.shrink();
@@ -214,12 +220,12 @@ class _WeekShoppingCardState extends ConsumerState<WeekShoppingCard> {
                     backgroundColor: t.sageSoft,
                   ),
                 ],
-                if (_failed.isNotEmpty) ...[
+                if (failed.isNotEmpty) ...[
                   SizedBox(height: t.space2),
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      l10n.planWeekShoppingFailed(_failed.join(', ')),
+                      l10n.planWeekShoppingFailed(failed.join(', ')),
                       style: t.caption.copyWith(color: t.danger),
                     ),
                   ),
@@ -236,7 +242,12 @@ class _WeekShoppingCardState extends ConsumerState<WeekShoppingCard> {
                           icon: Icons.add_shopping_cart_rounded,
                           compact: true,
                           onPressed: enabled && progress == null
-                              ? () => _add(open)
+                              ? () => ref
+                                    .read(
+                                      weekShoppingAddingProvider(start)
+                                          .notifier,
+                                    )
+                                    .add(open)
                               : null,
                         ),
                       ),
