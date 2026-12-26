@@ -1880,17 +1880,40 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Zutaten konnten nicht geladen werden.';
 
   @override
-  String get planSheetNoMealTypes =>
-      'Auf diesem Server gibt es noch keine Mahlzeiten wie Frühstück oder Abendessen. Leg die erste an.';
+  String get planSheetMealTypeHint => 'z. B. Dessert';
 
   @override
-  String get planSheetMealTypeName => 'Name der Mahlzeit';
+  String get mealBreakfast => 'Frühstück';
 
   @override
-  String get planSheetMealTypeHint => 'z. B. Abendessen';
+  String get mealLunch => 'Mittag';
 
   @override
-  String get planSheetMealTypeCreate => 'Mahlzeit anlegen';
+  String get mealDinner => 'Abend';
+
+  @override
+  String get mealSnack => 'Snack';
+
+  @override
+  String get mealTypeNew => 'Neu';
+
+  @override
+  String get mealTypeNewTooltip => 'Neue Mahlzeit hinzufügen';
+
+  @override
+  String get mealTypeNewTitle => 'Neue Mahlzeit';
+
+  @override
+  String get mealTypeNewName => 'Name';
+
+  @override
+  String get mealTypeNewAdd => 'Hinzufügen';
+
+  @override
+  String get mealTypeNewEmpty => 'Gib einen Namen ein.';
+
+  @override
+  String get mealTypeNewExists => 'Diese Mahlzeit gibt es schon.';
 
   @override
   String planSheetMealTypeCreateFailed(String reason) {

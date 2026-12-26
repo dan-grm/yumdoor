@@ -241,7 +241,7 @@ final class PendingPlansProvider
   }
 }
 
-String _$pendingPlansHash() => r'50d5bcd3846c4ae64485134146ff8b3a399b5369';
+String _$pendingPlansHash() => r'483290d6a8db37fb45a1887c1949fa79c97125fd';
 
 /// Meals being changed, moved or deleted, by id: as they will be once saved,
 /// `null` for one being deleted. The planner shows the change right away and

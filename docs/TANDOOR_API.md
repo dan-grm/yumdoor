@@ -487,7 +487,8 @@ Yumdoor's side is `lib/data/repositories/tandoor_meal_plan_repository.dart` and 
 ### Meal types
 
 - `GET /api/meal-type/` (paginated) returns **every meal type of the space**, whoever created it, ordered by
-  `time`, then id; Yumdoor sorts by `order`, then name. Fields: `name`, `order` (int, default 0), `color`
+  `time`, then id; Yumdoor sorts the usual meals first (breakfast, lunch, dinner, snack, known by their
+  names), then by `order` and name. Fields: `name`, `order` (int, default 0), `color`
   (`#rrggbb` or `null`), `time` (`HH:MM:SS` or `null`), `created_by` (id). `name` has at most 128 characters. Any
   member can use any type.
 - `POST /api/meal-type/ {name}` trims the name and returns an existing type only if **the same user** created one

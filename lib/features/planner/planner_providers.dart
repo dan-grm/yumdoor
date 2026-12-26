@@ -11,6 +11,7 @@ import '../../domain/models/meal_plan.dart';
 import '../../domain/models/meal_type.dart';
 import '../../domain/models/user_ref.dart';
 import '../../domain/repositories/meal_plan_repository.dart';
+import '../../domain/services/meal_kind.dart';
 import '../../domain/services/week_plan.dart';
 import '../common/reload_online.dart';
 
@@ -93,11 +94,13 @@ class PendingPlans extends _$PendingPlans {
     required CalendarDay shown,
   }) => update(plan, MealPlanChanges(day: day), shown: shown);
 
-  /// Applies [changes] to [plan]. See [_apply].
+  /// Applies [changes] to [plan]. A meal type the server doesn't have yet
+  /// ([isUnsavedMealType]) is created with [createType] first. See [_apply].
   Future<Failure?> update(
     MealPlan plan,
     MealPlanChanges changes, {
     required CalendarDay shown,
+    Future<MealType> Function(MealType type)? createType,
   }) {
     final from = changes.day ?? plan.fromDay;
     final repository = _repository;
@@ -110,7 +113,19 @@ class PendingPlans extends _$PendingPlans {
         servings: changes.servings ?? plan.servings,
         note: changes.note ?? plan.note,
       ),
-      () => repository.update(plan.id, changes),
+      () async {
+        var saved = changes;
+        if (changes.mealType case final type?
+            when createType != null && isUnsavedMealType(type)) {
+          saved = MealPlanChanges(
+            day: changes.day,
+            mealType: await createType(type),
+            servings: changes.servings,
+            note: changes.note,
+          );
+        }
+        await repository.update(plan.id, saved);
+      },
       shown: shown,
     );
   }

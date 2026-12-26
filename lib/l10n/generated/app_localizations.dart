@@ -2978,29 +2978,77 @@ abstract class AppLocalizations {
   /// **'Die Zutaten konnten nicht geladen werden.'**
   String get planSheetIngredientsFailed;
 
-  /// In the plan sheet when the space has no meal types yet.
-  ///
-  /// In de, this message translates to:
-  /// **'Auf diesem Server gibt es noch keine Mahlzeiten wie Frühstück oder Abendessen. Leg die erste an.'**
-  String get planSheetNoMealTypes;
-
-  /// Label of the field for a new meal type's name in the plan sheet.
-  ///
-  /// In de, this message translates to:
-  /// **'Name der Mahlzeit'**
-  String get planSheetMealTypeName;
-
   /// Hint in the field for a new meal type's name.
   ///
   /// In de, this message translates to:
-  /// **'z. B. Abendessen'**
+  /// **'z. B. Dessert'**
   String get planSheetMealTypeHint;
 
-  /// Button in the plan sheet that creates a meal type.
+  /// A usual meal, offered when planning even if the server has no meal type for it. The server gets this name then.
   ///
   /// In de, this message translates to:
-  /// **'Mahlzeit anlegen'**
-  String get planSheetMealTypeCreate;
+  /// **'Frühstück'**
+  String get mealBreakfast;
+
+  /// See mealBreakfast.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittag'**
+  String get mealLunch;
+
+  /// See mealBreakfast.
+  ///
+  /// In de, this message translates to:
+  /// **'Abend'**
+  String get mealDinner;
+
+  /// See mealBreakfast.
+  ///
+  /// In de, this message translates to:
+  /// **'Snack'**
+  String get mealSnack;
+
+  /// Chip after the meal types that adds one.
+  ///
+  /// In de, this message translates to:
+  /// **'Neu'**
+  String get mealTypeNew;
+
+  /// Accessible name of the "Neu" chip.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Mahlzeit hinzufügen'**
+  String get mealTypeNewTooltip;
+
+  /// Title of the dialog that adds a meal type.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Mahlzeit'**
+  String get mealTypeNewTitle;
+
+  /// Label of the name field in that dialog.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get mealTypeNewName;
+
+  /// Button that adds the meal type.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen'**
+  String get mealTypeNewAdd;
+
+  /// Error in that dialog.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Namen ein.'**
+  String get mealTypeNewEmpty;
+
+  /// Error in that dialog.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Mahlzeit gibt es schon.'**
+  String get mealTypeNewExists;
 
   /// Error in the plan sheet when creating a meal type failed.
   ///

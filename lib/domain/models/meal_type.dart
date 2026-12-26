@@ -28,13 +28,3 @@ abstract class MealType with _$MealType {
 
 /// The most characters (code points) Tandoor stores in a meal type's name.
 const maxMealTypeNameLength = 128;
-
-/// Sorts meal types by [MealType.order], then by name (ignoring case), then
-/// by id.
-int compareMealTypes(MealType a, MealType b) {
-  final byOrder = a.order.compareTo(b.order);
-  if (byOrder != 0) return byOrder;
-  final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-  if (byName != 0) return byName;
-  return a.id.compareTo(b.id);
-}

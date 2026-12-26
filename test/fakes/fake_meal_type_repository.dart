@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/meal_type.dart';
 import 'package:yumdoor/domain/repositories/meal_type_repository.dart';
+import 'package:yumdoor/domain/services/meal_kind.dart';
 
 /// [MealTypeRepository] for tests that keeps the types in [types]. Set
 /// [failure] to make every call throw it.
@@ -11,6 +14,9 @@ class FakeMealTypeRepository implements MealTypeRepository {
   final List<MealType> types;
   Failure? failure;
 
+  /// What [create] waits for.
+  Completer<void>? createGate;
+
   @override
   Future<List<MealType>> list() async {
     if (failure case final failure?) throw failure;
@@ -19,6 +25,7 @@ class FakeMealTypeRepository implements MealTypeRepository {
 
   @override
   Future<MealType> create(String name) async {
+    await createGate?.future;
     if (failure case final failure?) throw failure;
     final trimmed = name.trim();
     for (final type in types) {

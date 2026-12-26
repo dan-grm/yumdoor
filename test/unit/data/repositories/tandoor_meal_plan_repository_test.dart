@@ -288,7 +288,7 @@ void main() {
   });
 
   group('meal types', () {
-    test('list reads every page and sorts by order, then name', () async {
+    test('list reads every page and sorts them', () async {
       final adapter = FakeHttpAdapter((request) {
         final number = request.uri.queryParameters['page'];
         return jsonResponse(switch (number) {
@@ -304,7 +304,7 @@ void main() {
 
       expect(
         [for (final t in list) t.name],
-        ['Mittagessen', 'snack', 'Abendessen'],
+        ['Mittagessen', 'Abendessen', 'snack'],
       );
     });
 

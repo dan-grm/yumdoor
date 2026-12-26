@@ -7,23 +7,22 @@ import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
-import '../../design/components/filter_chips.dart';
 import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
 import '../../domain/models/meal_plan.dart';
 import '../../domain/models/meal_type.dart';
 import '../../domain/models/recipe.dart';
+import '../../domain/services/meal_kind.dart';
 import '../../domain/services/recipe_shopping.dart';
 import '../../domain/services/week_plan.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
-import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
-import '../editor/editor_field.dart';
 import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_providers.dart';
+import 'meal_type_picker.dart';
 import 'planner_providers.dart';
 import 'week_labels.dart';
 
@@ -206,7 +205,7 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
   late int _servings = widget.servings.clamp(1, maxPlanServings);
 
   /// The meal type the user chose here, `null` until they do.
-  int? _mealTypeId;
+  MealType? _mealType;
   late final String? _lastMealType = ref
       .read(planSheetChoicesProvider)
       .mealTypeName;
@@ -215,16 +214,9 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
   bool _saving = false;
   String? _error;
 
-  /// The meal type of [types] the user chose here, else the one used last
-  /// time, else the first.
-  MealType? _selectedType(List<MealType> types) {
-    final lastName = _lastMealType?.toLowerCase();
-    return types.where((type) => type.id == _mealTypeId).firstOrNull ??
-        types
-            .where((type) => type.name.toLowerCase() == lastName)
-            .firstOrNull ??
-        types.firstOrNull;
-  }
+  /// The meal type the user chose here, else the one of [types] to start with.
+  MealType? _selectedType(List<MealType> types) =>
+      _mealType ?? suggestedMealType(types, _lastMealType);
 
   /// Saves the plan and, if [shopping] has something to add, puts it on the
   /// shopping list. A failure of the plan keeps the sheet open to retry; a
@@ -234,6 +226,7 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     // and the plan is saved and reported all the same.
     final container = ProviderScope.containerOf(context, listen: false);
     final mealPlans = ref.read(mealPlanRepositoryProvider);
+    final mealTypes = ref.read(mealTypeRepositoryProvider);
     final recipes = ref.read(recipeRepositoryProvider);
     final shoppingList = ref.read(shoppingRepositoryProvider);
     final onSaved = widget.onSaved;
@@ -251,6 +244,12 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
 
     final MealPlan plan;
     try {
+      if (isUnsavedMealType(mealType)) {
+        mealType = await mealTypes.create(mealType.name);
+        container.invalidate(mealTypesProvider);
+        // Trying again uses it.
+        if (mounted) setState(() => _mealType = mealType);
+      }
       plan = await mealPlans.create(
         NewMealPlan(
           recipeId: recipeId,
@@ -316,9 +315,10 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     final weekStart = startOfWeek(_day, firstWeekdayOf(context));
     final plans = ref.watch(weekPlansProvider(weekStart)).value?.plans;
     final mealTypes = ref.watch(mealTypesProvider);
-    final mealType = mealTypes.value == null
-        ? null
-        : _selectedType(mealTypes.value!);
+    final mealType = switch (mealTypes.value) {
+      final types? => _selectedType(mealTypeChoices(l10n, types)),
+      null => null,
+    };
     final recipe = ref.watch(recipeProvider(widget.recipeId));
     final shopping = switch (recipe.value) {
       final recipe? => buildRecipeShopping(recipe, servings: _servings),
@@ -368,7 +368,7 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
                   MealTypePicker(
                     mealTypes: mealTypes,
                     selected: mealType,
-                    onSelected: (type) => setState(() => _mealTypeId = type.id),
+                    onSelected: (type) => setState(() => _mealType = type),
                   ),
                   SizedBox(height: t.space3),
                   Row(
@@ -636,142 +636,6 @@ class _DayButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The meal types of the space as chips, one of them [selected]. While they
-/// load, a spinner; if that fails, the reason and a retry button; if the
-/// space has none, a way to create the first one, which is then selected.
-class MealTypePicker extends ConsumerWidget {
-  const MealTypePicker({
-    super.key,
-    required this.mealTypes,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final AsyncValue<List<MealType>> mealTypes;
-  final MealType? selected;
-  final ValueChanged<MealType> onSelected;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    return switch (mealTypes) {
-      // Also while they load again, after a retry or a new meal type.
-      AsyncValue(isLoading: true) => SizedBox(
-        height: t.sizeTouch,
-        child: const LoadingIndicator(),
-      ),
-      AsyncData(value: []) => _NewMealType(onCreated: onSelected),
-      AsyncData(:final value) => Wrap(
-        spacing: t.space2,
-        children: [
-          for (final type in value)
-            ChoiceFilterChip(
-              label: type.name,
-              selected: type.id == selected?.id,
-              onSelected: () => onSelected(type),
-            ),
-        ],
-      ),
-      AsyncError(:final error) => Row(
-        children: [
-          Expanded(
-            child: Text(
-              failureMessage(context, error),
-              style: t.caption.copyWith(color: t.danger),
-            ),
-          ),
-          TextButton(
-            onPressed: () => ref.invalidate(mealTypesProvider),
-            child: Text(context.l10n.retry),
-          ),
-        ],
-      ),
-      AsyncLoading() => const SizedBox.shrink(),
-    };
-  }
-}
-
-/// Creates the first meal type of a space that has none.
-class _NewMealType extends ConsumerStatefulWidget {
-  const _NewMealType({required this.onCreated});
-
-  final ValueChanged<MealType> onCreated;
-
-  @override
-  ConsumerState<_NewMealType> createState() => _NewMealTypeState();
-}
-
-class _NewMealTypeState extends ConsumerState<_NewMealType> {
-  final _name = TextEditingController();
-  bool _creating = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _create() async {
-    final name = _name.text.trim();
-    if (name.isEmpty) return;
-    final repository = ref.read(mealTypeRepositoryProvider);
-    setState(() {
-      _creating = true;
-      _error = null;
-    });
-    try {
-      final type = await repository.create(name);
-      if (!mounted) return;
-      widget.onCreated(type);
-      ref.invalidate(mealTypesProvider);
-      setState(() => _creating = false);
-    } on Failure catch (failure) {
-      if (!mounted) return;
-      setState(() {
-        _creating = false;
-        _error = context.l10n.planSheetMealTypeCreateFailed(
-          failureMessage(context, failure),
-        );
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.planSheetNoMealTypes, style: t.body.copyWith(color: t.ink)),
-        SizedBox(height: t.space3),
-        EditorField(
-          label: l10n.planSheetMealTypeName,
-          hint: l10n.planSheetMealTypeHint,
-          controller: _name,
-          maxLength: maxMealTypeNameLength,
-          enabled: !_creating,
-          error: _error,
-          onChanged: (_) => setState(() {}),
-        ),
-        SizedBox(height: t.space2),
-        OfflineDisabled(
-          builder: (context, enabled) => PillButton(
-            label: l10n.planSheetMealTypeCreate,
-            icon: Icons.add_rounded,
-            kind: PillButtonKind.secondary,
-            compact: true,
-            onPressed: enabled && !_creating && _name.text.trim().isNotEmpty
-                ? _create
-                : null,
-          ),
-        ),
-      ],
     );
   }
 }

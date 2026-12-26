@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
+import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/servings_picker.dart';
@@ -16,6 +17,7 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
+import 'meal_type_picker.dart';
 import 'plan_sheet.dart';
 import 'planner_providers.dart';
 import 'week_labels.dart';
@@ -127,18 +129,31 @@ class _EditPlanSheetState extends ConsumerState<EditPlanSheet> {
     final pending = ref.read(pendingPlansProvider.notifier);
     final onSaved = widget.onSaved;
     final onFailedAfterClose = widget.onFailedAfterClose;
+    final mealTypes = ref.read(mealTypeRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     // The menu that opened the sheet is off while a change is pending.
     if (pending.isPending(widget.plan.id)) return;
     setState(() {
       _saving = true;
       _error = null;
     });
+    final plan = widget.plan;
+    final shown = widget.shown;
+    // Trying again uses the type once it is created.
+    Future<MealType> createType(MealType type) async {
+      final created = await mealTypes.create(type.name);
+      container.invalidate(mealTypesProvider);
+      if (mounted) setState(() => _mealType = created);
+      return created;
+    }
+
     // The planner shows the change at once, also if the sheet is dragged
     // away.
     final failure = await pending.update(
-      widget.plan,
+      plan,
       changes,
-      shown: widget.shown,
+      shown: shown,
+      createType: createType,
     );
     if (failure != null) {
       if (!mounted) {

@@ -1,6 +1,6 @@
 import '../models/calendar_day.dart';
 import '../models/meal_plan.dart';
-import '../models/meal_type.dart';
+import 'meal_kind.dart';
 
 /// The days in a week.
 const daysInWeek = 7;

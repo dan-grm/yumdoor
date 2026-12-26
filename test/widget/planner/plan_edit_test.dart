@@ -59,6 +59,9 @@ void main() {
   late FakeMealPlanRepository repository;
   late FakeConnectivityService connectivity;
 
+  late FakeMealTypeRepository mealTypes;
+  setUp(() => mealTypes = FakeMealTypeRepository([_lunch, _dinner]));
+
   setUp(() {
     repository = FakeMealPlanRepository([
       _plan(1, 16, _dinner, recipe: 'Linsen-Bolognese'),
@@ -78,7 +81,7 @@ void main() {
         overrides: [
           ...appOverrides(
             mealPlans: repository,
-            mealTypes: FakeMealTypeRepository([_lunch, _dinner]),
+            mealTypes: mealTypes,
             users: FakeUserRepository(const [UserRef(id: 1, name: 'Anna')]),
             connectivity: connectivity,
           ),
@@ -420,6 +423,53 @@ void main() {
         MealPlanChanges(day: CalendarDay(2026, 11, 17), mealType: _lunch),
       );
       expect(dayOf(tester, find.text('Linsen-Bolognese')), 'Di');
+    });
+
+    testWidgets('creates a usual meal type that is missing', (tester) async {
+      await pumpPlanner(tester);
+
+      await openMenu(tester, 'Linsen-Bolognese');
+      await tap(tester, find.text('Bearbeiten'));
+      await tap(tester, find.text('Snack'));
+      await tap(tester, find.text('Speichern'));
+
+      final type = repository.updates.single.changes.mealType!;
+      expect(type.name, 'Snack');
+      expect(type.id, greaterThan(0));
+      expect(find.byType(EditPlanSheet), findsNothing);
+      expect(find.text('Snack · 4 Port.'), findsOneWidget);
+    });
+
+    testWidgets('the meal is pending while its new type is created', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      mealTypes.createGate = gate;
+      await pumpPlanner(tester);
+      await openMenu(tester, 'Linsen-Bolognese');
+      await tap(tester, find.text('Bearbeiten'));
+      await tap(tester, find.text('Snack'));
+      await tester.tap(find.text('Speichern'));
+      await tester.pump();
+      // Dragged away meanwhile.
+      Navigator.of(tester.element(find.byType(EditPlanSheet))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final menu = tester.widget<PopupMenuButton<Object?>>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is PopupMenuButton &&
+              widget.tooltip == 'Optionen für Linsen-Bolognese',
+        ),
+      );
+      expect(menu.enabled, isFalse);
+      expect(find.text('Snack · 4 Port.'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(repository.updates.single.changes.mealType!.id, greaterThan(0));
+      expect(find.text('Snack · 4 Port.'), findsOneWidget);
     });
 
     testWidgets('says that the shopping list follows the servings', (

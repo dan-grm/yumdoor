@@ -2624,21 +2624,53 @@
   "@planSheetIngredientsFailed": {
     "description": "Under the disabled shopping switch in the plan sheet: loading the recipe failed."
   },
-  "planSheetNoMealTypes": "Auf diesem Server gibt es noch keine Mahlzeiten wie Frühstück oder Abendessen. Leg die erste an.",
-  "@planSheetNoMealTypes": {
-    "description": "In the plan sheet when the space has no meal types yet."
-  },
-  "planSheetMealTypeName": "Name der Mahlzeit",
-  "@planSheetMealTypeName": {
-    "description": "Label of the field for a new meal type's name in the plan sheet."
-  },
-  "planSheetMealTypeHint": "z. B. Abendessen",
+  "planSheetMealTypeHint": "z. B. Dessert",
   "@planSheetMealTypeHint": {
     "description": "Hint in the field for a new meal type's name."
   },
-  "planSheetMealTypeCreate": "Mahlzeit anlegen",
-  "@planSheetMealTypeCreate": {
-    "description": "Button in the plan sheet that creates a meal type."
+  "mealBreakfast": "Frühstück",
+  "@mealBreakfast": {
+    "description": "A usual meal, offered when planning even if the server has no meal type for it. The server gets this name then."
+  },
+  "mealLunch": "Mittag",
+  "@mealLunch": {
+    "description": "See mealBreakfast."
+  },
+  "mealDinner": "Abend",
+  "@mealDinner": {
+    "description": "See mealBreakfast."
+  },
+  "mealSnack": "Snack",
+  "@mealSnack": {
+    "description": "See mealBreakfast."
+  },
+  "mealTypeNew": "Neu",
+  "@mealTypeNew": {
+    "description": "Chip after the meal types that adds one."
+  },
+  "mealTypeNewTooltip": "Neue Mahlzeit hinzufügen",
+  "@mealTypeNewTooltip": {
+    "description": "Accessible name of the \"Neu\" chip."
+  },
+  "mealTypeNewTitle": "Neue Mahlzeit",
+  "@mealTypeNewTitle": {
+    "description": "Title of the dialog that adds a meal type."
+  },
+  "mealTypeNewName": "Name",
+  "@mealTypeNewName": {
+    "description": "Label of the name field in that dialog."
+  },
+  "mealTypeNewAdd": "Hinzufügen",
+  "@mealTypeNewAdd": {
+    "description": "Button that adds the meal type."
+  },
+  "mealTypeNewEmpty": "Gib einen Namen ein.",
+  "@mealTypeNewEmpty": {
+    "description": "Error in that dialog."
+  },
+  "mealTypeNewExists": "Diese Mahlzeit gibt es schon.",
+  "@mealTypeNewExists": {
+    "description": "Error in that dialog."
   },
   "planSheetMealTypeCreateFailed": "Die Mahlzeit wurde nicht angelegt. {reason}",
   "@planSheetMealTypeCreateFailed": {
