@@ -417,7 +417,10 @@ void main() {
       );
       expect(shopping.addedEntries.first.amount, 2);
       expect(find.byType(ShoppingSheet), findsNothing);
-      expect(find.text('3 Zutaten auf der Liste'), findsOneWidget);
+      expect(
+        find.text('3 Artikel zur Einkaufsliste hinzugefügt'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('closing the sheet adds nothing', (tester) async {
@@ -479,6 +482,55 @@ void main() {
       expect(find.byType(ShoppingSheet), findsNothing);
     });
 
+    testWidgets('shows that it is adding, adds once, then closes', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      shopping.addRecipeGate = gate.future;
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tapShop(tester);
+      final add = find.text('Hinzufügen (6)');
+      await tester.tap(add);
+      await tester.pump();
+
+      expect(find.bySemanticsLabel(RegExp('Wird hinzugefügt')), findsOneWidget);
+      await tester.tap(add, warnIfMissed: false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(ShoppingSheet), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(shopping.added, hasLength(1));
+      expect(find.byType(ShoppingSheet), findsNothing);
+      expect(
+        find.text('6 Artikel zur Einkaufsliste hinzugefügt'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('closes also with something open above it', (tester) async {
+      final gate = Completer<void>();
+      shopping.addRecipeGate = gate.future;
+      await pumpRecipe(tester, ofenkarotten.id);
+      await tapShop(tester);
+      await tester.tap(find.text('Hinzufügen (6)'));
+      await tester.pump();
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(ShoppingSheet)),
+          builder: (_) => const Text('above'),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(ShoppingSheet, skipOffstage: false), findsNothing);
+      expect(find.text('above'), findsOneWidget);
+    });
+
     testWidgets('says so when adding fails after the sheet was dragged away', (
       tester,
     ) async {
@@ -488,7 +540,8 @@ void main() {
         ..addRecipeGate = gate.future;
       await pumpRecipe(tester, ofenkarotten.id);
       await tapShop(tester);
-      await tapText(tester, 'Hinzufügen (6)');
+      await tester.tap(find.text('Hinzufügen (6)'));
+      await tester.pump();
 
       await tester.fling(
         find.text('Zur Einkaufsliste'),

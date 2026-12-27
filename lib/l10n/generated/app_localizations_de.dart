@@ -257,10 +257,10 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       needed,
       locale: localeName,
-      other: '$neededString Zutaten',
-      one: '1 Zutat',
+      other: '$neededString Artikel',
+      one: '1 Artikel',
     );
-    return '$_temp0 auf der Liste';
+    return '$_temp0 zur Einkaufsliste hinzugefügt';
   }
 
   @override
@@ -280,6 +280,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shoppingSheetSelectNone => 'Alle abwählen';
+
+  @override
+  String get shoppingSheetAdding => 'Wird hinzugefügt';
 
   @override
   String shoppingSheetAdd(int count) {
