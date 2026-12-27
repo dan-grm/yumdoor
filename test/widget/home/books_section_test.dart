@@ -63,7 +63,11 @@ void main() {
       location: '/',
       theme: theme,
       overrides: [
-        ...appOverrides(books: books, connectivity: connectivity),
+        ...appOverrides(
+          tokenStore: loggedInTokenStore(),
+          books: books,
+          connectivity: connectivity,
+        ),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 18, 16, 5)),
       ],
       routes: [

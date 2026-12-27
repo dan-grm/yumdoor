@@ -1,8 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/models/ingredient.dart';
+import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/recipe.dart';
+import 'package:yumdoor/domain/models/recipe_step.dart';
+import 'package:yumdoor/features/home/recommendation_section.dart';
+import 'package:yumdoor/features/home/seasonal_section.dart';
+import 'package:yumdoor/features/recommendations/seasonal_providers.dart';
+import 'package:yumdoor/features/recommendations/seasonal_screen.dart';
+import 'package:yumdoor/features/recommendations/suggestion_actions.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/recommendation_memory_store.dart';
 import 'package:yumdoor/app/router.dart';
@@ -24,6 +35,8 @@ import 'package:yumdoor/features/recommendations/shown_recorder.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_food_keyword_repositories.dart';
+import '../../fakes/fake_recipe_repository.dart';
 import '../../fakes/fake_season_repository.dart';
 import '../../fakes/in_memory_local_store.dart';
 import '../fonts.dart';
@@ -110,11 +123,17 @@ void main() {
   late _FakeRecommender recommender;
   late InMemoryLocalStore store;
   late DateTime now;
+  late FakeRecipeRepository recipes;
+  FakeFoodRepository? foods;
+  FakeKeywordRepository? keywords;
 
   setUp(() {
     recommender = _FakeRecommender([_lentils, _stew, _similar, _free]);
     store = InMemoryLocalStore();
     now = DateTime(2026, 11, 18, 16, 5);
+    recipes = FakeRecipeRepository(const []);
+    foods = null;
+    keywords = null;
   });
 
   Future<GoRouter> pumpHome(
@@ -134,6 +153,9 @@ void main() {
           connectivity: connectivity,
           localStore: store,
           season: FakeSeasonRepository(seasonal),
+          recipes: recipes,
+          foods: foods,
+          keywords: keywords,
         ),
         recommenderProvider.overrideWithValue(recommender),
         clockProvider.overrideWithValue(() => now),
@@ -150,9 +172,8 @@ void main() {
           builder: (context, state) => const RecommendationsScreen(),
         ),
         GoRoute(
-          path: '/settings/season',
-          builder: (context, state) =>
-              Scaffold(body: Text('settings ${state.uri}')),
+          path: seasonalPath,
+          builder: (context, state) => const SeasonalScreen(),
         ),
       ],
     );
@@ -246,51 +267,180 @@ void main() {
     expect(find.text('Rezept 19'), findsOneWidget);
   });
 
-  group('seasonal hint', () {
-    testWidgets('shows until something is changed and opens the settings', (
-      tester,
-    ) async {
-      await pumpHome(tester);
+  group('in season', () {
+    const pumpkin = Food(id: 9, name: 'Kürbis');
+    Recipe seasonal(int id, String name, {bool byFood = false}) => Recipe(
+      id: id,
+      name: name,
+      workingTime: const Duration(minutes: 25),
+      keywords: [if (!byFood) const Keyword(id: 5, name: 'Herbst')],
+      steps: [
+        if (byFood)
+          RecipeStep(
+            id: id,
+            ingredients: [Ingredient(id: id, food: pumpkin)],
+          ),
+      ],
+    );
+    final settings = withSeason.add(11, SeasonItemKind.food, 9, name: 'Kürbis');
 
-      expect(find.textContaining('gerade Saison haben'), findsOne);
-      await tester.ensureVisible(find.text('Saison einrichten'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Saison einrichten'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('settings /settings/season'), findsOne);
+    setUp(() {
+      foods = FakeFoodRepository(const [pumpkin]);
+      keywords = FakeKeywordRepository(const [Keyword(id: 5, name: 'Herbst')]);
+      recipes = FakeRecipeRepository([
+        seasonal(31, 'Linseneintopf'),
+        seasonal(50, 'Maronensuppe'),
+        seasonal(51, 'Ofenkürbis', byFood: true),
+        const Recipe(id: 52, name: 'Spargelsalat'),
+      ]);
     });
 
-    testWidgets('is dismissed for good', (tester) async {
-      await pumpHome(tester);
+    Finder inSection(String text) => find.descendant(
+      of: find.byType(SeasonalSection),
+      matching: find.text(text),
+    );
 
-      await tester.ensureVisible(find.byTooltip('Hinweis schließen'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hinweis schließen'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('gerade Saison haben'), findsNothing);
+    testWidgets('has its own section below, without what is above', (
+      tester,
+    ) async {
+      await pumpHome(tester, seasonal: settings);
 
-      // After a reload.
-      await pumpHome(tester);
-      expect(find.textContaining('gerade Saison haben'), findsNothing);
+      expect(inSection('Saisonal im November'), findsOneWidget);
+      expect(inSection('Maronensuppe'), findsOneWidget);
+      expect(inSection('Ofenkürbis'), findsOneWidget);
+      expect(find.text('Spargelsalat'), findsNothing);
+      // Suggested above already.
       expect(find.text('Linseneintopf'), findsOneWidget);
+      expect(inSection('Linseneintopf'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Saisonal im November')).dy,
+        greaterThan(tester.getTopLeft(find.text('Vorschläge für dich')).dy),
+      );
+      expect(find.text('Saison einrichten'), findsNothing);
     });
 
-    testWidgets('does not show once something was changed', (tester) async {
-      await pumpHome(tester, seasonal: withSeason);
-
-      expect(find.textContaining('gerade Saison haben'), findsNothing);
-    });
-
-    testWidgets('shows below the cards and without suggestions', (
+    testWidgets('repeats a suggestion if there is nothing else', (
       tester,
     ) async {
-      recommender.result = const [];
+      recipes = FakeRecipeRepository([seasonal(31, 'Linseneintopf')]);
+      await pumpHome(tester, seasonal: settings);
+
+      expect(inSection('Linseneintopf'), findsOneWidget);
+    });
+
+    testWidgets('has no section without a match, nor any hint', (tester) async {
+      recipes = FakeRecipeRepository([
+        const Recipe(id: 52, name: 'Spargelsalat'),
+      ]);
       await pumpHome(tester);
 
-      expect(find.text('Vorschläge für dich'), findsNothing);
-      expect(find.textContaining('gerade Saison haben'), findsOne);
+      expect(find.textContaining('Saison'), findsNothing);
+      expect(find.text('Was andere kochen'), findsOneWidget);
     });
+
+    testWidgets('follows the month', (tester) async {
+      await pumpHome(tester, seasonal: settings);
+      expect(find.text('Saisonal im November'), findsOneWidget);
+
+      now = DateTime(2026, 12, 1, 8);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Saisonal im November'), findsNothing);
+      expect(find.text('Maronensuppe'), findsNothing);
+    });
+
+    testWidgets('"Mehr" shows all but the hidden ones', (tester) async {
+      await pumpHome(tester, seasonal: settings);
+      final more = inSection('Mehr');
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Aktionen für Maronensuppe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nicht mehr vorschlagen'));
+      await tester.pumpAndSettle();
+      expect(inSection('Maronensuppe'), findsNothing);
+      expect(inSection('Ofenkürbis'), findsOneWidget);
+
+      await tester.pump(suggestionSnackBarDuration);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.byType(SeasonalScreen), findsOneWidget);
+      expect(find.text('Linseneintopf'), findsOneWidget);
+      expect(find.text('Ofenkürbis'), findsOneWidget);
+      expect(find.text('Maronensuppe'), findsNothing);
+    });
+
+    testWidgets('loads every page', (tester) async {
+      recipes = FakeRecipeRepository([
+        for (var i = 0; i < 130; i++) seasonal(1000 + i, 'Rezept $i'),
+      ]);
+      await pumpHome(tester, seasonal: settings);
+      expect(
+        find.descendant(
+          of: find.byType(SeasonalSection),
+          matching: find.byType(SuggestionCard),
+        ),
+        findsNWidgets(10),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeScreen)),
+      );
+      expect(
+        container
+            .read(seasonalRecipesProvider(CalendarDay(2026, 11, 18)))
+            .value,
+        hasLength(130),
+      );
+    });
+
+    testWidgets('a failure can be tried again', (tester) async {
+      recipes
+        ..failure = const ServerFailure()
+        ..failWhen = (query) => query.anyKeywordIds.isNotEmpty;
+      await pumpHome(tester, seasonal: settings);
+      expect(find.textContaining('Saisonale Rezepte konnten'), findsOneWidget);
+
+      recipes.failure = null;
+      final retry = inSection('Nochmal versuchen');
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(inSection('Maronensuppe'), findsOneWidget);
+    });
+
+    testWidgets('offline there is no section', (tester) async {
+      await pumpHome(
+        tester,
+        seasonal: settings,
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+      expect(find.textContaining('Saisonal'), findsNothing);
+    });
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets(
+        'goldens in $name',
+        skip: goldenSkip != null,
+        tags: goldenTags,
+        (tester) async {
+          await pumpHome(tester, theme: theme, seasonal: settings);
+          await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+          await tester.pumpAndSettle();
+          await expectLater(
+            find.byType(HomeScreen),
+            matchesGoldenFile('../goldens/home_seasonal_$name.png'),
+          );
+          await tester.tap(inSection('Mehr'));
+          await tester.pumpAndSettle();
+          await expectLater(
+            find.byType(SeasonalScreen),
+            matchesGoldenFile('../goldens/seasonal_$name.png'),
+          );
+        },
+      );
+    }
   });
 
   testWidgets('shows placeholders while loading', (tester) async {
@@ -747,19 +897,6 @@ void main() {
         );
       });
     }
-
-    testWidgets('start with the seasonal hint', tags: goldenTags, (
-      tester,
-    ) async {
-      await pumpHome(tester);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-
-      await expectLater(
-        find.byType(HomeScreen),
-        matchesGoldenFile('../goldens/home_suggestions_hint_light.png'),
-      );
-    });
 
     testWidgets('all suggestions', tags: goldenTags, (tester) async {
       await pumpHome(

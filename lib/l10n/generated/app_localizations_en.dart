@@ -2778,6 +2778,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSuggestions => 'Suggestions for you';
 
   @override
+  String seasonalTitle(String month) {
+    return 'In season in $month';
+  }
+
+  @override
+  String get seasonalEmpty => 'None of your recipes is in season right now.';
+
+  @override
+  String get seasonalFailed => 'Seasonal recipes could not be loaded.';
+
+  @override
   String get homeSuggestionsMore => 'More';
 
   @override
@@ -2786,16 +2797,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSuggestionsFailed => 'Suggestions could not be loaded.';
-
-  @override
-  String get homeSeasonalHint =>
-      'We also suggest recipes that are in season right now. You can choose what is in season when.';
-
-  @override
-  String get homeSeasonalHintOpen => 'Set up seasons';
-
-  @override
-  String get homeSeasonalHintDismiss => 'Dismiss hint';
 
   @override
   String get suggestionsOther => 'Other suggestions';

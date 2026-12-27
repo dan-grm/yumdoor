@@ -130,6 +130,13 @@ class RecommendationMemory {
       if (entry.isHiddenOn(day)) id,
   };
 
+  /// The recipes the user doesn't want to see suggested on [day]: skipped for
+  /// it or blocked, but not those that only take a break.
+  Set<int> rejectedOn(CalendarDay day) => {
+    for (final MapEntry(key: id, value: entry) in _recipes.entries)
+      if (entry.blocked || entry.skipped == day) id,
+  };
+
   /// The recipes the user doesn't want suggested any more ([block]).
   Set<int> get blocked => {
     for (final MapEntry(key: id, value: entry) in _recipes.entries)

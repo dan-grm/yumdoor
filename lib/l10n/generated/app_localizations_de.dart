@@ -2789,6 +2789,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeSuggestions => 'Vorschläge für dich';
 
   @override
+  String seasonalTitle(String month) {
+    return 'Saisonal im $month';
+  }
+
+  @override
+  String get seasonalEmpty => 'Keins deiner Rezepte hat gerade Saison.';
+
+  @override
+  String get seasonalFailed =>
+      'Saisonale Rezepte konnten nicht geladen werden.';
+
+  @override
   String get homeSuggestionsMore => 'Mehr';
 
   @override
@@ -2798,16 +2810,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get homeSuggestionsFailed =>
       'Vorschläge konnten nicht geladen werden.';
-
-  @override
-  String get homeSeasonalHint =>
-      'Wir schlagen dir auch Rezepte vor, die gerade Saison haben. Was wann Saison hat, kannst du selbst festlegen.';
-
-  @override
-  String get homeSeasonalHintOpen => 'Saison einrichten';
-
-  @override
-  String get homeSeasonalHintDismiss => 'Hinweis schließen';
 
   @override
   String get suggestionsOther => 'Andere Vorschläge';

@@ -4316,6 +4316,24 @@ abstract class AppLocalizations {
   /// **'Vorschläge für dich'**
   String get homeSuggestions;
 
+  /// Title of the section on the start screen, and of its own page, with recipes in season this month, e.g. 'Saisonal im Dezember'.
+  ///
+  /// In de, this message translates to:
+  /// **'Saisonal im {month}'**
+  String seasonalTitle(String month);
+
+  /// On the page with the recipes in season when there are none.
+  ///
+  /// In de, this message translates to:
+  /// **'Keins deiner Rezepte hat gerade Saison.'**
+  String get seasonalEmpty;
+
+  /// On the start screen, followed by the reason.
+  ///
+  /// In de, this message translates to:
+  /// **'Saisonale Rezepte konnten nicht geladen werden.'**
+  String get seasonalFailed;
+
   /// Button next to the recommendations heading that opens the list of all suggestions.
   ///
   /// In de, this message translates to:
@@ -4333,24 +4351,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Vorschläge konnten nicht geladen werden.'**
   String get homeSuggestionsFailed;
-
-  /// One-time hint under the recommendations until the user changes the season settings.
-  ///
-  /// In de, this message translates to:
-  /// **'Wir schlagen dir auch Rezepte vor, die gerade Saison haben. Was wann Saison hat, kannst du selbst festlegen.'**
-  String get homeSeasonalHint;
-
-  /// Button of the seasonal hint that opens the season settings.
-  ///
-  /// In de, this message translates to:
-  /// **'Saison einrichten'**
-  String get homeSeasonalHintOpen;
-
-  /// Accessible label of the button that dismisses the seasonal hint for good.
-  ///
-  /// In de, this message translates to:
-  /// **'Hinweis schließen'**
-  String get homeSeasonalHintDismiss;
 
   /// Tooltip and label of the button that shows a new mix of suggestions.
   ///
