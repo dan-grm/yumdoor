@@ -353,6 +353,23 @@ void main() {
       );
     });
 
+    test('stores the books a recipe is in', () async {
+      final online = await repository.booksContaining(_soup.id);
+      await repository.booksContaining(_stew.id);
+      await pumpEventQueue();
+      remote.failure = const OfflineFailure();
+
+      expect(online.cachedAt, isNull);
+      final offline = await repository.booksContaining(_soup.id);
+      expect(offline.books, [_plain]);
+      expect(offline.cachedAt, now);
+      expect((await repository.booksContaining(_stew.id)).books, isEmpty);
+      await expectLater(
+        repository.booksContaining(_cake.id),
+        throwsA(isA<OfflineFailure>()),
+      );
+    });
+
     test('falls back to what it stored offline', () async {
       await repository.books();
       await repository.recipeCount(_plain);

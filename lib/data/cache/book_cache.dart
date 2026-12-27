@@ -20,9 +20,9 @@ enum BookPageKind {
   found,
 }
 
-/// The recipe books as last listed, their recipe counts and the first
-/// [maxPages] pages of the recipes of each book opened, in the
-/// [CacheDatabase]. Cleared with the rest of the cache (`RecipeCache.clear`).
+/// The recipe books as last listed, their recipe counts, the first
+/// [maxPages] pages of the recipes of each book opened and the books each
+/// recipe opened is in, in the [CacheDatabase]. Cleared with the rest of the cache (`RecipeCache.clear`).
 ///
 /// Every write takes the [epoch] noted before the server was asked and
 /// does nothing if the cache was cleared since.
@@ -114,6 +114,51 @@ class BookCache {
         jsonDecode(storedAt.json) as int,
       ),
     );
+  }
+
+  static String _containingKey(int recipeId) => 'books.containing.$recipeId';
+
+  /// Stores [books] as those the recipe [recipeId] is in, read from the
+  /// server just now.
+  Future<void> putContaining(
+    int recipeId,
+    List<RecipeBook> books, {
+    required int epoch,
+  }) => _db.transaction(() async {
+    if (_db.clears != epoch) return;
+    await _db
+        .into(_db.cachedValues)
+        .insertOnConflictUpdate(
+          CachedValuesCompanion.insert(
+            key: _containingKey(recipeId),
+            json: jsonEncode({
+              'storedAt': _now().millisecondsSinceEpoch,
+              'books': [for (final book in books) _bookToJson(book)],
+            }),
+          ),
+        );
+  });
+
+  /// The stored books the recipe [recipeId] is in, with when they were read;
+  /// `null` if they weren't or can't be read.
+  Future<RecipeBookList?> containing(int recipeId) async {
+    final row = await (_db.select(
+      _db.cachedValues,
+    )..where((r) => r.key.equals(_containingKey(recipeId)))).getSingleOrNull();
+    if (row == null) return null;
+    try {
+      final json = jsonDecode(row.json) as Map<String, dynamic>;
+      return RecipeBookList(
+        books: [
+          for (final book in json['books'] as List<dynamic>)
+            _bookFromJson(book as Map<String, dynamic>),
+        ],
+        cachedAt: DateTime.fromMillisecondsSinceEpoch(json['storedAt'] as int),
+      );
+    } on Object {
+      // Only if the format changed without a new cache version.
+      return null;
+    }
   }
 
   /// Stores [count] as the number of recipes of the book [bookId], if the

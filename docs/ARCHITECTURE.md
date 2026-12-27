@@ -267,7 +267,8 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   finds (`foundRecipes`, which the book screen reads instead of the universal search so it can be cached the same
   way; the search reads those 100 at a time, so their pages can be larger). A later page is stored only after a first
   page read before it in the same session, and a first page drops the later pages of the same book and kind; a new
-  list of books drops the pages and counts of books no longer in it. Offline, the same reads answer from it with
+  list of books drops the pages and counts of books no longer in it. The books each opened recipe is in
+  (`booksContaining`, shown on the recipe screen) are in `cached_value`, by recipe. Offline, the same reads answer from it with
   `RecipeBookList.cachedAt` / `ResultPage.cachedAt` (counts: `BookRecipeCount.cachedAt`); the books tab and the book
   screen say "Offline · Stand vom …" and stay read-only (also after a mere timeout, `OfflineDisabled.fromCache`).
   They read again once the app counts as online (`reloadWhenOnline`); the list of books also after 15 s when only a

@@ -195,7 +195,7 @@ class TandoorBookRepository implements BookRepository {
   });
 
   @override
-  Future<List<RecipeBook>> booksContaining(int recipeId) =>
+  Future<RecipeBookList> booksContaining(int recipeId) =>
       guardRequest(() async {
         final userId = _currentUser.id();
         final entries = await _entries(recipe: recipeId);
@@ -209,10 +209,13 @@ class TandoorBookRepository implements BookRepository {
           books[book.id] = book;
         }
         // As Tandoor orders [books].
-        return books.values.toList()..sort(
-          (a, b) => a.order != b.order
-              ? a.order.compareTo(b.order)
-              : a.id.compareTo(b.id),
+        return RecipeBookList(
+          books: books.values.toList()
+            ..sort(
+              (a, b) => a.order != b.order
+                  ? a.order.compareTo(b.order)
+                  : a.id.compareTo(b.id),
+            ),
         );
       });
 

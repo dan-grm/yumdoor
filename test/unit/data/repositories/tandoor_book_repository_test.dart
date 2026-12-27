@@ -359,7 +359,7 @@ void main() {
         (_) => jsonResponse(tandoorFixture('recipe_book_entry_list.json')),
       );
 
-      final result = await books.booksContaining(370);
+      final result = (await books.booksContaining(370)).books;
 
       expect(
         apiRequests(adapter).single.uri.queryParameters,

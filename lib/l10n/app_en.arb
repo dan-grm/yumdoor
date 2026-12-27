@@ -1241,6 +1241,23 @@
   "@recipeBookAdd": {
     "description": "Button on the recipe screen: add the recipe to a recipe book."
   },
+  "recipeInBooks": "{count, plural, =1{In 1 book} other{In {count} books}}",
+  "@recipeInBooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeBooksTitle": "In books",
+  "recipeBooksOwner": "by {name}",
+  "@recipeBooksOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bookSheetTitle": "Add to book",
   "@bookSheetTitle": {
     "description": "Title of the sheet that lists the books a recipe can be added to or removed from."

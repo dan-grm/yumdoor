@@ -4406,6 +4406,24 @@ abstract class AppLocalizations {
   /// **'Zu Buch hinzufügen'**
   String get recipeBookAdd;
 
+  /// Button on the recipe screen, instead of "Zu Buch hinzufügen", when the recipe is in books; opens the same sheet.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{In 1 Buch} other{In {count} Büchern}}'**
+  String recipeInBooks(int count);
+
+  /// Heading on the recipe screen above the books the recipe is in.
+  ///
+  /// In de, this message translates to:
+  /// **'In Büchern'**
+  String get recipeBooksTitle;
+
+  /// Below the name of a book someone else shared: whose it is.
+  ///
+  /// In de, this message translates to:
+  /// **'von {name}'**
+  String recipeBooksOwner(String name);
+
   /// Title of the sheet that lists the books a recipe can be added to or removed from.
   ///
   /// In de, this message translates to:
