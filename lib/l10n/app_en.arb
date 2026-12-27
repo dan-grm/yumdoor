@@ -1430,7 +1430,15 @@
   "@bookEditorSharedTitle": {
     "description": "Heading of the section of the book editor where the user picks who the book is shared with."
   },
-  "bookEditorSharedHelp": "People a book is shared with can add recipes but not change or remove anything.",
+  "bookEditorSharedCount": "{count, plural, =0{No one} =1{1 person} other{{count} people}}",
+  "@bookEditorSharedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookEditorSharedHelp": "Selected people can add recipes but not change or remove anything.",
   "@bookEditorSharedHelp": {
     "description": "Help under the sharing heading of the book editor."
   },
@@ -1438,7 +1446,7 @@
   "@bookEditorSharedEmpty": {
     "description": "Shown in the book editor when the space has no other users."
   },
-  "bookEditorDynamicTitle": "Dynamic (optional)",
+  "bookEditorDynamicTitle": "Dynamic",
   "@bookEditorDynamicTitle": {
     "description": "Heading of the section of the book editor where the user picks a saved search that makes the book dynamic."
   },
@@ -1446,6 +1454,7 @@
   "@bookEditorDynamicHelp": {
     "description": "Help under the dynamic heading of the book editor."
   },
+  "bookEditorDynamicNone": "No search",
   "bookEditorNoSearch": "No saved search",
   "@bookEditorNoSearch": {
     "description": "Choice in the book editor that makes the book a plain book."
@@ -1454,14 +1463,7 @@
   "@bookEditorNoSearches": {
     "description": "Hint in the book editor when there is no saved search to pick."
   },
-  "bookEditorCreate": "Create",
-  "@bookEditorCreate": {
-    "description": "Button of the book editor that creates the book."
-  },
-  "bookEditorSave": "Save",
-  "@bookEditorSave": {
-    "description": "Button of the book editor that saves the changes."
-  },
+  "bookEditorDiscardBody": "Your changes to this book aren't saved yet.",
   "bookEditorFailed": "Couldn't save the book: {reason}",
   "@bookEditorFailed": {
     "description": "Error in the book editor when saving failed.",

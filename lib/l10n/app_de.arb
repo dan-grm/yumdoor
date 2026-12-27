@@ -4411,7 +4411,16 @@
   "@bookEditorSharedTitle": {
     "description": "Heading of the section of the book editor where the user picks who the book is shared with."
   },
-  "bookEditorSharedHelp": "Wer ein Buch mit dir teilt, kann Rezepte hinzufügen, aber nichts ändern oder entfernen.",
+  "bookEditorSharedCount": "{count, plural, =0{Niemand} =1{1 Person} other{{count} Personen}}",
+  "@bookEditorSharedCount": {
+    "description": "How many people a book is shared with, next to \"Teilen mit\" in the book editor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookEditorSharedHelp": "Ausgewählte Personen können Rezepte hinzufügen, aber nichts ändern oder entfernen.",
   "@bookEditorSharedHelp": {
     "description": "Help under the sharing heading of the book editor."
   },
@@ -4419,13 +4428,17 @@
   "@bookEditorSharedEmpty": {
     "description": "Shown in the book editor when the space has no other users."
   },
-  "bookEditorDynamicTitle": "Dynamisch (optional)",
+  "bookEditorDynamicTitle": "Dynamisch",
   "@bookEditorDynamicTitle": {
     "description": "Heading of the section of the book editor where the user picks a saved search that makes the book dynamic."
   },
   "bookEditorDynamicHelp": "Mit einer gespeicherten Suche enthält das Buch zusätzlich alle Rezepte, die diese Suche findet.",
   "@bookEditorDynamicHelp": {
     "description": "Help under the dynamic heading of the book editor."
+  },
+  "bookEditorDynamicNone": "Keine Suche",
+  "@bookEditorDynamicNone": {
+    "description": "Next to \"Dynamisch\" in the book editor when the book has no saved search."
   },
   "bookEditorNoSearch": "Keine gespeicherte Suche",
   "@bookEditorNoSearch": {
@@ -4435,13 +4448,9 @@
   "@bookEditorNoSearches": {
     "description": "Hint in the book editor when there is no saved search to pick."
   },
-  "bookEditorCreate": "Anlegen",
-  "@bookEditorCreate": {
-    "description": "Button of the book editor that creates the book."
-  },
-  "bookEditorSave": "Speichern",
-  "@bookEditorSave": {
-    "description": "Button of the book editor that saves the changes."
+  "bookEditorDiscardBody": "Deine Änderungen an diesem Buch sind noch nicht gespeichert.",
+  "@bookEditorDiscardBody": {
+    "description": "Body of the question before leaving the book editor with unsaved changes."
   },
   "bookEditorFailed": "Das Buch konnte nicht gespeichert werden: {reason}",
   "@bookEditorFailed": {

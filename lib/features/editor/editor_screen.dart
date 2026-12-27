@@ -21,10 +21,10 @@ import '../../platform/image_picker/image_picker_service.dart';
 import '../../platform/image_processor/image_processor.dart';
 import '../../platform/unload_guard/unload_guard.dart';
 import '../common/crop_screen.dart';
+import '../common/edit_header.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
 import '../common/loading_indicator.dart';
-import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../search/search_location.dart';
 import 'editor_controller.dart';
@@ -433,13 +433,27 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Header(
-                    recipeName: state?.recipeName,
-                    isNew: widget.recipeId == null,
+                  EditHeader(
+                    caption: state?.recipeName,
+                    title: widget.recipeId == null
+                        ? l10n.editorTitleNew
+                        : l10n.editorTitleEdit,
                     saving: saving,
                     canSave: state != null && !_busy,
                     onCancel: saving ? null : _leave,
                     onSave: _save,
+                    action: isWideLayout(context)
+                        ? IconButton(
+                            // Only there for the tooltip, which shows on
+                            // hover and focus.
+                            onPressed: () {},
+                            tooltip: l10n.editorShortcuts,
+                            icon: Icon(
+                              Icons.keyboard_outlined,
+                              color: context.tokens.inkMuted,
+                            ),
+                          )
+                        : null,
                   ),
                   Expanded(
                     child: switch (editor) {
@@ -519,132 +533,6 @@ class _DraftDialog extends StatelessWidget {
           child: Text(l10n.editorDraftRestore),
         ),
       ],
-    );
-  }
-}
-
-/// "Abbrechen", the recipe name over "Bearbeiten" (or "Neues Rezept"), and
-/// "Speichern".
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.recipeName,
-    required this.isNew,
-    required this.saving,
-    required this.canSave,
-    required this.onCancel,
-    required this.onSave,
-  });
-
-  final String? recipeName;
-  final bool isNew;
-  final bool saving;
-
-  /// Whether there is a draft to save: not while loading.
-  final bool canSave;
-  final VoidCallback? onCancel;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    final recipeName = this.recipeName;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(t.space5, t.space3, t.space5, 0),
-      child: Row(
-        spacing: t.space2,
-        children: [
-          SizedBox(
-            height: t.sizeTouch,
-            child: TextButton(
-              onPressed: onCancel,
-              style: TextButton.styleFrom(
-                foregroundColor: t.ink,
-                textStyle: t.label,
-                padding: EdgeInsets.symmetric(horizontal: t.space1),
-              ),
-              child: Text(l10n.editorCancel),
-            ),
-          ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Column(
-                children: [
-                  if (recipeName != null)
-                    Text(
-                      recipeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.caption.copyWith(
-                        color: t.inkMuted,
-                        fontWeight: t.label.fontWeight,
-                      ),
-                    ),
-                  Text(
-                    isNew ? l10n.editorTitleNew : l10n.editorTitleEdit,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleS.copyWith(color: t.ink),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (isWideLayout(context))
-            IconButton(
-              // Only there for the tooltip, which shows on hover and focus.
-              onPressed: () {},
-              tooltip: l10n.editorShortcuts,
-              icon: Icon(Icons.keyboard_outlined, color: t.inkMuted),
-            ),
-          if (saving)
-            _SavingButton(label: l10n.editorSaving)
-          else
-            OfflineDisabled(
-              builder: (context, enabled) => PillButton(
-                label: l10n.editorSave,
-                compact: true,
-                onPressed: enabled && canSave ? onSave : null,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Speichern" while saving: the button with a spinner in place of the
-/// label, disabled.
-class _SavingButton extends StatelessWidget {
-  const _SavingButton({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final spinner = t.label.fontSize! + t.space1;
-    return Semantics(
-      label: label,
-      button: true,
-      enabled: false,
-      child: Container(
-        height: t.sizeTouch,
-        padding: EdgeInsets.symmetric(horizontal: t.space5),
-        decoration: ShapeDecoration(
-          color: t.sage,
-          shape: const StadiumBorder(),
-        ),
-        alignment: Alignment.center,
-        child: SizedBox.square(
-          dimension: spinner,
-          child: CircularProgressIndicator(
-            color: t.onSage,
-            strokeWidth: t.space1 / 2,
-          ),
-        ),
-      ),
     );
   }
 }

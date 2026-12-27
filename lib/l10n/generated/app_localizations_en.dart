@@ -3081,19 +3081,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookEditorSharedTitle => 'Share with';
 
   @override
+  String bookEditorSharedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+      zero: 'No one',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookEditorSharedHelp =>
-      'People a book is shared with can add recipes but not change or remove anything.';
+      'Selected people can add recipes but not change or remove anything.';
 
   @override
   String get bookEditorSharedEmpty =>
       'There is nobody else here to share with.';
 
   @override
-  String get bookEditorDynamicTitle => 'Dynamic (optional)';
+  String get bookEditorDynamicTitle => 'Dynamic';
 
   @override
   String get bookEditorDynamicHelp =>
       'With a saved search the book also holds every recipe the search finds.';
+
+  @override
+  String get bookEditorDynamicNone => 'No search';
 
   @override
   String get bookEditorNoSearch => 'No saved search';
@@ -3103,10 +3118,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'You have no saved searches yet. Save one in the search.';
 
   @override
-  String get bookEditorCreate => 'Create';
-
-  @override
-  String get bookEditorSave => 'Save';
+  String get bookEditorDiscardBody =>
+      'Your changes to this book aren\'t saved yet.';
 
   @override
   String bookEditorFailed(String reason) {

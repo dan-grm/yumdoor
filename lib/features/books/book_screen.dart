@@ -29,7 +29,7 @@ import '../search/ingredient_filters.dart';
 import '../search/match_label.dart';
 import '../search/search_providers.dart';
 import 'book_add_sheet.dart';
-import 'book_editor_sheet.dart';
+import 'book_editor_screen.dart';
 import 'book_providers.dart';
 
 /// Where the book [id] is shown.
