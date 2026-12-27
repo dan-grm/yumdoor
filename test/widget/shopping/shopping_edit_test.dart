@@ -426,7 +426,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Habe ich da'), findsOneWidget);
+    expect(find.text('Normalerweise zuhause'), findsOneWidget);
   });
 
   testWidgets('a failed "Kein Lebensmittel" says why', (tester) async {
@@ -515,20 +515,50 @@ void main() {
     expect(field(tester).controller.text, '2 Zitronen');
   });
 
-  testWidgets('"Habe ich da" marks the food on hand and checks the row off', (
-    tester,
-  ) async {
+  Finder staplesSwitch() =>
+      find.widgetWithText(SwitchListTile, 'Normalerweise zuhause');
+
+  testWidgets('"Normalerweise zuhause" tags the food and leaves the list as '
+      'it is, also after a reload', (tester) async {
     await pumpList(tester);
 
     await openActions(tester, 'Karotten');
-    await tester.tap(find.text('Habe ich da'));
+    expect(tester.widget<SwitchListTile>(staplesSwitch()).value, isFalse);
+    await tester.tap(staplesSwitch());
     await tester.pumpAndSettle();
 
     expect(foods.foods[0].onHand, isTrue);
-    expect(repository.checkCalls.single.ids, {101, 102});
-    expect(repository.checkCalls.single.checked, isTrue);
-    expect(find.text('Karotten ist als vorrätig markiert'), findsOneWidget);
-    expect(find.text('Erledigt · 4'), findsOneWidget);
+    expect(find.text('Zu „Normalerweise zuhause“ hinzugefügt'), findsOneWidget);
+    expect(repository.checkCalls, isEmpty);
+    expect(repository.deletedIds, isEmpty);
+    await tester.fling(find.text('Karotten'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Karotten'), findsOneWidget);
+    expect(find.text('Erledigt · 3'), findsOneWidget);
+
+    await openActions(tester, 'Karotten');
+    expect(tester.widget<SwitchListTile>(staplesSwitch()).value, isTrue);
+    await tester.tap(staplesSwitch());
+    await tester.pumpAndSettle();
+
+    expect(foods.foods[0].onHand, isFalse);
+    expect(
+      find.text('Karotten aus „Normalerweise zuhause“ entfernt'),
+      findsOneWidget,
+    );
+    expect(repository.checkCalls, isEmpty);
+  });
+
+  testWidgets('a tag that cannot be saved says why', (tester) async {
+    await pumpList(tester);
+
+    await openActions(tester, 'Karotten');
+    foods.failure = const ServerFailure();
+    await tester.tap(staplesSwitch());
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('„Karotten“ nicht geändert.'), findsOneWidget);
+    expect(foods.foods[0].onHand, isFalse);
   });
 
   testWidgets('deleting a row removes its entries, undo brings them back', (
@@ -597,11 +627,13 @@ void main() {
     );
   });
 
-  testWidgets('selecting from the heading; a second tap unselects, '
+  testWidgets('a second tap unselects, '
       'closing keeps everything', (tester) async {
     await pumpList(tester);
 
-    await tester.tap(find.byTooltip('Mehrere auswählen'));
+    await tester.longPress(find.text('Feta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Feta'));
     await tester.pumpAndSettle();
     expect(find.text('0 ausgewählt'), findsOneWidget);
     // Nothing to delete yet.
@@ -745,7 +777,7 @@ void main() {
     );
 
     await openActions(tester, 'Feta');
-    expect(find.text('Habe ich da'), findsNothing);
+    expect(find.text('Normalerweise zuhause'), findsNothing);
     expect(find.text('Kein Lebensmittel'), findsNothing);
     expect(
       find.textContaining('Offline kannst du nichts ändern'),

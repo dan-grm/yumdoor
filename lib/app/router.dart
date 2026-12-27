@@ -28,6 +28,7 @@ import '../features/settings/season_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shopping/shopping_screen.dart';
+import '../features/shopping/staples_screen.dart';
 import 'app_page.dart';
 import 'barrier_observer.dart';
 import 'session.dart';
@@ -81,6 +82,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: recommendationsPath,
         pageBuilder: appPage((context, state) => const RecommendationsScreen()),
+      ),
+      GoRoute(
+        path: staplesPath,
+        pageBuilder: appPage((context, state) => const StaplesScreen()),
       ),
       GoRoute(
         path: seasonalPath,

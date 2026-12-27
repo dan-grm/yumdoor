@@ -1947,14 +1947,15 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       missing,
       locale: localeName,
-      other: '$missing von $total Zutaten fehlen noch',
-      one: '1 von $total Zutaten fehlt noch',
+      other: '$missing von $total Zutaten kommen auf die Liste',
+      one: '1 von $total Zutaten kommt auf die Liste',
     );
     return '$_temp0';
   }
 
   @override
-  String get planSheetNothingMissing => 'Alle Zutaten sind schon da.';
+  String get planSheetNothingMissing =>
+      'Alle Zutaten habt ihr normalerweise zuhause.';
 
   @override
   String get planSheetNoIngredients =>
@@ -2136,7 +2137,7 @@ class AppLocalizationsDe extends AppLocalizations {
       other: '$neededString Zutaten',
       one: '1 Zutat',
     );
-    return '$_temp0 · $onHandString hast du schon';
+    return '$_temp0 · $onHandString normalerweise zuhause';
   }
 
   @override
@@ -2317,9 +2318,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingShowSources => 'Herkunft der Artikel';
 
   @override
-  String get shoppingSelectMany => 'Mehrere auswählen';
-
-  @override
   String shoppingSelect(String name) {
     return '$name auswählen';
   }
@@ -2357,11 +2355,80 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get shoppingOnHand => 'Habe ich da';
+  String get staplesTitle => 'Normalerweise zuhause';
 
   @override
-  String get shoppingOnHandHint =>
-      '„Habe ich da“ gilt für den ganzen Haushalt und hakt den Eintrag ab.';
+  String get staplesInfoLabel => 'Erklärung';
+
+  @override
+  String get staplesInfo =>
+      'Diese Dinge habt ihr normalerweise zuhause. Bei Rezepten werden sie nicht automatisch eingekauft.';
+
+  @override
+  String get staplesSearch => 'Suchen oder hinzufügen';
+
+  @override
+  String get staplesAddHeading => 'Hinzufügen';
+
+  @override
+  String staplesCreate(String name) {
+    return '„$name“ neu anlegen';
+  }
+
+  @override
+  String staplesAdd(String name) {
+    return '$name zu „Normalerweise zuhause“ hinzufügen';
+  }
+
+  @override
+  String staplesRemove(String name) {
+    return '$name aus „Normalerweise zuhause“ entfernen';
+  }
+
+  @override
+  String staplesBuy(String name) {
+    return '$name auf die Einkaufsliste setzen';
+  }
+
+  @override
+  String staplesOnList(String name) {
+    return '$name steht schon auf der Einkaufsliste';
+  }
+
+  @override
+  String get staplesAdded => 'Zu „Normalerweise zuhause“ hinzugefügt';
+
+  @override
+  String staplesRemoved(String name) {
+    return '$name aus „Normalerweise zuhause“ entfernt';
+  }
+
+  @override
+  String staplesFailed(String name, String reason) {
+    return '„$name“ nicht geändert. $reason';
+  }
+
+  @override
+  String get staplesEmpty =>
+      'Hier steht noch nichts. Was davon habt ihr normalerweise zuhause?';
+
+  @override
+  String get staplesBasics => 'Salz, Pfeffer, Öl, Mehl, Zucker';
+
+  @override
+  String staplesAddSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Lebensmittel hinzufügen',
+      one: '1 Lebensmittel hinzufügen',
+      zero: 'Hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staplesNoneFound => 'Nichts gefunden.';
 
   @override
   String get shoppingDelete => 'Löschen';
@@ -2441,16 +2508,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String shoppingCategoryNameTooLong(int max) {
     return 'Höchstens $max Zeichen.';
-  }
-
-  @override
-  String shoppingOnHandDone(String name) {
-    return '$name ist als vorrätig markiert';
-  }
-
-  @override
-  String shoppingOnHandFailed(String name, String reason) {
-    return '$name nicht als vorrätig markiert. $reason';
   }
 
   @override

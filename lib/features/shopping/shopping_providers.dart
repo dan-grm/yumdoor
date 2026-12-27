@@ -767,27 +767,6 @@ class ShoppingList extends _$ShoppingList {
         return (add: added, remove: const <int>{});
       });
 
-  /// Marks the food [foodId] on hand for the household and checks off
-  /// [ids]. Returns the [Failure] if the food couldn't be marked; checking
-  /// off then isn't tried.
-  Future<Failure?> markOnHand(int foodId, List<int> ids) async {
-    try {
-      await ref.read(foodRepositoryProvider).setOnHand(foodId, onHand: true);
-    } on Failure catch (error) {
-      return error;
-    }
-    final failure = await setChecked(ids, checked: true);
-    if (failure != null) {
-      // Not half done: the food isn't on hand if the row stays open.
-      try {
-        await ref.read(foodRepositoryProvider).setOnHand(foodId, onHand: false);
-      } on Object {
-        // Best effort; the failure below is what the user sees.
-      }
-    }
-    return failure;
-  }
-
   /// Puts the food [foodId] into [category] (`null` for none) for the whole
   /// space ([ShoppingRepository.setFoodCategory]), after the earlier
   /// writes, and regroups its rows once Tandoor has it. Returns the

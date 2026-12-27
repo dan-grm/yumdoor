@@ -200,6 +200,31 @@ void main() {
     }
   });
 
+  test(
+    '"usually at home" and the shopping list leave each other alone',
+    () async {
+      final entry = await looseEntry('Küchenrolle');
+      final id = entry.food.id;
+      Future<ShoppingEntry> seenByBen() async => (await ben.shopping.fetch())
+          .entries
+          .singleWhere((e) => e.id == entry.id);
+
+      try {
+        await anna.foods.setOnHand(id, onHand: true);
+        final tagged = await seenByBen();
+        expect(tagged.checked, isFalse);
+        expect(tagged.amount, entry.amount);
+
+        await anna.shopping.setChecked({entry.id}, checked: true);
+        expect((await ben.foods.fetchFood(id)).onHand, isTrue);
+        await anna.shopping.setChecked({entry.id}, checked: false);
+        expect((await ben.foods.fetchFood(id)).onHand, isTrue);
+      } finally {
+        await anna.foods.setOnHand(id, onHand: false);
+      }
+    },
+  );
+
   /// The seeded salad, read fresh: 2 servings, Olivenöl on hand, Salz and
   /// Pfeffer ignored.
   Future<Recipe> salad() async {

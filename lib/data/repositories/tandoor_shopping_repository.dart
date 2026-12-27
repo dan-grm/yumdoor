@@ -112,12 +112,41 @@ class TandoorShoppingRepository implements ShoppingRepository {
   @override
   Future<void> setChecked(Set<int> ids, {required bool checked}) async {
     if (ids.isEmpty) return;
-    await guardRequest(
-      () => _dio.post<Object?>(
+    await guardRequest(() async {
+      await _keepOnHand();
+      await _dio.post<Object?>(
         '/api/shopping-list-entry/bulk/',
         data: {'ids': ids.toList(), 'checked': checked},
-      ),
-    );
+      );
+    });
+  }
+
+  /// Whether checking off is known to leave the on-hand flags alone.
+  var _keepsOnHand = false;
+
+  /// Turns the user's Tandoor preference `shopping_add_onhand` off if it is
+  /// on: with it, checking an entry off sets its food on hand and unchecking
+  /// clears that, but in Yumdoor the flag means "usually at home"
+  /// (docs/TANDOOR_API.md#on-hand-foods). Once per session. A server that
+  /// refuses it doesn't keep the user from checking off.
+  Future<void> _keepOnHand() async {
+    if (_keepsOnHand) return;
+    try {
+      final preference = requireBody((await _api.apiUserPreferenceList()).data)
+          .firstOrNull;
+      if (preference?.shoppingAddOnhand ?? false) {
+        await _api.apiUserPreferencePartialUpdate(
+          user: requireId(preference!.user?.id, 'User'),
+          patchedUserPreference: api.PatchedUserPreference(
+            (b) => b.shoppingAddOnhand = false,
+          ),
+        );
+      }
+      _keepsOnHand = true;
+    } on DioException catch (error) {
+      // Not reached: checking off wouldn't get there either.
+      if (error.response == null) rethrow;
+    }
   }
 
   @override

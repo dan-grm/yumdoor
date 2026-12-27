@@ -189,20 +189,64 @@ void main() {
   });
 
   group('setChecked', () {
-    test('posts the ids and the state to the bulk endpoint', () async {
-      final adapter = FakeHttpAdapter(
-        (_) => jsonResponse({
+    const user = {'id': 7, 'username': 'anna', 'display_name': 'Anna'};
+
+    /// Tandoor with the user's `shopping_add_onhand` set to [addOnHand].
+    FakeHttpAdapter tandoor({bool addOnHand = false}) => FakeHttpAdapter((
+      request,
+    ) {
+      final preference = {'user': user, 'shopping_add_onhand': addOnHand};
+      return switch ((request.method, request.uri.path)) {
+        ('GET', '/tandoor/api/user-preference/') => jsonResponse([preference]),
+        ('PATCH', '/tandoor/api/user-preference/7/') => jsonResponse(
+          preference,
+        ),
+        _ => jsonResponse({
           'ids': [3, 5],
           'checked': true,
           'shopping_lists_remove_all': false,
           'timestamp': '2026-11-20T09:30:00Z',
         }),
+      };
+    });
+
+    test(
+      'turns off that checking off changes the on-hand flags, once',
+      () async {
+        final adapter = tandoor(addOnHand: true);
+        final repository = shopping(adapter);
+
+        await repository.setChecked({3}, checked: true);
+        await repository.setChecked({3}, checked: false);
+
+        final [_, patch, _, _] = adapter.requests;
+        expect(patch.method, 'PATCH');
+        expect(jsonDecode(jsonEncode(patch.data)), {
+          'shopping_add_onhand': false,
+        });
+      },
+    );
+
+    test('checks off although the preference is refused', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => request.uri.path.contains('user-preference')
+            ? jsonResponse({'detail': 'no'}, status: 403)
+            : jsonResponse(<String, Object?>{}),
       );
 
-      await shopping(adapter).setChecked({3, 5}, checked: true);
-      await shopping(adapter).setChecked({3}, checked: false);
+      await shopping(adapter).setChecked({3}, checked: true);
 
-      final [check, uncheck] = adapter.requests;
+      expect(adapter.requests.last.uri.path, endsWith('/bulk/'));
+    });
+
+    test('posts the ids and the state to the bulk endpoint', () async {
+      final adapter = tandoor();
+      final repository = shopping(adapter);
+
+      await repository.setChecked({3, 5}, checked: true);
+      await repository.setChecked({3}, checked: false);
+
+      final [_, check, uncheck] = adapter.requests;
       expect(check.method, 'POST');
       expect(check.uri.path, '/tandoor/api/shopping-list-entry/bulk/');
       expect(jsonDecode(jsonEncode(check.data)), {

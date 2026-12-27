@@ -332,7 +332,7 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
                   name: line.name,
                   note: [
                     line.note,
-                    if (ingredient.food!.onHand) context.l10n.shoppingOnHand,
+                    if (ingredient.food!.onHand) context.l10n.staplesTitle,
                   ].where((part) => part.isNotEmpty).join(' · '),
                   amount: ingredientAmount(format, line),
                   selected: _selected.contains(ingredient.id),

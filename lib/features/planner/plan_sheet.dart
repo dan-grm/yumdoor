@@ -7,6 +7,7 @@ import '../../app/platform_providers.dart';
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
+import '../../design/components/ingredient_row.dart';
 import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
@@ -15,6 +16,7 @@ import '../../domain/models/meal_type.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/services/meal_kind.dart';
 import '../../domain/services/recipe_shopping.dart';
+import '../../domain/services/scaling_service.dart';
 import '../../domain/services/week_plan.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
@@ -200,6 +202,9 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
       .mealTypeName;
   late bool _addToShopping = ref.read(planSheetChoicesProvider).addToShopping;
 
+  /// Ingredients that are usually at home, to buy all the same.
+  final _alsoBuy = <int>{};
+
   bool _saving = false;
   String? _error;
 
@@ -226,6 +231,7 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     final shoppingChoice = _addToShopping;
     final addToShopping =
         shoppingChoice && shopping != null && !shopping.isEmpty;
+    final alsoBuy = {..._alsoBuy};
     setState(() {
       _saving = true;
       _error = null;
@@ -268,13 +274,14 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     Failure? shoppingFailure;
     if (addToShopping) {
       try {
-        // Freshly read: what is on hand may have changed since the recipe
-        // was opened.
+        // Freshly read: what is usually at home may have changed since the
+        // recipe was opened.
         final recipe = await recipes.fetchRecipe(recipeId);
         added = !(await shoppingList.addRecipe(
           recipe,
           servings,
           mealPlanId: plan.id,
+          ingredientIds: _toBuy(recipe, alsoBuy),
         )).isEmpty;
       } on Failure catch (failure) {
         shoppingFailure = failure;
@@ -295,6 +302,15 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     }
   }
 
+  /// The ingredients of [recipe] that go on the list: those that aren't
+  /// usually at home, and the ones [also] chosen.
+  static Set<int> _toBuy(Recipe recipe, Set<int> also) => {
+    for (final step in recipe.steps)
+      for (final ingredient in step.ingredients)
+        if (!(ingredient.food?.onHand ?? false) || also.contains(ingredient.id))
+          ingredient.id,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -310,7 +326,11 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
     };
     final recipe = ref.watch(recipeProvider(widget.recipeId));
     final shopping = switch (recipe.value) {
-      final recipe? => buildRecipeShopping(recipe, servings: _servings),
+      final recipe? => buildRecipeShopping(
+        recipe,
+        servings: _servings,
+        ingredientIds: _toBuy(recipe, _alsoBuy),
+      ),
       null => null,
     };
 
@@ -391,6 +411,17 @@ class _PlanSheetState extends ConsumerState<PlanSheet> {
                     onChanged: (value) =>
                         setState(() => _addToShopping = value),
                   ),
+                  if (recipe.value case final recipe? when _addToShopping)
+                    _UsuallyAtHome(
+                      recipe: recipe,
+                      servings: _servings,
+                      selected: _alsoBuy,
+                      onToggle: (id) => setState(
+                        () => _alsoBuy.contains(id)
+                            ? _alsoBuy.remove(id)
+                            : _alsoBuy.add(id),
+                      ),
+                    ),
                   Row(
                     children: [
                       Icon(
@@ -629,6 +660,60 @@ class _DayButton extends StatelessWidget {
   }
 }
 
+/// The ingredients of [recipe] that are usually at home, to choose the ones to
+/// buy all the same; nothing if there are none.
+class _UsuallyAtHome extends StatelessWidget {
+  const _UsuallyAtHome({
+    required this.recipe,
+    required this.servings,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final Recipe recipe;
+  final int servings;
+
+  /// The ids of the chosen ingredients.
+  final Set<int> selected;
+  final ValueChanged<int> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final format = LocaleFormat.of(context);
+    final scaling = ScalingService(
+      recipeServings: recipe.servings,
+      servings: servings,
+    );
+    final ingredients = [
+      for (final section in shoppableSections(recipe.steps))
+        for (final ingredient in section.ingredients)
+          if (ingredient.food?.onHand ?? false) ingredient,
+    ];
+    if (ingredients.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l10n.staplesTitle,
+          style: t.caption.copyWith(color: t.inkMuted),
+        ),
+        for (final ingredient in ingredients)
+          if (scaling.scale(ingredient) case final line)
+            IngredientRow(
+              name: line.name,
+              note: line.note,
+              amount: ingredientAmount(format, line),
+              selected: selected.contains(ingredient.id),
+              toggleLabel: line.name,
+              onToggle: () => onToggle(ingredient.id),
+            ),
+        SizedBox(height: t.space2),
+      ],
+    );
+  }
+}
+
 /// "Fehlendes auf die Einkaufsliste" with how many ingredients are missing.
 /// Disabled, and off, while there is nothing to add.
 class _ShoppingSwitch extends StatelessWidget {
@@ -665,7 +750,8 @@ class _ShoppingSwitch extends StatelessWidget {
         total,
       ),
     };
-    final enabled = shopping != null && !shopping.isEmpty;
+    // With everything usually at home, there is still something to choose.
+    final enabled = shopping != null && total > 0;
     return SwitchListTile(
       value: enabled && value,
       onChanged: enabled ? onChanged : null,

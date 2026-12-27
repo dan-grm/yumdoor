@@ -134,7 +134,7 @@ void main() {
 
     expect(find.text('Einkauf für die Woche'), findsOneWidget);
     expect(
-      find.text('${3 + longNamesNeeded()} Zutaten · 2 hast du schon'),
+      find.text('${3 + longNamesNeeded()} Zutaten · 2 normalerweise zuhause'),
       findsOneWidget,
     );
     expect(addButton(), findsOneWidget);

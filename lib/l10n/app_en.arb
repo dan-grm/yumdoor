@@ -652,8 +652,8 @@
   "planSheetServings": "Servings",
   "planSheetDayHasPlans": "{day}, something planned",
   "planSheetAddMissing": "Add what's missing to the shopping list",
-  "planSheetMissing": "{missing, plural, =1{1 of {total} ingredients is missing} other{{missing} of {total} ingredients are missing}}",
-  "planSheetNothingMissing": "You have all the ingredients.",
+  "planSheetMissing": "{missing, plural, =1{1 of {total} ingredients goes on the list} other{{missing} of {total} ingredients go on the list}}",
+  "planSheetNothingMissing": "You usually have all the ingredients at home.",
   "planSheetNoIngredients": "The recipe has no ingredients for the shopping list.",
   "planSheetIngredientsFailed": "The ingredients couldn't be loaded.",
   "planSheetMealTypeHint": "e.g. Dessert",
@@ -698,7 +698,7 @@
   "planDeleteFailed": "Not deleted. {reason}",
   "planServingsCustom": "{servings} {unit}",
   "planWeekShoppingTitle": "Shopping for the week",
-  "planWeekShoppingCount": "{needed, plural, =1{1 ingredient} other{{needed} ingredients}} · {onHand} already at home",
+  "planWeekShoppingCount": "{needed, plural, =1{1 ingredient} other{{needed} ingredients}} · {onHand} usually at home",
   "planWeekShoppingCounting": "Counting ingredients …",
   "planWeekShoppingCountFailed": "The ingredients could not be counted.",
   "planWeekShoppingDone": "Everything for this week is already on the list.",
@@ -789,10 +789,6 @@
   "@shoppingShowSources": {
     "description": "Accessible name and tooltip of the toggle button next to the shopping list heading that shows, under each item, the recipes it is for and who added it. Off by default; selected while on."
   },
-  "shoppingSelectMany": "Select several",
-  "@shoppingSelectMany": {
-    "description": "Accessible name and tooltip of the button next to the shopping list heading that starts selecting rows, to delete several at once."
-  },
   "shoppingSelect": "Select {name}",
   "@shoppingSelect": {
     "description": "Accessible name of a shopping row while rows are being selected.",
@@ -851,14 +847,82 @@
       }
     }
   },
-  "shoppingOnHand": "I have it at home",
-  "@shoppingOnHand": {
-    "description": "Shopping row action: marks the food as on hand and checks the row off."
+  "staplesTitle": "Usually at home",
+  "staplesInfoLabel": "Explanation",
+  "staplesInfo": "These are things you usually have at home. Recipes don't put them on the shopping list automatically.",
+  "staplesSearch": "Search or add",
+  "staplesAddHeading": "Add",
+  "staplesCreate": "Create “{name}”",
+  "@staplesCreate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "shoppingOnHandHint": "“I have it at home” applies to the whole household and checks the item off.",
-  "@shoppingOnHandHint": {
-    "description": "Explains the on-hand action of a shopping row."
+  "staplesAdd": "Add {name} to “Usually at home”",
+  "@staplesAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
+  "staplesRemove": "Remove {name} from “Usually at home”",
+  "@staplesRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staplesBuy": "Put {name} on the shopping list",
+  "@staplesBuy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staplesOnList": "{name} is already on the shopping list",
+  "@staplesOnList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staplesAdded": "Added to “Usually at home”",
+  "staplesRemoved": "{name} removed from “Usually at home”",
+  "@staplesRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staplesFailed": "“{name}” not changed. {reason}",
+  "@staplesFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "staplesEmpty": "Nothing here yet. Which of these do you usually have at home?",
+  "staplesBasics": "Salt, Pepper, Oil, Flour, Sugar",
+  "staplesAddSelected": "{count, plural, =0{Add} =1{Add 1 food} other{Add {count} foods}}",
+  "@staplesAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staplesNoneFound": "Nothing found.",
   "shoppingDelete": "Delete",
   "@shoppingDelete": {
     "description": "Shopping row action: removes the row's entries."
@@ -953,30 +1017,6 @@
       "max": {
         "type": "int",
         "example": "128"
-      }
-    }
-  },
-  "shoppingOnHandDone": "{name} marked as on hand",
-  "@shoppingOnHandDone": {
-    "description": "Snackbar after marking a food on hand.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      }
-    }
-  },
-  "shoppingOnHandFailed": "{name} not marked as on hand. {reason}",
-  "@shoppingOnHandFailed": {
-    "description": "Snackbar when marking a food on hand failed.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
-      "reason": {
-        "type": "String",
-        "example": "Der Server ist nicht erreichbar."
       }
     }
   },

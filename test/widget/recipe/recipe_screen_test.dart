@@ -384,7 +384,7 @@ void main() {
       expect(selected(tester, 'Olivenöl'), isFalse);
       expect(
         tester.widget<IngredientRow>(row('Olivenöl')).note,
-        endsWith('Habe ich da'),
+        endsWith('Normalerweise zuhause'),
       );
       // The heading of the recipe.
       expect(

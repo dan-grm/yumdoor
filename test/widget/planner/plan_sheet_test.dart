@@ -7,6 +7,7 @@ import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/design/components/ingredient_row.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/meal_plan.dart';
@@ -190,7 +191,10 @@ void main() {
     );
     expectSelected(tester, inSheet(find.text('Abendessen')));
     expect(inSheet(find.text('2')), findsOneWidget);
-    expect(inSheet(find.text('3 von 5 Zutaten fehlen noch')), findsOneWidget);
+    expect(
+      inSheet(find.text('3 von 5 Zutaten kommen auf die Liste')),
+      findsOneWidget,
+    );
     expect(shoppingSwitch(tester).value, isTrue);
     expect(inSheet(find.text('Geteilt mit deinem Haushalt')), findsOneWidget);
     expect(inSheet(find.text('Für heute einplanen')), findsOneWidget);
@@ -257,7 +261,7 @@ void main() {
     expect(shoppingSwitch(tester).value, isFalse);
   });
 
-  testWidgets('with everything on hand, there is nothing to add', (
+  testWidgets('with everything usually at home, nothing is added', (
     tester,
   ) async {
     recipes.recipes[7] = _withFoods(
@@ -266,14 +270,43 @@ void main() {
     );
     await openSheet(tester);
 
-    expect(inSheet(find.text('Alle Zutaten sind schon da.')), findsOneWidget);
-    expect(shoppingSwitch(tester).onChanged, isNull);
-    expect(shoppingSwitch(tester).value, isFalse);
+    expect(
+      inSheet(find.text('Alle Zutaten habt ihr normalerweise zuhause.')),
+      findsOneWidget,
+    );
+    expect(
+      tester.widgetList<IngredientRow>(inSheet(find.byType(IngredientRow))),
+      everyElement(
+        isA<IngredientRow>().having((row) => row.selected, 'selected', isFalse),
+      ),
+    );
 
-    await tap(tester, inSheet(find.text('Für heute einplanen')));
+    final submit = inSheet(find.text('Für heute einplanen'));
+    await tester.ensureVisible(submit);
+    await tap(tester, submit);
     expect(plans.created, hasLength(1));
     expect(shopping.added, isEmpty);
     expect(find.text('Für Mittwoch, 18. Nov. eingeplant.'), findsOneWidget);
+  });
+
+  testWidgets('what is usually at home can be bought all the same', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    final row = find.widgetWithText(IngredientRow, 'Olivenöl');
+    expect(tester.widget<IngredientRow>(inSheet(row)).selected, isFalse);
+    expect(inSheet(find.text('Normalerweise zuhause')), findsOneWidget);
+
+    await tap(tester, inSheet(row));
+    expect(
+      inSheet(find.text('4 von 5 Zutaten kommen auf die Liste')),
+      findsOneWidget,
+    );
+    final submit = inSheet(find.text('Für heute einplanen'));
+    await tester.ensureVisible(submit);
+    await tap(tester, submit);
+
+    expect(shopping.addedEntries, hasLength(4));
   });
 
   testWidgets('adds what is missing according to the recipe read at save', (

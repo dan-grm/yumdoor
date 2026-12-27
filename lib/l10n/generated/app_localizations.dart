@@ -3077,13 +3077,13 @@ abstract class AppLocalizations {
   /// Under the shopping switch in the plan sheet: how many ingredients aren't on hand.
   ///
   /// In de, this message translates to:
-  /// **'{missing, plural, =1{1 von {total} Zutaten fehlt noch} other{{missing} von {total} Zutaten fehlen noch}}'**
+  /// **'{missing, plural, =1{1 von {total} Zutaten kommt auf die Liste} other{{missing} von {total} Zutaten kommen auf die Liste}}'**
   String planSheetMissing(int missing, int total);
 
   /// Under the disabled shopping switch in the plan sheet: every ingredient is on hand.
   ///
   /// In de, this message translates to:
-  /// **'Alle Zutaten sind schon da.'**
+  /// **'Alle Zutaten habt ihr normalerweise zuhause.'**
   String get planSheetNothingMissing;
 
   /// Under the disabled shopping switch in the plan sheet: the recipe has nothing to buy.
@@ -3353,7 +3353,7 @@ abstract class AppLocalizations {
   /// Counts on the week shopping card: ingredients still to put on the list, and ingredients at home.
   ///
   /// In de, this message translates to:
-  /// **'{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} · {onHand} hast du schon'**
+  /// **'{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} · {onHand} normalerweise zuhause'**
   String planWeekShoppingCount(int needed, int onHand);
 
   /// Week shopping card while the ingredients are counted.
@@ -3590,12 +3590,6 @@ abstract class AppLocalizations {
   /// **'Herkunft der Artikel'**
   String get shoppingShowSources;
 
-  /// Accessible name and tooltip of the button next to the shopping list heading that starts selecting rows, to delete several at once.
-  ///
-  /// In de, this message translates to:
-  /// **'Mehrere auswählen'**
-  String get shoppingSelectMany;
-
   /// Accessible name of a shopping row while rows are being selected.
   ///
   /// In de, this message translates to:
@@ -3638,17 +3632,107 @@ abstract class AppLocalizations {
   /// **'Nicht zurückgeholt. {reason}'**
   String shoppingRestoreSelectedFailed(String reason);
 
-  /// Shopping row action: marks the food as on hand and checks the row off.
+  /// Foods the household usually has at home: title of their page, switch in the menu of a shopping list row, and label of such an ingredient when a recipe goes on the list.
   ///
   /// In de, this message translates to:
-  /// **'Habe ich da'**
-  String get shoppingOnHand;
+  /// **'Normalerweise zuhause'**
+  String get staplesTitle;
 
-  /// Explains the on-hand action of a shopping row.
+  /// Accessible label of the (i) button on the "Normalerweise zuhause" page.
   ///
   /// In de, this message translates to:
-  /// **'„Habe ich da“ gilt für den ganzen Haushalt und hakt den Eintrag ab.'**
-  String get shoppingOnHandHint;
+  /// **'Erklärung'**
+  String get staplesInfoLabel;
+
+  /// What the (i) button on the "Normalerweise zuhause" page explains.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Dinge habt ihr normalerweise zuhause. Bei Rezepten werden sie nicht automatisch eingekauft.'**
+  String get staplesInfo;
+
+  /// Hint and accessible label of the search field on the "Normalerweise zuhause" page.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchen oder hinzufügen'**
+  String get staplesSearch;
+
+  /// Heading above search results that aren't usually at home yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen'**
+  String get staplesAddHeading;
+
+  /// Search result on the "Normalerweise zuhause" page for a food Tandoor doesn't have yet.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ neu anlegen'**
+  String staplesCreate(String name);
+
+  /// Accessible label of a search result that isn't usually at home yet.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} zu „Normalerweise zuhause“ hinzufügen'**
+  String staplesAdd(String name);
+
+  /// Accessible label of the ✕ button of a food.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} aus „Normalerweise zuhause“ entfernen'**
+  String staplesRemove(String name);
+
+  /// Accessible label of the cart button of a food.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} auf die Einkaufsliste setzen'**
+  String staplesBuy(String name);
+
+  /// Accessible label of the cart button, and message after tapping it, when the food is on the list.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} steht schon auf der Einkaufsliste'**
+  String staplesOnList(String name);
+
+  /// Snackbar after tagging a food.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu „Normalerweise zuhause“ hinzugefügt'**
+  String get staplesAdded;
+
+  /// Snackbar after removing the tag of a food.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} aus „Normalerweise zuhause“ entfernt'**
+  String staplesRemoved(String name);
+
+  /// Snackbar when a food couldn't be tagged or its tag not removed.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ nicht geändert. {reason}'**
+  String staplesFailed(String name, String reason);
+
+  /// Above the basics to choose from while no food is tagged.
+  ///
+  /// In de, this message translates to:
+  /// **'Hier steht noch nichts. Was davon habt ihr normalerweise zuhause?'**
+  String get staplesEmpty;
+
+  /// The basics to choose from while no food is tagged, separated by a comma and a space.
+  ///
+  /// In de, this message translates to:
+  /// **'Salz, Pfeffer, Öl, Mehl, Zucker'**
+  String get staplesBasics;
+
+  /// Button under the basics to choose from.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Hinzufügen} =1{1 Lebensmittel hinzufügen} other{{count} Lebensmittel hinzufügen}}'**
+  String staplesAddSelected(int count);
+
+  /// On the "Normalerweise zuhause" page when nothing matches and nothing can be created.
+  ///
+  /// In de, this message translates to:
+  /// **'Nichts gefunden.'**
+  String get staplesNoneFound;
 
   /// Shopping row action: removes the row's entries.
   ///
@@ -3769,18 +3853,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Höchstens {max} Zeichen.'**
   String shoppingCategoryNameTooLong(int max);
-
-  /// Snackbar after marking a food on hand.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} ist als vorrätig markiert'**
-  String shoppingOnHandDone(String name);
-
-  /// Snackbar when marking a food on hand failed.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} nicht als vorrätig markiert. {reason}'**
-  String shoppingOnHandFailed(String name, String reason);
 
   /// Shopping row action: moves the row's food into the shopping items group, so it no longer shows up as an ingredient.
   ///
