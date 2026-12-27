@@ -6,11 +6,13 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/books/book_editor_pages.dart';
 import 'package:yumdoor/features/books/book_editor_screen.dart';
 import 'package:yumdoor/features/books/book_screen.dart';
+import 'package:yumdoor/features/search/saved_filter_form.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
@@ -227,6 +229,38 @@ void main() {
       expect(created.sharedWith, [_ben]);
       expect(created.savedSearch, _quick);
       expect(created.isDynamic, isTrue);
+    });
+
+    testWidgets('makes a new saved search and keeps the rest', (tester) async {
+      await openNew(tester);
+      await tester.enterText(nameField(), 'Gäste');
+      await share(tester, ['Ben']);
+      await openPage(tester, 'Dynamisch');
+      await tick(tester, find.text('Neue Suche'));
+
+      // Leaving it returns to the choice.
+      await goBack(tester);
+      expect(find.text('Keine gespeicherte Suche'), findsOneWidget);
+      await tick(tester, find.text('Neue Suche'));
+
+      final form = find.descendant(
+        of: find.byType(SavedFilterForm),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(form.first, 'Mit Feta');
+      await tester.enterText(form.last, 'Feta');
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'Suche speichern');
+
+      // Back in the book, with the search chosen.
+      expect(find.text('Mit Feta'), findsOneWidget);
+      expect(find.text('Gäste'), findsOneWidget);
+      await tapButton(tester, 'Speichern');
+      final created = books.list.last;
+      expect(created.name, 'Gäste');
+      expect(created.sharedWith, [_ben]);
+      expect(created.savedSearch?.name, 'Mit Feta');
+      expect(created.savedSearch?.query, const RecipeQuery(text: 'Feta'));
     });
 
     testWidgets('shows a failure and keeps what was typed', (tester) async {

@@ -129,4 +129,15 @@ abstract class RecipeQuery with _$RecipeQuery {
       createdBy == null &&
       createdAfter == null &&
       savedFilter == null;
+
+  /// What of it a saved search can hold: everything Tandoor can search for,
+  /// so not [quick], [diet] and the like.
+  RecipeQuery get storable => copyWith(
+    text: text.trim(),
+    savedSearchOfBook: null,
+    quick: false,
+    diet: null,
+    createdAfter: null,
+    savedFilter: null,
+  );
 }

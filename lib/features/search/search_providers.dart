@@ -83,14 +83,20 @@ Object bookContents(Ref ref) => Object();
 class SearchResults extends _$SearchResults {
   late RecipeSearch _search;
 
+  /// With [forBook], finds what a dynamic book with this search holds.
   @override
-  Future<RecipeResults> build(RecipeQuery query) async {
+  Future<RecipeResults> build(RecipeQuery query, {bool forBook = false}) async {
     if (query.bookIds.isNotEmpty) ref.watch(bookContentsProvider);
     final cancel = CancelSignal();
     ref.onDispose(cancel.cancel);
     final search = _search = ref
         .watch(universalSearchProvider)
-        .start(query, pageSize: searchPageSize, cancel: cancel);
+        .start(
+          query,
+          pageSize: searchPageSize,
+          asSaved: forBook,
+          cancel: cancel,
+        );
     final page = await search.next();
     if (page.fromCache) {
       // Ask the server again as soon as it may answer.

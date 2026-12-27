@@ -890,6 +890,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can rename and delete your own; shared ones can only be used.';
 
   @override
+  String get searchSavedNew => 'New search';
+
+  @override
+  String get searchSavedTerm => 'Search text (optional)';
+
+  @override
+  String get searchSavedNoCriterion =>
+      'Enter a search text or choose a filter.';
+
+  @override
+  String get searchSavedDropped =>
+      'Part of your search is missing here because Tandoor can\'t save it, for example “Quick”, “Vegan” and “Vegetarian”.';
+
+  @override
+  String searchSavedPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View $count recipes',
+      one: 'View 1 recipe',
+      zero: 'No recipes found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchSavedCounting => 'Counting recipes…';
+
+  @override
+  String get searchSavedCountFailed => 'Recipes couldn\'t be counted';
+
+  @override
+  String get searchSavedPreviewTitle => 'Recipes found';
+
+  @override
   String get searchSavedNone => 'You haven\'t saved a search yet.';
 
   @override
@@ -3114,8 +3149,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookEditorNoSearch => 'No saved search';
 
   @override
-  String get bookEditorNoSearches =>
-      'You have no saved searches yet. Save one in the search.';
+  String get bookEditorNoSearches => 'You have no saved searches yet.';
 
   @override
   String get bookEditorDiscardBody =>

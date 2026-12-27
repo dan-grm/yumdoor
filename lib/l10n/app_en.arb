@@ -261,6 +261,21 @@
   "searchSavedManage": "Manage",
   "searchSavedManageTitle": "Saved searches",
   "searchSavedManageHint": "You can rename and delete your own; shared ones can only be used.",
+  "searchSavedNew": "New search",
+  "searchSavedTerm": "Search text (optional)",
+  "searchSavedNoCriterion": "Enter a search text or choose a filter.",
+  "searchSavedDropped": "Part of your search is missing here because Tandoor can't save it, for example “Quick”, “Vegan” and “Vegetarian”.",
+  "searchSavedPreview": "{count, plural, =0{No recipes found} =1{View 1 recipe} other{View {count} recipes}}",
+  "@searchSavedPreview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSavedCounting": "Counting recipes…",
+  "searchSavedCountFailed": "Recipes couldn't be counted",
+  "searchSavedPreviewTitle": "Recipes found",
   "searchSavedNone": "You haven't saved a search yet.",
   "searchSavedShared": "Shared with you",
   "searchSavedRenameTitle": "Rename search",
@@ -1459,7 +1474,7 @@
   "@bookEditorNoSearch": {
     "description": "Choice in the book editor that makes the book a plain book."
   },
-  "bookEditorNoSearches": "You have no saved searches yet. Save one in the search.",
+  "bookEditorNoSearches": "You have no saved searches yet.",
   "@bookEditorNoSearches": {
     "description": "Hint in the book editor when there is no saved search to pick."
   },

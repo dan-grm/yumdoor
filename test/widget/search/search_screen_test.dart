@@ -8,6 +8,8 @@ import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/filter_chips.dart';
+import 'package:yumdoor/design/components/buttons.dart';
+import 'package:yumdoor/design/components/recipe_card.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/food.dart';
@@ -23,6 +25,7 @@ import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/features/diet/food_diets_screen.dart';
 import 'package:yumdoor/features/search/filter_name_chips.dart';
+import 'package:yumdoor/features/search/saved_filter_form.dart';
 import 'package:yumdoor/features/search/search_location.dart';
 import 'package:yumdoor/features/search/search_providers.dart';
 import 'package:yumdoor/features/search/search_screen.dart';
@@ -1313,6 +1316,147 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Das hat nicht geklappt.'), findsOneWidget);
+    });
+
+    group('a new one from "Verwalten"', () {
+      Finder field(int index) => find
+          .descendant(
+            of: find.byType(SavedFilterForm),
+            matching: find.byType(TextField),
+          )
+          .at(index);
+
+      Future<void> open(WidgetTester tester) async {
+        await tapChip(tester, 'Verwalten');
+        await tester.tap(find.text('Neue Suche'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> save(WidgetTester tester) async {
+        final button = find.widgetWithText(PillButton, 'Suche speichern');
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('starts with the search and shows its chip', (tester) async {
+        await pumpSearch(tester, location: '/search?q=Feta&keyword=2');
+        await open(tester);
+
+        expect(tester.widget<TextField>(field(1)).controller!.text, 'Feta');
+        expect(find.text('1 Rezept ansehen'), findsOneWidget);
+        await tester.enterText(field(0), 'Feta im Ofen');
+        await save(tester);
+
+        expect(
+          savedFilters.created.single,
+          const RecipeQuery(text: 'Feta', keywordIds: {2}),
+        );
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(find.text('„Feta im Ofen“ gespeichert'), findsOneWidget);
+        expect(
+          tester.getSemantics(chip('Feta im Ofen')),
+          isSemantics(isSelected: true),
+        );
+      });
+
+      testWidgets('leaves out what Tandoor can\'t store and says so', (
+        tester,
+      ) async {
+        await pumpSearch(
+          tester,
+          location: '/search?quick=1&diet=vegan&keyword=2',
+        );
+        await open(tester);
+
+        expect(find.textContaining('Ein Teil deiner Suche fehlt'), findsOne);
+        await tester.enterText(field(0), 'Rest');
+        await save(tester);
+        expect(savedFilters.created.single, const RecipeQuery(keywordIds: {2}));
+      });
+
+      testWidgets('needs a new name and a criterion', (tester) async {
+        await pumpSearch(tester);
+        await open(tester);
+
+        await save(tester);
+        expect(find.text('Gib einen Namen ein.'), findsOneWidget);
+        expect(find.textContaining('wähle einen Filter'), findsOneWidget);
+
+        await tester.enterText(field(0), 'Selten gekocht');
+        await tester.enterText(field(1), 'Feta');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('wähle einen Filter'), findsNothing);
+        await save(tester);
+        expect(find.textContaining('mit diesem Namen'), findsOneWidget);
+        expect(savedFilters.created, isEmpty);
+      });
+
+      testWidgets('shows the recipes, and saves their order', (tester) async {
+        await pumpSearch(tester, location: '/search?q=Feta');
+        await open(tester);
+        await tester.tap(find.textContaining('ansehen'));
+        await tester.pumpAndSettle();
+        expect(find.text('Gefundene Rezepte'), findsOneWidget);
+        expect(find.byType(RecipeCard), findsWidgets);
+        await tester.tap(find.textContaining('Sortiert:'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Name (A–Z)'));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        await tester.enterText(field(0), 'Feta');
+        await save(tester);
+        expect(
+          savedFilters.created.single,
+          const RecipeQuery(text: 'Feta', sort: RecipeSort.name),
+        );
+      });
+
+      testWidgets('back returns to the sheet', (tester) async {
+        await pumpSearch(tester);
+        await open(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Gespeicherte Suchen'), findsOneWidget);
+        expect(savedFilters.created, isEmpty);
+      });
+
+      testWidgets('keeps the input when saving fails', (tester) async {
+        await pumpSearch(tester, location: '/search?q=Feta');
+        await open(tester);
+        await tester.enterText(field(0), 'Feta');
+        savedFilters.failure = const ServerFailure(statusCode: 500);
+        await save(tester);
+
+        expect(find.textContaining('versuch einen anderen'), findsOneWidget);
+        expect(tester.widget<TextField>(field(0)).controller!.text, 'Feta');
+      });
+
+      for (final (name, theme) in [
+        ('light', lightTheme),
+        ('dark', darkTheme),
+      ]) {
+        testWidgets(
+          'golden $name',
+          tags: goldenTags,
+          skip: goldenSkip != null,
+          (tester) async {
+            await pumpSearch(
+              tester,
+              location: '/search?q=Feta&keyword=2&quick=1',
+              theme: theme,
+            );
+            await open(tester);
+            await expectLater(
+              find.byType(SavedFilterForm),
+              matchesGoldenFile('../goldens/search_saved_new_$name.png'),
+            );
+          },
+        );
+      }
     });
 
     testWidgets('renames and deletes own ones, not shared ones', (

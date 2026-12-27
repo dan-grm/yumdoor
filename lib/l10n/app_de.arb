@@ -1220,6 +1220,43 @@
   "@searchSavedManageHint": {
     "description": "Explanation under the title of the saved searches sheet."
   },
+  "searchSavedNew": "Neue Suche",
+  "@searchSavedNew": {
+    "description": "Button and page title for making a new saved search."
+  },
+  "searchSavedTerm": "Suchbegriff (optional)",
+  "@searchSavedTerm": {
+    "description": "Label of the text field in the form for a new saved search."
+  },
+  "searchSavedNoCriterion": "Gib einen Suchbegriff ein oder wähle einen Filter.",
+  "@searchSavedNoCriterion": {
+    "description": "Error in the form for a new saved search that has neither text nor filters."
+  },
+  "searchSavedDropped": "Ein Teil deiner Suche fehlt hier, weil Tandoor ihn nicht speichern kann, zum Beispiel „Schnell“, „Vegan“ und „Vegetarisch“.",
+  "@searchSavedDropped": {
+    "description": "Shown in the form for a new saved search when filters of the current search were left out."
+  },
+  "searchSavedPreview": "{count, plural, =0{Keine Rezepte gefunden} =1{1 Rezept ansehen} other{{count} Rezepte ansehen}}",
+  "@searchSavedPreview": {
+    "description": "How many recipes the new saved search finds; opens them.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSavedCounting": "Rezepte werden gezählt …",
+  "@searchSavedCounting": {
+    "description": "Shown while the recipes a new saved search finds are counted."
+  },
+  "searchSavedCountFailed": "Rezepte konnten nicht gezählt werden",
+  "@searchSavedCountFailed": {
+    "description": "Shown when counting the recipes of a new saved search failed."
+  },
+  "searchSavedPreviewTitle": "Gefundene Rezepte",
+  "@searchSavedPreviewTitle": {
+    "description": "Title of the page with the recipes a new saved search finds."
+  },
   "searchSavedNone": "Du hast noch keine Suche gespeichert.",
   "@searchSavedNone": {
     "description": "Saved searches sheet without any."
@@ -4444,7 +4481,7 @@
   "@bookEditorNoSearch": {
     "description": "Choice in the book editor that makes the book a plain book."
   },
-  "bookEditorNoSearches": "Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.",
+  "bookEditorNoSearches": "Du hast noch keine gespeicherten Suchen.",
   "@bookEditorNoSearches": {
     "description": "Hint in the book editor when there is no saved search to pick."
   },

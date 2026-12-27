@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/repository_providers.dart';
 import '../../core/failures.dart';
+import '../../design/components/buttons.dart';
 import '../../design/components/filter_chips.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_query.dart';
@@ -12,10 +15,8 @@ import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
+import 'saved_filter_form.dart';
 import 'search_providers.dart';
-
-/// The longest name Tandoor stores for a saved search.
-const savedFilterNameLength = 128;
 
 /// Whether [filter] is the search [query] shows.
 /// One that finds every recipe in the default order never shows as applied:
@@ -61,9 +62,7 @@ class SavedFilterRow extends ConsumerWidget {
     // nor one that is saved already, nor what Tandoor can't search for.
     final canSave =
         !query.isEmpty &&
-        query.savedFilter == null &&
-        !query.quick &&
-        query.diet == null &&
+        query.storable == query.copyWith(text: query.text.trim()) &&
         !all.any((f) => isSavedFilterApplied(f, query));
     // Unlike "Schnell", a diet reads like a search worth keeping.
     final note = query.diet == null
@@ -113,7 +112,8 @@ class SavedFilterRow extends ConsumerWidget {
               _TextAction(
                 label: l10n.searchSavedManage,
                 icon: Icons.tune_rounded,
-                onPressed: () => showSavedFilterManager(context),
+                onPressed: () =>
+                    showSavedFilterManager(context, current?.call() ?? query),
               ),
           ],
         ),
@@ -158,21 +158,10 @@ class SavedFilterRow extends ConsumerWidget {
     } on Failure catch (failure) {
       if (!context.mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(_failedMessage(context, failure))),
+        SnackBar(content: Text(savedFilterFailure(context, failure))),
       );
     }
   }
-}
-
-/// Why saving or changing a saved search failed. Tandoor answers a name
-/// that another saved search in the space has, which the user may not see,
-/// with a server error (docs/TANDOOR_API.md#saved-searches).
-String _failedMessage(BuildContext context, Failure failure) {
-  final l10n = context.l10n;
-  return switch (failure) {
-    ServerFailure(statusCode: 500) => l10n.searchSavedNameConflict,
-    _ => l10n.searchSavedFailed(failureMessage(context, failure)),
-  };
 }
 
 /// The chip of an applied saved search that the other chips can't show
@@ -262,14 +251,28 @@ class _TextAction extends StatelessWidget {
 }
 
 /// Lists the saved searches; the user's own can be renamed and deleted
-/// there.
-Future<void> showSavedFilterManager(BuildContext context) => showAppSheet<void>(
-  context,
-  builder: (context) => const _SavedFilterManager(),
-);
+/// there. New ones start with what of [query], the current search, can be
+/// saved.
+Future<void> showSavedFilterManager(BuildContext context, RecipeQuery query) =>
+    showAppSheet<void>(
+      context,
+      builder: (context) => _SavedFilterManager(query: query),
+    );
 
 class _SavedFilterManager extends ConsumerWidget {
-  const _SavedFilterManager();
+  const _SavedFilterManager({required this.query});
+
+  final RecipeQuery query;
+
+  Future<void> _add(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showNewSavedFilter(context, initial: query);
+    if (saved == null || !context.mounted) return;
+    final message = context.l10n.searchSavedSaved(saved.name);
+    // To the search page, which now has its chip.
+    Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,6 +324,15 @@ class _SavedFilterManager extends ConsumerWidget {
                 ),
               ],
             },
+            SizedBox(height: t.space3),
+            OfflineDisabled(
+              builder: (context, enabled) => PillButton(
+                label: l10n.searchSavedNew,
+                icon: Icons.add_rounded,
+                kind: PillButtonKind.secondary,
+                onPressed: enabled ? () => unawaited(_add(context)) : null,
+              ),
+            ),
           ],
         ),
       ),
@@ -435,7 +447,7 @@ class _ManagedFilter extends ConsumerWidget {
     } on Failure catch (failure) {
       if (!context.mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(_failedMessage(context, failure))),
+        SnackBar(content: Text(savedFilterFailure(context, failure))),
       );
       return;
     }
