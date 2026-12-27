@@ -48,8 +48,9 @@ abstract interface class BookRepository {
 
   /// The books the recipe [recipeId] was added to, in the order of [books].
   /// Books whose saved search finds it but that don't hold it as an entry
-  /// aren't included.
-  Future<List<RecipeBook>> booksContaining(int recipeId);
+  /// aren't included. Offline, as last read for this recipe, if they were
+  /// ([RecipeBookList.cachedAt]).
+  Future<RecipeBookList> booksContaining(int recipeId);
 
   /// The recipes added to the book [bookId], one page at a time, in the order
   /// they were added (oldest first). What a dynamic book's saved search finds

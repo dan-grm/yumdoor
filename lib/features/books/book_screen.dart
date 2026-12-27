@@ -165,6 +165,7 @@ class _EditButton extends StatelessWidget {
     router.go(booksPath);
     container
       ..invalidate(booksProvider)
+      ..invalidate(booksOfRecipeProvider)
       ..invalidate(recipeBooksProvider);
   }
 }

@@ -72,6 +72,9 @@ class BookSheet extends ConsumerStatefulWidget {
 class _BookSheetState extends ConsumerState<BookSheet> {
   /// The ids of the books that hold the recipe; `null` until loaded.
   Set<int>? _containing;
+
+  /// Whether [_containing] comes from the offline cache.
+  var _stale = false;
   Object? _loadError;
 
   /// Books being changed right now.
@@ -100,7 +103,11 @@ class _BookSheetState extends ConsumerState<BookSheet> {
       final books = await ref
           .read(bookRepositoryProvider)
           .booksContaining(widget.recipeId);
-      if (mounted) setState(() => _containing = {for (final b in books) b.id});
+      if (!mounted) return;
+      setState(() {
+        _containing = {for (final book in books.books) book.id};
+        _stale = books.cachedAt != null;
+      });
     } on Failure catch (failure) {
       if (mounted) setState(() => _loadError = failure);
     }
@@ -184,7 +191,9 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     final loaded = ref.watch(booksProvider);
     // Books from the offline cache are read-only, also after a timeout.
     final offline =
-        ref.watch(isOfflineProvider) || loaded.value?.cachedAt != null;
+        ref.watch(isOfflineProvider) ||
+        loaded.value?.cachedAt != null ||
+        _stale;
     final books = loaded.whenData((list) => list.books);
     final containing = _containing;
 

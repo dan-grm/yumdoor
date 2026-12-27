@@ -17,6 +17,7 @@ import '../../domain/models/recipe_step.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
 import '../../l10n/l10n.dart';
+import '../books/book_providers.dart';
 import '../books/book_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/layout.dart';
@@ -33,6 +34,7 @@ import '../shell/app_shell.dart';
 import 'cook_history_section.dart';
 import 'ingredient_lines.dart';
 import 'shopping_sheet.dart';
+import 'recipe_books_section.dart';
 import 'recipe_gallery.dart';
 import 'recipe_meta.dart';
 import 'recipe_providers.dart';
@@ -233,6 +235,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                             ),
                             SizedBox(height: t.space4),
                             _WriteActions(
+                              recipeId: recipe.id,
                               onPlan: () => showPlanSheet(
                                 context,
                                 recipeId: recipe.id,
@@ -314,6 +317,10 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                           children: [
                             content,
                             SizedBox(height: t.space6),
+                            RecipeBooksSection(
+                              recipeId: recipe.id,
+                              spacing: t.space6,
+                            ),
                             CookHistorySection(
                               key: _historyKey,
                               recipe: recipe.summary,
@@ -526,11 +533,14 @@ class _TitleBlock extends StatelessWidget {
 /// offline.
 class _WriteActions extends ConsumerWidget {
   const _WriteActions({
+    required this.recipeId,
     required this.onPlan,
     required this.onShop,
     required this.onBook,
     required this.onEdit,
   });
+
+  final int recipeId;
 
   /// Opens the plan sheet for the chosen servings.
   final VoidCallback onPlan;
@@ -549,10 +559,16 @@ class _WriteActions extends ConsumerWidget {
     final t = context.tokens;
     final l10n = context.l10n;
     final offline = ref.watch(isOfflineProvider);
+    // Zero while they load and if they can't be loaded.
+    final bookCount =
+        ref.watch(booksOfRecipeProvider(recipeId)).value?.books.length ?? 0;
     final actions = [
       (Icons.calendar_today_outlined, l10n.recipePlan, onPlan),
       (Icons.shopping_cart_outlined, l10n.recipeShop, onShop),
-      (Icons.menu_book_outlined, l10n.recipeBookAdd, onBook),
+      if (bookCount == 0)
+        (Icons.menu_book_outlined, l10n.recipeBookAdd, onBook)
+      else
+        (Icons.check_rounded, l10n.recipeInBooks(bookCount), onBook),
       (Icons.edit_outlined, l10n.recipeEdit, onEdit),
     ];
 

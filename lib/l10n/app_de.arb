@@ -4142,6 +4142,29 @@
   "@recipeBookAdd": {
     "description": "Button on the recipe screen: add the recipe to a recipe book."
   },
+  "recipeInBooks": "{count, plural, =1{In 1 Buch} other{In {count} Büchern}}",
+  "@recipeInBooks": {
+    "description": "Button on the recipe screen, instead of \"Zu Buch hinzufügen\", when the recipe is in books; opens the same sheet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeBooksTitle": "In Büchern",
+  "@recipeBooksTitle": {
+    "description": "Heading on the recipe screen above the books the recipe is in."
+  },
+  "recipeBooksOwner": "von {name}",
+  "@recipeBooksOwner": {
+    "description": "Below the name of a book someone else shared: whose it is.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Anna"
+      }
+    }
+  },
   "bookSheetTitle": "Zu Buch hinzufügen",
   "@bookSheetTitle": {
     "description": "Title of the sheet that lists the books a recipe can be added to or removed from."

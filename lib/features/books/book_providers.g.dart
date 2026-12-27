@@ -194,6 +194,100 @@ final class BookRecipeCountFamily extends $Family
   String toString() => r'bookRecipeCountProvider';
 }
 
+/// The books the recipe [recipeId] was added to; offline, as last read, if
+/// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+/// search finds it.
+
+@ProviderFor(booksOfRecipe)
+final booksOfRecipeProvider = BooksOfRecipeFamily._();
+
+/// The books the recipe [recipeId] was added to; offline, as last read, if
+/// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+/// search finds it.
+
+final class BooksOfRecipeProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<RecipeBookList>,
+          RecipeBookList,
+          FutureOr<RecipeBookList>
+        >
+    with $FutureModifier<RecipeBookList>, $FutureProvider<RecipeBookList> {
+  /// The books the recipe [recipeId] was added to; offline, as last read, if
+  /// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+  /// search finds it.
+  BooksOfRecipeProvider._({
+    required BooksOfRecipeFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'booksOfRecipeProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$booksOfRecipeHash();
+
+  @override
+  String toString() {
+    return r'booksOfRecipeProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<RecipeBookList> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<RecipeBookList> create(Ref ref) {
+    final argument = this.argument as int;
+    return booksOfRecipe(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BooksOfRecipeProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$booksOfRecipeHash() => r'ee864732643eace37e58c41ed2738bb17c3ca507';
+
+/// The books the recipe [recipeId] was added to; offline, as last read, if
+/// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+/// search finds it.
+
+final class BooksOfRecipeFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<RecipeBookList>, int> {
+  BooksOfRecipeFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'booksOfRecipeProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The books the recipe [recipeId] was added to; offline, as last read, if
+  /// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+  /// search finds it.
+
+  BooksOfRecipeProvider call(int recipeId) =>
+      BooksOfRecipeProvider._(argument: recipeId, from: this);
+
+  @override
+  String toString() => r'booksOfRecipeProvider';
+}
+
 /// Pictures of the first recipes of [book] that have one, up to
 /// [bookCoverCount]. Reads the pages the book's screen reads, so they come
 /// from its offline copy, too.

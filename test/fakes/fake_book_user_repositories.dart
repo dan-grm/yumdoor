@@ -107,12 +107,15 @@ class FakeBookRepository implements BookRepository {
   }
 
   @override
-  Future<List<RecipeBook>> booksContaining(int recipeId) async {
+  Future<RecipeBookList> booksContaining(int recipeId) async {
     _check();
-    return [
-      for (final book in list)
-        if (entries[book.id]?.contains(recipeId) ?? false) book,
-    ];
+    return RecipeBookList(
+      books: [
+        for (final book in list)
+          if (entries[book.id]?.contains(recipeId) ?? false) book,
+      ],
+      cachedAt: cachedAt,
+    );
   }
 
   @override

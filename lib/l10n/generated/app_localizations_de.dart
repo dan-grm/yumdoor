@@ -2885,6 +2885,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeBookAdd => 'Zu Buch hinzufügen';
 
   @override
+  String recipeInBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count Büchern',
+      one: 'In 1 Buch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeBooksTitle => 'In Büchern';
+
+  @override
+  String recipeBooksOwner(String name) {
+    return 'von $name';
+  }
+
+  @override
   String get bookSheetTitle => 'Zu Buch hinzufügen';
 
   @override

@@ -12,6 +12,7 @@ import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/features/books/book_screen.dart';
 import 'package:yumdoor/features/books/book_sheet.dart';
+import 'package:yumdoor/features/recipe/recipe_books_section.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -84,12 +85,28 @@ void main() {
             builder: (context, state) =>
                 RecipeScreen(recipeId: int.parse(state.pathParameters['id']!)),
           ),
+          GoRoute(
+            path: '/books/:id',
+            builder: (context, state) => Scaffold(
+              body: TextButton(
+                onPressed: () => context.pop(),
+                child: Text('book ${state.pathParameters['id']}'),
+              ),
+            ),
+          ),
         ],
       );
 
+  final bookButton = find.byWidgetPredicate(
+    (widget) =>
+        widget is PillButton &&
+        (widget.label == 'Zu Buch hinzufügen' ||
+            widget.label.startsWith('In ')),
+  );
+
   Future<void> openSheet(WidgetTester tester, {ThemeData? theme}) async {
     await pumpRecipe(tester, theme: theme);
-    final button = find.text('Zu Buch hinzufügen');
+    final button = bookButton;
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -99,6 +116,80 @@ void main() {
 
   bool checked(WidgetTester tester, String book) =>
       tester.widget<CheckboxListTile>(box(book)).value!;
+
+  group('the books on the recipe screen', () {
+    Finder row(String name) => find.descendant(
+      of: find.byType(RecipeBooksSection),
+      matching: find.text(name),
+    );
+
+    testWidgets('in no book, there is only the button', (tester) async {
+      await pumpRecipe(tester);
+
+      expect(find.text('Zu Buch hinzufügen'), findsOneWidget);
+      expect(find.text('In Büchern'), findsNothing);
+    });
+
+    testWidgets('the button counts them and the section opens them', (
+      tester,
+    ) async {
+      addEntry(2, carrots, 'Ofenkarotten mit Feta');
+      addEntry(3, carrots, 'Ofenkarotten mit Feta');
+      await pumpRecipe(tester);
+
+      expect(find.text('In 2 Büchern'), findsOneWidget);
+      expect(find.text('Zu Buch hinzufügen'), findsNothing);
+      expect(row('Sonntag'), findsOneWidget);
+      expect(row('Lenas Lieblinge'), findsOneWidget);
+      // Only the shared one says whose it is.
+      expect(find.text('von Lena'), findsOneWidget);
+      expect(find.textContaining('von Anna'), findsNothing);
+
+      await tester.ensureVisible(row('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(row('Lenas Lieblinge'));
+      await tester.tap(row('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('book 3'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(row('Lenas Lieblinge')), before);
+    });
+
+    testWidgets('both follow what the sheet changes', (tester) async {
+      await openSheet(tester);
+      await tester.tap(box('Schnell'));
+      await tester.pumpAndSettle();
+      expect(find.text('In 1 Buch'), findsOneWidget);
+      expect(row('Schnell'), findsOneWidget);
+
+      await tester.tap(box('Schnell'));
+      await tester.pumpAndSettle();
+      expect(find.text('In 1 Buch'), findsNothing);
+      expect(row('Schnell'), findsNothing);
+    });
+
+    testWidgets('if they can\'t be loaded, the recipe shows without them', (
+      tester,
+    ) async {
+      addEntry(2, carrots, 'Ofenkarotten mit Feta');
+      books.failure = const ServerFailure();
+      await pumpRecipe(tester);
+
+      expect(find.text('Zu Buch hinzufügen'), findsOneWidget);
+      expect(find.text('In Büchern'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('offline they show as last read', (tester) async {
+      addEntry(2, carrots, 'Ofenkarotten mit Feta');
+      books.cachedAt = DateTime(2026, 11, 17, 9, 30);
+      connectivity.isOnline = false;
+      await pumpRecipe(tester);
+
+      expect(find.text('In 1 Buch'), findsOneWidget);
+      expect(row('Sonntag'), findsOneWidget);
+    });
+  });
 
   group('sheet on the recipe screen', () {
     testWidgets('adds the recipe to a book right away', (tester) async {
@@ -214,6 +305,23 @@ void main() {
   });
 
   group('goldens', skip: goldenSkip, () {
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('books on the recipe screen in $name', tags: goldenTags, (
+        tester,
+      ) async {
+        addEntry(2, carrots, 'Ofenkarotten mit Feta');
+        addEntry(3, carrots, 'Ofenkarotten mit Feta');
+        await pumpRecipe(tester, theme: theme);
+        await tester.ensureVisible(find.text('Als gekocht markieren'));
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(RecipeScreen),
+          matchesGoldenFile('../goldens/recipe_books_$name.png'),
+        );
+      });
+    }
+
     for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
       testWidgets('book sheet in $name', tags: goldenTags, (tester) async {
         addEntry(2, carrots, 'Ofenkarotten mit Feta');

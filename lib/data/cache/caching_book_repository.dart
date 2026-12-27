@@ -11,8 +11,8 @@ import '../../domain/repositories/book_repository.dart';
 import 'book_cache.dart';
 
 /// Reads books from the server and keeps what it read in the [BookCache]:
-/// the list of books, their recipe counts and the first pages of the
-/// recipes of each book opened. When the server can't be reached
+/// the list of books, their recipe counts, the first pages of the recipes
+/// of each book opened and the books each recipe opened is in. When the server can't be reached
 /// ([OfflineFailure]), the cache answers for the same reads. Changes are
 /// only made online (offline is read-only); the screens read the books
 /// again after each, which stores them anew.
@@ -191,6 +191,10 @@ class CachingBookRepository implements BookRepository {
       _remote.remove(bookId, recipeId);
 
   @override
-  Future<List<RecipeBook>> booksContaining(int recipeId) =>
-      _remote.booksContaining(recipeId);
+  Future<RecipeBookList> booksContaining(int recipeId) => _read(
+    'containing $recipeId',
+    () => _remote.booksContaining(recipeId),
+    (list, _) => _cache.putContaining(recipeId, list.books, epoch: _epoch),
+    () => _cache.containing(recipeId),
+  );
 }

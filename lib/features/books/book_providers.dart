@@ -49,6 +49,19 @@ Future<int> bookRecipeCount(Ref ref, RecipeBook book) async {
   return count.count;
 }
 
+/// The books the recipe [recipeId] was added to; offline, as last read, if
+/// they were ([RecipeBookList.cachedAt]). Not the dynamic books whose saved
+/// search finds it.
+@Riverpod(retry: _noRetry)
+Future<RecipeBookList> booksOfRecipe(Ref ref, int recipeId) async {
+  final books = await reloadOnline(
+    ref,
+    ref.watch(bookRepositoryProvider).booksContaining(recipeId),
+  );
+  if (books.cachedAt != null) reloadWhenOnline(ref);
+  return books;
+}
+
 /// How many pictures [bookCovers] gives at most.
 const bookCoverCount = 4;
 
@@ -84,6 +97,7 @@ Future<List<Uri>> bookCovers(Ref ref, RecipeBook book) async {
 
 /// Reads again what depends on which recipes the books hold.
 void bookContentsChanged(ProviderContainer container) => container
+  ..invalidate(booksOfRecipeProvider)
   ..invalidate(bookRecipesProvider)
   ..invalidate(bookCoversProvider)
   ..invalidate(bookRecipeCountProvider)

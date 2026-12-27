@@ -62,6 +62,7 @@ void main() {
       offlineCacheProvider.overrideWithValue(FakeOfflineCache()),
       shoppingRepositoryProvider.overrideWithValue(shopping),
       cookLogRepositoryProvider.overrideWithValue(FakeCookLogRepository()),
+      bookRepositoryProvider.overrideWithValue(FakeBookRepository()),
       userRepositoryProvider.overrideWithValue(FakeUserRepository()),
       connectivityServiceProvider.overrideWithValue(connectivity),
     ],

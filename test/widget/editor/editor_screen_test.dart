@@ -84,6 +84,7 @@ void main() {
         recipeRepositoryProvider.overrideWithValue(recipes),
         keywordRepositoryProvider.overrideWithValue(keywords),
         cookLogRepositoryProvider.overrideWithValue(FakeCookLogRepository()),
+        bookRepositoryProvider.overrideWithValue(FakeBookRepository()),
         userRepositoryProvider.overrideWithValue(FakeUserRepository()),
         connectivityServiceProvider.overrideWithValue(connectivity),
         draftStoreProvider.overrideWithValue(drafts),

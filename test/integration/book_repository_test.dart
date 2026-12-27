@@ -255,7 +255,8 @@ void main() {
   test('lists the books a recipe was added to', () async {
     final inBoth = ownSeed.recipes.where(sharedSeed.recipes.contains).first;
 
-    final books = await anna.books.booksContaining(await recipeId(inBoth));
+    final books = (await anna.books.booksContaining(await recipeId(inBoth)))
+        .books;
 
     expect(
       {for (final b in books) b.name},
@@ -267,7 +268,7 @@ void main() {
     // Only entries: the dynamic book's saved search doesn't make it one.
     final found = (await anna.books.booksContaining(
       await recipeId('Pfannkuchen'),
-    )).map((b) => b.name);
+    )).books.map((b) => b.name);
     expect(found, isNot(contains(dynamicSeed.name)));
   });
 
