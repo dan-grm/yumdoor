@@ -11,11 +11,13 @@ import '../../design/components/buttons.dart';
 import '../../design/components/servings_picker.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
+import '../../domain/models/diet.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_picture.dart';
 import '../../domain/models/recipe_step.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
+import '../../domain/services/text_match.dart';
 import '../../l10n/l10n.dart';
 import '../books/book_providers.dart';
 import '../books/book_sheet.dart';
@@ -26,6 +28,7 @@ import '../common/markdown_text.dart';
 import '../common/offline_disabled.dart';
 import '../common/step_text.dart';
 import '../common/up_scope.dart';
+import '../diet/diet_name.dart';
 import '../cooking/cooking_screen.dart';
 import '../editor/editor_screen.dart';
 import '../planner/plan_sheet.dart';
@@ -439,6 +442,15 @@ class _TitleBlock extends StatelessWidget {
     final hasTimes =
         recipe.workingTime.inMinutes > 0 || recipe.waitingTime.inMinutes > 0;
     final hasMeta = recipe.rating != null || recipe.lastCooked != null;
+    // Not twice if the recipe also has a keyword of that name.
+    final diet = switch (certainDiet(recipe.foods)) {
+      final diet?
+          when !recipe.keywords.any(
+            (k) => foldText(k.name) == foldText(dietName(context.l10n, diet)),
+          ) =>
+        diet,
+      _ => null,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,12 +503,13 @@ class _TitleBlock extends StatelessWidget {
             ),
           ),
         ],
-        if (recipe.keywords.isNotEmpty) ...[
+        if (recipe.keywords.isNotEmpty || diet != null) ...[
           SizedBox(height: t.space3),
           Wrap(
             spacing: t.space2,
             runSpacing: t.space2,
             children: [
+              if (diet != null) _DietBadge(diet),
               for (final keyword in recipe.keywords)
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -525,6 +538,41 @@ class _TitleBlock extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Vegan" or "Vegetarisch", next to the keywords of a recipe that certainly
+/// is.
+class _DietBadge extends StatelessWidget {
+  const _DietBadge(this.diet);
+
+  final Diet diet;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final style = t.caption.copyWith(color: t.ink);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.sageSoft,
+        borderRadius: BorderRadius.circular(t.radiusFull),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.space3, vertical: t.space1),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: t.space1,
+          children: [
+            Icon(
+              diet == Diet.vegan ? Icons.eco_outlined : Icons.egg_outlined,
+              size: style.fontSize,
+              color: t.ink,
+            ),
+            Text(dietName(context.l10n, diet), style: style),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../domain/models/food.dart';
 import '../../domain/models/unit.dart';
+import 'diet_mapper.dart';
 import 'mapping.dart';
 import 'shopping_mapper.dart';
 
@@ -15,6 +16,7 @@ extension FoodMapper on api.Food {
     ignoreShopping: ignoreShopping ?? false,
     description: description ?? '',
     category: supermarketCategory?.toDomain(),
+    diet: dietOf(properties),
   );
 }
 

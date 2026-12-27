@@ -508,6 +508,38 @@ Yumdoor's side is `lib/data/repositories/tandoor_meal_plan_repository.dart` and 
   whenever `checked` is missing or false in a PATCH (`serializer.py:1602`). Use the bulk endpoint for checking off,
   and include `checked` in every entry PATCH.
 
+## Vegan and vegetarian foods
+
+Tandoor has no field for this. Yumdoor classifies each **food** with a property (`FoodRepository.setDiet`,
+`lib/data/mappers/diet_mapper.dart`) and works out from it which recipes are vegan or vegetarian. Checked on 2.6.15
+as a normal user, unless it says otherwise:
+
+- **The property type is recognized by a marker in its `description`**, `[yumdoor:diet]`, not by its name ("Vegan/Vegetarisch
+  (Yumdoor)", the same in every language). `property_amount` is 1 = vegan, 2 = vegetarian, 3 = neither; no property
+  (or another value) means nobody classified the food. It applies to the whole space.
+- `POST /api/property-type/` gets or creates by name, ignoring case, so two devices can't create two types. Guests get
+  403 for `/api/property-type/`, `/api/ingredient/` and food writes; they can read foods, so the search works for them
+  (by the source).
+- `GET /api/food/` and the foods in a recipe include `properties`. **A PATCH of a food with `properties` replaces the
+  whole list**: Yumdoor reads the food first and sends the other properties back with their ids. Other fields
+  (on hand, category) stay. `properties: []` only unlinks them; the `Property` rows stay. Saving a recipe leaves the
+  properties of its foods alone.
+- **Deleting a property type that is in use is a 500** (`PROTECT`): its rows (`DELETE /api/property/{id}/`) go first.
+- Every property type shows up in Tandoor's own app and in a recipe's `food_properties`, added up like nutrition.
+- **The recipe search can't filter by it.** `foods_or_not` with all foods that don't suit leaves out the right
+  recipes, but a request line may have 4094 characters (230 four-digit ids are a 400, 600 a 414), and there is no POST.
+  `filter=<id>` of a saved search has no such limit but ignores all other parameters. So Yumdoor
+  (`lib/data/repositories/recipe_diets.dart`) asks for the recipes with foods of each kind, `foods_or=<ids>` in
+  batches, keeps their ids for 5 minutes or until a recipe or food is changed, and leaves the others out of the
+  results. `RecipeOverview` has no foods. Like the quick filter, a search then reads every page.
+- These requests send `include_children=false`, which applies to every food parameter of a request: otherwise "Milch"
+  would also rule out recipes with its child "Hafermilch".
+- **A step that embeds another recipe** (`step_recipe`) isn't looked into: only the recipe's own ingredients count.
+  A food that is itself a recipe counts by its own classification.
+- `GET /api/ingredient/?simple=true` (`simple` isn't in the schema) lists all ingredients of recipes the user can see
+  with `{id, name, plural_name}` of the food, about 0.3 KB each; without it 1 KB, with `used_in_recipes`. Yumdoor
+  counts them to list the most used foods first, and only those some recipe has.
+
 ## Meal plan → shopping list
 
 There are two server paths and one client path:

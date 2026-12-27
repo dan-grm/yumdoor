@@ -18,6 +18,7 @@ import '../common/up_scope.dart';
 import 'hidden_suggestions_settings.dart';
 import 'link_row.dart';
 import 'profile_screen.dart';
+import '../diet/food_diets_screen.dart';
 import 'season_screen.dart';
 import 'settings_providers.dart';
 
@@ -166,6 +167,10 @@ class SettingsScreen extends ConsumerWidget {
                   LinkRow(
                     label: l10n.seasonTitle,
                     onTap: () => unawaited(context.push(seasonPath)),
+                  ),
+                  LinkRow(
+                    label: l10n.dietTitle,
+                    onTap: () => unawaited(context.push(foodDietsPath)),
                   ),
                   _Section(
                     title: l10n.settingsHidden,

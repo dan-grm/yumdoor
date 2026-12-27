@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
+import '../models/diet.dart';
 import '../models/food.dart';
 import '../models/result_page.dart';
 import '../repositories/food_repository.dart';
@@ -466,4 +467,10 @@ class IngredientFoods implements FoodRepository {
   @override
   Future<Food> setOnHand(int foodId, {required bool onHand}) =>
       _foods.setOnHand(foodId, onHand: onHand);
+
+  @override
+  Future<Map<int, int>> usage() => _foods.usage();
+
+  @override
+  Future<Food> setDiet(int foodId, Diet? diet) => _foods.setDiet(foodId, diet);
 }

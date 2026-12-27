@@ -7,12 +7,16 @@ import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/cache/cache_database.dart';
 import 'package:yumdoor/data/cache/caching_recipe_repository.dart';
 import 'package:yumdoor/data/cache/recipe_cache.dart';
+import 'package:yumdoor/domain/models/diet.dart';
+import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
+import 'package:yumdoor/domain/models/ingredient.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_draft.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
+import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 
 import '../../../fakes/fake_recipe_repository.dart';
@@ -316,6 +320,40 @@ void main() {
           expect(await ids(const RecipeQuery(savedFilter: 1)), isEmpty);
         },
       );
+
+      test('finds vegan recipes by how their foods were classified', () async {
+        Recipe classified(int id, List<Diet?> diets) => Recipe(
+          id: id,
+          name: 'Rezept $id',
+          steps: [
+            RecipeStep(
+              id: id,
+              ingredients: [
+                for (final (i, diet) in diets.indexed)
+                  Ingredient(
+                    id: id * 10 + i,
+                    food: Food(id: id * 10 + i, name: 'Food', diet: diet),
+                  ),
+              ],
+            ),
+          ],
+        );
+        for (final recipe in [
+          classified(21, [Diet.vegan]),
+          classified(22, [Diet.vegan, null]),
+          classified(23, [Diet.neither, null]),
+        ]) {
+          await cache.put(recipe);
+        }
+
+        final page = await repository.search(
+          const RecipeQuery(text: 'Rezept', diet: Diet.vegan),
+        );
+
+        expect([for (final r in page.items) r.id], [21]);
+        expect(page.totalCount, 1);
+        expect(page.unclear, {22});
+      });
 
       test('sorts in the chosen order as far as the cache can', () async {
         Future<List<int>> ids(RecipeSort sort) async => [

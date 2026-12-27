@@ -132,7 +132,9 @@ class ChoiceFilterChip extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onSelected;
+
+  /// `null` disables the chip, e.g. a write action while offline.
+  final VoidCallback? onSelected;
 
   @override
   Widget build(BuildContext context) {

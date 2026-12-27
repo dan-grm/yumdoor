@@ -16,7 +16,9 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/load_more.dart';
 import '../common/loading_indicator.dart';
+import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
+import '../diet/food_diets_screen.dart';
 import '../editor/import_screen.dart';
 import '../planner/plan_sheet.dart';
 import '../planner/week_labels.dart';
@@ -253,6 +255,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   query: query,
                                   onChange: _show,
                                 ),
+                                ...dietFilterChips(
+                                  context,
+                                  query: query,
+                                  onChange: _show,
+                                ),
                                 ...selectedFirst([
                                   ...ingredientFilterChips(
                                     context,
@@ -326,6 +333,7 @@ class _Results extends ConsumerWidget {
       AsyncData(:final value) when value.items.isEmpty => _Empty(
         filtered: !query.isEmpty,
         fromCache: value.fromCache,
+        unclearCount: value.unclearCount,
         query: query,
         onChange: onChange,
       ),
@@ -408,10 +416,22 @@ class _ResultList extends ConsumerWidget {
                           ),
                           SizedBox(height: t.space1),
                         ],
+                        if (query.diet != null) ...[
+                          Text(
+                            l10n.searchDietOffline,
+                            style: t.caption.copyWith(color: t.inkMuted),
+                          ),
+                          SizedBox(height: t.space1),
+                        ],
                       ],
                     ],
                   ),
                 ),
+                if (results.unclearCount > 0)
+                  _DietHint(
+                    count: results.unclearCount,
+                    offline: results.fromCache,
+                  ),
                 Row(
                   children: [
                     Expanded(
@@ -534,8 +554,64 @@ class _SortButton extends StatelessWidget {
   }
 }
 
+/// How many recipes a search for a diet left out, and a way to classify
+/// their ingredients.
+class _DietHint extends StatelessWidget {
+  const _DietHint({required this.count, required this.offline});
+
+  final int count;
+
+  /// Whether only the offline cache was searched; classifying needs the
+  /// server.
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: t.space2),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.surfaceSunken,
+          borderRadius: BorderRadius.circular(t.radiusM),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(t.space3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.searchDietUnclear(count),
+                    style: t.caption.copyWith(color: t.inkMuted),
+                  ),
+                ),
+              ),
+              SizedBox(width: t.space3),
+              OfflineDisabled(
+                fromCache: offline,
+                builder: (context, enabled) => PillButton(
+                  label: l10n.searchDietClassify,
+                  kind: PillButtonKind.secondary,
+                  compact: true,
+                  onPressed: enabled
+                      ? () => unawaited(context.push(foodDietsPath))
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Empty extends StatelessWidget {
   const _Empty({
+    required this.unclearCount,
     required this.filtered,
     required this.fromCache,
     required this.query,
@@ -547,6 +623,9 @@ class _Empty extends StatelessWidget {
 
   /// Whether only the offline cache was searched.
   final bool fromCache;
+
+  /// [RecipeResults.unclearCount].
+  final int unclearCount;
 
   /// For the notes on filters the offline cache can't apply like the
   /// server.
@@ -603,10 +682,18 @@ class _Empty extends StatelessWidget {
             ] else if (filtered) ...[
               SizedBox(height: t.space2),
               Text(
-                query.quick ? l10n.searchQuickEmptyHint : l10n.searchEmptyHint,
+                query.quick
+                    ? l10n.searchQuickEmptyHint
+                    : query.diet != null
+                    ? l10n.searchDietEmptyHint
+                    : l10n.searchEmptyHint,
                 textAlign: TextAlign.center,
                 style: t.body.copyWith(color: t.inkMuted),
               ),
+            ],
+            if (unclearCount > 0) ...[
+              SizedBox(height: t.space3),
+              _DietHint(count: unclearCount, offline: fromCache),
             ],
             if (query.quick) ...[
               SizedBox(height: t.space4),

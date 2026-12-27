@@ -11,6 +11,7 @@ import '../features/books/book_screen.dart';
 import '../features/books/books_screen.dart';
 import '../features/cook_log/cook_log_screen.dart';
 import '../features/cooking/cooking_screen.dart';
+import '../features/diet/food_diets_screen.dart';
 import '../features/editor/editor_screen.dart';
 import '../features/editor/import_screen.dart';
 import '../features/feed/feed_screen.dart';
@@ -69,6 +70,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: seasonPath,
         pageBuilder: appPage((context, state) => const SeasonScreen()),
+      ),
+      GoRoute(
+        path: foodDietsPath,
+        pageBuilder: appPage((context, state) => const FoodDietsScreen()),
       ),
       GoRoute(
         path: recommendationsPath,

@@ -856,6 +856,51 @@
   "@searchQuickRemove": {
     "description": "Button below searchQuickEmpty."
   },
+  "dietVegan": "Vegan",
+  "@dietVegan": {
+    "description": "A diet: chip in the search, on the recipe page and for an ingredient."
+  },
+  "dietVegetarian": "Vegetarisch",
+  "@dietVegetarian": {
+    "description": "A diet, like dietVegan."
+  },
+  "dietNeither": "Nein",
+  "@dietNeither": {
+    "description": "Chip for an ingredient that is neither vegan nor vegetarian."
+  },
+  "searchVeganLabel": "Nur vegane Rezepte",
+  "@searchVeganLabel": {
+    "description": "Accessible label and tooltip of the vegan chip in the search."
+  },
+  "searchVegetarianLabel": "Nur vegetarische Rezepte, auch vegane",
+  "@searchVegetarianLabel": {
+    "description": "Accessible label and tooltip of the vegetarian chip in the search."
+  },
+  "searchDietUnclear": "{count, plural, =1{1 Rezept ist unklar, weil nicht alle Zutaten eingeordnet sind.} other{{count} Rezepte sind unklar, weil nicht alle Zutaten eingeordnet sind.}}",
+  "@searchDietUnclear": {
+    "description": "Above the results of a search for vegan or vegetarian recipes: how many were left out as it is not known.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDietClassify": "Einordnen",
+  "@searchDietClassify": {
+    "description": "Button below searchDietUnclear, opens the page to classify ingredients."
+  },
+  "searchDietEmptyHint": "Ein Rezept zählt erst, wenn alle seine Zutaten eingeordnet sind.",
+  "@searchDietEmptyHint": {
+    "description": "Below searchEmpty when searching for vegan or vegetarian recipes."
+  },
+  "searchDietNotSaved": "Suchen mit „Vegan“ oder „Vegetarisch“ lassen sich nicht speichern.",
+  "@searchDietNotSaved": {
+    "description": "Below the filter chips, in place of the button that saves the search."
+  },
+  "searchDietOffline": "Offline zählt, was beim letzten Öffnen eingeordnet war.",
+  "@searchDietOffline": {
+    "description": "Note above offline results of a search for vegan or vegetarian recipes."
+  },
   "searchAddRating": "Bewertung",
   "@searchAddRating": {
     "description": "Dashed chip that opens the rating filter."
@@ -3700,6 +3745,93 @@
   "keywordPickerSearchHint": "Stichwort suchen",
   "@keywordPickerSearchHint": {
     "description": "Hint of the keyword picker when keywords can't be created."
+  },
+  "dietTitle": "Zutaten einordnen",
+  "@dietTitle": {
+    "description": "Entry in the settings and title of the page that classifies ingredients as vegan or vegetarian."
+  },
+  "dietBody": "Damit die Suche vegane und vegetarische Rezepte findet. Gilt für alle in eurem Tandoor. Vorschläge zählen erst, wenn du sie übernimmst.",
+  "@dietBody": {
+    "description": "Explains the page dietTitle."
+  },
+  "dietOpenCount": "{count, plural, =0{Alles eingeordnet} other{{count} noch offen}}",
+  "@dietOpenCount": {
+    "description": "How many ingredients are not classified yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dietShowOpen": "Noch offen",
+  "@dietShowOpen": {
+    "description": "Chip that lists only the ingredients not classified yet."
+  },
+  "dietShowAll": "Alle",
+  "@dietShowAll": {
+    "description": "Chip that lists all ingredients."
+  },
+  "dietSuggestion": "Vorschlag: {diet}",
+  "@dietSuggestion": {
+    "description": "Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietNeither.",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "dietNoSuggestion": "Kein Vorschlag",
+  "@dietNoSuggestion": {
+    "description": "Below an ingredient that is not classified and whose name does not say what it is."
+  },
+  "dietApply": "{count, plural, =1{1 Vorschlag übernehmen} other{{count} Vorschläge übernehmen}}",
+  "@dietApply": {
+    "description": "Button that accepts the suggestions of all ingredients in the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dietApplying": "{done} von {total} übernommen",
+  "@dietApplying": {
+    "description": "Progress in place of the label of dietApply.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dietFailed": "Das konnte nicht gespeichert werden.",
+  "@dietFailed": {
+    "description": "Message when classifying an ingredient failed."
+  },
+  "dietSearchLabel": "Zutaten durchsuchen",
+  "@dietSearchLabel": {
+    "description": "Accessible name of the search field on the page dietTitle."
+  },
+  "dietSearchHint": "Zutat suchen",
+  "@dietSearchHint": {
+    "description": "Hint in that field."
+  },
+  "dietNoneOpen": "Alle Zutaten eurer Rezepte sind eingeordnet.",
+  "@dietNoneOpen": {
+    "description": "Shown in place of the list when nothing is open."
+  },
+  "dietNoneFound": "Keine Zutat gefunden",
+  "@dietNoneFound": {
+    "description": "Shown when no ingredient matches the search."
+  },
+  "dietGuest": "Als Gast kannst du Zutaten nicht einordnen.",
+  "@dietGuest": {
+    "description": "Shown in place of the page dietTitle for guests, who may not change ingredients."
+  },
+  "dietNoFoods": "Eure Rezepte haben noch keine Zutaten.",
+  "@dietNoFoods": {
+    "description": "Shown when there is nothing to classify."
   },
   "seasonTitle": "Saison",
   "@seasonTitle": {

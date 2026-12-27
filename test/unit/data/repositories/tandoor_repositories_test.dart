@@ -15,6 +15,7 @@ import 'package:yumdoor/data/repositories/tandoor_recipe_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_server_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_unit_repository.dart';
 import 'package:yumdoor/data/repositories/tandoor_user_repository.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
@@ -254,6 +255,149 @@ void main() {
       // Where it belongs: the only one with a rating.
       expect(page.items.first.id, 101);
       expect(adapter.requests, hasLength(4));
+    });
+
+    group('for a diet', () {
+      final food =
+          ((tandoorFixture('food_list.json') as Map)['results'] as List).first
+              as Map<String, dynamic>;
+      final recipe =
+          ((tandoorFixture('recipe_list.json') as Map)['results'] as List).first
+              as Map<String, dynamic>;
+
+      /// Food [id] with the classification [amount] (1 = vegan).
+      Map<String, dynamic> classified(int id, num? amount) => {
+        ...food,
+        'id': id,
+        'properties': [
+          if (amount != null)
+            {
+              'id': id,
+              'property_amount': amount,
+              'property_type': {
+                'id': 1,
+                'name': 'Umbenannt',
+                'description': 'egal [yumdoor:diet]',
+              },
+            },
+        ],
+      };
+
+      /// A server with [foods] and recipes that have the foods of the same
+      /// name in [recipes].
+      FakeHttpAdapter server(
+        List<Map<String, dynamic>> foods,
+        Map<int, Set<int>> recipes,
+      ) => FakeHttpAdapter((request) {
+        final params = request.uri.queryParametersAll;
+        final page = int.parse(params['page']!.single);
+        final size = int.parse(params['page_size']!.single);
+        final ids = {...?params['foods_or']?.map(int.parse)};
+        final all = request.uri.path.endsWith('/food/')
+            ? foods
+            : [
+                for (final MapEntry(:key, :value) in recipes.entries)
+                  if (ids.isEmpty || value.any(ids.contains))
+                    {...recipe, 'id': key},
+              ];
+        final start = (page - 1) * size;
+        final end = min(start + size, all.length);
+        return jsonResponse({
+          'count': all.length,
+          'next': end < all.length ? 'http://localhost/next' : null,
+          'previous': null,
+          'results': all.sublist(start, end),
+        });
+      });
+
+      test('finds only recipes whose foods all suit', () async {
+        final adapter = server(
+          [
+            classified(1, 1),
+            classified(2, 2),
+            classified(3, 3),
+            classified(4, null),
+            // Not a value Yumdoor writes.
+            classified(5, 7),
+          ],
+          {
+            11: {1},
+            12: {1, 2},
+            13: {1, 3, 4},
+            14: {1, 4},
+            15: {2, 4},
+            16: {},
+            17: {5},
+          },
+        );
+        final repository = TandoorRecipeRepository(
+          client(adapter),
+          dio: fakeDio(adapter),
+        );
+
+        final vegan = await repository.search(
+          const RecipeQuery(diet: Diet.vegan, minRating: 4),
+        );
+        expect({for (final r in vegan.items) r.id}, {11});
+        expect(vegan.totalCount, 1);
+        expect(vegan.hasMore, isFalse);
+        expect(vegan.unclear, {14, 16, 17});
+        // The filter goes with the search itself only.
+        expect(
+          adapter.requests.where(
+            (r) => r.uri.queryParameters['rating_gte'] == '4',
+          ),
+          hasLength(1),
+        );
+        // A food's children are classified on their own.
+        for (final request in adapter.requests) {
+          final params = request.uri.queryParameters;
+          expect(
+            params['include_children'],
+            params.containsKey('foods_or') ? 'false' : isNull,
+          );
+        }
+
+        // What suits is remembered.
+        adapter.requests.clear();
+        final vegetarian = await repository.search(
+          const RecipeQuery(diet: Diet.vegetarian),
+        );
+        expect({for (final r in vegetarian.items) r.id}, {11, 12});
+        expect(vegetarian.unclear, {14, 15, 16, 17});
+        expect(adapter.requests, hasLength(1));
+
+        repository.forgetDiets();
+        await repository.search(const RecipeQuery(diet: Diet.vegan));
+        expect(adapter.requests.length, greaterThan(3));
+      });
+
+      test('asks for many foods in requests a server takes', () async {
+        final adapter = server(
+          [
+            for (var id = 100001; id <= 101000; id++)
+              classified(id, id.isEven ? 1 : null),
+          ],
+          {
+            for (var id = 1; id <= 250; id++)
+              id: {100000 + 2 * id, if (id > 150) 100001 + 2 * id},
+          },
+        );
+        final repository = TandoorRecipeRepository(
+          client(adapter),
+          dio: fakeDio(adapter),
+        );
+
+        final page = await repository.search(
+          const RecipeQuery(diet: Diet.vegan),
+        );
+
+        expect(page.items, hasLength(150));
+        expect(page.unclear, hasLength(100));
+        for (final request in adapter.requests) {
+          expect('${request.uri}'.length, lessThan(4000));
+        }
+      });
     });
 
     test('sends the chosen sort order', () async {

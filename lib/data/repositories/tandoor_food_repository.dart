@@ -3,21 +3,33 @@ import 'package:dio/dio.dart';
 import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../core/cancellation.dart';
+import '../../domain/models/diet.dart';
 import '../../domain/models/food.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/food_repository.dart';
 import '../api/api_failures.dart';
+import '../mappers/diet_mapper.dart';
 import '../mappers/food_mapper.dart';
 import '../mappers/mapping.dart';
 
 /// The most foods Tandoor returns per page (`DefaultPagination`).
 const _maxPageSize = 200;
 
+/// How many pages of ingredients are requested at once.
+const _parallelPages = 4;
+
 class TandoorFoodRepository implements FoodRepository {
-  TandoorFoodRepository(this._api, this._dio);
+  TandoorFoodRepository(this._api, this._dio, {this._onDietChanged});
 
   final api.ApiApi _api;
   final Dio _dio;
+
+  /// Called after a food was classified, so the recipe search works out
+  /// again which recipes are vegan and vegetarian.
+  final void Function()? _onDietChanged;
+
+  /// The property type that holds the classification, once found or created.
+  Future<api.PropertyType>? _dietType;
 
   @override
   Future<List<Food>> autocomplete(
@@ -141,4 +153,134 @@ class TandoorFoodRepository implements FoodRepository {
         );
         return requireBody(response.data).toDomain();
       });
+
+  /// Through [Dio]: the short form (`simple`) isn't in the schema, and the
+  /// long one is ten times as large.
+  @override
+  Future<Map<int, int>> usage() => guardRequest(() async {
+    final uses = <int, int>{};
+    Future<int> read(int page) async {
+      final response = await _dio.get<Object?>(
+        '/api/ingredient/',
+        queryParameters: {
+          'simple': 'true',
+          'page': page,
+          'page_size': _maxPageSize,
+        },
+      );
+      final data = response.data;
+      if (data case {
+        'count': final int count,
+        'results': final List<Object?> results,
+      }) {
+        for (final ingredient in results) {
+          // Headings have no food.
+          if (ingredient case {'food': {'id': final int id}}) {
+            uses[id] = (uses[id] ?? 0) + 1;
+          }
+        }
+        return count;
+      }
+      throw FormatException('Unexpected ingredient list: $data');
+    }
+
+    final pages = (await read(1) / _maxPageSize).ceil();
+    for (var next = 2; next <= pages; next += _parallelPages) {
+      await Future.wait([
+        for (var i = next; i < next + _parallelPages && i <= pages; i++)
+          read(i),
+      ]);
+    }
+    return uses;
+  });
+
+  /// A PATCH with `properties` replaces all of them, so the others go back as
+  /// they were just read (docs/TANDOOR_API.md#vegan-and-vegetarian-foods).
+  @override
+  Future<Food> setDiet(int foodId, Diet? diet) => guardRequest(() async {
+    final type = diet == null ? null : await _dietPropertyType();
+    final food = requireBody((await _api.apiFoodRetrieve(id: foodId)).data);
+    final (:own, :others) = _splitProperties(food);
+    try {
+      final response = await _api.apiFoodPartialUpdate(
+        id: foodId,
+        patchedFood: api.PatchedFood(
+          (b) => b
+            ..properties.replace([
+              ...others,
+              if (diet != null && type != null)
+                // The one it has, if any: a new one would leave that behind.
+                (own ?? api.Property((b) => b.propertyType.replace(type)))
+                    .rebuild((b) => b.propertyAmount = diet.amount),
+            ]),
+        ),
+      );
+      return requireBody(response.data).toDomain();
+    } on DioException {
+      // The property type may be gone; look for it again next time.
+      _dietType = null;
+      rethrow;
+    } finally {
+      _onDietChanged?.call();
+    }
+  });
+
+  /// The property of [food] that classifies it, and all others.
+  static ({api.Property? own, List<api.Property> others}) _splitProperties(
+    api.Food food,
+  ) {
+    final properties = food.properties ?? BuiltList<api.Property>();
+    bool isOwn(api.Property property) => isDietProperty(property.propertyType);
+    return (
+      own: properties.where(isOwn).firstOrNull,
+      others: [...properties.where((property) => !isOwn(property))],
+    );
+  }
+
+  Future<api.PropertyType> _dietPropertyType() async {
+    final lookup = _dietType ??= _findOrCreateDietType();
+    try {
+      return await lookup;
+    } on Object {
+      if (identical(_dietType, lookup)) _dietType = null;
+      rethrow;
+    }
+  }
+
+  Future<api.PropertyType> _findOrCreateDietType() async {
+    for (var page = 1; ; page++) {
+      final body = requireBody(
+        (await _api.apiPropertyTypeList(
+          page: page,
+          pageSize: _maxPageSize,
+        )).data,
+      );
+      final found = body.results.where(isDietProperty).firstOrNull;
+      if (found != null) return found;
+      if (body.next == null) break;
+    }
+    final type = requireBody(
+      (await _api.apiPropertyTypeCreate(
+        propertyType: api.PropertyType(
+          (b) => b
+            ..name = dietPropertyName
+            ..description = dietPropertyDescription,
+        ),
+      )).data,
+    );
+    if (isDietProperty(type)) return type;
+    // Someone removed the marker from the description: put it back, or the
+    // foods classified with it wouldn't be recognized.
+    final old = type.description?.trim() ?? '';
+    return requireBody(
+      (await _api.apiPropertyTypePartialUpdate(
+        id: type.id!,
+        patchedPropertyType: api.PatchedPropertyType(
+          (b) => b.description = old.isEmpty
+              ? dietPropertyDescription
+              : '$old $dietPropertyMarker',
+        ),
+      )).data,
+    );
+  }
 }

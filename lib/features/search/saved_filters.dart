@@ -62,9 +62,23 @@ class SavedFilterRow extends ConsumerWidget {
         !query.isEmpty &&
         query.savedFilter == null &&
         !query.quick &&
+        query.diet == null &&
         !all.any((f) => isSavedFilterApplied(f, query));
-    if (filters.isEmpty && !canSave) return const SizedBox.shrink();
-    return Padding(
+    // Unlike "Schnell", a diet reads like a search worth keeping.
+    final note = query.diet == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: t.space5,
+              vertical: t.space1,
+            ),
+            child: Text(
+              l10n.searchDietNotSaved,
+              style: t.caption.copyWith(color: t.inkMuted),
+            ),
+          );
+    if (filters.isEmpty && !canSave) return note ?? const SizedBox.shrink();
+    final row = Padding(
       padding: EdgeInsets.only(top: t.space1),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -103,6 +117,11 @@ class SavedFilterRow extends ConsumerWidget {
           ],
         ),
       ),
+    );
+    if (note == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [row, note],
     );
   }
 

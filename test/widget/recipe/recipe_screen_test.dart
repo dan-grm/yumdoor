@@ -7,14 +7,19 @@ import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/core/failures.dart';
-import 'package:yumdoor/domain/models/recipe.dart';
-import 'package:yumdoor/design/components/timer_chip.dart';
 import 'package:yumdoor/design/components/buttons.dart';
 import 'package:yumdoor/design/components/ingredient_row.dart';
+import 'package:yumdoor/design/components/timer_chip.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/diet.dart';
+import 'package:yumdoor/domain/models/food.dart';
+import 'package:yumdoor/domain/models/ingredient.dart';
+import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/recipe.dart';
+import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/features/common/loading_indicator.dart';
-import 'package:yumdoor/features/recipe/recipe_meta.dart';
 import 'package:yumdoor/features/recipe/recipe_gallery.dart';
+import 'package:yumdoor/features/recipe/recipe_meta.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 import 'package:yumdoor/features/recipe/shopping_sheet.dart';
 
@@ -181,6 +186,50 @@ void main() {
         .single
         .top;
     expect(top('20\u00a0Min\u00a0Warten'), greaterThan(top('15')));
+  });
+
+  testWidgets('says when it is certainly vegan or vegetarian', (tester) async {
+    Recipe having(int id, List<Diet?> diets, {List<Keyword>? keywords}) =>
+        Recipe(
+          id: id,
+          name: 'Rezept',
+          keywords: keywords ?? const [],
+          steps: [
+            RecipeStep(
+              id: id,
+              ingredients: [
+                for (final (i, diet) in diets.indexed)
+                  Ingredient(
+                    id: i,
+                    food: Food(id: i, name: 'Zutat $i', diet: diet),
+                  ),
+              ],
+            ),
+          ],
+        );
+
+    for (final (diets, shown) in [
+      ([Diet.vegan, Diet.vegan], 'Vegan'),
+      ([Diet.vegan, Diet.vegetarian], 'Vegetarisch'),
+      ([Diet.vegan, null], null),
+      ([Diet.vegan, Diet.neither], null),
+    ]) {
+      repository = FakeRecipeRepository([having(50, diets)]);
+      await tester.pumpWidget(const SizedBox());
+      await pumpRecipe(tester, 50);
+      for (final name in ['Vegan', 'Vegetarisch']) {
+        expect(find.text(name), name == shown ? findsOneWidget : findsNothing);
+      }
+    }
+
+    // Not twice next to a keyword of that name.
+    repository = FakeRecipeRepository([
+      having(50, [Diet.vegan], keywords: const [Keyword(id: 1, name: 'vegan')]),
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await pumpRecipe(tester, 50);
+    expect(find.text('vegan'), findsOneWidget);
+    expect(find.text('Vegan'), findsNothing);
   });
 
   testWidgets('the servings picker rescales the ingredients', (tester) async {

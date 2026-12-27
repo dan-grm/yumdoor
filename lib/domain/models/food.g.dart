@@ -17,6 +17,7 @@ _Food _$FoodFromJson(Map<String, dynamic> json) => _Food(
   category: json['category'] == null
       ? null
       : SupermarketCategory.fromJson(json['category'] as Map<String, dynamic>),
+  diet: $enumDecodeNullable(_$DietEnumMap, json['diet']),
 );
 
 Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
@@ -28,4 +29,11 @@ Map<String, dynamic> _$FoodToJson(_Food instance) => <String, dynamic>{
   'ignoreShopping': instance.ignoreShopping,
   'description': instance.description,
   'category': instance.category?.toJson(),
+  'diet': _$DietEnumMap[instance.diet],
+};
+
+const _$DietEnumMap = {
+  Diet.vegan: 'vegan',
+  Diet.vegetarian: 'vegetarian',
+  Diet.neither: 'neither',
 };

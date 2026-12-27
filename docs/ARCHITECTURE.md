@@ -399,6 +399,11 @@ Each service is an abstract class in `lib/platform/<name>/` with implementations
   The "Timer starten" button below a step uses `Step.time`, or else the first detected duration.
 - **Shopping aggregation:** builds entries for one or more meal plans (scaled, minus on-hand and ignored foods),
   and groups existing entries by supermarket category and store order, merging amounts per food and unit.
+- **Vegan and vegetarian recipes:** `dietMatch` judges a recipe by its foods' classification
+  (`docs/TANDOOR_API.md#vegan-and-vegetarian-foods`). Only a recipe whose foods all suit is a match; one with a food
+  nobody classified is "unclear" and reported apart (`ResultPage.unclear`). Offline, the stored recipes' foods decide.
+  `suggestDiet` guesses from a food's German or English name with a bundled word list; it only fills in the
+  suggestions on the page "Zutaten einordnen".
 - **Recommendations:** see below.
 
 ## Recommendations

@@ -3,13 +3,19 @@ library;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
+import 'package:yumdoor/domain/models/recipe.dart';
+import 'package:yumdoor/domain/models/recipe_draft.dart';
+import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 
+import '../../tool/seed.dart' show TandoorClient;
 import 'seeded_tandoor.dart';
 
 void main() {
@@ -225,6 +231,190 @@ void main() {
       expect(plural, karotte);
       expect(unit, el);
       expect(keyword, suppe);
+    });
+  });
+
+  // Classifying foods as vegan or vegetarian and searching by it. With foods
+  // and recipes of its own, as other test files run at the same time and
+  // compare the seeded ones; in this file, as creating foods would disturb
+  // paging through all of them.
+  group('diets', () {
+    late TandoorRepositories anna;
+    late TandoorRepositories ben;
+    late TandoorClient client;
+
+    setUp(() {
+      anna = TandoorRepositories(
+        TandoorConnection(tandoor.baseUrl, tandoor.token('anna')),
+      );
+      ben = TandoorRepositories(
+        TandoorConnection(tandoor.baseUrl, tandoor.token('ben')),
+      );
+      client = TandoorClient(tandoor.baseUrl, tandoor.token('anna'));
+    });
+
+    tearDown(() {
+      anna.close();
+      ben.close();
+      client.close();
+    });
+
+    /// A food of the test's own, deleted afterwards.
+    Future<Food> createFood(String name, {String? category}) async {
+      final food = await anna.foods.create(
+        'Test Diät $name',
+        category: category,
+      );
+      addTearDown(() => client.delete('/api/food/${food.id}/'));
+      return food;
+    }
+
+    /// A recipe of the test's own with one ingredient per food in [foods],
+    /// deleted afterwards (before its foods).
+    Future<Recipe> createRecipe(String name, List<Food> foods) async {
+      final recipe = await anna.recipes.createRecipe(
+        RecipeDraft(
+          name: 'Test Diät $name',
+          steps: [
+            StepDraft(
+              ingredients: [
+                for (final food in foods)
+                  IngredientDraft(food: NamedRef.food(food), amount: 1),
+              ],
+            ),
+          ],
+        ),
+      );
+      addTearDown(() => client.delete('/api/recipe/${recipe.id}/'));
+      return recipe;
+    }
+
+    test('classifies a food for everyone and keeps its other data', () async {
+      final created = await createFood('Milch', category: 'Test Diät');
+      final before = await anna.foods.setOnHand(created.id, onHand: true);
+      expect(before.category, isNotNull);
+      // A property someone keeps in Tandoor.
+      final type = await client.post('/api/property-type/', {
+        'name': 'Test-Eigenschaft',
+        'unit': 'g',
+        'description': 'Nur für den Test',
+      });
+      await client.patch('/api/food/${before.id}/', {
+        'properties': [
+          {'property_amount': 12.5, 'property_type': type},
+        ],
+      });
+
+      Future<List<Object?>> properties() async =>
+          switch (await client.get('/api/food/${before.id}/')) {
+            {'properties': final List<Object?> properties} => properties,
+            final other => fail('$other'),
+          };
+
+      expect(
+        await anna.foods.setDiet(before.id, Diet.vegetarian),
+        before.copyWith(diet: Diet.vegetarian),
+      );
+      await ben.foods.setDiet(before.id, Diet.vegan);
+
+      expect(
+        await anna.foods.fetchFood(before.id),
+        before.copyWith(diet: Diet.vegan),
+      );
+      final both = await properties();
+      expect(both, hasLength(2));
+      final other = both.cast<Map<String, dynamic>>().singleWhere(
+        (p) => (p['property_type'] as Map)['name'] == 'Test-Eigenschaft',
+      );
+      expect(other['property_amount'], 12.5);
+      expect((other['property_type'] as Map)['unit'], 'g');
+      expect(
+        (other['property_type'] as Map)['description'],
+        'Nur für den Test',
+      );
+
+      expect((await anna.foods.setDiet(before.id, null)).diet, isNull);
+      expect(await properties(), hasLength(1));
+    });
+
+    test('fails for a food that is gone', () async {
+      await expectLater(
+        anna.foods.setDiet(999999, Diet.vegan),
+        throwsA(isA<NotFoundFailure>()),
+      );
+    });
+
+    test('counts how often recipes use a food', () async {
+      final twice = await createFood('Zweimal');
+      final never = await createFood('Nie');
+      await createRecipe('Nutzung', [twice, twice]);
+
+      final uses = await anna.foods.usage();
+      expect(uses[twice.id], 2);
+      expect(uses.containsKey(never.id), isFalse);
+    });
+
+    test('finds recipes whose foods all suit', () async {
+      final foods = [
+        for (final name in ['A', 'B', 'C']) await createFood(name),
+      ];
+      final dish = await createRecipe('Gericht', foods);
+
+      Future<(bool, bool)> found(Diet diet) async {
+        final page = await anna.recipes.search(RecipeQuery(diet: diet));
+        expect(page.hasMore, isFalse);
+        return (
+          page.items.any((r) => r.id == dish.id),
+          page.unclear.contains(dish.id),
+        );
+      }
+
+      const match = (true, false);
+      const ruledOut = (false, false);
+      const unclear = (false, true);
+
+      expect(await found(Diet.vegan), unclear);
+      for (final food in foods.skip(1)) {
+        await anna.foods.setDiet(food.id, Diet.vegan);
+      }
+      expect(await found(Diet.vegan), unclear);
+
+      final last = foods.first;
+      await anna.foods.setDiet(last.id, Diet.vegan);
+      expect(await found(Diet.vegan), match);
+      expect(await found(Diet.vegetarian), match);
+      final read = await anna.recipes.fetchRecipe(dish.id);
+      expect(certainDiet(read.foods), Diet.vegan);
+
+      await anna.foods.setDiet(last.id, Diet.vegetarian);
+      expect(await found(Diet.vegan), ruledOut);
+      expect(await found(Diet.vegetarian), match);
+
+      await anna.foods.setDiet(last.id, Diet.neither);
+      expect(await found(Diet.vegan), ruledOut);
+      expect(await found(Diet.vegetarian), ruledOut);
+
+      // With text and another filter.
+      await anna.foods.setDiet(last.id, Diet.vegan);
+      final both = await anna.recipes.search(
+        RecipeQuery(text: dish.name, foodIds: {last.id}, diet: Diet.vegan),
+      );
+      expect([for (final r in both.items) r.id], [dish.id]);
+    });
+
+    test('saving a recipe keeps the classification of its foods', () async {
+      final created = await createFood('Tofu');
+      final food = await anna.foods.setDiet(created.id, Diet.vegan);
+      await anna.recipes.search(const RecipeQuery(diet: Diet.vegan));
+      final saved = await createRecipe('Neu', [food]);
+
+      expect(saved.foods.single.diet, Diet.vegan);
+      expect((await anna.foods.fetchFood(food.id)).diet, Diet.vegan);
+      // A new recipe counts at once.
+      final page = await anna.recipes.search(
+        const RecipeQuery(diet: Diet.vegan),
+      );
+      expect([for (final r in page.items) r.id], contains(saved.id));
     });
   });
 }

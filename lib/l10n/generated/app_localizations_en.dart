@@ -596,6 +596,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchQuickRemove => 'Remove the “Quick” filter';
 
   @override
+  String get dietVegan => 'Vegan';
+
+  @override
+  String get dietVegetarian => 'Vegetarian';
+
+  @override
+  String get dietNeither => 'No';
+
+  @override
+  String get searchVeganLabel => 'Only vegan recipes';
+
+  @override
+  String get searchVegetarianLabel => 'Only vegetarian recipes, vegan ones too';
+
+  @override
+  String searchDietUnclear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count recipes are unclear, as not all of their ingredients are classified.',
+      one: '1 recipe is unclear, as not all of its ingredients are classified.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchDietClassify => 'Classify';
+
+  @override
+  String get searchDietEmptyHint =>
+      'A recipe only counts once all of its ingredients are classified.';
+
+  @override
+  String get searchDietNotSaved =>
+      'Searches with “Vegan” or “Vegetarian” can’t be saved.';
+
+  @override
+  String get searchDietOffline =>
+      'Offline, this goes by how ingredients were classified when last opened.';
+
+  @override
   String get searchAddRating => 'Rating';
 
   @override
@@ -2539,6 +2581,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keywordPickerSearchHint => 'Search for a keyword';
+
+  @override
+  String get dietTitle => 'Classify ingredients';
+
+  @override
+  String get dietBody =>
+      'So the search finds vegan and vegetarian recipes. Applies to everyone in your Tandoor. Suggestions only count once you accept them.';
+
+  @override
+  String dietOpenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count still open',
+      zero: 'Everything classified',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dietShowOpen => 'Still open';
+
+  @override
+  String get dietShowAll => 'All';
+
+  @override
+  String dietSuggestion(String diet) {
+    return 'Suggestion: $diet';
+  }
+
+  @override
+  String get dietNoSuggestion => 'No suggestion';
+
+  @override
+  String dietApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Accept $count suggestions',
+      one: 'Accept 1 suggestion',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dietApplying(int done, int total) {
+    return '$done of $total accepted';
+  }
+
+  @override
+  String get dietFailed => 'This couldn’t be saved.';
+
+  @override
+  String get dietSearchLabel => 'Search ingredients';
+
+  @override
+  String get dietSearchHint => 'Search ingredient';
+
+  @override
+  String get dietNoneOpen => 'All ingredients of your recipes are classified.';
+
+  @override
+  String get dietNoneFound => 'No ingredient found';
+
+  @override
+  String get dietGuest => 'As a guest you can’t classify ingredients.';
+
+  @override
+  String get dietNoFoods => 'Your recipes have no ingredients yet.';
 
   @override
   String get seasonTitle => 'Season';
