@@ -579,6 +579,66 @@ class ShoppingList extends _$ShoppingList {
     return (add: [entry], remove: const <int>{});
   });
 
+  /// Adds [amount] in [unitId] of [item], a name with an optional note, as
+  /// [ShoppingItems.itemFor] takes it; [food] is the one picked for it. With
+  /// [category], the food first goes there, for the whole space;
+  /// [shownCategory] is the name of a new food's. Trying again after a
+  /// [Failure] only does the rest.
+  Future<({Failure? failure, ShoppingItemOutcome outcome})> addEdited(
+    String item, {
+    required double amount,
+    int? unitId,
+    Food? food,
+    String? shownCategory,
+    ({SupermarketCategory? category, String? newName})? category,
+    required ShoppingItemsGroupText groupText,
+  }) async {
+    ({Failure? failure, ShoppingItemOutcome outcome}) failed(Failure failure) =>
+        (failure: failure, outcome: ShoppingItemOutcome.unchanged);
+
+    final ShoppingItemFood? found;
+    try {
+      found = await ref
+          .read(shoppingItemsProvider)
+          .itemFor(
+            item,
+            groupText: groupText,
+            category: shownCategory,
+            known: [?food],
+          );
+    } on Failure catch (error) {
+      return failed(error);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'shopping',
+        ),
+      );
+      return failed(ServerFailure(cause: error));
+    }
+    if (found == null) {
+      return (failure: null, outcome: ShoppingItemOutcome.noteTooLong);
+    }
+    final foodId = found.food.id;
+    final failure =
+        (category == null ? null : await _changeCategory(foodId, category)) ??
+        await addItem(foodId, amount, unitId: unitId, note: found.note);
+    return failure == null
+        ? (failure: null, outcome: ShoppingItemOutcome.saved)
+        : failed(failure);
+  }
+
+  /// Puts the food [foodId] into the [chosen] category, new or not.
+  Future<Failure?> _changeCategory(
+    int foodId,
+    ({SupermarketCategory? category, String? newName}) chosen,
+  ) async => switch (chosen.newName) {
+    final newName? => (await setFoodNewCategory(foodId, newName)).failure,
+    null => await setFoodCategory(foodId, chosen.category),
+  };
+
   /// The entries of the list with these [ids], as shown.
   List<ShoppingEntry> entriesOf(Iterable<int> ids) {
     final wanted = ids.toSet();
@@ -602,7 +662,7 @@ class ShoppingList extends _$ShoppingList {
   /// Changes a row as [change] says, for the whole household, and shows it
   /// at once: first the food (found, or created as a shopping item in a group
   /// called as [groupText] says), then its supermarket category, then the
-  /// row's open entries. Returns the [Failure] if something didn't work; what
+  /// row's entries. Returns the [Failure] if something didn't work; what
   /// was done before it stays, and trying again only does the rest.
   Future<({Failure? failure, ShoppingItemOutcome outcome})> editItem(
     ShoppingItemChange change, {
@@ -613,18 +673,20 @@ class ShoppingList extends _$ShoppingList {
     ({Failure? failure, ShoppingItemOutcome outcome}) failed(Failure failure) =>
         (failure: failure, outcome: ShoppingItemOutcome.unchanged);
 
-    // The row as it is now: someone may have ticked entries off meanwhile
-    // (checked ones are not changed), deleted them, or added some.
-    List<ShoppingEntry> open() => [
+    // The row as it is now: someone may have ticked entries off or on
+    // meanwhile (they are not changed), deleted them, or added some.
+    // A row that was checked off has only the entries it was opened with.
+    final done = row.completedAt != null;
+    final entries = [
       for (final entry in _view().entries)
-        if (!entry.checked &&
+        if (entry.checked == done &&
             (row.entryIds.contains(entry.id) ||
-                (entry.food.id == row.food.id &&
+                (!done &&
+                    entry.food.id == row.food.id &&
                     entry.unit?.id == row.unit?.id &&
                     entry.note == row.note)))
           entry,
     ];
-    final entries = open();
     // An amount is that of the entries the row was opened with; one that was
     // added since keeps its own.
     final shown = [
@@ -691,9 +753,7 @@ class ShoppingList extends _$ShoppingList {
               ? newName.toLowerCase() == known.category?.name.toLowerCase()
               : chosen.category?.id == known.category?.id);
       if (!same) {
-        final failure = newName != null
-            ? (await setFoodNewCategory(foodId, newName)).failure
-            : await setFoodCategory(foodId, chosen.category);
+        final failure = await _changeCategory(foodId, chosen);
         if (failure != null) return failed(failure);
         changed = true;
       }
@@ -1081,7 +1141,7 @@ enum ShoppingItemOutcome {
   /// was changed.
   noteTooLong,
 
-  /// The entries were ticked off meanwhile, and are not changed.
+  /// The entries were ticked off or on meanwhile, and are not changed.
   checkedOff,
 }
 

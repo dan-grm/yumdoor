@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/offline.dart';
+import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/food.dart';
@@ -27,10 +28,10 @@ import 'shopping_providers.dart';
 const _noCategory = -1;
 const _newCategory = -2;
 
-/// Lets the user change food, amount, unit, note and category of the open
-/// [row] and saves them; [name] is how the list shows it. Returns how that
-/// ended, or `null` if the sheet was closed without saving. A failure is
-/// shown in the sheet, which stays open.
+/// Lets the user change food, amount, unit, note and category of the [row] and
+/// saves them; [name] is how the list shows it. Returns how that ended, or
+/// `null` if the sheet was closed without saving. A failure is shown in the
+/// sheet, which stays open.
 Future<ShoppingItemOutcome?> showEditItemSheet(
   BuildContext context,
   ShoppingListRow row, {
@@ -38,14 +39,63 @@ Future<ShoppingItemOutcome?> showEditItemSheet(
 }) => showEditorSheet(
   context,
   guarded: true,
-  (context) => _EditItemSheet(row: row, name: name),
+  (context) => _EditItemSheet(
+    row: row,
+    initial: (
+      item: shownItem(row.food.name, row.note),
+      food: null,
+      amount: row.amount,
+      unit: row.unit,
+      category: row.food.category,
+    ),
+  ),
 );
 
-class _EditItemSheet extends ConsumerStatefulWidget {
-  const _EditItemSheet({required this.row, required this.name});
+/// Like [showEditItemSheet] for [food], which isn't on the list yet: the
+/// button adds it. Returns its name as added, or `null` if the sheet was
+/// closed, which adds nothing.
+Future<String?> showAddItemSheet(
+  BuildContext context,
+  Food food, {
+  required double amount,
+  Unit? unit,
+  String note = '',
+}) {
+  final item = splitFoodNote(food.name);
+  return showEditorSheet(
+    context,
+    guarded: true,
+    (context) => _EditItemSheet(
+      row: null,
+      initial: (
+        item: (
+          name: item.name,
+          note: [item.note, note].where((part) => part.isNotEmpty).join(', '),
+        ),
+        food: food,
+        amount: amount,
+        unit: unit,
+        category: food.category,
+      ),
+    ),
+  );
+}
 
-  final ShoppingListRow row;
-  final String name;
+/// What the sheet starts with.
+typedef _Initial = ({
+  ({String name, String note}) item,
+  Food? food,
+  double amount,
+  Unit? unit,
+  SupermarketCategory? category,
+});
+
+class _EditItemSheet extends ConsumerStatefulWidget {
+  const _EditItemSheet({required this.row, required this.initial});
+
+  /// The row to change; `null` for an item to add.
+  final ShoppingListRow? row;
+  final _Initial initial;
 
   @override
   ConsumerState<_EditItemSheet> createState() => _EditItemSheetState();
@@ -53,19 +103,19 @@ class _EditItemSheet extends ConsumerStatefulWidget {
 
 class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
   /// The name and note as the list shows them.
-  late final _initial = shownItem(widget.row.food.name, widget.row.note);
+  late final _initial = widget.initial.item;
 
   late String _name = _initial.name;
 
   /// The food picked, if it is one Tandoor has.
-  Food? _food;
+  late Food? _food = widget.initial.food;
 
   /// The note that came with the picked food, and the one it replaced.
   ({String note, String replaced})? _pickedNote;
   final _amount = TextEditingController();
   late final _note = TextEditingController(text: _initial.note);
-  late Unit? _unit = widget.row.unit;
-  late SupermarketCategory? _category = widget.row.food.category;
+  late Unit? _unit = widget.initial.unit;
+  late SupermarketCategory? _category = widget.initial.category;
 
   /// The name of a category that is created on saving, instead of [_category].
   String? _newCategoryName;
@@ -86,7 +136,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
     super.didChangeDependencies();
     // Formatted in the locale, which is only known here.
     if (_shownAmount == null) {
-      final amount = widget.row.amount;
+      final amount = widget.initial.amount;
       _amount.text = _shownAmount = amount > 0
           ? LocaleFormat.of(context).amountInput(amount)
           : '';
@@ -103,7 +153,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
   bool get _foodChanged =>
       _name != _initial.name || _note.text.trim() != _initial.note;
   bool get _amountChanged => _amount.text.trim() != _shownAmount;
-  bool get _unitChanged => _unit?.id != widget.row.unit?.id;
+  bool get _unitChanged => _unit?.id != widget.initial.unit?.id;
   bool get _dirty =>
       _foodChanged || _amountChanged || _unitChanged || _categoryChosen;
 
@@ -196,7 +246,8 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
     final l10n = context.l10n;
     final navigator = Navigator.of(context);
     if (_saving) return;
-    if (!_dirty) {
+    final row = widget.row;
+    if (row != null && !_dirty) {
       navigator.pop();
       return;
     }
@@ -209,11 +260,15 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
       setState(() => _error = l10n.offlineWriteDisabled);
       return;
     }
+    if (row == null) {
+      await _add(amount ?? widget.initial.amount);
+      return;
+    }
     final fullName = _fullName;
     // An older item with its note in the food's name gets it as a note, unless
     // it doesn't fit.
     final hasNoteInName =
-        splitFoodNote(widget.row.food.name).note.isNotEmpty &&
+        splitFoodNote(row.food.name).note.isNotEmpty &&
         _initial.note.runes.length <= maxItemNoteLength;
     setState(() {
       _saving = true;
@@ -223,37 +278,71 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
         .read(shoppingListProvider.notifier)
         .editItem(
           ShoppingItemChange(
-            row: widget.row,
+            row: row,
             item: _foodChanged || hasNoteInName ? fullName : null,
             food: _food,
             shownCategory: _newCategoryName ?? _category?.name,
             amount: amount,
             unit: _unitChanged ? (unit: _unit) : null,
-            category: _categoryChosen
-                ? (
-                    category: _newCategoryName == null ? _category : null,
-                    newName: _newCategoryName,
-                  )
-                : null,
+            category: _chosenCategory,
           ),
           groupText: shoppingItemsGroupText(l10n),
         );
-    if (!mounted) return;
+    if (_ended(failure, outcome)) navigator.pop(outcome);
+  }
+
+  /// Puts the item on the list.
+  Future<void> _add(double amount) async {
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    final fullName = _fullName;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final (:failure, :outcome) = await ref
+        .read(shoppingListProvider.notifier)
+        .addEdited(
+          fullName,
+          amount: amount,
+          unitId: _unit?.id,
+          food: _food,
+          shownCategory: _newCategoryName ?? _category?.name,
+          category: _chosenCategory,
+          groupText: shoppingItemsGroupText(l10n),
+        );
+    if (_ended(failure, outcome)) navigator.pop(fullName);
+  }
+
+  /// The category the user chose, if any.
+  ({SupermarketCategory? category, String? newName})? get _chosenCategory =>
+      _categoryChosen
+      ? (
+          category: _newCategoryName == null ? _category : null,
+          newName: _newCategoryName,
+        )
+      : null;
+
+  /// Whether the sheet can close; if not, it says why.
+  bool _ended(Failure? failure, ShoppingItemOutcome outcome) {
+    if (!mounted) return false;
+    final l10n = context.l10n;
+    final String error;
     if (failure != null) {
-      setState(() {
-        _saving = false;
-        _error = l10n.shoppingEditFailed(failureMessage(context, failure));
-      });
-      return;
+      final reason = failureMessage(context, failure);
+      error = widget.row == null
+          ? l10n.shoppingEditAddFailed(reason)
+          : l10n.shoppingEditFailed(reason);
+    } else if (outcome == ShoppingItemOutcome.noteTooLong) {
+      error = l10n.shoppingNoteTooLong(maxItemNoteLength);
+    } else {
+      return true;
     }
-    if (outcome == ShoppingItemOutcome.noteTooLong) {
-      setState(() {
-        _saving = false;
-        _error = l10n.shoppingNoteTooLong(maxItemNoteLength);
-      });
-      return;
-    }
-    navigator.pop(outcome);
+    setState(() {
+      _saving = false;
+      _error = error;
+    });
+    return false;
   }
 
   /// Asks before closing with unsaved changes; not while saving.
@@ -320,7 +409,12 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
                 child: Text(error, style: t.body.copyWith(color: t.danger)),
               ),
             PillButton(
-              label: _saving ? l10n.editorSaving : l10n.editorSave,
+              label: switch (widget.row) {
+                null when _saving => l10n.shoppingSheetAdding,
+                null => l10n.shoppingEditAdd,
+                _ when _saving => l10n.editorSaving,
+                _ => l10n.editorSave,
+              },
               onPressed: canSave ? _save : null,
             ),
           ],

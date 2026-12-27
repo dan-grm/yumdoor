@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/repository_providers.dart';
 import '../../design/components/buttons.dart';
+import '../../design/components/long_press_ink_well.dart';
 import '../../design/design.dart';
 import '../../domain/models/food.dart';
 import '../../domain/services/food_note.dart';
 import '../../l10n/l10n.dart';
+import '../common/single_touch.dart';
 
 /// How many food suggestions show under the field.
 const _maxSuggestions = 4;
@@ -26,6 +28,9 @@ final _leadingAmount = RegExp(r'^[\d.,/½¼¾⅓⅔\s-]+');
 /// The button is always there; while the field is empty it is subdued and
 /// focuses the field.
 ///
+/// A long press on a suggestion calls [onEdit] with it instead, to change it
+/// before it is added; the field is emptied once it is.
+///
 /// The field is emptied at once; [onAdd] answers whether the line was added,
 /// if not it goes back into the field.
 /// With [enabled] false (offline) the field is read-only and a tap on it
@@ -34,11 +39,16 @@ class AddItemField extends ConsumerStatefulWidget {
   const AddItemField({
     super.key,
     required this.onAdd,
+    required this.onEdit,
     required this.enabled,
     required this.onDisabledTap,
   });
 
   final Future<bool> Function(String line) onAdd;
+
+  /// Gets the food, what was typed before it ("200 g ") and the note typed
+  /// after it, and answers whether it was added.
+  final Future<bool> Function(Food food, String before, String note) onEdit;
   final bool enabled;
   final VoidCallback onDisabledTap;
 
@@ -49,6 +59,9 @@ class AddItemField extends ConsumerStatefulWidget {
 class _AddItemFieldState extends ConsumerState<AddItemField> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+
+  /// Several fingers on the suggestions add nothing.
+  final _touch = SingleTouch();
   List<Food> _suggestions = const [];
   var _queries = 0;
 
@@ -59,6 +72,7 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   void dispose() {
     _controller.dispose();
     _focus.dispose();
+    _touch.dispose();
     super.dispose();
   }
 
@@ -96,11 +110,10 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     }
   }
 
-  /// Replaces what was typed of the food (all after the amount, or the last
-  /// word) with [food] and adds the line at once, keeping the keyboard open.
-  /// A note typed after it stays.
-  void _pick(Food food) {
-    ++_queries;
+  /// What was typed before and after the part of the line that [food]
+  /// replaces: all after the amount, or the last word. After it comes a note
+  /// (", groß").
+  ({String before, String note}) _around(Food food) {
     final text = _controller.text.trimRight();
     final query = _query(text);
     bool startsWith(String typed) =>
@@ -111,7 +124,30 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     var note = query.substring(name.length);
     // What was typed of a name with a comma ("200 g Kreuzkümmel, gem").
     if (startsWith('$typed$note')) note = '';
-    unawaited(_submit('${text.substring(0, before)}${food.name}$note'));
+    return (before: text.substring(0, before), note: note);
+  }
+
+  /// Puts [food] in place of what was typed of it and adds the line at once,
+  /// keeping the keyboard open.
+  void _pick(Food food) {
+    if (_touch.isAmbiguous) return;
+    final (:before, :note) = _around(food);
+    unawaited(_submit('$before${food.name}$note'));
+  }
+
+  Future<void> _edit(Food food) async {
+    if (_touch.isAmbiguous) return;
+    final typed = _controller.text;
+    final (:before, :note) = _around(food);
+    final added = await widget.onEdit(
+      food,
+      before,
+      note.replaceFirst(RegExp(r'^[\s,]+'), ''),
+    );
+    if (!added || !mounted || _controller.text != typed) return;
+    ++_queries;
+    _controller.clear();
+    setState(() => _suggestions = const []);
   }
 
   void _pressed() {
@@ -223,8 +259,9 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
             ),
           ),
           for (final food in _suggestions)
-            InkWell(
+            LongPressInkWell(
               onTap: () => _pick(food),
+              onLongPress: () => unawaited(_edit(food)),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: t.sizeTouch),
                 child: Padding(

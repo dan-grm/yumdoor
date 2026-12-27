@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design.dart';
+import 'long_press_ink_well.dart';
 
 /// An ingredient with its amount in a `sage-soft` pill
 /// (docs/design/components/IngredientRow.md).
@@ -13,8 +14,7 @@ import '../design.dart';
 ///
 /// With [selected] not `null`, the row is part of a selection instead: a
 /// square box takes the circle's place, checked while [selected], and
-/// [onToggle] selects or unselects it. [onLongPress] can start such a
-/// selection.
+/// [onToggle] selects or unselects it.
 class IngredientRow extends StatelessWidget {
   const IngredientRow({
     super.key,
@@ -33,7 +33,7 @@ class IngredientRow extends StatelessWidget {
   /// Whether the row is selected, in a selection; `null` for tick-off.
   final bool? selected;
 
-  /// Called on a long press, such as to start a selection.
+  /// Called on a long press, which doesn't toggle.
   final VoidCallback? onLongPress;
 
   /// A state of the row under the note, with a sync icon ("wird
@@ -138,7 +138,7 @@ class IngredientRow extends StatelessWidget {
       onTap: onToggle,
       onLongPress: onLongPress,
       excludeSemantics: true,
-      child: InkWell(
+      child: LongPressInkWell(
         onTap: onToggle,
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(t.radiusM),

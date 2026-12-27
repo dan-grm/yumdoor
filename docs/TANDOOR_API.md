@@ -646,9 +646,10 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
     Send `checked` (see [On-hand foods](#on-hand-foods)); even so, for an open entry with the preference
     `shopping_add_onhand` on, this clears the **old** food's on-hand flag (`ShoppingListEntrySerializer.update` runs
     before the food changes). Yumdoor reads the old food's `food_onhand` first and sets it again afterwards.
-    For a checked entry it would reset `completed_at`, and `checked: false` would open it again, so Yumdoor changes
-    open entries only (the ones merged into the edited row), one PATCH each, and reads each entry first
-    (`GET /api/shopping-list-entry/{id}/`) to leave one alone that someone ticked off or deleted meanwhile. There is
+    A checked entry needs `checked: true` (`false` would open it again) and then keeps its `completed_at`, but only
+    with that preference off, so Yumdoor turns it off first. It changes the entries merged into the edited row, one
+    PATCH each, and reads each entry first (`GET /api/shopping-list-entry/{id}/`) to leave one alone that someone
+    ticked off or on or deleted meanwhile. There is
     no conditional update, so a check-off between that GET and the PATCH is still undone. If a PATCH fails, the ones
     sent are moved back (best effort; a newly created food stays).
   - A row can stand for several entries. A new amount for the row is shared among them in proportion to what they had,

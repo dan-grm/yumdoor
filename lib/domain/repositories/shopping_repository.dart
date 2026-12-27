@@ -83,8 +83,8 @@ abstract interface class ShoppingRepository {
 
   /// Changes the food, unit, amount and note of entries for the whole
   /// household, each as its [ShoppingEntryEdit] says, and returns the ones that are now
-  /// as wanted. Entries that are checked off or gone on the server by now are
-  /// left alone, and missing from the result. The foods themselves keep their
+  /// as wanted. Entries that were checked off or on meanwhile, or are gone, are
+  /// left alone, and missing from the result; a checked one stays checked, with its completion time. The foods themselves keep their
   /// names and on-hand flags, so recipes don't change. An entry keeps its link
   /// to a recipe and meal plan. If one fails, the ones changed so far are changed back where the server can be reached.
   Future<List<ShoppingEntry>> editEntries(Iterable<ShoppingEntryEdit> edits);
