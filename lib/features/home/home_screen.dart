@@ -34,8 +34,8 @@ import '../recommendations/recommendation_providers.dart';
 import '../recommendations/season_providers.dart';
 import '../search/search_handoff.dart';
 import '../search/search_location.dart';
-import '../settings/profile_screen.dart';
 import '../settings/settings_providers.dart';
+import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 import 'activity_section.dart';
 import 'books_section.dart';
@@ -322,29 +322,29 @@ class _Header extends StatelessWidget {
         SizedBox(width: t.space3),
         const AddRecipeButton(),
         SizedBox(width: t.space2),
-        const _ProfileButton(),
+        const _SettingsButton(),
       ],
     );
   }
 }
 
-/// The user's picture, leading to the profile settings.
-class _ProfileButton extends ConsumerWidget {
-  const _ProfileButton();
+/// The user's picture, leading to the settings.
+class _SettingsButton extends ConsumerWidget {
+  const _SettingsButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final account = ref.watch(currentAccountProvider).value;
     return Tooltip(
-      message: context.l10n.profileTitle,
+      message: context.l10n.settingsTitle,
       excludeFromSemantics: true,
       child: Semantics(
         button: true,
-        label: context.l10n.profileTitle,
+        label: context.l10n.settingsTitle,
         child: InkResponse(
           radius: t.sizeTouch / 2,
-          onTap: () => unawaited(context.push(profilePath)),
+          onTap: () => unawaited(context.push(settingsPath)),
           // As much space as the button next to it takes.
           child: SizedBox.square(
             dimension: kMinInteractiveDimension,

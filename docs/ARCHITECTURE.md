@@ -503,8 +503,8 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   the keyboard only if the field gets the focus within the tap. Going back reverses it; reduced motion skips it.
 - **Users** are shown with `UserAvatar` (`features/common/user_avatar.dart`): the profile picture, or initials.
   `userPicturesProvider` (keepAlive) loads all pictures of the space once, so a change shows everywhere at once
-  (docs/TANDOOR_API.md#user-files). The picture on the start screen opens `/settings/profile`, which leads on to the
-  settings.
+  (docs/TANDOOR_API.md#user-files). The picture on the start screen opens `/settings`, which leads on
+  to `/settings/profile`.
 - **Start screen:** "Vorschläge für dich" shows the first 10 suggestions as cards (image, name, first reason);
   "Mehr" opens `/recommendations` with all 20 and every reason. `recommendationsProvider(day)` (keepAlive, by day)
   computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same

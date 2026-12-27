@@ -68,9 +68,7 @@ void main() {
 
   Future<void> openSettings(WidgetTester tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Einstellungen'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pumpAndSettle();
   }
 
@@ -97,9 +95,21 @@ void main() {
   testWidgets('back returns to the start screen', (tester) async {
     await openSettings(tester);
 
-    await tester.tap(find.byTooltip('Zurück'));
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     expect(find.byType(ProfileScreen), findsOneWidget);
+    // No way round in circles.
+    expect(
+      find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.text('Einstellungen'),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
 
     await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
@@ -146,9 +156,7 @@ void main() {
   testWidgets('remembers theme and language after a restart', (tester) async {
     final store = InMemoryLocalStore();
     await pumpApp(tester, store: store);
-    await tester.tap(find.byTooltip('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Einstellungen'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dunkel'));
     await tester.pumpAndSettle();
@@ -158,9 +166,7 @@ void main() {
     // A new app (new ProviderScope) on the same store.
     await tester.pumpWidget(const SizedBox());
     await pumpApp(tester, store: store);
-    await tester.tap(find.byTooltip('Profile'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);

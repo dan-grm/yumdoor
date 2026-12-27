@@ -7,8 +7,8 @@ import 'package:yumdoor/app/app.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/features/common/user_avatar.dart';
+import 'package:yumdoor/features/settings/link_row.dart';
 import 'package:yumdoor/features/settings/profile_screen.dart';
-import 'package:yumdoor/features/settings/settings_screen.dart';
 import 'package:yumdoor/platform/image_picker/image_picker_service.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -69,7 +69,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
   }
 
@@ -212,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byTooltip('Profil'),
+        of: find.widgetWithText(LinkRow, 'Profil'),
         matching: find.byType(Image),
       ),
       findsOneWidget,
@@ -281,19 +283,6 @@ void main() {
     await tester.tap(find.text('Foto ändern'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(picker.picks, isEmpty);
-  });
-
-  testWidgets('settings and profile do not pile up', (tester) async {
-    await pumpProfile(tester);
-    await tester.tap(find.text('Einstellungen'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Einstellungen'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.byType(ProfileScreen, skipOffstage: false), findsOneWidget);
   });
 
   test('initials', () {

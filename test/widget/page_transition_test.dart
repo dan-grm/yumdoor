@@ -141,7 +141,8 @@ void main() {
     ),
     'book from the start screen': ('/', text('Backen'), BookScreen),
     'book from the books tab': ('/books', text('Backen'), BookScreen),
-    'profile': ('/', find.byTooltip('Profil'), ProfileScreen),
+    'settings': ('/', find.byTooltip('Einstellungen'), SettingsScreen),
+    'profile': ('/settings', text('Profil'), ProfileScreen),
   };
   for (final MapEntry(key: name, value: (location, target, page))
       in entryPoints.entries) {
@@ -170,16 +171,16 @@ void main() {
 
   testWidgets('the back button of the page slides it out, too', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Zurück'));
-    await expectSlidesOut(tester, ProfileScreen);
+    await expectSlidesOut(tester, SettingsScreen);
   });
 
   testWidgets('the page below stays still', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -220,32 +221,32 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
-    expect(left(tester, find.byType(ProfileScreen)), 0);
+    expect(left(tester, find.byType(SettingsScreen)), 0);
     await tester.pumpAndSettle();
   });
 
   testWidgets('tapping twice opens a page once', (tester) async {
     final router = await pumpApp(tester);
-    await tester.tap(find.byTooltip('Profil'));
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tapAt(const Offset(10, 400));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(router.state.uri.toString(), '/');
 
     // Later it opens again.
-    await tester.tap(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Einstellungen'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   test('the native app on Apple devices keeps the system\'s slide', () {
