@@ -11,6 +11,7 @@ import '../../design/design.dart';
 import '../../domain/models/cooking_timer.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_sheet.dart';
 import 'cooking_providers.dart';
 
 /// Rebuilds every second while [keepTicking] is on, for remaining times on
@@ -201,13 +202,9 @@ class StepTimerButton extends ConsumerWidget {
 
 Future<void> _showSheet(BuildContext context, Widget child) {
   final t = context.tokens;
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    backgroundColor: t.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-    ),
+  return showAppSheet<void>(
+    context,
+    tall: false,
     builder: (context) => SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(t.space5, 0, t.space5, t.space5),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design/design.dart';
+import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
 
@@ -39,16 +40,9 @@ Future<T?> showLoadingOptionSheet<T>(
   String? Function(WidgetRef ref)? note,
   T? selected,
 }) {
-  final t = context.tokens;
-  return showModalBottomSheet<T>(
-    context: context,
-    // Above the main navigation, which the barrier covers too.
-    useRootNavigator: true,
-    showDragHandle: true,
-    backgroundColor: t.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-    ),
+  return showAppSheet<T>(
+    context,
+    tall: false,
     builder: (context) => _OptionSheet<T>(
       title: title,
       hint: hint,

@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../../domain/models/recipe_picture.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/image_picker/image_picker_service.dart';
+import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../common/recipe_image.dart';
@@ -221,11 +222,8 @@ Future<void> _showMenu<T>(
   required List<(T, IconData, String)> items,
   required ValueChanged<T> onSelect,
   T? danger,
-}) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  useRootNavigator: true,
-  isScrollControlled: true,
+}) => showAppSheet<void>(
+  context,
   builder: (context) {
     final t = context.tokens;
     return SafeArea(

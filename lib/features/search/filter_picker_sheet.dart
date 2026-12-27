@@ -7,6 +7,7 @@ import '../../design/components/buttons.dart';
 import '../../design/components/search_field.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/load_more.dart';
 import '../common/loading_indicator.dart';
@@ -24,18 +25,9 @@ Future<Set<int>> showFilterPicker(
   required FilterKind kind,
   required Set<int> selected,
 }) async {
-  final t = context.tokens;
   final ids = ValueNotifier({...selected});
-  await showModalBottomSheet<void>(
-    context: context,
-    // Above the main navigation, which the barrier covers too.
-    useRootNavigator: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: t.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-    ),
+  await showAppSheet<void>(
+    context,
     builder: (context) => _FilterPickerSheet(kind: kind, selected: ids),
   );
   return ids.value;

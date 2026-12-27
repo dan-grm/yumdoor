@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../../domain/models/recipe_query.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
 import '../common/offline_disabled.dart';
@@ -262,21 +263,10 @@ class _TextAction extends StatelessWidget {
 
 /// Lists the saved searches; the user's own can be renamed and deleted
 /// there.
-Future<void> showSavedFilterManager(BuildContext context) {
-  final t = context.tokens;
-  return showModalBottomSheet<void>(
-    context: context,
-    // Above the main navigation, which the barrier covers too.
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: t.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-    ),
-    builder: (context) => const _SavedFilterManager(),
-  );
-}
+Future<void> showSavedFilterManager(BuildContext context) => showAppSheet<void>(
+  context,
+  builder: (context) => const _SavedFilterManager(),
+);
 
 class _SavedFilterManager extends ConsumerWidget {
   const _SavedFilterManager();
