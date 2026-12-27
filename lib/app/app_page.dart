@@ -85,6 +85,7 @@ class AppRouter extends GoRouter {
     GoRouterRedirect? redirect,
     super.refreshListenable,
     super.initialLocation,
+    super.observers,
   }) : super.routingConfig(
          routingConfig: ValueNotifier(
            RoutingConfig(routes: routes, redirect: redirect ?? (_, _) => null),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_sheet.dart';
 
 /// How far down, as a share of its height, a [_GuardedSheet] has to be
 /// dragged to close, and how fast (px/s) a flick has to be instead.
@@ -21,43 +22,25 @@ const _settleDuration = Duration(milliseconds: 200);
 /// the keyboard.
 ///
 /// With [guarded], also dragging it down respects a [PopScope] in the
-/// sheet, which Flutter's own sheet closes without asking; the sheet then
-/// lies above the main navigation, too.
+/// sheet, which Flutter's own sheet closes without asking.
 Future<T?> showEditorSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool guarded = false,
-}) {
-  final t = context.tokens;
-  final shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-  );
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: guarded,
-    useSafeArea: guarded,
-    enableDrag: !guarded,
-    showDragHandle: !guarded,
-    // The guarded one draws itself, to move with the finger.
-    backgroundColor: guarded ? Colors.transparent : t.surface,
-    elevation: guarded ? 0 : null,
-    shape: shape,
-    builder: guarded
-        ? (context) => _GuardedSheet(
-            shape: shape,
-            child: Builder(builder: builder),
-          )
-        : builder,
-  );
-}
+}) => showAppSheet<T>(
+  context,
+  // The guarded one draws itself, to move with the finger.
+  bare: guarded,
+  builder: guarded
+      ? (context) => _GuardedSheet(child: Builder(builder: builder))
+      : builder,
+);
 
 /// The surface of a sheet with a drag handle, closed by dragging it down
 /// through [Navigator.maybePop].
 class _GuardedSheet extends StatefulWidget {
-  const _GuardedSheet({required this.shape, required this.child});
+  const _GuardedSheet({required this.child});
 
-  final ShapeBorder shape;
   final Widget child;
 
   @override
@@ -110,7 +93,7 @@ class _GuardedSheetState extends State<_GuardedSheet>
             Transform.translate(offset: Offset(0, _offset.value), child: child),
         child: Material(
           color: t.surface,
-          shape: widget.shape,
+          shape: appSheetShape(t),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,

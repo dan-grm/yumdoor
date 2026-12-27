@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'barrier_observer.dart';
 import 'platform_providers.dart';
 
-/// Keeps what surrounds the app (see [pageBackgroundProvider]) in [color].
+/// Keeps what surrounds the app (see [pageBackgroundProvider]) in [color],
+/// dimmed while a sheet or dialog dims the app ([BarrierObserver]).
 class PageBackgroundSync extends ConsumerStatefulWidget {
   const PageBackgroundSync({
     super.key,
@@ -19,13 +21,27 @@ class PageBackgroundSync extends ConsumerStatefulWidget {
 }
 
 class _PageBackgroundSyncState extends ConsumerState<PageBackgroundSync> {
-  void _show() =>
-      ref.read(pageBackgroundProvider).show(widget.color.toARGB32());
+  late final BarrierObserver _barriers = ref.read(barrierObserverProvider);
+  int? _shown;
+
+  void _show() {
+    final color = _barriers.dim(widget.color).toARGB32();
+    if (color == _shown) return;
+    _shown = color;
+    ref.read(pageBackgroundProvider).show(color);
+  }
 
   @override
   void initState() {
     super.initState();
+    _barriers.addListener(_show);
     _show();
+  }
+
+  @override
+  void dispose() {
+    _barriers.removeListener(_show);
+    super.dispose();
   }
 
   @override

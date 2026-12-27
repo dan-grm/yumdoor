@@ -12,6 +12,7 @@ import '../../design/design.dart';
 import '../../domain/models/image_upload.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/image_picker/image_picker_service.dart';
+import '../common/app_sheet.dart';
 import '../common/crop_screen.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
@@ -154,10 +155,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!ref.read(imagePickerServiceProvider).canUseCamera) {
       return _change(camera: false);
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      useRootNavigator: true,
+    await showAppSheet<void>(
+      context,
+      tall: false,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -18,6 +18,7 @@ import '../../domain/services/recipe_shopping.dart';
 import '../../domain/services/week_plan.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
+import '../common/app_sheet.dart';
 import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../recipe/ingredient_lines.dart';
@@ -121,20 +122,8 @@ Future<bool> showPlanSheet(
 
 /// Shows a bottom sheet of the planner, built by [builder], styled like the
 /// [PlanSheet].
-Future<T?> showPlannerSheet<T>(BuildContext context, WidgetBuilder builder) {
-  final t = context.tokens;
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    backgroundColor: t.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusL)),
-    ),
-    builder: builder,
-  );
-}
+Future<T?> showPlannerSheet<T>(BuildContext context, WidgetBuilder builder) =>
+    showAppSheet<T>(context, builder: builder);
 
 /// What the [PlanSheet] saved.
 class PlanSheetResult {
