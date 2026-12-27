@@ -76,6 +76,9 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
   /// Makes adding again after a failure a retry.
   final _attempt = Object();
 
+  /// The sheet's own route.
+  ModalRoute<Object?>? _route;
+
   var _adding = false;
   String? _error;
 
@@ -124,6 +127,19 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
     return ServerFailure(cause: error);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  /// Closes this sheet, and nothing that may be open above it.
+  void _close() {
+    final route = _route!;
+    final navigator = route.navigator!;
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
+  }
+
   Future<void> _add(Recipe recipe) async {
     final onAdded = widget.onAdded;
     final onFailedAfterClose = widget.onFailedAfterClose;
@@ -149,10 +165,10 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
       failure = _reported(error, stack);
     }
     // Not if it was dragged away meanwhile; it may still be closing then.
-    final open = mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+    final open = mounted && (_route?.isActive ?? false);
     if (failure == null) {
+      if (open) _close();
       onAdded(count);
-      if (open && mounted) Navigator.of(context).pop();
     } else if (!open) {
       onFailedAfterClose(failure);
     } else {
@@ -258,7 +274,8 @@ class _ShoppingSheetState extends ConsumerState<ShoppingSheet> {
                     label: l10n.shoppingSheetAdd(
                       all.where(_selected.contains).length,
                     ),
-                    onPressed: enabled && !_adding && _selected.isNotEmpty
+                    busyLabel: _adding ? l10n.shoppingSheetAdding : null,
+                    onPressed: enabled && _selected.isNotEmpty
                         ? () => _add(recipe)
                         : null,
                   ),

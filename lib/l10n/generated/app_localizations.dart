@@ -449,7 +449,7 @@ abstract class AppLocalizations {
   /// Snackbar after the recipe's ingredients were put on the shopping list; none of them was on hand.
   ///
   /// In de, this message translates to:
-  /// **'{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} auf der Liste'**
+  /// **'{needed, plural, =1{1 Artikel} other{{needed} Artikel}} zur Einkaufsliste hinzugefügt'**
   String recipeShopAdded(int needed);
 
   /// Snackbar when the recipe has no ingredients to put on the shopping list.
@@ -481,6 +481,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Alle abwählen'**
   String get shoppingSheetSelectNone;
+
+  /// Accessible label of the spinner on the button while the ingredients are added.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird hinzugefügt'**
+  String get shoppingSheetAdding;
 
   /// Button that puts the selected ingredients on the list.
   ///

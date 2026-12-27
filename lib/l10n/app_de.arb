@@ -306,7 +306,7 @@
   "@recipeEdit": {
     "description": "Button on the recipe screen: edit the recipe."
   },
-  "recipeShopAdded": "{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} auf der Liste",
+  "recipeShopAdded": "{needed, plural, =1{1 Artikel} other{{needed} Artikel}} zur Einkaufsliste hinzugefügt",
   "@recipeShopAdded": {
     "description": "Snackbar after the recipe's ingredients were put on the shopping list; none of them was on hand.",
     "placeholders": {
@@ -341,6 +341,10 @@
   "shoppingSheetSelectNone": "Alle abwählen",
   "@shoppingSheetSelectNone": {
     "description": "Unselects every ingredient."
+  },
+  "shoppingSheetAdding": "Wird hinzugefügt",
+  "@shoppingSheetAdding": {
+    "description": "Accessible label of the spinner on the button while the ingredients are added."
   },
   "shoppingSheetAdd": "Hinzufügen ({count})",
   "@shoppingSheetAdd": {

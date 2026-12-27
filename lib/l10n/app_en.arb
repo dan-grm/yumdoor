@@ -74,7 +74,7 @@
   "recipePlan": "Plan",
   "recipeShop": "Shop",
   "recipeEdit": "Edit",
-  "recipeShopAdded": "{needed, plural, =1{1 ingredient} other{{needed} ingredients}} on the list",
+  "recipeShopAdded": "{needed, plural, =1{1 item} other{{needed} items}} added to the shopping list",
   "recipeShopNoIngredients": "This recipe has no ingredients for the shopping list.",
   "shoppingSheetTitle": "Add to shopping list",
   "shoppingSheetServings": "For {servings}",
@@ -87,6 +87,7 @@
   },
   "shoppingSheetSelectAll": "Select all",
   "shoppingSheetSelectNone": "Deselect all",
+  "shoppingSheetAdding": "Adding",
   "shoppingSheetAdd": "Add ({count})",
   "@shoppingSheetAdd": {
     "placeholders": {

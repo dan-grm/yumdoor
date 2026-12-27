@@ -34,6 +34,7 @@ class PillButton extends StatelessWidget {
     this.icon,
     this.trailingIcon,
     this.compact = false,
+    this.busyLabel,
   });
 
   final String label;
@@ -44,6 +45,10 @@ class PillButton extends StatelessWidget {
   final IconData? icon;
   final IconData? trailingIcon;
   final bool compact;
+
+  /// While what the button does is under way: a spinner in place of the icon,
+  /// with this accessible label. Taps do nothing then.
+  final String? busyLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +67,7 @@ class PillButton extends StatelessWidget {
     final iconSize = textStyle.fontSize! + t.space1;
 
     return TextButton(
-      onPressed: onPressed,
+      onPressed: busyLabel == null ? onPressed : null,
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(height, height)),
         padding: WidgetStatePropertyAll(
@@ -106,7 +111,17 @@ class PillButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
+            if (busyLabel != null) ...[
+              SizedBox.square(
+                dimension: iconSize,
+                child: CircularProgressIndicator(
+                  strokeWidth: _outlineWidth,
+                  color: t.inkMuted,
+                  semanticsLabel: busyLabel,
+                ),
+              ),
+              SizedBox(width: compact ? t.space1 : t.space2),
+            ] else if (icon != null) ...[
               Icon(icon),
               SizedBox(width: compact ? t.space1 : t.space2),
             ],
