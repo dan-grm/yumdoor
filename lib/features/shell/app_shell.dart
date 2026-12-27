@@ -166,7 +166,7 @@ class AppShell extends ConsumerWidget {
           // color goes on below its content, down to the edge.
           data: media.copyWith(
             padding: media.padding.copyWith(
-              bottom: inset > 0 ? inset + t.space2 : 0,
+              bottom: inset > 0 ? inset + t.space1 : 0,
             ),
           ),
           child: NavigationBar(
