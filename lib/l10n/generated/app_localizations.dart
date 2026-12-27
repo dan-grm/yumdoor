@@ -980,6 +980,66 @@ abstract class AppLocalizations {
   /// **'Filter „Schnell“ entfernen'**
   String get searchQuickRemove;
 
+  /// A diet: chip in the search, on the recipe page and for an ingredient.
+  ///
+  /// In de, this message translates to:
+  /// **'Vegan'**
+  String get dietVegan;
+
+  /// A diet, like dietVegan.
+  ///
+  /// In de, this message translates to:
+  /// **'Vegetarisch'**
+  String get dietVegetarian;
+
+  /// Chip for an ingredient that is neither vegan nor vegetarian.
+  ///
+  /// In de, this message translates to:
+  /// **'Nein'**
+  String get dietNeither;
+
+  /// Accessible label and tooltip of the vegan chip in the search.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur vegane Rezepte'**
+  String get searchVeganLabel;
+
+  /// Accessible label and tooltip of the vegetarian chip in the search.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur vegetarische Rezepte, auch vegane'**
+  String get searchVegetarianLabel;
+
+  /// Above the results of a search for vegan or vegetarian recipes: how many were left out as it is not known.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Rezept ist unklar, weil nicht alle Zutaten eingeordnet sind.} other{{count} Rezepte sind unklar, weil nicht alle Zutaten eingeordnet sind.}}'**
+  String searchDietUnclear(int count);
+
+  /// Button below searchDietUnclear, opens the page to classify ingredients.
+  ///
+  /// In de, this message translates to:
+  /// **'Einordnen'**
+  String get searchDietClassify;
+
+  /// Below searchEmpty when searching for vegan or vegetarian recipes.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Rezept zählt erst, wenn alle seine Zutaten eingeordnet sind.'**
+  String get searchDietEmptyHint;
+
+  /// Below the filter chips, in place of the button that saves the search.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchen mit „Vegan“ oder „Vegetarisch“ lassen sich nicht speichern.'**
+  String get searchDietNotSaved;
+
+  /// Note above offline results of a search for vegan or vegetarian recipes.
+  ///
+  /// In de, this message translates to:
+  /// **'Offline zählt, was beim letzten Öffnen eingeordnet war.'**
+  String get searchDietOffline;
+
   /// Dashed chip that opens the rating filter.
   ///
   /// In de, this message translates to:
@@ -3973,6 +4033,102 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Stichwort suchen'**
   String get keywordPickerSearchHint;
+
+  /// Entry in the settings and title of the page that classifies ingredients as vegan or vegetarian.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutaten einordnen'**
+  String get dietTitle;
+
+  /// Explains the page dietTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Damit die Suche vegane und vegetarische Rezepte findet. Gilt für alle in eurem Tandoor. Vorschläge zählen erst, wenn du sie übernimmst.'**
+  String get dietBody;
+
+  /// How many ingredients are not classified yet.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Alles eingeordnet} other{{count} noch offen}}'**
+  String dietOpenCount(int count);
+
+  /// Chip that lists only the ingredients not classified yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch offen'**
+  String get dietShowOpen;
+
+  /// Chip that lists all ingredients.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get dietShowAll;
+
+  /// Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietNeither.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschlag: {diet}'**
+  String dietSuggestion(String diet);
+
+  /// Below an ingredient that is not classified and whose name does not say what it is.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Vorschlag'**
+  String get dietNoSuggestion;
+
+  /// Button that accepts the suggestions of all ingredients in the list.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Vorschlag übernehmen} other{{count} Vorschläge übernehmen}}'**
+  String dietApply(int count);
+
+  /// Progress in place of the label of dietApply.
+  ///
+  /// In de, this message translates to:
+  /// **'{done} von {total} übernommen'**
+  String dietApplying(int done, int total);
+
+  /// Message when classifying an ingredient failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Das konnte nicht gespeichert werden.'**
+  String get dietFailed;
+
+  /// Accessible name of the search field on the page dietTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutaten durchsuchen'**
+  String get dietSearchLabel;
+
+  /// Hint in that field.
+  ///
+  /// In de, this message translates to:
+  /// **'Zutat suchen'**
+  String get dietSearchHint;
+
+  /// Shown in place of the list when nothing is open.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Zutaten eurer Rezepte sind eingeordnet.'**
+  String get dietNoneOpen;
+
+  /// Shown when no ingredient matches the search.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Zutat gefunden'**
+  String get dietNoneFound;
+
+  /// Shown in place of the page dietTitle for guests, who may not change ingredients.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Gast kannst du Zutaten nicht einordnen.'**
+  String get dietGuest;
+
+  /// Shown when there is nothing to classify.
+  ///
+  /// In de, this message translates to:
+  /// **'Eure Rezepte haben noch keine Zutaten.'**
+  String get dietNoFoods;
 
   /// Entry in the settings and title of the screen that sets what is in season in which month.
   ///

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tandoor_api/tandoor_api.dart' as api;
 import 'package:yumdoor/data/mappers/saved_filter_mapper.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
 
@@ -176,6 +177,10 @@ void main() {
       );
       expect(
         () => savedSearchJson(const RecipeQuery(quick: true)),
+        throwsArgumentError,
+      );
+      expect(
+        () => savedSearchJson(const RecipeQuery(diet: Diet.vegan)),
         throwsArgumentError,
       );
     });

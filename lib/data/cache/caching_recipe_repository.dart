@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
 import '../../domain/models/image_upload.dart';
+import '../../domain/models/diet.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_draft.dart';
 import '../../domain/models/recipe_query.dart';
@@ -124,16 +125,28 @@ class CachingRecipeRepository implements RecipeRepository {
           : const <Recipe>[];
       if (cancel?.isCancelled ?? false) throw const CancelledFailure();
       final text = TextMatcher(query.text);
-      final items = [
-        for (final recipe in recipes)
-          if (_matches(recipe, query, text)) recipe.summary,
-      ];
+      final items = <RecipeSummary>[];
+      final unclear = <int>{};
+      for (final recipe in recipes) {
+        if (!_matches(recipe, query, text)) continue;
+        // As the foods were classified when the recipe was stored.
+        switch (query.diet) {
+          case final diet?
+              when dietMatch(recipe.foods, diet) == DietMatch.unclear:
+            unclear.add(recipe.id);
+          case final diet? when dietMatch(recipe.foods, diet) == DietMatch.no:
+            break;
+          case _:
+            items.add(recipe.summary);
+        }
+      }
       _sort(items, query);
       return ResultPage(
         items: items,
         totalCount: items.length,
         hasMore: false,
         fromCache: true,
+        unclear: unclear,
       );
     }
   }
@@ -272,7 +285,7 @@ void _sort(List<RecipeSummary> items, RecipeQuery query) {
 /// Whether [recipe] matches [query], as close to the server as the stored
 /// data allows: the text against the name, the ingredients' foods and the
 /// keywords (like the universal search), and foods and keywords without
-/// their children.
+/// their children. All of the query but its [RecipeQuery.diet].
 bool _matches(Recipe recipe, RecipeQuery query, TextMatcher text) {
   final foods = recipe.foods;
   final foodIds = {for (final food in foods) food.id};

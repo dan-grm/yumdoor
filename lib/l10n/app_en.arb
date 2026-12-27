@@ -184,6 +184,23 @@
   "searchQuickEmpty": "No quick recipes found",
   "searchQuickEmptyHint": "Only recipes with a time count, 30 minutes at most in total.",
   "searchQuickRemove": "Remove the “Quick” filter",
+  "dietVegan": "Vegan",
+  "dietVegetarian": "Vegetarian",
+  "dietNeither": "No",
+  "searchVeganLabel": "Only vegan recipes",
+  "searchVegetarianLabel": "Only vegetarian recipes, vegan ones too",
+  "searchDietUnclear": "{count, plural, =1{1 recipe is unclear, as not all of its ingredients are classified.} other{{count} recipes are unclear, as not all of their ingredients are classified.}}",
+  "@searchDietUnclear": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDietClassify": "Classify",
+  "searchDietEmptyHint": "A recipe only counts once all of its ingredients are classified.",
+  "searchDietNotSaved": "Searches with “Vegan” or “Vegetarian” can’t be saved.",
+  "searchDietOffline": "Offline, this goes by how ingredients were classified when last opened.",
   "searchAddRating": "Rating",
   "searchAddLastCooked": "Last cooked",
   "searchAddTimesCooked": "Times cooked",
@@ -1118,6 +1135,53 @@
   "@keywordPickerSearchHint": {
     "description": "Hint of the keyword picker when keywords can't be created."
   },
+  "dietTitle": "Classify ingredients",
+  "dietBody": "So the search finds vegan and vegetarian recipes. Applies to everyone in your Tandoor. Suggestions only count once you accept them.",
+  "dietOpenCount": "{count, plural, =0{Everything classified} other{{count} still open}}",
+  "@dietOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dietShowOpen": "Still open",
+  "dietShowAll": "All",
+  "dietSuggestion": "Suggestion: {diet}",
+  "@dietSuggestion": {
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "dietNoSuggestion": "No suggestion",
+  "dietApply": "{count, plural, =1{Accept 1 suggestion} other{Accept {count} suggestions}}",
+  "@dietApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dietApplying": "{done} of {total} accepted",
+  "@dietApplying": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dietFailed": "This couldn’t be saved.",
+  "dietSearchLabel": "Search ingredients",
+  "dietSearchHint": "Search ingredient",
+  "dietNoneOpen": "All ingredients of your recipes are classified.",
+  "dietNoneFound": "No ingredient found",
+  "dietGuest": "As a guest you can’t classify ingredients.",
+  "dietNoFoods": "Your recipes have no ingredients yet.",
   "seasonTitle": "Season",
   "seasonBody": "Recipes with at least one of the month’s keywords or ingredients show up as suggestions. This is just for you, on all your devices.",
   "seasonKeywords": "Keywords",

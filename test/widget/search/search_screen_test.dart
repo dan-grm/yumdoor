@@ -4,24 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yumdoor/app/platform_providers.dart';
-import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/app/repository_providers.dart';
+import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/filter_chips.dart';
 import 'package:yumdoor/design/design.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/food.dart';
-import 'package:yumdoor/domain/services/shopping_items.dart';
-import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/ingredient.dart';
+import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
-import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
+import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/domain/models/recipe_step.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
-import 'package:yumdoor/features/search/search_location.dart';
+import 'package:yumdoor/domain/services/shopping_items.dart';
+import 'package:yumdoor/features/diet/food_diets_screen.dart';
 import 'package:yumdoor/features/search/filter_name_chips.dart';
+import 'package:yumdoor/features/search/search_location.dart';
 import 'package:yumdoor/features/search/search_providers.dart';
 import 'package:yumdoor/features/search/search_screen.dart';
 
@@ -104,6 +106,10 @@ void main() {
       GoRoute(
         path: '/recipe/:id',
         builder: (context, state) => Text('recipe ${state.uri}'),
+      ),
+      GoRoute(
+        path: foodDietsPath,
+        builder: (context, state) => const Text('classify'),
       ),
     ],
   );
@@ -489,7 +495,8 @@ void main() {
     await pickFilter(tester, 'Stichwort hinzufügen', 'Vegetarisch');
 
     expect(location(router), '/search?keyword=1');
-    expect(find.text('Vegetarisch'), findsOneWidget);
+    // The keyword, next to the diet of the same name.
+    expect(find.text('Vegetarisch'), findsNWidgets(2));
     expect(find.text('1 Rezept'), findsOneWidget);
   });
 
@@ -658,6 +665,108 @@ void main() {
       expect(location(router), '/search?q=auflauf');
       expect(find.text('Auflauf'), findsOneWidget);
     });
+  });
+
+  group('a diet', () {
+    Recipe having(int id, String name, List<Diet?> diets) => Recipe(
+      id: id,
+      name: name,
+      steps: [
+        RecipeStep(
+          id: id,
+          ingredients: [
+            for (final (i, diet) in diets.indexed)
+              Ingredient(
+                id: id * 10 + i,
+                food: Food(id: id * 10 + i, name: 'Zutat', diet: diet),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    setUp(() {
+      recipes = FakeRecipeRepository([
+        having(1, 'Linsensuppe', [Diet.vegan]),
+        having(2, 'Käsespätzle', [Diet.vegan, Diet.vegetarian]),
+        having(3, 'Gulasch', [Diet.neither, null]),
+        having(4, 'Curry', [Diet.vegan, null]),
+      ]);
+    });
+
+    testWidgets('shows what certainly suits and how much is unclear', (
+      tester,
+    ) async {
+      final router = await pumpSearch(tester);
+
+      await tapTooltip(tester, 'Nur vegane Rezepte');
+      await tester.pumpAndSettle();
+      expect(location(router), '/search?diet=vegan');
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Käsespätzle'), findsNothing);
+      expect(find.text('Curry'), findsNothing);
+      expect(find.text('1 Rezept'), findsOneWidget);
+      expect(find.textContaining('1 Rezept ist unklar'), findsOneWidget);
+      // Tandoor can't store it.
+      expect(find.text('Suche speichern'), findsNothing);
+      expect(find.textContaining('nicht speichern'), findsOneWidget);
+
+      // One or the other.
+      await tapTooltip(tester, 'Nur vegetarische Rezepte, auch vegane');
+      await tester.pumpAndSettle();
+      expect(location(router), '/search?diet=vegetarian');
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.text('Käsespätzle'), findsOneWidget);
+      expect(find.text('Gulasch'), findsNothing);
+
+      await tapTooltip(tester, 'Nur vegetarische Rezepte, auch vegane');
+      await tester.pumpAndSettle();
+      expect(location(router), '/search');
+      expect(find.text('Gulasch'), findsOneWidget);
+      expect(find.textContaining('unklar'), findsNothing);
+    });
+
+    testWidgets('leads to the ingredients, also when nothing is found', (
+      tester,
+    ) async {
+      await pumpSearch(tester, location: '/search?q=curry&diet=vegan');
+
+      expect(find.text('Linsensuppe'), findsNothing);
+      expect(find.textContaining('1 Rezept ist unklar'), findsOneWidget);
+      await tester.tap(find.text('Einordnen'));
+      await tester.pumpAndSettle();
+      expect(find.text('classify'), findsOneWidget);
+    });
+
+    testWidgets('offline, goes by what is stored', (tester) async {
+      recipes.fromCache = true;
+      await pumpSearch(tester, location: '/search?diet=vegan');
+
+      expect(find.text('Linsensuppe'), findsOneWidget);
+      expect(find.textContaining('beim letzten Öffnen'), findsOneWidget);
+      await tester.tap(find.text('Einordnen'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('classify'), findsNothing);
+    });
+
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets(
+        'golden in $name',
+        tags: goldenTags,
+        skip: goldenSkip != null,
+        (tester) async {
+          await pumpSearch(
+            tester,
+            location: '/search?diet=vegan',
+            theme: theme,
+          );
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('../goldens/search_diet_$name.png'),
+          );
+        },
+      );
+    }
   });
 
   testWidgets('adds and removes the last cooked filter', (tester) async {
@@ -901,7 +1010,8 @@ void main() {
     await pumpSearch(tester, location: '/search?q=Ofen&keyword=1&food=99');
 
     expect(tester.widget<TextField>(searchField()).controller!.text, 'Ofen');
-    expect(find.text('Vegetarisch'), findsOneWidget);
+    // The keyword, next to the diet of the same name.
+    expect(find.text('Vegetarisch'), findsNWidgets(2));
     // Food 99 doesn't exist (any more).
     expect(find.text('Unbekannter Filter'), findsOneWidget);
     expect(nameSearches().single.query.foodIds, {99});

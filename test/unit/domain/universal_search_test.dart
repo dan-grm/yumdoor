@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/ingredient.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
@@ -708,6 +709,12 @@ class _AllFoods implements FoodRepository {
   @override
   Future<Food> setOnHand(int foodId, {required bool onHand}) =>
       throw UnimplementedError();
+
+  @override
+  Future<Map<int, int>> usage() => throw UnimplementedError();
+
+  @override
+  Future<Food> setDiet(int foodId, Diet? diet) => throw UnimplementedError();
 }
 
 /// Answers text searches with every recipe, with their foods, like the

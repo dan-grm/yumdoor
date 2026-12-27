@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_sort.dart';
 import 'package:yumdoor/features/search/search_location.dart';
@@ -55,6 +56,19 @@ void main() {
     ]) {
       expect(query.isEmpty, isFalse);
     }
+  });
+
+  test('round-trips a diet', () {
+    for (final (diet, location) in [
+      (Diet.vegan, '/search?diet=vegan'),
+      (Diet.vegetarian, '/search?diet=vegetarian'),
+    ]) {
+      final query = RecipeQuery(diet: diet);
+      expect(query.isEmpty, isFalse);
+      expect(searchLocation(query), location);
+      expect(parse(location), query);
+    }
+    expect(parse('/search?diet=neither'), const RecipeQuery());
   });
 
   test('round-trips a saved search the chips can\'t show', () {

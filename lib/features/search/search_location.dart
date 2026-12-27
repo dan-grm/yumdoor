@@ -1,4 +1,5 @@
 import '../../domain/models/calendar_day.dart';
+import '../../domain/models/diet.dart';
 import '../../domain/models/recipe_query.dart';
 import '../../domain/models/recipe_sort.dart';
 
@@ -9,8 +10,8 @@ const searchPath = '/search';
 // `/search?q=suppe&food=12&food=40&keyword=3&rating=4&cooked_before=2026-09-01`,
 // `never=1` and `times_min=5` for the times cooked, `missing=0` for cookable
 // now (`1`: one food missing), `book=4&book=7`, `created_by=2` and
-// `quick=1`, `sort=rating` (only when the user chose an order), `saved=5` for a saved
-// search the chips can't show.
+// `quick=1`, `diet=vegan` or `diet=vegetarian`, `sort=rating` (only when the
+// user chose an order), `saved=5` for a saved search the chips can't show.
 const _text = 'q';
 const _food = 'food';
 const _keyword = 'keyword';
@@ -22,6 +23,7 @@ const _maxMissingFoods = 'missing';
 const _book = 'book';
 const _createdBy = 'created_by';
 const _quick = 'quick';
+const _diet = 'diet';
 const _sort = 'sort';
 const _savedFilter = 'saved';
 const _pickDay = 'day';
@@ -77,6 +79,7 @@ String searchLocation(RecipeQuery query, {CalendarDay? pickDay}) {
       _book: [for (final id in query.bookIds) '$id'],
     if (query.createdBy case final user?) _createdBy: ['$user'],
     if (query.quick) _quick: ['1'],
+    if (query.diet case final diet?) _diet: [diet.name],
     if (query.sort case final sort?) _sort: [_sortName(sort)],
     if (query.savedFilter case final filter?) _savedFilter: ['$filter'],
     if (pickDay != null) _pickDay: ['$pickDay'],
@@ -124,6 +127,11 @@ RecipeQuery searchQueryFromUri(Uri uri) {
       _ => null,
     },
     quick: params[_quick]?.first == '1',
+    diet: switch (params[_diet]?.first) {
+      'vegan' => Diet.vegan,
+      'vegetarian' => Diet.vegetarian,
+      _ => null,
+    },
     savedFilter: switch (int.tryParse(params[_savedFilter]?.first ?? '')) {
       final filter? when filter > 0 => filter,
       _ => null,

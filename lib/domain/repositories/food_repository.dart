@@ -1,5 +1,6 @@
 import '../../core/cancellation.dart';
 import '../../core/failures.dart';
+import '../models/diet.dart';
 import '../models/food.dart';
 import '../models/result_page.dart';
 
@@ -50,4 +51,13 @@ abstract interface class FoodRepository {
   /// the whole household, and returns it. Throws [NotFoundFailure] if the
   /// food doesn't exist.
   Future<Food> setOnHand(int foodId, {required bool onHand});
+
+  /// The foods in the recipes the user can see, by id, and how many
+  /// ingredients each is.
+  Future<Map<int, int>> usage();
+
+  /// Classifies the food with [foodId] for everyone in the space, or removes
+  /// its classification if [diet] is `null`, and returns it. Throws
+  /// [NotFoundFailure] if the food doesn't exist.
+  Future<Food> setDiet(int foodId, Diet? diet);
 }

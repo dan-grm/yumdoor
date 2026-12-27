@@ -311,6 +311,8 @@ void main() {
     router.go('/search');
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Zutat'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Zutat'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);

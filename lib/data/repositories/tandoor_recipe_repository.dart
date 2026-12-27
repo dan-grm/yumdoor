@@ -22,6 +22,7 @@ import '../mappers/mapping.dart';
 import '../mappers/recipe_draft_mapper.dart';
 import '../mappers/recipe_mapper.dart';
 import '../mappers/recipe_sort_mapper.dart';
+import 'recipe_diets.dart';
 import 'saved_search.dart';
 
 class TandoorRecipeRepository implements RecipeRepository {
@@ -38,6 +39,12 @@ class TandoorRecipeRepository implements RecipeRepository {
   /// (see [CookLogRepository.lastCooked]).
   final Future<DateTime?> Function(int recipeId)? lastCooked;
 
+  late final _diets = RecipeDiets(_api);
+
+  /// Works out again which recipes are vegan and vegetarian: a recipe or the
+  /// classification of a food changed.
+  void forgetDiets() => _diets.forget();
+
   /// The saved searches of dynamic books and saved filters, shared by the
   /// searches and pages that need one within [_savedSearchLifetime].
   final _savedSearches =
@@ -50,10 +57,10 @@ class TandoorRecipeRepository implements RecipeRepository {
     int pageSize = 25,
     CancelSignal? cancel,
   }) async {
-    if (query.quick) {
+    if (query.quick || query.diet != null) {
       // All of them are on the first page.
       if (page > 1) throw const NotFoundFailure();
-      return _searchQuick(query, cancel);
+      return _searchFiltered(query, cancel);
     }
     final sources = [
       if (query.savedSearchOfBook case final book?) (book: true, id: book),
@@ -136,10 +143,11 @@ class TandoorRecipeRepository implements RecipeRepository {
     });
   }
 
-  /// The quick recipes [query] finds, all on one page: Tandoor can't filter by
-  /// time (docs/TANDOOR_API.md), so this reads every recipe the rest of the
-  /// query finds.
-  Future<ResultPage<RecipeSummary>> _searchQuick(
+  /// The quick, vegan or vegetarian recipes [query] finds, all on one page:
+  /// Tandoor can't filter by time or by its foods' properties
+  /// (docs/TANDOOR_API.md), so this reads every recipe the rest of the query
+  /// finds.
+  Future<ResultPage<RecipeSummary>> _searchFiltered(
     RecipeQuery query,
     CancelSignal? cancel,
   ) async {
@@ -147,8 +155,14 @@ class TandoorRecipeRepository implements RecipeRepository {
     final shuffle = query.sort == RecipeSort.random;
     final rest = query.copyWith(
       quick: false,
+      diet: null,
       sort: shuffle ? RecipeSort.newest : query.sort,
     );
+    // In parallel; a failure is thrown where it is awaited below.
+    final dietRecipes = switch (query.diet) {
+      final diet? => _whileWanted(_diets.recipesFor(diet), cancel)..ignore(),
+      null => null,
+    };
     final (:recipes, :overlap) = await _searchAll(rest, cancel);
     if (overlap && rest.sort != RecipeSort.newest) {
       // Recipes that are equal in the sort order can change places between
@@ -173,14 +187,28 @@ class TandoorRecipeRepository implements RecipeRepository {
     }
     final items = [
       for (final recipe in recipes.values)
-        if (isQuickRecipe(
-          working: recipe.workingTime,
-          waiting: recipe.waitingTime,
-        ))
+        if (!query.quick ||
+            isQuickRecipe(
+              working: recipe.workingTime,
+              waiting: recipe.waitingTime,
+            ))
           recipe,
     ];
+    final unclear = <int>{};
+    if (await dietRecipes case final diet?) {
+      items.removeWhere((recipe) {
+        if (diet.suit.contains(recipe.id)) return false;
+        if (!diet.ruledOut.contains(recipe.id)) unclear.add(recipe.id);
+        return true;
+      });
+    }
     if (shuffle) items.shuffle();
-    return ResultPage(items: items, totalCount: items.length, hasMore: false);
+    return ResultPage(
+      items: items,
+      totalCount: items.length,
+      hasMore: false,
+      unclear: unclear,
+    );
   }
 
   /// Every recipe [query] finds, by id, in its order, and whether pages
@@ -422,7 +450,9 @@ class TandoorRecipeRepository implements RecipeRepository {
 
   @override
   Future<Recipe> createRecipe(RecipeDraft draft) => guardRequest(() async {
-    final response = await _api.apiRecipeCreate(recipe: draft.toApiRecipe());
+    final response = await _api
+        .apiRecipeCreate(recipe: draft.toApiRecipe())
+        .whenComplete(forgetDiets);
     return requireBody(response.data).toDomain();
   });
 
@@ -434,10 +464,12 @@ class TandoorRecipeRepository implements RecipeRepository {
     // (docs/TANDOOR_API.md#recipe-writes). The response is the recipe as
     // saved, like a fetch.
     final recipe = await guardRequest(() async {
-      final response = await _api.apiRecipePartialUpdate(
-        id: id,
-        patchedRecipe: draft.toPatchedRecipe(),
-      );
+      final response = await _api
+          .apiRecipePartialUpdate(
+            id: id,
+            patchedRecipe: draft.toPatchedRecipe(),
+          )
+          .whenComplete(forgetDiets);
       return requireBody(response.data).toDomain();
     });
     if (recipe.lastCooked != null) return recipe;
@@ -447,6 +479,7 @@ class TandoorRecipeRepository implements RecipeRepository {
   @override
   Future<void> deleteRecipe(int id) => guardRequest(() async {
     await _api.apiRecipeDestroy(id: id);
+    forgetDiets();
   });
 
   @override

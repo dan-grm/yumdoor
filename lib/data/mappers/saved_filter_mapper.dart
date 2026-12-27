@@ -159,6 +159,10 @@ String savedSearchJson(RecipeQuery query) {
     // Tandoor would find recipes of any length with it.
     throw ArgumentError.value(query, 'query', 'is for quick recipes');
   }
+  if (query.diet != null) {
+    // Tandoor's search doesn't know it either.
+    throw ArgumentError.value(query, 'query', 'is for a diet');
+  }
   final text = query.text.trim();
   // Tandoor's search page names relevance `-score` and the random order
   // `random`.

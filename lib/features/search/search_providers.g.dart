@@ -158,7 +158,7 @@ final class SearchResultsProvider
   }
 }
 
-String _$searchResultsHash() => r'be4956c635837ed92d73449fdd62f677bfabf184';
+String _$searchResultsHash() => r'00ba1de981d8fec2bfcf8b510bfcb43745d56dc5';
 
 /// Results for [query], one page at a time.
 ///

@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'diet.dart';
 import 'recipe_sort.dart';
 import 'saved_filter.dart';
 
@@ -75,6 +76,12 @@ abstract class RecipeQuery with _$RecipeQuery {
     /// saved search.
     @Default(false) bool quick,
 
+    /// It is certainly [Diet.vegan] or [Diet.vegetarian] (vegan recipes are
+    /// both), going by how its foods are classified ([dietMatch]). Tandoor
+    /// can't search for it, so like [quick] this reads everything the rest of
+    /// the search finds. Not part of a saved search.
+    Diet? diet,
+
     /// The user who created the recipe.
     int? createdBy,
 
@@ -118,6 +125,7 @@ abstract class RecipeQuery with _$RecipeQuery {
       bookIds.isEmpty &&
       savedSearchOfBook == null &&
       !quick &&
+      diet == null &&
       createdBy == null &&
       createdAfter == null &&
       savedFilter == null;

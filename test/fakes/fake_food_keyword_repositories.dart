@@ -1,6 +1,7 @@
 import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/mappers/mapping.dart' show requireName;
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
@@ -134,6 +135,31 @@ class FakeFoodRepository implements FoodRepository {
     final index = foods.indexWhere((f) => f.id == foodId);
     if (index < 0) throw const NotFoundFailure();
     return foods[index] = foods[index].copyWith(onHand: onHand);
+  }
+
+  /// What [usage] returns; `null` for one use of every food.
+  Map<int, int>? uses;
+
+  @override
+  Future<Map<int, int>> usage() async {
+    if (failure case final failure?) throw failure;
+    return uses ?? {for (final food in foods) food.id: 1};
+  }
+
+  /// The [setDiet] calls that succeeded.
+  final diets = <({int foodId, Diet? diet})>[];
+
+  /// Which [setDiet] calls fail with [ServerFailure].
+  bool Function(int foodId)? dietFails;
+
+  @override
+  Future<Food> setDiet(int foodId, Diet? diet) async {
+    if (failure case final failure?) throw failure;
+    if (dietFails?.call(foodId) ?? false) throw const ServerFailure();
+    final index = foods.indexWhere((f) => f.id == foodId);
+    if (index < 0) throw const NotFoundFailure();
+    diets.add((foodId: foodId, diet: diet));
+    return foods[index] = foods[index].copyWith(diet: diet);
   }
 }
 

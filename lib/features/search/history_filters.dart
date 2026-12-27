@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../design/components/filter_chips.dart';
+import '../../domain/models/diet.dart';
 import '../../domain/models/recipe_query.dart';
+import '../diet/diet_name.dart';
 import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import 'option_sheet.dart';
@@ -108,6 +110,30 @@ Widget quickFilterChip(
   selected: query.quick,
   onChanged: (quick) => onChange(query.copyWith(quick: quick)),
 );
+
+/// The chips that show only vegan or only vegetarian recipes
+/// ([RecipeQuery.diet]).
+List<Widget> dietFilterChips(
+  BuildContext context, {
+  required RecipeQuery query,
+  required void Function(RecipeQuery query) onChange,
+}) {
+  final l10n = context.l10n;
+  return [
+    for (final (diet, description, icon) in [
+      (Diet.vegan, l10n.searchVeganLabel, Icons.eco_outlined),
+      (Diet.vegetarian, l10n.searchVegetarianLabel, Icons.egg_outlined),
+    ])
+      ToggleFilterChip(
+        label: dietName(l10n, diet),
+        description: description,
+        icon: icon,
+        selected: query.diet == diet,
+        onChanged: (selected) =>
+            onChange(query.copyWith(diet: selected ? diet : null)),
+      ),
+  ];
+}
 
 /// The chip for the minimum rating, one of [historyFilterChips].
 Widget ratingFilterChip(

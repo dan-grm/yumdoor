@@ -322,7 +322,7 @@ class CacheDatabase extends _$CacheDatabase {
   /// and the models in them) or a table changes; opening the database then
   /// drops all rows but the drafts and the pending check-offs.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   /// The first [schemaVersion] with [PendingShoppingChecks].
   static const firstQueueVersion = 5;

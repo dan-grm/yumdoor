@@ -36,6 +36,7 @@ class RecipeResults {
     required this.totalCount,
     required this.hasMore,
     this.fromCache = false,
+    this.unclearCount = 0,
     this.loadingMore = false,
     this.loadMoreError,
   });
@@ -49,6 +50,10 @@ class RecipeResults {
   /// The server couldn't be reached; these are matching recipes from the
   /// offline cache.
   final bool fromCache;
+
+  /// How many recipes were left out as it isn't known whether they suit the
+  /// diet searched for.
+  final int unclearCount;
 
   /// Whether the next page is being loaded.
   final bool loadingMore;
@@ -98,6 +103,7 @@ class SearchResults extends _$SearchResults {
       totalCount: page.totalCount,
       hasMore: page.hasMore,
       fromCache: page.fromCache,
+      unclearCount: page.unclear.length,
     );
   }
 
@@ -119,6 +125,7 @@ class SearchResults extends _$SearchResults {
         totalCount: current.totalCount,
         hasMore: true,
         fromCache: current.fromCache,
+        unclearCount: current.unclearCount,
         loadingMore: true,
       ),
     );
@@ -132,6 +139,7 @@ class SearchResults extends _$SearchResults {
           totalCount: page.totalCount,
           hasMore: page.hasMore,
           fromCache: page.fromCache,
+          unclearCount: page.unclear.length,
         ),
       );
     } on Failure catch (failure) {
@@ -143,6 +151,7 @@ class SearchResults extends _$SearchResults {
           totalCount: current.totalCount,
           hasMore: true,
           fromCache: current.fromCache,
+          unclearCount: current.unclearCount,
           loadMoreError: failure,
         ),
       );

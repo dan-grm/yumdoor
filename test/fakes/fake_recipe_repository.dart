@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/domain/models/diet.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/image_upload.dart';
@@ -255,6 +256,14 @@ class FakeRecipeRepository implements RecipeRepository {
     }
 
     final matches = recipes.values.where((r) => _matches(r, query)).toList();
+    final unclear = <int>{};
+    if (query.diet case final diet?) {
+      unclear.addAll([
+        for (final r in matches)
+          if (dietMatch(r.foods, diet) == DietMatch.unclear) r.id,
+      ]);
+      matches.removeWhere((r) => dietMatch(r.foods, diet) != DietMatch.yes);
+    }
     if (query.sort != null) {
       if (recipeOrder(query.effectiveSort) case final order?) {
         final position = {for (final (i, r) in matches.indexed) r.id: i};
@@ -271,6 +280,7 @@ class FakeRecipeRepository implements RecipeRepository {
         totalCount: matches.length,
         hasMore: false,
         fromCache: true,
+        unclear: unclear,
       );
     }
     final start = (page - 1) * pageSize;
@@ -281,6 +291,7 @@ class FakeRecipeRepository implements RecipeRepository {
       totalCount: matches.length,
       hasMore: end < matches.length,
       fromCache: fromCache,
+      unclear: unclear,
     );
   }
 

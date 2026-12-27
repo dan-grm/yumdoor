@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'diet.dart';
 import 'shopping.dart';
 
 part 'food.freezed.dart';
@@ -28,6 +29,9 @@ abstract class Food with _$Food {
 
     /// Where it is in the supermarket; `null` for a food without one.
     SupermarketCategory? category,
+
+    /// Whether it is vegan or vegetarian; `null` if nobody classified it.
+    Diet? diet,
   }) = _Food;
 
   factory Food.fromJson(Map<String, dynamic> json) => _$FoodFromJson(json);

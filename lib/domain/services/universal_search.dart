@@ -132,6 +132,9 @@ class RecipeSearch {
 
   var _started = false;
   var _fromCache = false;
+
+  /// Recipes left out by a diet, as not all of their foods are classified.
+  final _unclear = <int>{};
   var _total = 0;
 
   /// The next page of results: up to [pageSize] recipes that weren't
@@ -198,6 +201,7 @@ class RecipeSearch {
       totalCount: _total,
       hasMore: hasMore,
       fromCache: _fromCache,
+      unclear: {..._unclear},
     );
   }
 
@@ -288,6 +292,7 @@ class RecipeSearch {
       }
       _fromCache = true;
     }
+    _unclear.addAll(page.unclear);
     // A source whose first page failed during the first call wasn't counted.
     if (_started && source.count == null) _total += page.totalCount;
     source
