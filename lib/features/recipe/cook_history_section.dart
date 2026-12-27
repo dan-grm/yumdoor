@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/offline.dart';
 import '../../core/failures.dart';
 import '../../app/platform_providers.dart';
+import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/cook_log.dart';
 import '../../domain/models/recipe_summary.dart';
@@ -15,7 +16,9 @@ import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
+import '../common/offline_disabled.dart';
 import '../cook_log/cook_log_entry.dart';
+import '../cook_log/cook_log_screen.dart';
 import 'cook_history_providers.dart';
 
 /// How many entries the recipe screen shows before "Alle anzeigen".
@@ -52,14 +55,62 @@ class CookHistoryEntry extends StatelessWidget {
 }
 
 /// "Gekocht" on the recipe screen: how often and how well the recipe was
-/// cooked, and the newest entries. Without entries it is one line. Offline
+/// cooked, the button to log another cook, and the newest entries. Offline
 /// it shows the history as last read if it was stored (with when that was),
 /// otherwise one line saying it needs the server; a failure shows here and
 /// leaves the rest of the recipe alone.
 class CookHistorySection extends ConsumerWidget {
-  const CookHistorySection({super.key, required this.recipe});
+  const CookHistorySection({
+    super.key,
+    required this.recipe,
+    required this.servings,
+  });
 
   final RecipeSummary recipe;
+
+  /// The servings chosen on the screen, for a new entry.
+  final int servings;
+
+  /// Opens the cook log screen. Asks first if [history] has an entry of the
+  /// current user from today.
+  Future<void> _logCook(
+    BuildContext context,
+    WidgetRef ref,
+    CookHistory? history,
+  ) async {
+    final now = ref.read(clockProvider)();
+    final userId = history?.userId;
+    final today =
+        userId != null &&
+        history!.entries.any(
+          (entry) =>
+              entry.createdBy?.id == userId &&
+              DateUtils.isSameDay(entry.createdAt.toLocal(), now.toLocal()),
+        );
+    if (today && !(await _askAgain(context) ?? false)) return;
+    if (!context.mounted) return;
+    unawaited(
+      context.push(cookLogLocation(recipe.id, servings, pickDate: true)),
+    );
+  }
+
+  Future<bool?> _askAgain(BuildContext context) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.l10n.cookLogAgainTitle),
+      content: Text(context.l10n.cookLogAgainBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(context.l10n.cookLogCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(context.l10n.cookLogAgainConfirm),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,6 +119,20 @@ class CookHistorySection extends ConsumerWidget {
     final history = ref.watch(recipeCookHistoryProvider(recipe.id));
     final caption = t.caption.copyWith(color: t.inkMuted);
     final now = ref.watch(clockProvider)();
+
+    final button = OfflineDisabled(
+      builder: (context, enabled) => PillButton(
+        label: (history.value?.entries.isEmpty ?? true)
+            ? l10n.recipeCooked
+            : l10n.recipeCookedAgain,
+        icon: Icons.check_rounded,
+        kind: PillButtonKind.secondary,
+        compact: true,
+        onPressed: enabled
+            ? () => unawaited(_logCook(context, ref, history.value))
+            : null,
+      ),
+    );
 
     final Widget body = switch (history) {
       // While it reloads, the entries stay until the new ones are there.
@@ -84,7 +149,13 @@ class CookHistorySection extends ConsumerWidget {
               style: t.body.copyWith(color: t.inkMuted),
             )
           else
+            CookHistorySummary(history: value),
+          SizedBox(height: t.space3),
+          button,
+          if (value.entries.isNotEmpty) ...[
+            SizedBox(height: t.space3),
             _Entries(history: value, recipe: recipe, now: now),
+          ],
         ],
       ),
       // Not stored for offline use. After a mere timeout, the failure below
@@ -121,6 +192,8 @@ class CookHistorySection extends ConsumerWidget {
         ),
         SizedBox(height: t.space2),
         body,
+        // Without the history, the button comes below what is shown instead.
+        if (!history.hasValue) ...[SizedBox(height: t.space3), button],
       ],
     );
   }
@@ -145,8 +218,6 @@ class _Entries extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CookHistorySummary(history: history),
-        SizedBox(height: t.space3),
         for (final (i, entry) in entries.take(_shownEntries).indexed) ...[
           if (i > 0) SizedBox(height: t.space2),
           CookHistoryEntry(

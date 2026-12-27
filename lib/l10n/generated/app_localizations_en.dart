@@ -3069,7 +3069,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cookHistoryNone => 'Not cooked yet.';
+  String get recipeCookedAgain => 'Cooked again';
+
+  @override
+  String get cookLogAgainTitle => 'Already logged today';
+
+  @override
+  String get cookLogAgainBody => 'Add it once more?';
+
+  @override
+  String get cookLogAgainConfirm => 'Add';
+
+  @override
+  String get cookLogUndo => 'Undo';
+
+  @override
+  String get cookLogUndone => 'Entry removed again';
+
+  @override
+  String get recipeShowCookHistory => 'Go to “Cooked”';
+
+  @override
+  String get cookHistoryNone => 'Never cooked';
 
   @override
   String get cookHistoryOffline =>

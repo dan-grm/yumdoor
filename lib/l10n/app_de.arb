@@ -4424,7 +4424,35 @@
       }
     }
   },
-  "cookHistoryNone": "Noch nicht gekocht.",
+  "recipeCookedAgain": "Nochmal gekocht",
+  "@recipeCookedAgain": {
+    "description": "Button below \"Gekocht\" on the recipe screen that logs another cook, when the recipe was cooked before."
+  },
+  "cookLogAgainTitle": "Heute schon eingetragen",
+  "@cookLogAgainTitle": {
+    "description": "Title of the question before logging a second cook of the same recipe on one day."
+  },
+  "cookLogAgainBody": "Noch einmal hinzufügen?",
+  "@cookLogAgainBody": {
+    "description": "Question before logging a second cook of the same recipe on one day."
+  },
+  "cookLogAgainConfirm": "Hinzufügen",
+  "@cookLogAgainConfirm": {
+    "description": "Confirms logging a second cook of the same recipe on one day."
+  },
+  "cookLogUndo": "Rückgängig",
+  "@cookLogUndo": {
+    "description": "Snackbar action that deletes the cook log entry just saved."
+  },
+  "cookLogUndone": "Eintrag wieder entfernt",
+  "@cookLogUndone": {
+    "description": "Snackbar after undoing a cook log entry that was just saved."
+  },
+  "recipeShowCookHistory": "Zu „Gekocht“ springen",
+  "@recipeShowCookHistory": {
+    "description": "Read aloud for the rating line at the top of the recipe screen, which scrolls to the cook history."
+  },
+  "cookHistoryNone": "Noch nie gekocht",
   "@cookHistoryNone": {
     "description": "Shown in the cook history of a recipe nobody has cooked yet."
   },

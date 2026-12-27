@@ -4712,10 +4712,52 @@ abstract class AppLocalizations {
   /// **'{count}× gekocht · Ø {average}'**
   String cookHistoryCountAverage(int count, String average);
 
+  /// Button below "Gekocht" on the recipe screen that logs another cook, when the recipe was cooked before.
+  ///
+  /// In de, this message translates to:
+  /// **'Nochmal gekocht'**
+  String get recipeCookedAgain;
+
+  /// Title of the question before logging a second cook of the same recipe on one day.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute schon eingetragen'**
+  String get cookLogAgainTitle;
+
+  /// Question before logging a second cook of the same recipe on one day.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch einmal hinzufügen?'**
+  String get cookLogAgainBody;
+
+  /// Confirms logging a second cook of the same recipe on one day.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen'**
+  String get cookLogAgainConfirm;
+
+  /// Snackbar action that deletes the cook log entry just saved.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get cookLogUndo;
+
+  /// Snackbar after undoing a cook log entry that was just saved.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag wieder entfernt'**
+  String get cookLogUndone;
+
+  /// Read aloud for the rating line at the top of the recipe screen, which scrolls to the cook history.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu „Gekocht“ springen'**
+  String get recipeShowCookHistory;
+
   /// Shown in the cook history of a recipe nobody has cooked yet.
   ///
   /// In de, this message translates to:
-  /// **'Noch nicht gekocht.'**
+  /// **'Noch nie gekocht'**
   String get cookHistoryNone;
 
   /// Shown instead of a recipe's cook history while offline when it isn't stored for offline use.

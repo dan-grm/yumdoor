@@ -132,23 +132,58 @@ Future<void> confirmAndDeleteCookLog(
   }
   messenger.showSnackBar(SnackBar(content: Text(l10n.cookLogDeleted)));
   if (!context.mounted) return;
-  refreshAfterCookLogChange(ref, recipeId, removed: entryId);
+  refreshAfterCookLogChange(
+    ProviderScope.containerOf(context, listen: false),
+    recipeId,
+    removed: entryId,
+  );
+}
+
+/// Takes back the entry [entryId] that was just saved, from the snackbar that
+/// says so; the screen it was saved on is gone by then, so it works with the
+/// app's [container] and [messenger].
+Future<void> undoCookLog(
+  ProviderContainer container,
+  ScaffoldMessengerState messenger, {
+  required int entryId,
+  required int recipeId,
+}) async {
+  void say(String Function(BuildContext context) message) {
+    if (!messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message(messenger.context))));
+  }
+
+  try {
+    await container.read(cookLogRepositoryProvider).delete(entryId);
+  } on NotFoundFailure {
+    // Deleted meanwhile, as wanted.
+  } on Failure catch (failure) {
+    say(
+      (context) =>
+          context.l10n.cookLogDeleteFailed(failureMessage(context, failure)),
+    );
+    return;
+  }
+  refreshAfterCookLogChange(container, recipeId, removed: entryId);
+  say((context) => context.l10n.cookLogUndone);
 }
 
 /// Makes the lists and the recipe show an edited ([edited]) or deleted
 /// ([removed]) entry of [recipeId].
 void refreshAfterCookLogChange(
-  WidgetRef ref,
+  ProviderContainer container,
   int recipeId, {
   CookLog? edited,
   int? removed,
 }) {
-  if (ref.exists(feedProvider)) {
-    final feed = ref.read(feedProvider.notifier);
+  if (container.exists(feedProvider)) {
+    final feed = container.read(feedProvider.notifier);
     if (edited != null) feed.replaceEntry(edited);
     if (removed != null) feed.removeEntry(removed);
   }
-  ref.invalidate(recipeCookHistoryProvider(recipeId));
+  container.invalidate(recipeCookHistoryProvider(recipeId));
   // The rating and last cooked date of the recipe may have changed.
-  ref.invalidate(recipeProvider(recipeId));
+  container.invalidate(recipeProvider(recipeId));
 }
