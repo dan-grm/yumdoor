@@ -25,7 +25,6 @@ import '../common/markdown_text.dart';
 import '../common/offline_disabled.dart';
 import '../common/step_text.dart';
 import '../common/up_scope.dart';
-import '../cook_log/cook_log_screen.dart';
 import '../cooking/cooking_screen.dart';
 import '../editor/editor_screen.dart';
 import '../planner/plan_sheet.dart';
@@ -44,6 +43,9 @@ const _imageHeight = 200.0;
 /// How long the shopping snackbar stays, and how long an error does.
 const _snackBarDuration = Duration(seconds: 4);
 const _failureDuration = Duration(seconds: 8);
+
+/// How long scrolling to "Gekocht" takes.
+const _scrollDuration = Duration(milliseconds: 350);
 
 /// The location of the recipe with [recipeId], its servings picker starting
 /// at [servings] if given (`/recipe/7?servings=4`).
@@ -110,6 +112,22 @@ class _RecipeView extends ConsumerStatefulWidget {
 
 class _RecipeViewState extends ConsumerState<_RecipeView> {
   late int _servings = widget.servings ?? math.max(widget.recipe.servings, 1);
+  final _historyKey = GlobalKey();
+
+  /// Scrolls to "Gekocht".
+  void _showHistory() {
+    final section = _historyKey.currentContext;
+    if (section == null) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        section,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : _scrollDuration,
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -209,16 +227,12 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                         final details = Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _TitleBlock(recipe: recipe),
+                            _TitleBlock(
+                              recipe: recipe,
+                              onShowHistory: _showHistory,
+                            ),
                             SizedBox(height: t.space4),
                             _WriteActions(
-                              onCooked: () => context.push(
-                                cookLogLocation(
-                                  recipe.id,
-                                  _servings,
-                                  pickDate: true,
-                                ),
-                              ),
                               onPlan: () => showPlanSheet(
                                 context,
                                 recipeId: recipe.id,
@@ -300,7 +314,11 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                           children: [
                             content,
                             SizedBox(height: t.space6),
-                            CookHistorySection(recipe: recipe.summary),
+                            CookHistorySection(
+                              key: _historyKey,
+                              recipe: recipe.summary,
+                              servings: _servings,
+                            ),
                           ],
                         );
                       },
@@ -401,9 +419,12 @@ class _BackButton extends StatelessWidget {
 
 /// Name, meta line, keywords and description.
 class _TitleBlock extends StatelessWidget {
-  const _TitleBlock({required this.recipe});
+  const _TitleBlock({required this.recipe, required this.onShowHistory});
 
   final Recipe recipe;
+
+  /// Scrolls to the cook history, from the rating line.
+  final VoidCallback onShowHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -432,9 +453,32 @@ class _TitleBlock extends StatelessWidget {
                     waitingTime: recipe.waitingTime,
                   ),
                 if (hasMeta)
-                  RecipeMetaLine(
-                    rating: recipe.rating,
-                    lastCooked: recipe.lastCooked,
+                  Semantics(
+                    button: true,
+                    hint: context.l10n.recipeShowCookHistory,
+                    child: InkWell(
+                      onTap: onShowHistory,
+                      borderRadius: BorderRadius.circular(t.radiusS),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: t.sizeTouch),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: RecipeMetaLine(
+                                rating: recipe.rating,
+                                lastCooked: recipe.lastCooked,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: t.space5,
+                              color: t.inkMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -478,19 +522,15 @@ class _TitleBlock extends StatelessWidget {
   }
 }
 
-/// "Als gekocht markieren", then plan, shop and edit. All of them are
-/// disabled while offline.
+/// Plan, shop, add to a book and edit. All of them are disabled while
+/// offline.
 class _WriteActions extends ConsumerWidget {
   const _WriteActions({
-    required this.onCooked,
     required this.onPlan,
     required this.onShop,
     required this.onBook,
     required this.onEdit,
   });
-
-  /// Opens the cook log screen for the chosen servings.
-  final VoidCallback onCooked;
 
   /// Opens the plan sheet for the chosen servings.
   final VoidCallback onPlan;
@@ -519,16 +559,6 @@ class _WriteActions extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OfflineDisabled(
-          builder: (context, enabled) => PillButton(
-            label: l10n.recipeCooked,
-            icon: Icons.check_rounded,
-            kind: PillButtonKind.secondary,
-            compact: true,
-            onPressed: enabled ? onCooked : null,
-          ),
-        ),
-        SizedBox(height: t.space2),
         // Two by two: "Zu Buch hinzufügen" is too long for a row of four.
         for (final (r, row) in [
           actions.sublist(0, 2),

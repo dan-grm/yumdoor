@@ -3082,7 +3082,28 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get cookHistoryNone => 'Noch nicht gekocht.';
+  String get recipeCookedAgain => 'Nochmal gekocht';
+
+  @override
+  String get cookLogAgainTitle => 'Heute schon eingetragen';
+
+  @override
+  String get cookLogAgainBody => 'Noch einmal hinzufügen?';
+
+  @override
+  String get cookLogAgainConfirm => 'Hinzufügen';
+
+  @override
+  String get cookLogUndo => 'Rückgängig';
+
+  @override
+  String get cookLogUndone => 'Eintrag wieder entfernt';
+
+  @override
+  String get recipeShowCookHistory => 'Zu „Gekocht“ springen';
+
+  @override
+  String get cookHistoryNone => 'Noch nie gekocht';
 
   @override
   String get cookHistoryOffline =>

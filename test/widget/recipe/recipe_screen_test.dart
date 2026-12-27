@@ -255,6 +255,8 @@ void main() {
     await pumpRecipe(tester, ofenkarotten.id);
 
     await tapTooltip(tester, 'Mehr Portionen');
+    await tester.ensureVisible(find.text('Als gekocht markieren'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Als gekocht markieren'));
     await tester.pumpAndSettle();
 

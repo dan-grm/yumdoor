@@ -325,7 +325,9 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
       _saving = true;
       _failure = null;
     });
+    final container = ProviderScope.containerOf(context, listen: false);
     CookLog? edited;
+    CookLog? created;
     try {
       final repository = ref.read(cookLogRepositoryProvider);
       if (widget.entry case final entry?) {
@@ -343,7 +345,7 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
           recommendationMemoryControllerProvider.notifier,
         );
         final today = CalendarDay.of(ref.read(clockProvider)());
-        await repository.create(
+        created = await repository.create(
           NewCookLog(
             recipeId: recipeId,
             servings: widget.servings,
@@ -367,12 +369,32 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
       }
       return;
     }
-    messenger.showSnackBar(SnackBar(content: Text(saved)));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(saved),
+        // With an action, a snackbar would stay until it is closed.
+        persist: false,
+        action: switch (created) {
+          final entry? => SnackBarAction(
+            label: messenger.context.l10n.cookLogUndo,
+            onPressed: () => unawaited(
+              undoCookLog(
+                container,
+                messenger,
+                entryId: entry.id,
+                recipeId: recipeId,
+              ),
+            ),
+          ),
+          null => null,
+        },
+      ),
+    );
     // Leaving is blocked while saving, but logging out isn't.
     if (!mounted) return;
     // The recipe screen below shows the new rating and last cooked date.
     if (edited != null) {
-      refreshAfterCookLogChange(ref, recipeId, edited: edited);
+      refreshAfterCookLogChange(container, recipeId, edited: edited);
     } else {
       ref.invalidate(recipeProvider(recipeId));
       ref.invalidate(recipeCookHistoryProvider(recipeId));

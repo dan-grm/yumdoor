@@ -47,7 +47,7 @@ class CookLogEntryCard extends StatelessWidget {
   final bool detailed;
 
   /// The entry is shown on its own recipe's screen: it has neither the
-  /// recipe's picture nor a link to the recipe.
+  /// recipe's picture nor a link to it, and names only who cooked.
   final bool ofRecipe;
 
   /// The entry is shown from the offline cache: its menu's actions are
@@ -80,6 +80,9 @@ class CookLogEntryCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: t.caption.copyWith(color: t.inkMuted),
     );
+    final when = detailed
+        ? Tooltip(message: _exactTime(context, entry.createdAt), child: ago)
+        : ago;
     return Material(
       color: t.surface,
       shape: shape,
@@ -107,14 +110,38 @@ class CookLogEntryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      own
-                          ? l10n.feedCookedOwn(log.recipe.name)
-                          : l10n.homeActivityCooked(shownName, log.recipe.name),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.label.copyWith(color: t.ink),
-                    ),
+                    if (ofRecipe)
+                      Wrap(
+                        spacing: t.space1,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            shownName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.label.copyWith(color: t.ink),
+                          ),
+                          ExcludeSemantics(
+                            child: Text(
+                              '·',
+                              style: t.caption.copyWith(color: t.inkMuted),
+                            ),
+                          ),
+                          when,
+                        ],
+                      )
+                    else
+                      Text(
+                        own
+                            ? l10n.feedCookedOwn(log.recipe.name)
+                            : l10n.homeActivityCooked(
+                                shownName,
+                                log.recipe.name,
+                              ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.label.copyWith(color: t.ink),
+                      ),
                     SizedBox(height: t.space1),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -130,13 +157,7 @@ class CookLogEntryCard extends StatelessWidget {
                             ),
                             style: t.caption.copyWith(color: t.inkMuted),
                           ),
-                        if (detailed)
-                          Tooltip(
-                            message: _exactTime(context, entry.createdAt),
-                            child: ago,
-                          )
-                        else
-                          ago,
+                        if (!ofRecipe) when,
                       ],
                     ),
                     if (comment != null && comment.isNotEmpty) ...[

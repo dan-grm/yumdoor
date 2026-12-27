@@ -10,6 +10,7 @@ import 'package:yumdoor/features/common/user_avatar.dart';
 import 'package:yumdoor/features/cook_log/cook_log_entry.dart';
 import 'package:yumdoor/features/cook_log/cook_log_screen.dart';
 import 'package:yumdoor/features/recipe/cook_history_screen.dart';
+import 'package:yumdoor/features/recipe/recipe_meta.dart';
 import 'package:yumdoor/features/recipe/recipe_screen.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -90,7 +91,10 @@ void main() {
             path: 'cooked',
             builder: (context, state) => CookLogScreen(
               recipeId: int.parse(state.pathParameters['id']!),
-              servings: 2,
+              servings: int.tryParse(
+                state.uri.queryParameters['servings'] ?? '2',
+              ),
+              pickDate: state.uri.queryParameters['pickDate'] == '1',
             ),
           ),
           GoRoute(
@@ -122,7 +126,7 @@ void main() {
     pictures.stored[_anna.id] = Uri.parse('https://example.com/anna.png');
     fillHistory();
     await pump(tester);
-    await scrollTo(tester, find.textContaining('Anna hat').first);
+    await scrollTo(tester, find.text('Anna').first);
 
     Finder picture(Finder entry) => find.descendant(
       of: find.ancestor(of: entry, matching: find.byType(CookLogEntryCard)),
@@ -131,8 +135,8 @@ void main() {
         matching: find.byType(Image),
       ),
     );
-    expect(picture(find.textContaining('Anna hat').first), findsOneWidget);
-    expect(picture(find.textContaining('Du hast').first), findsNothing);
+    expect(picture(find.text('Anna').first), findsOneWidget);
+    expect(picture(find.text('Du').first), findsNothing);
   });
 
   testWidgets('shows count, average and the 3 newest entries', (tester) async {
@@ -142,15 +146,107 @@ void main() {
 
     expect(find.text('Gekocht'), findsOneWidget);
     expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
-    expect(
-      find.text('Du hast Ofenkarotten mit Feta gekocht'),
-      findsNWidgets(2),
-    );
-    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+    expect(find.text('Du'), findsNWidgets(2));
+    expect(find.text('Anna'), findsOneWidget);
     // The oldest of the four isn't shown.
     expect(find.text('vor 4 Wochen'), findsNothing);
     expect(find.text('Alle anzeigen'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await scrollTo(tester, find.text(text));
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the button is only in "Gekocht", also if never cooked', (
+    tester,
+  ) async {
+    await pump(tester);
+    await scrollTo(tester, find.text('Als gekocht markieren'));
+
+    expect(find.text('Als gekocht markieren'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Als gekocht markieren')).dy,
+      greaterThan(tester.getTopLeft(find.text('Noch nie gekocht')).dy),
+    );
+  });
+
+  testWidgets('"Nochmal gekocht" adds an entry, "Rückgängig" removes it', (
+    tester,
+  ) async {
+    cooked(1, _me, const Duration(days: 3), rating: 4);
+    await pump(tester);
+    await tester.tap(find.byTooltip('Mehr Portionen'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Nochmal gekocht');
+
+    // The chosen servings, but not the previous rating.
+    expect(find.text('Ofenkarotten mit Feta · 3 Portionen'), findsOneWidget);
+    await tapText(tester, 'Speichern');
+    expect(cookLogs.entries, hasLength(2));
+    expect(cookLogs.entries.last.rating, isNull);
+    expect(cookLogs.entries.last.servings, 3);
+    expect(find.text('2× gekocht · Ø 4'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('gerade eben')).dy,
+      lessThan(tester.getTopLeft(find.text('vor 3 Tagen')).dy),
+    );
+
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(cookLogs.entries.single.id, 1);
+    expect(find.text('1× gekocht · Ø 4'), findsOneWidget);
+    expect(find.text('Eintrag wieder entfernt'), findsOneWidget);
+  });
+
+  testWidgets('undoing says why it failed', (tester) async {
+    await pump(tester);
+    await tapText(tester, 'Als gekocht markieren');
+    await tapText(tester, 'Speichern');
+    cookLogs.failure = const ServerFailure();
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Nicht gelöscht.'), findsOneWidget);
+    expect(cookLogs.entries, hasLength(1));
+  });
+
+  testWidgets('asks before a second own entry on one day', (tester) async {
+    cooked(1, _me, const Duration(hours: 2));
+    await pump(tester);
+    await tapText(tester, 'Nochmal gekocht');
+    expect(find.text('Heute schon eingetragen'), findsOneWidget);
+    await tapText(tester, 'Abbrechen');
+    expect(find.byType(CookLogScreen), findsNothing);
+
+    await tapText(tester, 'Nochmal gekocht');
+    await tapText(tester, 'Hinzufügen');
+    expect(find.byType(CookLogScreen), findsOneWidget);
+  });
+
+  testWidgets('doesn\'t ask for yesterday or someone else\'s entry', (
+    tester,
+  ) async {
+    cooked(1, _me, const Duration(hours: 17));
+    cooked(2, _anna, const Duration(hours: 2));
+    await pump(tester);
+    await tapText(tester, 'Nochmal gekocht');
+
+    expect(find.byType(CookLogScreen), findsOneWidget);
+  });
+
+  testWidgets('the rating line scrolls to "Gekocht"', (tester) async {
+    fillHistory();
+    await pump(tester);
+    double top() => tester.getTopLeft(find.text('Gekocht')).dy;
+    final before = top();
+    await tester.tap(find.byType(RecipeMetaLine));
+    await tester.pumpAndSettle();
+
+    expect(top(), lessThan(before));
+    expect(find.text('Gekocht').hitTestable(), findsOneWidget);
   });
 
   testWidgets('the average has one decimal at most', (tester) async {
@@ -176,7 +272,7 @@ void main() {
     await pump(tester);
     await scrollTo(tester, find.text('Gekocht'));
 
-    expect(find.text('Noch nicht gekocht.'), findsOneWidget);
+    expect(find.text('Noch nie gekocht'), findsOneWidget);
     expect(find.text('Alle anzeigen'), findsNothing);
   });
 
@@ -190,14 +286,8 @@ void main() {
     expect(find.text('Ofenkarotten mit Feta'), findsOneWidget);
     expect(find.text('4× gekocht · Ø 4'), findsOneWidget);
     expect(find.text('Mit Thymian'), findsOneWidget);
-    expect(
-      find.textContaining('hat Ofenkarotten mit Feta gekocht'),
-      findsNWidgets(2),
-    );
-    expect(
-      find.text('Du hast Ofenkarotten mit Feta gekocht'),
-      findsNWidgets(2),
-    );
+    expect(find.text('Anna'), findsNWidgets(2));
+    expect(find.text('Du'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -262,8 +352,8 @@ void main() {
 
     expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
     expect(find.text('2× gekocht · Ø 4,5'), findsOneWidget);
-    expect(find.text('Du hast Ofenkarotten mit Feta gekocht'), findsOneWidget);
-    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+    expect(find.text('Du'), findsOneWidget);
+    expect(find.text('Anna'), findsOneWidget);
 
     // The own entry can't be changed.
     await scrollTo(tester, find.byTooltip('Eintrag-Optionen'));
@@ -299,7 +389,7 @@ void main() {
 
     expect(find.text('Offline · Stand vom 17. Nov., 09:30'), findsOneWidget);
     expect(find.text('1× gekocht · Ø 4'), findsOneWidget);
-    expect(find.text('Anna hat Ofenkarotten mit Feta gekocht'), findsOneWidget);
+    expect(find.text('Anna'), findsOneWidget);
   });
 
   testWidgets('a timeout without a stored history can be retried', (
