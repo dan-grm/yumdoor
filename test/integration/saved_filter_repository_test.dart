@@ -8,6 +8,7 @@ import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
+import 'package:yumdoor/domain/services/universal_search.dart';
 
 import 'seeded_tandoor.dart';
 
@@ -83,6 +84,37 @@ void main() {
       (await anna.savedFilters.savedFilters()).map((f) => f.id),
       isNot(contains(saved.id)),
     );
+  });
+
+  test('a dynamic book holds what the preview of its search shows', () async {
+    for (final (index, query) in const [
+      RecipeQuery(text: 'Karotte'),
+      RecipeQuery(text: 'Suppe', minRating: 1),
+      RecipeQuery(maxMissingFoods: 1),
+    ].indexed) {
+      final saved = await anna.savedFilters.create('Vorschau $index', query);
+      created.add(saved.id);
+      final book = await anna.books.create(
+        name: 'Vorschau $index',
+        description: '',
+        sharedWith: const [],
+        savedSearch: saved,
+      );
+      addTearDown(() => anna.books.delete(book.id));
+
+      final preview = await UniversalSearch(
+        recipes: anna.recipes,
+        foods: anna.foods,
+        keywords: anna.keywords,
+      ).start(query, pageSize: 100, asSaved: true).next();
+      final inBook = await anna.books.foundRecipes(book.id, pageSize: 100);
+      expect(
+        {for (final match in preview.items) match.recipe.id},
+        {for (final recipe in inBook.items) recipe.id},
+        reason: '$query',
+      );
+      expect(preview.totalCount, inBook.totalCount);
+    }
   });
 
   test('someone it is shared with can use it but not change it', () async {

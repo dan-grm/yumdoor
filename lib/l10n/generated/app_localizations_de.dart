@@ -897,6 +897,41 @@ class AppLocalizationsDe extends AppLocalizations {
       'Umbenennen und löschen kannst du deine eigenen; geteilte nur verwenden.';
 
   @override
+  String get searchSavedNew => 'Neue Suche';
+
+  @override
+  String get searchSavedTerm => 'Suchbegriff (optional)';
+
+  @override
+  String get searchSavedNoCriterion =>
+      'Gib einen Suchbegriff ein oder wähle einen Filter.';
+
+  @override
+  String get searchSavedDropped =>
+      'Ein Teil deiner Suche fehlt hier, weil Tandoor ihn nicht speichern kann, zum Beispiel „Schnell“, „Vegan“ und „Vegetarisch“.';
+
+  @override
+  String searchSavedPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Rezepte ansehen',
+      one: '1 Rezept ansehen',
+      zero: 'Keine Rezepte gefunden',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchSavedCounting => 'Rezepte werden gezählt …';
+
+  @override
+  String get searchSavedCountFailed => 'Rezepte konnten nicht gezählt werden';
+
+  @override
+  String get searchSavedPreviewTitle => 'Gefundene Rezepte';
+
+  @override
   String get searchSavedNone => 'Du hast noch keine Suche gespeichert.';
 
   @override
@@ -3126,8 +3161,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookEditorNoSearch => 'Keine gespeicherte Suche';
 
   @override
-  String get bookEditorNoSearches =>
-      'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.';
+  String get bookEditorNoSearches => 'Du hast noch keine gespeicherten Suchen.';
 
   @override
   String get bookEditorDiscardBody =>

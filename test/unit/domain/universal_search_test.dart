@@ -90,6 +90,16 @@ void main() {
     ]);
   });
 
+  test('as saved, only what Tandoor finds for the text itself', () async {
+    final page = await search()
+        .start(const RecipeQuery(text: 'Karotte'), asSaved: true)
+        .next();
+
+    expect([for (final match in page.items) match.recipe.id], [2, 6]);
+    expect(page.totalCount, 2);
+    expect(page.hasMore, isFalse);
+  });
+
   group('merge', () {
     test('name matches first, then ingredients, then keywords', () async {
       final pages = await allPages(

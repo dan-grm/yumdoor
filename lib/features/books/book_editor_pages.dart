@@ -12,7 +12,9 @@ import '../../domain/models/user_ref.dart';
 import '../../l10n/l10n.dart';
 import '../common/failure_view.dart';
 import '../common/loading_indicator.dart';
+import '../common/offline_disabled.dart';
 import '../common/user_avatar.dart';
+import '../search/saved_filter_form.dart';
 import '../search/search_providers.dart';
 
 /// "Teilen mit": who the book in the editor is shared with. Every change
@@ -132,7 +134,7 @@ class _BookSharingPageState extends ConsumerState<BookSharingPage> {
 typedef BookSearchChoice = ({SavedFilter? search});
 
 /// "Dynamisch": the saved search whose recipes the book in the editor holds
-/// as well. Closes with the [BookSearchChoice] that was tapped.
+/// as well; a new one can be made here. Closes with the [BookSearchChoice] that was tapped.
 class BookSearchPage extends ConsumerWidget {
   const BookSearchPage({super.key, required this.selected, this.original});
 
@@ -149,6 +151,11 @@ class BookSearchPage extends ConsumerWidget {
     final saved = ref.watch(savedFiltersProvider);
     void choose(SavedFilter? search) =>
         Navigator.of(context).pop<BookSearchChoice>((search: search));
+    Future<void> create() async {
+      final created = await showNewSavedFilter(context, forBook: true);
+      if (created != null && context.mounted) choose(created);
+    }
+
     return _ChoicePage(
       title: l10n.bookEditorDynamicTitle,
       help: l10n.bookEditorDynamicHelp,
@@ -170,6 +177,21 @@ class BookSearchPage extends ConsumerWidget {
               selected: selected?.id == search.id,
               onTap: () => choose(search),
             ),
+          OfflineDisabled(
+            builder: (context, enabled) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              enabled: enabled,
+              onTap: () => unawaited(create()),
+              leading: Icon(
+                Icons.add_rounded,
+                color: enabled ? t.sage : t.inkMuted,
+              ),
+              title: Text(
+                l10n.searchSavedNew,
+                style: t.label.copyWith(color: enabled ? t.sage : t.inkMuted),
+              ),
+            ),
+          ),
           if (all.isEmpty)
             Text(
               l10n.bookEditorNoSearches,

@@ -1400,6 +1400,54 @@ abstract class AppLocalizations {
   /// **'Umbenennen und löschen kannst du deine eigenen; geteilte nur verwenden.'**
   String get searchSavedManageHint;
 
+  /// Button and page title for making a new saved search.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Suche'**
+  String get searchSavedNew;
+
+  /// Label of the text field in the form for a new saved search.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchbegriff (optional)'**
+  String get searchSavedTerm;
+
+  /// Error in the form for a new saved search that has neither text nor filters.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib einen Suchbegriff ein oder wähle einen Filter.'**
+  String get searchSavedNoCriterion;
+
+  /// Shown in the form for a new saved search when filters of the current search were left out.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Teil deiner Suche fehlt hier, weil Tandoor ihn nicht speichern kann, zum Beispiel „Schnell“, „Vegan“ und „Vegetarisch“.'**
+  String get searchSavedDropped;
+
+  /// How many recipes the new saved search finds; opens them.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Keine Rezepte gefunden} =1{1 Rezept ansehen} other{{count} Rezepte ansehen}}'**
+  String searchSavedPreview(int count);
+
+  /// Shown while the recipes a new saved search finds are counted.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezepte werden gezählt …'**
+  String get searchSavedCounting;
+
+  /// Shown when counting the recipes of a new saved search failed.
+  ///
+  /// In de, this message translates to:
+  /// **'Rezepte konnten nicht gezählt werden'**
+  String get searchSavedCountFailed;
+
+  /// Title of the page with the recipes a new saved search finds.
+  ///
+  /// In de, this message translates to:
+  /// **'Gefundene Rezepte'**
+  String get searchSavedPreviewTitle;
+
   /// Saved searches sheet without any.
   ///
   /// In de, this message translates to:
@@ -4751,7 +4799,7 @@ abstract class AppLocalizations {
   /// Hint in the book editor when there is no saved search to pick.
   ///
   /// In de, this message translates to:
-  /// **'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.'**
+  /// **'Du hast noch keine gespeicherten Suchen.'**
   String get bookEditorNoSearches;
 
   /// Body of the question before leaving the book editor with unsaved changes.

@@ -61,11 +61,16 @@ class UniversalSearch {
 
   /// A search for [query], [pageSize] results at a time. [cancel] aborts
   /// every request it makes.
+  ///
+  /// With [asSaved], finds only what Tandoor itself finds for the query, as in
+  /// a dynamic book with this saved search: the text isn't looked for in foods
+  /// and keywords, and books count without their saved searches.
   RecipeSearch start(
     RecipeQuery query, {
     int pageSize = 25,
+    bool asSaved = false,
     CancelSignal? cancel,
-  }) => RecipeSearch._(this, query, pageSize, cancel);
+  }) => RecipeSearch._(this, query, pageSize, asSaved, cancel);
 }
 
 enum _Kind { name, foods, keywords }
@@ -89,15 +94,22 @@ class _Source {
 
 /// The results of one [UniversalSearch], loaded with [next].
 class RecipeSearch {
-  RecipeSearch._(this._search, this.query, this.pageSize, this._cancel)
-    : _text = query.text.trim(),
+  RecipeSearch._(
+    this._search,
+    this.query,
+    this.pageSize,
+    bool asSaved,
+    this._cancel,
+  ) : _text = query.text.trim(),
       _matcher = TextMatcher(query.text),
       _sorted = recipeOrder(query.effectiveSort) != null,
       _order = recipeOrder(query.effectiveSort) ?? _sourceOrder {
     _sources = [
-      for (final kind in _text.isEmpty ? [_Kind.name] : _Kind.values) ...[
+      for (final kind
+          in _text.isEmpty || asSaved ? [_Kind.name] : _Kind.values) ...[
         _Source(kind),
-        for (final book in query.bookIds) _Source(kind, book),
+        if (!asSaved)
+          for (final book in query.bookIds) _Source(kind, book),
       ],
     ];
   }

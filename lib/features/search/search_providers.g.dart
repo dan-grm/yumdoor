@@ -124,7 +124,7 @@ final class SearchResultsProvider
   /// cancelled, so a slow answer to an old query can't replace a newer one.
   SearchResultsProvider._({
     required SearchResultsFamily super.from,
-    required RecipeQuery super.argument,
+    required (RecipeQuery, {bool forBook}) super.argument,
   }) : super(
          retry: _noRetry,
          name: r'searchResultsProvider',
@@ -140,7 +140,7 @@ final class SearchResultsProvider
   String toString() {
     return r'searchResultsProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -158,7 +158,7 @@ final class SearchResultsProvider
   }
 }
 
-String _$searchResultsHash() => r'00ba1de981d8fec2bfcf8b510bfcb43745d56dc5';
+String _$searchResultsHash() => r'9d6116be8beaa577afd97c10afd0c6137ddd7f3c';
 
 /// Results for [query], one page at a time.
 ///
@@ -172,7 +172,7 @@ final class SearchResultsFamily extends $Family
           AsyncValue<RecipeResults>,
           RecipeResults,
           FutureOr<RecipeResults>,
-          RecipeQuery
+          (RecipeQuery, {bool forBook})
         > {
   SearchResultsFamily._()
     : super(
@@ -188,8 +188,8 @@ final class SearchResultsFamily extends $Family
   /// A new query is a new provider; the old one is disposed and its requests
   /// cancelled, so a slow answer to an old query can't replace a newer one.
 
-  SearchResultsProvider call(RecipeQuery query) =>
-      SearchResultsProvider._(argument: query, from: this);
+  SearchResultsProvider call(RecipeQuery query, {bool forBook = false}) =>
+      SearchResultsProvider._(argument: (query, forBook: forBook), from: this);
 
   @override
   String toString() => r'searchResultsProvider';
@@ -201,10 +201,11 @@ final class SearchResultsFamily extends $Family
 /// cancelled, so a slow answer to an old query can't replace a newer one.
 
 abstract class _$SearchResults extends $AsyncNotifier<RecipeResults> {
-  late final _$args = ref.$arg as RecipeQuery;
-  RecipeQuery get query => _$args;
+  late final _$args = ref.$arg as (RecipeQuery, {bool forBook});
+  RecipeQuery get query => _$args.$1;
+  bool get forBook => _$args.forBook;
 
-  FutureOr<RecipeResults> build(RecipeQuery query);
+  FutureOr<RecipeResults> build(RecipeQuery query, {bool forBook = false});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -217,7 +218,10 @@ abstract class _$SearchResults extends $AsyncNotifier<RecipeResults> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(_$args.$1, forBook: _$args.forBook),
+    );
   }
 }
 
