@@ -8,7 +8,8 @@ import 'package:yumdoor/design/design.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
-import 'package:yumdoor/features/books/book_editor_sheet.dart';
+import 'package:yumdoor/features/books/book_editor_pages.dart';
+import 'package:yumdoor/features/books/book_editor_screen.dart';
 import 'package:yumdoor/features/books/book_screen.dart';
 
 import '../../fakes/app_overrides.dart';
@@ -41,6 +42,8 @@ const _theirs = RecipeBook(
 const _fresh = SavedFilter(id: 9, name: 'Neue Rezepte');
 const _quick = SavedFilter(id: 10, name: 'Unter 20 Minuten');
 
+const _narrow = Size(320, 568);
+
 void main() {
   setUpAll(loadBundledFonts);
 
@@ -56,8 +59,10 @@ void main() {
     WidgetTester tester,
     String location, {
     ThemeData? theme,
+    Size size = phoneSize,
   }) => pumpRoutes(
     tester,
+    size: size,
     location: location,
     theme: theme,
     overrides: appOverrides(
@@ -90,15 +95,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openEdit(WidgetTester tester, {ThemeData? theme}) async {
-    await pumpAt(tester, bookLocation(1), theme: theme);
+  Future<void> openEdit(
+    WidgetTester tester, {
+    ThemeData? theme,
+    Size size = phoneSize,
+  }) async {
+    await pumpAt(tester, bookLocation(1), theme: theme, size: size);
     await tester.tap(find.byTooltip('Bearbeiten'));
     await tester.pumpAndSettle();
   }
 
-  // Not the search field of the book below the sheet.
   Finder fields() => find.descendant(
-    of: find.byType(BottomSheet),
+    of: find.byType(BookEditorScreen),
     matching: find.byType(TextField),
   );
   Finder nameField() => fields().first;
@@ -112,11 +120,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Opens "Teilen mit" or "Dynamisch".
+  Future<void> openPage(WidgetTester tester, String label) =>
+      tick(tester, find.text(label));
+
+  Future<void> goBack(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  /// Ticks people on the page "Teilen mit" and returns.
+  Future<void> share(WidgetTester tester, List<String> names) async {
+    await openPage(tester, 'Teilen mit');
+    for (final name in names) {
+      await tick(tester, userBox(name));
+    }
+    await goBack(tester);
+  }
+
   group('new book', () {
     testWidgets('asks for the name first, the rest is below', (tester) async {
       await openNew(tester);
 
-      expect(find.text('Neues Buch'), findsNWidgets(2));
+      expect(find.text('Neues Buch'), findsOneWidget);
       final name = tester.getTopLeft(find.text('Name des Buchs')).dy;
       expect(
         tester.getTopLeft(find.text('Beschreibung (optional)')).dy,
@@ -127,8 +153,19 @@ void main() {
         greaterThan(tester.getTopLeft(find.text('Beschreibung (optional)')).dy),
       );
       expect(
-        tester.getTopLeft(find.text('Dynamisch (optional)')).dy,
+        tester.getTopLeft(find.text('Dynamisch')).dy,
         greaterThan(tester.getTopLeft(find.text('Teilen mit')).dy),
+      );
+      expect(find.text('Niemand'), findsOneWidget);
+      expect(find.text('Keine Suche'), findsOneWidget);
+
+      await openPage(tester, 'Teilen mit');
+      expect(
+        find.text(
+          'Ausgewählte Personen können Rezepte hinzufügen, aber nichts '
+          'ändern oder entfernen.',
+        ),
+        findsOneWidget,
       );
       // The user themself is not offered.
       expect(userBox('Anna'), findsNothing);
@@ -139,7 +176,7 @@ void main() {
       await openNew(tester);
 
       await tester.enterText(nameField(), '  Wochenende ');
-      await tapButton(tester, 'Anlegen');
+      await tapButton(tester, 'Speichern');
 
       final created = books.list.last;
       expect(created.name, 'Wochenende');
@@ -155,12 +192,12 @@ void main() {
     testWidgets('needs a name', (tester) async {
       await openNew(tester);
 
-      await tapButton(tester, 'Anlegen');
+      await tapButton(tester, 'Speichern');
       expect(find.text('Gib dem Buch einen Namen.'), findsOneWidget);
       expect(books.list, hasLength(2));
 
       await tester.enterText(nameField(), '   ');
-      await tapButton(tester, 'Anlegen');
+      await tapButton(tester, 'Speichern');
       expect(find.text('Gib dem Buch einen Namen.'), findsOneWidget);
       expect(books.list, hasLength(2));
 
@@ -176,9 +213,14 @@ void main() {
 
       await tester.enterText(nameField(), 'Gäste');
       await tester.enterText(descriptionField(), 'Für **Besuch**');
-      await tick(tester, userBox('Ben'));
+      await share(tester, ['Ben']);
+      expect(find.text('1 Person'), findsOneWidget);
+      await openPage(tester, 'Dynamisch');
       await tick(tester, find.text('Unter 20 Minuten'));
-      await tapButton(tester, 'Anlegen');
+      expect(find.text('Unter 20 Minuten'), findsOneWidget);
+      // Nothing typed is lost on the way.
+      expect(find.text('Gäste'), findsOneWidget);
+      await tapButton(tester, 'Speichern');
 
       final created = books.list.last;
       expect(created.description, 'Für **Besuch**');
@@ -192,7 +234,7 @@ void main() {
       books.failure = const ServerFailure();
 
       await tester.enterText(nameField(), 'Gäste');
-      await tapButton(tester, 'Anlegen');
+      await tapButton(tester, 'Speichern');
 
       expect(
         find.textContaining('Das Buch konnte nicht gespeichert werden'),
@@ -201,7 +243,7 @@ void main() {
       expect(find.text('Gäste'), findsOneWidget);
 
       books.failure = null;
-      await tapButton(tester, 'Anlegen');
+      await tapButton(tester, 'Speichern');
       expect(books.list.last.name, 'Gäste');
     });
 
@@ -224,7 +266,9 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(nameField(), 'Gäste');
-      expect(tester.widget<PillButton>(button('Anlegen')).onPressed, isNull);
+      expect(tester.widget<PillButton>(button('Speichern')).onPressed, isNull);
+      await tester.tap(button('Speichern'), warnIfMissed: false);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Offline kannst du nichts'), findsOneWidget);
     });
   });
@@ -239,6 +283,7 @@ void main() {
         tester.widget<TextField>(nameField()).controller!.text,
         isNotEmpty,
       );
+      await openPage(tester, 'Teilen mit');
       expect(tester.widget<CheckboxListTile>(userBox('Lena')).value, isTrue);
       expect(tester.widget<CheckboxListTile>(userBox('Ben')).value, isFalse);
     });
@@ -261,12 +306,14 @@ void main() {
     testWidgets('makes the book dynamic and plain again', (tester) async {
       await openEdit(tester);
 
+      await openPage(tester, 'Dynamisch');
       await tick(tester, find.text('Neue Rezepte'));
       await tapButton(tester, 'Speichern');
       expect(books.list.first.savedSearch, _fresh);
 
       await tester.tap(find.byTooltip('Bearbeiten'));
       await tester.pumpAndSettle();
+      await openPage(tester, 'Dynamisch');
       await tick(tester, find.text('Keine gespeicherte Suche'));
       await tapButton(tester, 'Speichern');
       expect(books.list.first.savedSearch, isNull);
@@ -275,8 +322,7 @@ void main() {
     testWidgets('changes who it is shared with', (tester) async {
       await openEdit(tester);
 
-      await tick(tester, userBox('Lena'));
-      await tick(tester, userBox('Ben'));
+      await share(tester, ['Lena', 'Ben']);
       await tapButton(tester, 'Speichern');
 
       expect(books.list.first.sharedWith, [_ben]);
@@ -322,6 +368,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Buch bearbeiten'), findsNothing);
     });
+  });
+
+  group('leaving', () {
+    Finder dialog() => find.text('Änderungen verwerfen?');
+
+    testWidgets('without changes doesn\'t ask', (tester) async {
+      await openEdit(tester);
+      await tick(tester, find.text('Abbrechen'));
+
+      expect(dialog(), findsNothing);
+      expect(find.byType(BookEditorScreen), findsNothing);
+    });
+
+    testWidgets('asks before changes are lost, also on back', (tester) async {
+      await openEdit(tester);
+      await tester.enterText(nameField(), 'Flott');
+      await tester.pumpAndSettle();
+
+      await goBack(tester);
+      expect(dialog(), findsOneWidget);
+      await tick(tester, find.text('Weiter bearbeiten'));
+      expect(find.text('Flott'), findsOneWidget);
+
+      await tick(tester, find.text('Abbrechen'));
+      await tick(tester, find.text('Verwerfen'));
+      expect(find.byType(BookEditorScreen), findsNothing);
+      expect(books.list.first.name, 'Schnell unter der Woche');
+    });
+
+    testWidgets('asks after changing only who it is shared with', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await share(tester, ['Ben']);
+      expect(find.text('2 Personen'), findsOneWidget);
+      await goBack(tester);
+      expect(dialog(), findsOneWidget);
+      await tick(tester, find.text('Weiter bearbeiten'));
+
+      // Changed back: nothing to lose.
+      await share(tester, ['Ben']);
+      await goBack(tester);
+      expect(dialog(), findsNothing);
+      expect(find.byType(BookEditorScreen), findsNothing);
+    });
+  });
+
+  testWidgets('fits a narrow phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openEdit(tester, size: _narrow);
+    expect(tester.takeException(), isNull);
+    // Stays in view while the form scrolls.
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(button('Speichern').hitTestable(), findsOneWidget);
+    await openPage(tester, 'Teilen mit');
+    expect(tester.takeException(), isNull);
   });
 
   group('delete', () {
@@ -384,7 +488,7 @@ void main() {
         findsOneWidget,
       );
       expect(books.list, hasLength(2));
-      expect(find.byType(BookEditorSheet), findsOneWidget);
+      expect(find.byType(BookEditorScreen), findsOneWidget);
     });
 
     testWidgets('a new book has no delete action', (tester) async {
@@ -395,12 +499,39 @@ void main() {
   });
 
   group('goldens', skip: goldenSkip, () {
-    testWidgets('editor sheet in light', tags: goldenTags, (tester) async {
-      await openEdit(tester, theme: lightTheme);
+    for (final (name, theme) in [('light', lightTheme), ('dark', darkTheme)]) {
+      testWidgets('editor in $name', tags: goldenTags, (tester) async {
+        await openEdit(tester, theme: theme);
+        await expectLater(
+          find.byType(BookEditorScreen),
+          matchesGoldenFile('../goldens/book_editor_$name.png'),
+        );
+      });
+    }
 
+    testWidgets('editor on a narrow phone', tags: goldenTags, (tester) async {
+      await openEdit(tester, theme: lightTheme, size: _narrow);
       await expectLater(
-        find.byType(BookEditorSheet),
-        matchesGoldenFile('../goldens/book_editor_light.png'),
+        find.byType(BookEditorScreen),
+        matchesGoldenFile('../goldens/book_editor_narrow.png'),
+      );
+    });
+
+    testWidgets('sharing page', tags: goldenTags, (tester) async {
+      await openEdit(tester, theme: lightTheme);
+      await openPage(tester, 'Teilen mit');
+      await expectLater(
+        find.byType(BookSharingPage),
+        matchesGoldenFile('../goldens/book_sharing_light.png'),
+      );
+    });
+
+    testWidgets('saved search page', tags: goldenTags, (tester) async {
+      await openEdit(tester, theme: darkTheme);
+      await openPage(tester, 'Dynamisch');
+      await expectLater(
+        find.byType(BookSearchPage),
+        matchesGoldenFile('../goldens/book_dynamic_dark.png'),
       );
     });
   });

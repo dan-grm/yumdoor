@@ -3093,19 +3093,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookEditorSharedTitle => 'Teilen mit';
 
   @override
+  String bookEditorSharedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+      zero: 'Niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookEditorSharedHelp =>
-      'Wer ein Buch mit dir teilt, kann Rezepte hinzufügen, aber nichts ändern oder entfernen.';
+      'Ausgewählte Personen können Rezepte hinzufügen, aber nichts ändern oder entfernen.';
 
   @override
   String get bookEditorSharedEmpty =>
       'Außer dir gibt es hier niemanden, mit dem du teilen kannst.';
 
   @override
-  String get bookEditorDynamicTitle => 'Dynamisch (optional)';
+  String get bookEditorDynamicTitle => 'Dynamisch';
 
   @override
   String get bookEditorDynamicHelp =>
       'Mit einer gespeicherten Suche enthält das Buch zusätzlich alle Rezepte, die diese Suche findet.';
+
+  @override
+  String get bookEditorDynamicNone => 'Keine Suche';
 
   @override
   String get bookEditorNoSearch => 'Keine gespeicherte Suche';
@@ -3115,10 +3130,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.';
 
   @override
-  String get bookEditorCreate => 'Anlegen';
-
-  @override
-  String get bookEditorSave => 'Speichern';
+  String get bookEditorDiscardBody =>
+      'Deine Änderungen an diesem Buch sind noch nicht gespeichert.';
 
   @override
   String bookEditorFailed(String reason) {

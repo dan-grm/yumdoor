@@ -76,6 +76,24 @@ class _AppPageRoute<T> extends PageRoute<T>
   String get debugLabel => '${super.debugLabel}(${_page.name})';
 }
 
+/// Opens [builder]'s page over the whole app, with the transition of the other
+/// pages, for a step within a screen that has no location of its own.
+/// Completes with what it is closed with.
+Future<T?> pushAppPage<T>(BuildContext context, WidgetBuilder builder) =>
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(_StepRoute<T>(builder: builder));
+
+class _StepRoute<T> extends MaterialPageRoute<T> {
+  _StepRoute({required super.builder});
+
+  /// As for [AppPage].
+  @override
+  Duration get reverseTransitionDuration =>
+      BrowserBack.wasAnimated ? Duration.zero : super.reverseTransitionDuration;
+}
+
 /// A [GoRouter] that opens a page once when it is tapped twice: until the page
 /// is on the screen, where it takes the taps, pushing the same location again
 /// does nothing and completes with `null`.

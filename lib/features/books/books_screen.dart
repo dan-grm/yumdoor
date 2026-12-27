@@ -14,7 +14,7 @@ import '../common/loading_indicator.dart';
 import '../common/offline_as_of.dart';
 import '../common/offline_disabled.dart';
 import 'book_card.dart';
-import 'book_editor_sheet.dart';
+import 'book_editor_screen.dart';
 import 'book_providers.dart';
 
 /// The recipe books of the user, their own and the ones shared with them

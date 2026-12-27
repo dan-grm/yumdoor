@@ -4706,10 +4706,16 @@ abstract class AppLocalizations {
   /// **'Teilen mit'**
   String get bookEditorSharedTitle;
 
+  /// How many people a book is shared with, next to "Teilen mit" in the book editor.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Niemand} =1{1 Person} other{{count} Personen}}'**
+  String bookEditorSharedCount(int count);
+
   /// Help under the sharing heading of the book editor.
   ///
   /// In de, this message translates to:
-  /// **'Wer ein Buch mit dir teilt, kann Rezepte hinzufügen, aber nichts ändern oder entfernen.'**
+  /// **'Ausgewählte Personen können Rezepte hinzufügen, aber nichts ändern oder entfernen.'**
   String get bookEditorSharedHelp;
 
   /// Shown in the book editor when the space has no other users.
@@ -4721,7 +4727,7 @@ abstract class AppLocalizations {
   /// Heading of the section of the book editor where the user picks a saved search that makes the book dynamic.
   ///
   /// In de, this message translates to:
-  /// **'Dynamisch (optional)'**
+  /// **'Dynamisch'**
   String get bookEditorDynamicTitle;
 
   /// Help under the dynamic heading of the book editor.
@@ -4729,6 +4735,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Mit einer gespeicherten Suche enthält das Buch zusätzlich alle Rezepte, die diese Suche findet.'**
   String get bookEditorDynamicHelp;
+
+  /// Next to "Dynamisch" in the book editor when the book has no saved search.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Suche'**
+  String get bookEditorDynamicNone;
 
   /// Choice in the book editor that makes the book a plain book.
   ///
@@ -4742,17 +4754,11 @@ abstract class AppLocalizations {
   /// **'Du hast noch keine gespeicherten Suchen. Speichere eine in der Suche.'**
   String get bookEditorNoSearches;
 
-  /// Button of the book editor that creates the book.
+  /// Body of the question before leaving the book editor with unsaved changes.
   ///
   /// In de, this message translates to:
-  /// **'Anlegen'**
-  String get bookEditorCreate;
-
-  /// Button of the book editor that saves the changes.
-  ///
-  /// In de, this message translates to:
-  /// **'Speichern'**
-  String get bookEditorSave;
+  /// **'Deine Änderungen an diesem Buch sind noch nicht gespeichert.'**
+  String get bookEditorDiscardBody;
 
   /// Error in the book editor when saving failed.
   ///

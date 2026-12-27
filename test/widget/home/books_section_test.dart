@@ -176,7 +176,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Grillen');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Anlegen'));
+    await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
 
     expect(books.list.single.name, 'Grillen');

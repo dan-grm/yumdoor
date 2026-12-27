@@ -8,7 +8,7 @@ import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../books/book_card.dart';
-import '../books/book_editor_sheet.dart';
+import '../books/book_editor_screen.dart';
 import '../books/book_providers.dart';
 import '../common/offline_disabled.dart';
 import '../shell/app_shell.dart';
