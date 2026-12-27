@@ -60,11 +60,11 @@ void main() {
 
     safeArea.set(portrait);
     await tester.pumpAndSettle();
-    // 8 px more than the indicator takes, the bar still down to the edge.
-    expect(labelsBottom(tester), before - 34 - 8);
+    // 4 px more than the indicator takes, the bar still down to the edge.
+    expect(labelsBottom(tester), before - 34 - 4);
     final bar = tester.getRect(find.byType(NavigationBar));
     expect(bar.bottom, 844);
-    expect(bar.height, height + 34 + 8);
+    expect(bar.height, height + 34 + 4);
 
     // Without an indicator, nothing is added.
     safeArea.set(noInsets);
