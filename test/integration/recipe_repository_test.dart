@@ -42,24 +42,31 @@ void main() {
   }
 
   test('pages through all recipes', () async {
+    // Other tests create and delete recipes meanwhile, which moves the pages:
+    // read again until the count stays the same.
     final all = <RecipeSummary>[];
-    var page = 1;
-    while (true) {
-      final result = await recipes.search(
-        const RecipeQuery(),
-        page: page++,
-        pageSize: 10,
-      );
-      expect(result.totalCount, seedRecipes.length);
-      all.addAll(result.items);
-      if (!result.hasMore) break;
+    final counts = <int>{};
+    var pages = 0;
+    for (var attempt = 0; attempt < 10 && counts.length != 1; attempt++) {
+      all.clear();
+      counts.clear();
+      pages = 0;
+      while (true) {
+        final result = await recipes.search(
+          const RecipeQuery(),
+          page: ++pages,
+          pageSize: 10,
+        );
+        counts.add(result.totalCount);
+        all.addAll(result.items);
+        if (!result.hasMore) break;
+      }
     }
 
-    expect(page - 1, (seedRecipes.length / 10).ceil());
-    expect(
-      all.map((r) => r.name).toSet(),
-      seedRecipes.map((r) => r.name).toSet(),
-    );
+    expect(counts, hasLength(1));
+    expect(all, hasLength(counts.single));
+    expect(pages, (counts.single / 10).ceil());
+    expect(all.map((r) => r.name), containsAll(seedRecipes.map((r) => r.name)));
   });
 
   test('throws NotFoundFailure for a page past the end', () {
