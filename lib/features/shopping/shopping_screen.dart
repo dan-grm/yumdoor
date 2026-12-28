@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
 import '../../app/platform_providers.dart';
@@ -25,8 +26,10 @@ import '../common/offline_as_of.dart';
 import '../search/option_sheet.dart';
 import 'add_item_field.dart';
 import 'edit_item_sheet.dart';
+import 'item_actions_sheet.dart';
 import 'shopping_providers.dart';
 import 'shopping_sync.dart';
+import 'staples_screen.dart';
 
 /// How long the snackbar after a check-off offers to undo it.
 const shoppingSnackBarDuration = Duration(seconds: 4);
@@ -375,34 +378,14 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     return true;
   }
 
-  /// The actions of [row]: edit (open rows only), on hand, delete,
-  /// and "Kein Lebensmittel" once it is known that its food is in no recipe
-  /// (last, so the others don't move when it shows up); for a food in
-  /// recipes, the sheet says why it is missing.
+  /// Lets the user choose what to do with [row] ([showItemActions]).
   Future<void> _more(ShoppingListRow row, String name) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
       _show(messenger, (context) => context.l10n.offlineWriteDisabled);
       return;
     }
-    final l10n = context.l10n;
-    final kind = shoppingFoodKindProvider(row.food.id);
-    final action = await showLoadingOptionSheet<_RowAction>(
-      context,
-      title: name,
-      hint: l10n.shoppingOnHandHint,
-      options: (ref) => AsyncData([
-        // A checked entry would get a new completion time.
-        if (row.completedAt == null) (l10n.shoppingEdit, _RowAction.edit),
-        (l10n.shoppingOnHand, _RowAction.onHand),
-        (l10n.shoppingDelete, _RowAction.delete),
-        if (ref.watch(kind).value == ShoppingFoodKind.unused)
-          (l10n.shoppingNotFood, _RowAction.notFood),
-      ]),
-      note: (ref) => ref.watch(kind).value == ShoppingFoodKind.inRecipes
-          ? l10n.shoppingNotFoodInRecipes(name)
-          : null,
-    );
+    final action = await showItemActions(context, row, name: name);
     if (action == null || !mounted) return;
     // Gone offline while choosing.
     if (_readOnly) {
@@ -411,23 +394,13 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     }
     final list = ref.read(shoppingListProvider.notifier);
     switch (action) {
-      case _RowAction.edit:
+      case ItemAction.edit:
         await _edit(messenger, row, name);
-      case _RowAction.notFood:
+      case ItemAction.notFood:
         await _notFood(messenger, row, name);
-      case _RowAction.onHand:
-        final failure = await list.markOnHand(row.food.id, row.entryIds);
-        _show(
-          messenger,
-          (context) => failure == null
-              ? context.l10n.shoppingOnHandDone(name)
-              : context.l10n.shoppingOnHandFailed(
-                  name,
-                  failureMessage(context, failure),
-                ),
-          failed: failure != null,
-        );
-      case _RowAction.delete:
+      case ItemAction.tag || ItemAction.untag:
+        await _tag(messenger, row, name, tagged: action == ItemAction.tag);
+      case ItemAction.delete:
         final entries = list.entriesOf(row.entryIds);
         final failure = await list.delete(entries);
         if (failure != null) {
@@ -454,6 +427,45 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           ),
         );
     }
+  }
+
+  /// Tags the food of [row], shown as [name], as usually at home or takes the
+  /// tag away, for the household. The list stays as it is.
+  Future<void> _tag(
+    ScaffoldMessengerState messenger,
+    ShoppingListRow row,
+    String name, {
+    required bool tagged,
+  }) async {
+    Failure? failure;
+    try {
+      await ref
+          .read(foodRepositoryProvider)
+          .setOnHand(row.food.id, onHand: tagged);
+    } on Failure catch (error) {
+      failure = error;
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'shopping',
+        ),
+      );
+      failure = ServerFailure(cause: error);
+    }
+    _show(
+      messenger,
+      (context) => switch (failure) {
+        final failure? => context.l10n.staplesFailed(
+          name,
+          failureMessage(context, failure),
+        ),
+        null when tagged => context.l10n.staplesAdded,
+        null => context.l10n.staplesRemoved(name),
+      },
+      failed: failure != null,
+    );
   }
 
   /// Moves the food of [row], shown as [name], into the shopping items
@@ -545,9 +557,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       failed: true,
     );
   }
-
-  /// Starts selecting rows, none selected yet.
-  void _startSelection() => setState(() => _selected = {});
 
   void _endSelection() => setState(() => _selected = null);
 
@@ -690,15 +699,16 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                                 ),
                               ),
                             ),
-                            // Only where there are rows they could change.
+                            RoundIconButton(
+                              icon: Icons.home_outlined,
+                              label: l10n.staplesTitle,
+                              outlined: true,
+                              onPressed: () =>
+                                  unawaited(context.push(staplesPath)),
+                            ),
+                            // Only where there are rows it could change.
                             if (groups.value case final groups?
                                 when !groups.isEmpty) ...[
-                              RoundIconButton(
-                                icon: Icons.checklist_rounded,
-                                label: l10n.shoppingSelectMany,
-                                outlined: true,
-                                onPressed: _startSelection,
-                              ),
                               SizedBox(width: t.space2),
                               RoundIconButton(
                                 icon: Icons.menu_book_outlined,
@@ -839,8 +849,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         .set(picked == 0 ? null : picked);
   }
 }
-
-enum _RowAction { edit, onHand, delete, notFood }
 
 /// Whether [row] has a check state that waits to be sent.
 bool _isPending(ShoppingListRow row, Set<int> pendingIds) =>

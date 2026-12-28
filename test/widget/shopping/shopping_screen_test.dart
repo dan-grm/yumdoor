@@ -326,7 +326,7 @@ void main() {
       // The other changes still need a connection.
       await tester.tap(find.byTooltip('Mehr zu Karotten'));
       await tester.pumpAndSettle();
-      expect(find.text('Habe ich da'), findsNothing);
+      expect(find.text('Normalerweise zuhause'), findsNothing);
       expect(
         find.textContaining('Offline kannst du nichts ändern'),
         findsOneWidget,

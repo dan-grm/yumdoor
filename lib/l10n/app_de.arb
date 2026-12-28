@@ -2696,7 +2696,7 @@
   "@planSheetAddMissing": {
     "description": "Switch in the plan sheet: put the ingredients that aren't on hand on the shopping list."
   },
-  "planSheetMissing": "{missing, plural, =1{1 von {total} Zutaten fehlt noch} other{{missing} von {total} Zutaten fehlen noch}}",
+  "planSheetMissing": "{missing, plural, =1{1 von {total} Zutaten kommt auf die Liste} other{{missing} von {total} Zutaten kommen auf die Liste}}",
   "@planSheetMissing": {
     "description": "Under the shopping switch in the plan sheet: how many ingredients aren't on hand.",
     "placeholders": {
@@ -2708,7 +2708,7 @@
       }
     }
   },
-  "planSheetNothingMissing": "Alle Zutaten sind schon da.",
+  "planSheetNothingMissing": "Alle Zutaten habt ihr normalerweise zuhause.",
   "@planSheetNothingMissing": {
     "description": "Under the disabled shopping switch in the plan sheet: every ingredient is on hand."
   },
@@ -2986,7 +2986,7 @@
   "@planWeekShoppingTitle": {
     "description": "Title of the card under the week planner that puts the week's meals on the shopping list."
   },
-  "planWeekShoppingCount": "{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} · {onHand} hast du schon",
+  "planWeekShoppingCount": "{needed, plural, =1{1 Zutat} other{{needed} Zutaten}} · {onHand} normalerweise zuhause",
   "@planWeekShoppingCount": {
     "description": "Counts on the week shopping card: ingredients still to put on the list, and ingredients at home.",
     "placeholders": {
@@ -3287,10 +3287,6 @@
   "@shoppingShowSources": {
     "description": "Accessible name and tooltip of the toggle button next to the shopping list heading that shows, under each item, the recipes it is for and who added it. Off by default; selected while on."
   },
-  "shoppingSelectMany": "Mehrere auswählen",
-  "@shoppingSelectMany": {
-    "description": "Accessible name and tooltip of the button next to the shopping list heading that starts selecting rows, to delete several at once."
-  },
   "shoppingSelect": "{name} auswählen",
   "@shoppingSelect": {
     "description": "Accessible name of a shopping row while rows are being selected.",
@@ -3349,13 +3345,124 @@
       }
     }
   },
-  "shoppingOnHand": "Habe ich da",
-  "@shoppingOnHand": {
-    "description": "Shopping row action: marks the food as on hand and checks the row off."
+  "staplesTitle": "Normalerweise zuhause",
+  "@staplesTitle": {
+    "description": "Foods the household usually has at home: title of their page, switch in the menu of a shopping list row, and label of such an ingredient when a recipe goes on the list."
   },
-  "shoppingOnHandHint": "„Habe ich da“ gilt für den ganzen Haushalt und hakt den Eintrag ab.",
-  "@shoppingOnHandHint": {
-    "description": "Explains the on-hand action of a shopping row."
+  "staplesInfoLabel": "Erklärung",
+  "@staplesInfoLabel": {
+    "description": "Accessible label of the (i) button on the \"Normalerweise zuhause\" page."
+  },
+  "staplesInfo": "Diese Dinge habt ihr normalerweise zuhause. Bei Rezepten werden sie nicht automatisch eingekauft.",
+  "@staplesInfo": {
+    "description": "What the (i) button on the \"Normalerweise zuhause\" page explains."
+  },
+  "staplesSearch": "Suchen oder hinzufügen",
+  "@staplesSearch": {
+    "description": "Hint and accessible label of the search field on the \"Normalerweise zuhause\" page."
+  },
+  "staplesAddHeading": "Hinzufügen",
+  "@staplesAddHeading": {
+    "description": "Heading above search results that aren't usually at home yet."
+  },
+  "staplesCreate": "„{name}“ neu anlegen",
+  "@staplesCreate": {
+    "description": "Search result on the \"Normalerweise zuhause\" page for a food Tandoor doesn't have yet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesAdd": "{name} zu „Normalerweise zuhause“ hinzufügen",
+  "@staplesAdd": {
+    "description": "Accessible label of a search result that isn't usually at home yet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesRemove": "{name} aus „Normalerweise zuhause“ entfernen",
+  "@staplesRemove": {
+    "description": "Accessible label of the ✕ button of a food.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesBuy": "{name} auf die Einkaufsliste setzen",
+  "@staplesBuy": {
+    "description": "Accessible label of the cart button of a food.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesOnList": "{name} steht schon auf der Einkaufsliste",
+  "@staplesOnList": {
+    "description": "Accessible label of the cart button, and message after tapping it, when the food is on the list.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesAdded": "Zu „Normalerweise zuhause“ hinzugefügt",
+  "@staplesAdded": {
+    "description": "Snackbar after tagging a food."
+  },
+  "staplesRemoved": "{name} aus „Normalerweise zuhause“ entfernt",
+  "@staplesRemoved": {
+    "description": "Snackbar after removing the tag of a food.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      }
+    }
+  },
+  "staplesFailed": "„{name}“ nicht geändert. {reason}",
+  "@staplesFailed": {
+    "description": "Snackbar when a food couldn't be tagged or its tag not removed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Mehl"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Der Server ist nicht erreichbar."
+      }
+    }
+  },
+  "staplesEmpty": "Hier steht noch nichts. Was davon habt ihr normalerweise zuhause?",
+  "@staplesEmpty": {
+    "description": "Above the basics to choose from while no food is tagged."
+  },
+  "staplesBasics": "Salz, Pfeffer, Öl, Mehl, Zucker",
+  "@staplesBasics": {
+    "description": "The basics to choose from while no food is tagged, separated by a comma and a space."
+  },
+  "staplesAddSelected": "{count, plural, =0{Hinzufügen} =1{1 Lebensmittel hinzufügen} other{{count} Lebensmittel hinzufügen}}",
+  "@staplesAddSelected": {
+    "description": "Button under the basics to choose from.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staplesNoneFound": "Nichts gefunden.",
+  "@staplesNoneFound": {
+    "description": "On the \"Normalerweise zuhause\" page when nothing matches and nothing can be created."
   },
   "shoppingDelete": "Löschen",
   "@shoppingDelete": {
@@ -3492,30 +3599,6 @@
       "max": {
         "type": "int",
         "example": "128"
-      }
-    }
-  },
-  "shoppingOnHandDone": "{name} ist als vorrätig markiert",
-  "@shoppingOnHandDone": {
-    "description": "Snackbar after marking a food on hand.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      }
-    }
-  },
-  "shoppingOnHandFailed": "{name} nicht als vorrätig markiert. {reason}",
-  "@shoppingOnHandFailed": {
-    "description": "Snackbar when marking a food on hand failed.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Karotten"
-      },
-      "reason": {
-        "type": "String",
-        "example": "Der Server ist nicht erreichbar."
       }
     }
   },

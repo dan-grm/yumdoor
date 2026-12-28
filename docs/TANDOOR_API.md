@@ -507,6 +507,12 @@ Yumdoor's side is `lib/data/repositories/tandoor_meal_plan_repository.dart` and 
   for the household, and unchecking clears it. **Gotcha:** `ShoppingListEntrySerializer.update` clears on-hand
   whenever `checked` is missing or false in a PATCH (`serializer.py:1602`). Use the bulk endpoint for checking off,
   and include `checked` in every entry PATCH.
+- Yumdoor uses the flag as a tag, "Normalerweise zuhause" (usually at home), not as a stock. So checking off must
+  not touch it: before the first check-off of a session it turns `shopping_add_onhand` off for the user
+  (`PATCH /api/user-preference/{user}/ {shopping_add_onhand: false}`, no other field needed) if it is on.
+- Setting or clearing the flag changes nothing on the shopping list: open entries stay open, with the same amount
+  and `updated_at`, for every household member. With the preference off, neither the bulk check-off nor a PATCH of
+  an entry changes the flag. Checked on 2.6.15.
 
 ## Vegan and vegetarian foods
 

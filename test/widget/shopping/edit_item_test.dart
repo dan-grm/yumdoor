@@ -151,7 +151,7 @@ void main() {
     expect(find.text('Kategorie ändern'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Artikel bearbeiten')).dy,
-      lessThan(tester.getTopLeft(find.text('Habe ich da')).dy),
+      lessThan(tester.getTopLeft(find.text('Normalerweise zuhause')).dy),
     );
   });
 
