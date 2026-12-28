@@ -2318,43 +2318,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingShowSources => 'Herkunft der Artikel';
 
   @override
-  String shoppingSelect(String name) {
-    return '$name auswählen';
-  }
-
-  @override
-  String get shoppingSelectionEnd => 'Auswahl beenden';
-
-  @override
-  String shoppingSelectedCount(int count) {
-    return '$count ausgewählt';
-  }
-
-  @override
-  String get shoppingDeleteSelected => 'Ausgewählte löschen';
-
-  @override
-  String shoppingDeletedSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Artikel gelöscht',
-      one: '1 Artikel gelöscht',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingDeleteSelectedFailed(String reason) {
-    return 'Nicht alles gelöscht. $reason';
-  }
-
-  @override
-  String shoppingRestoreSelectedFailed(String reason) {
-    return 'Nicht zurückgeholt. $reason';
-  }
-
-  @override
   String get staplesTitle => 'Normalerweise zuhause';
 
   @override
@@ -2451,6 +2414,14 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get shoppingEditAdd => 'Hinzufügen';
+
+  @override
+  String shoppingEditAddFailed(String reason) {
+    return 'Nicht hinzugefügt. $reason';
+  }
+
+  @override
   String get shoppingEditInfo =>
       'Änderungen gelten für den ganzen Haushalt. Die Kategorie gehört zum Artikel: Sie gilt für alle in diesem Tandoor-Space, auf jeder Liste und auch künftig. Neue Artikel werden in Tandoor als Zutat angelegt. Rezepte bleiben unverändert.';
 
@@ -2490,7 +2461,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String shoppingEditChecked(String name) {
-    return '$name ist inzwischen abgehakt und wurde nicht geändert.';
+    return '$name wurde inzwischen ab- oder wieder angehakt und nicht geändert.';
   }
 
   @override

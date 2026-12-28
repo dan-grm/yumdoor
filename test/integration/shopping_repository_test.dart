@@ -225,6 +225,36 @@ void main() {
     },
   );
 
+  test('a checked entry can be edited and keeps its completion time', () async {
+    final created = await anna.shopping.addItem(
+      (await looseEntry('Küchenrolle')).food.id,
+      1,
+    );
+    Future<ShoppingEntry> read() async => (await ben.shopping.fetch()).entries
+        .singleWhere((e) => e.id == created.id);
+    try {
+      await anna.shopping.setChecked({created.id}, checked: true);
+      final checked = await read();
+      final edited = await anna.shopping.editEntries([
+        ShoppingEntryEdit(
+          entry: checked,
+          foodId: checked.food.id,
+          unit: null,
+          amount: 3,
+          note: 'groß',
+        ),
+      ]);
+
+      expect(edited.single.checked, isTrue);
+      final after = await read();
+      expect(after.checked, isTrue);
+      expect(after.completedAt, checked.completedAt);
+      expect((after.amount, after.note), (3, 'groß'));
+    } finally {
+      await anna.shopping.deleteEntries([created]);
+    }
+  });
+
   /// The seeded salad, read fresh: 2 servings, Olivenöl on hand, Salz and
   /// Pfeffer ignored.
   Future<Recipe> salad() async {

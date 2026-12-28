@@ -11,6 +11,7 @@ import '../../core/failures.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
+import '../../domain/models/food.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/services/food_note.dart';
 import '../../domain/services/scaling_service.dart';
@@ -83,16 +84,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   /// list that is just being loaded again; later ones catch up.
   var _started = false;
 
-  /// The rows selected to delete them together; `null` while not
-  /// selecting. By food, unit and completion rather than by entry, so a row
-  /// that splits when someone else ticks part of it off stays one row.
-  Set<_RowKey>? _selected;
-
-  /// Whether the selected rows are being deleted.
-  var _deleting = false;
-
-  /// Whether the "Erledigt" section is open. Its rows can only be selected
-  /// while it is.
+  /// Whether the "Erledigt" section is open.
   var _showDone = false;
 
   /// Several fingers on the list check nothing off.
@@ -108,12 +100,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         _updateSync();
       },
     );
-    // Another login: its rows are not the ones selected.
-    ref.listenManual(shoppingListProvider, (_, list) {
-      if (list.isReloading && _selected != null) {
-        setState(() => _selected = null);
-      }
-    });
     ref.listenManual(isOfflineProvider, (wasOffline, offline) {
       final wasActive = _sync.active;
       _updateSync();
@@ -378,6 +364,51 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     return true;
   }
 
+  /// Lets the user change the suggested [food] in a sheet before it is added,
+  /// with the amount and unit typed [before] it and the [note] after it.
+  /// Another word before it goes to the note. Returns whether it was added.
+  Future<bool> _addEdited(Food food, String before, String note) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (_readOnly) {
+      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      return false;
+    }
+    ShoppingLine? line;
+    if (before.trim().isNotEmpty) {
+      try {
+        // A letter in place of the food, whose name may look like an amount.
+        line = await parseShoppingLine(
+          '$before x',
+          () => ref.read(unitRepositoryProvider).autocomplete('', limit: 200),
+        );
+      } on Failure catch (failure) {
+        _show(
+          messenger,
+          (context) => context.l10n.shoppingAddFailed(
+            food.name,
+            failureMessage(context, failure),
+          ),
+          failed: true,
+        );
+        return false;
+      }
+      if (!mounted) return false;
+    }
+    final word = line == null
+        ? ''
+        : line.food.substring(0, line.food.length - 1).trim();
+    final added = await showAddItemSheet(
+      context,
+      food,
+      amount: line?.amount ?? 0,
+      unit: line?.unit,
+      note: [word, note].where((part) => part.isNotEmpty).join(', '),
+    );
+    if (added == null) return false;
+    _show(messenger, (context) => context.l10n.shoppingAdded(added));
+    return true;
+  }
+
   /// Lets the user choose what to do with [row] ([showItemActions]).
   Future<void> _more(ShoppingListRow row, String name) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -395,7 +426,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final list = ref.read(shoppingListProvider.notifier);
     switch (action) {
       case ItemAction.edit:
-        await _edit(messenger, row, name);
+        await _edit(row, name);
       case ItemAction.notFood:
         await _notFood(messenger, row, name);
       case ItemAction.tag || ItemAction.untag:
@@ -513,11 +544,12 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   }
 
   /// Lets the user edit [row], shown as [name], in a sheet that saves it.
-  Future<void> _edit(
-    ScaffoldMessengerState messenger,
-    ShoppingListRow row,
-    String name,
-  ) async {
+  Future<void> _edit(ShoppingListRow row, String name) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (_readOnly) {
+      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      return;
+    }
     final outcome = await showEditItemSheet(context, row, name: name);
     if (outcome == null) return;
     _show(
@@ -558,75 +590,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
   }
 
-  void _endSelection() => setState(() => _selected = null);
-
-  /// Puts [row] into the selection or takes it out; starts a selection with
-  /// it if there is none. Not while the selection is being deleted.
-  void _select(ShoppingListRow row) {
-    if (_deleting) return;
-    final key = _keyOf(row);
-    final selected = {...?_selected};
-    if (!selected.remove(key)) selected.add(key);
-    setState(() => _selected = selected);
-  }
-
-  /// Opens or closes "Erledigt"; closing takes its rows out of the
-  /// selection, so nothing hidden is deleted.
-  void _setShowDone(bool show) => setState(() {
-    _showDone = show;
-    if (!show) _selected?.removeWhere((key) => key.completedAt != null);
-  });
-
-  /// Deletes the selected rows for the whole household, with a snackbar to
-  /// undo it, and ends the selection.
-  Future<void> _deleteSelected() async {
-    final messenger = ScaffoldMessenger.of(context);
-    if (_deleting) return;
-    if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-      return;
-    }
-    final groups = ref.read(shoppingGroupsProvider).value;
-    final selected = _selected;
-    if (groups == null || selected == null) return;
-    final rows = _selectedRows(groups, selected, withDone: _showDone);
-    if (rows.isEmpty) return;
-    final list = ref.read(shoppingListProvider.notifier);
-    // All entries of each row as shown, including ones merged into it since
-    // it was selected.
-    final entries = list.entriesOf([for (final row in rows) ...row.entryIds]);
-    setState(() => _deleting = true);
-    final failure = await list.delete(entries);
-    if (mounted) {
-      setState(() {
-        _deleting = false;
-        if (failure == null) _selected = null;
-      });
-    }
-    if (failure != null) {
-      _show(
-        messenger,
-        (context) => context.l10n.shoppingDeleteSelectedFailed(
-          failureMessage(context, failure),
-        ),
-        failed: true,
-      );
-      return;
-    }
-    _show(
-      messenger,
-      (context) => context.l10n.shoppingDeletedSelected(rows.length),
-      undo: () => unawaited(
-        _restore(
-          messenger,
-          entries,
-          failed: (context, reason) =>
-              context.l10n.shoppingRestoreSelectedFailed(reason),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -649,15 +612,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final pendingIds = list.isReloading
         ? const <int>{}
         : list.value?.pendingIds ?? const <int>{};
-    final selectedRows = switch ((groups.value, _selected)) {
-      (final groups?, final selected?) => _selectedRows(
-        groups,
-        selected,
-        withDone: _showDone,
-      ),
-      (null, final _?) => const <ShoppingListRow>[],
-      (_, null) => null,
-    };
     final pendingRows = switch (groups.value) {
       final groups? when pendingIds.isNotEmpty => _pendingRows(
         groups,
@@ -680,48 +634,40 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (selectedRows case final selectedRows?)
-                        _SelectionBar(
-                          count: selectedRows.length,
-                          deleting: _deleting,
-                          onDelete: () => unawaited(_deleteSelected()),
-                          onClose: _endSelection,
-                        )
-                      else
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  l10n.navShoppingTitle,
-                                  style: t.titleL.copyWith(color: t.ink),
-                                ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.navShoppingTitle,
+                                style: t.titleL.copyWith(color: t.ink),
                               ),
                             ),
+                          ),
+                          RoundIconButton(
+                            icon: Icons.home_outlined,
+                            label: l10n.staplesTitle,
+                            outlined: true,
+                            onPressed: () =>
+                                unawaited(context.push(staplesPath)),
+                          ),
+                          // Only where there are rows it could change.
+                          if (groups.value case final groups?
+                              when !groups.isEmpty) ...[
+                            SizedBox(width: t.space2),
                             RoundIconButton(
-                              icon: Icons.home_outlined,
-                              label: l10n.staplesTitle,
+                              icon: Icons.menu_book_outlined,
+                              label: l10n.shoppingShowSources,
                               outlined: true,
-                              onPressed: () =>
-                                  unawaited(context.push(staplesPath)),
+                              selected: showSources,
+                              onPressed: () => ref
+                                  .read(shoppingShowSourcesProvider.notifier)
+                                  .set(show: !showSources),
                             ),
-                            // Only where there are rows it could change.
-                            if (groups.value case final groups?
-                                when !groups.isEmpty) ...[
-                              SizedBox(width: t.space2),
-                              RoundIconButton(
-                                icon: Icons.menu_book_outlined,
-                                label: l10n.shoppingShowSources,
-                                outlined: true,
-                                selected: showSources,
-                                onPressed: () => ref
-                                    .read(shoppingShowSourcesProvider.notifier)
-                                    .set(show: !showSources),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
+                      ),
                       if (groups.value case final groups?)
                         Text(
                           l10n.shoppingShared(groups.openCount),
@@ -757,6 +703,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                       SizedBox(height: t.space3),
                       AddItemField(
                         onAdd: _addLine,
+                        onEdit: _addEdited,
                         enabled:
                             !ref.watch(isOfflineProvider) &&
                             list.value?.cachedAt == null,
@@ -801,7 +748,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                     me: me,
                     showSources: showSources,
                     pendingIds: pendingIds,
-                    selected: _selected,
                     onToggle: (row, name, {required checked}) async {
                       if (_touch.isAmbiguous) return;
                       await _toggle(row, name, checked: checked);
@@ -809,12 +755,12 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                     onMore: (row, name) {
                       if (!_touch.isAmbiguous) _more(row, name);
                     },
-                    onSelect: (row) {
-                      if (!_touch.isAmbiguous) _select(row);
+                    onEdit: (row, name) {
+                      if (!_touch.isAmbiguous) unawaited(_edit(row, name));
                     },
                   ),
                   showDone: _showDone,
-                  onShowDone: _setShowDone,
+                  onShowDone: (show) => setState(() => _showDone = show),
                   onRefresh: _refresh,
                 ),
                 _ => const LoadingIndicator(),
@@ -853,28 +799,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 /// Whether [row] has a check state that waits to be sent.
 bool _isPending(ShoppingListRow row, Set<int> pendingIds) =>
     row.entryIds.any(pendingIds.contains);
-
-/// What tells a row from the others: open rows are one per food, unit
-/// and note, checked ones also per completion time ([groupShoppingList]).
-typedef _RowKey = ({int food, int? unit, String note, int? completedAt});
-
-_RowKey _keyOf(ShoppingListRow row) => (
-  food: row.food.id,
-  unit: row.unit?.id,
-  note: row.note,
-  completedAt: row.completedAt?.microsecondsSinceEpoch,
-);
-
-/// The rows of [groups] in [selected], open ones first; checked ones only
-/// [withDone].
-List<ShoppingListRow> _selectedRows(
-  ShoppingListGroups groups,
-  Set<_RowKey> selected, {
-  required bool withDone,
-}) => [
-  for (final section in groups.sections) ...section.rows,
-  if (withDone) ...groups.done,
-].where((row) => selected.contains(_keyOf(row))).toList();
 
 /// How many rows of [groups] wait to be sent.
 int _pendingRows(ShoppingListGroups groups, Set<int> pendingIds) => [
@@ -924,10 +848,9 @@ class _RowSetup {
     required this.me,
     required this.showSources,
     required this.pendingIds,
-    required this.selected,
     required this.onToggle,
     required this.onMore,
-    required this.onSelect,
+    required this.onEdit,
   });
 
   final int? me;
@@ -938,14 +861,11 @@ class _RowSetup {
   /// The entries whose check state waits to be sent.
   final Set<int> pendingIds;
 
-  /// The rows in the selection; `null` while not selecting.
-  final Set<_RowKey>? selected;
   final _Toggle onToggle;
   final _More onMore;
 
-  /// Puts a row into the selection or takes it out; starts a selection if
-  /// there is none.
-  final void Function(ShoppingListRow row) onSelect;
+  /// Opens a row in the edit sheet.
+  final _More onEdit;
 }
 
 /// The sections, the empty states and the "Erledigt" section, scrolling
@@ -1102,8 +1022,7 @@ class _RowCard extends StatelessWidget {
 }
 
 /// One merged row: the food, the amount and, if chosen, where it comes
-/// from. While selecting, a tap selects it instead of checking it off; a
-/// long press starts a selection with it.
+/// from. A tap checks it off, a long press edits it.
 class _Row extends StatelessWidget {
   const _Row({super.key, required this.row, required this.setup});
 
@@ -1138,7 +1057,6 @@ class _Row extends StatelessWidget {
     ].where((part) => part.isNotEmpty).join(' ');
     final checked = row.completedAt != null;
     final t = context.tokens;
-    final selected = setup.selected?.contains(_keyOf(row));
     return Row(
       children: [
         Expanded(
@@ -1155,29 +1073,22 @@ class _Row extends StatelessWidget {
             status: _isPending(row, setup.pendingIds)
                 ? l10n.shoppingSyncing
                 : '',
-            selected: selected,
-            toggleLabel: selected == null
-                ? l10n.ingredientTickOff(name)
-                : l10n.shoppingSelect(name),
-            onToggle: selected == null
-                ? () => unawaited(setup.onToggle(row, name, checked: !checked))
-                : () => setup.onSelect(row),
-            onLongPress: selected == null ? () => setup.onSelect(row) : null,
+            toggleLabel: l10n.ingredientTickOff(name),
+            onToggle: () =>
+                unawaited(setup.onToggle(row, name, checked: !checked)),
+            onLongPress: () => setup.onEdit(row, name),
           ),
         ),
-        // While selecting, the row's own actions would compete with the
-        // selection's.
-        if (selected == null)
-          IconButton(
-            tooltip: l10n.shoppingActions(name),
-            icon: const Icon(Icons.more_vert_rounded),
-            color: t.inkMuted,
-            constraints: BoxConstraints(
-              minWidth: t.sizeTouch,
-              minHeight: t.sizeTouch,
-            ),
-            onPressed: () => setup.onMore(row, name),
+        IconButton(
+          tooltip: l10n.shoppingActions(name),
+          icon: const Icon(Icons.more_vert_rounded),
+          color: t.inkMuted,
+          constraints: BoxConstraints(
+            minWidth: t.sizeTouch,
+            minHeight: t.sizeTouch,
           ),
+          onPressed: () => setup.onMore(row, name),
+        ),
       ],
     );
   }
@@ -1196,56 +1107,6 @@ class _Row extends StatelessWidget {
       ...row.recipeNames,
       if (names.isNotEmpty) l10n.shoppingAddedBy(_joinNames(context, names)),
     ].join(', ');
-  }
-}
-
-/// In place of the heading while selecting: how many rows are selected, a
-/// button that deletes them and one that ends the selection.
-class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({
-    required this.count,
-    required this.deleting,
-    required this.onDelete,
-    required this.onClose,
-  });
-
-  final int count;
-  final bool deleting;
-  final VoidCallback onDelete;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        RoundIconButton(
-          icon: Icons.close_rounded,
-          label: l10n.shoppingSelectionEnd,
-          outlined: true,
-          // The selection stays as it is until the delete has gone through.
-          onPressed: deleting ? null : onClose,
-        ),
-        SizedBox(width: t.space3),
-        Expanded(
-          child: Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              l10n.shoppingSelectedCount(count),
-              style: t.titleL.copyWith(color: t.ink),
-            ),
-          ),
-        ),
-        RoundIconButton(
-          icon: Icons.delete_outline_rounded,
-          label: l10n.shoppingDeleteSelected,
-          outlined: true,
-          onPressed: count > 0 && !deleting ? onDelete : null,
-        ),
-      ],
-    );
   }
 }
 

@@ -49,6 +49,10 @@
 
     html { background-color: var(--page-background); }
 
+    /* A long press belongs to the app, except in a text field. */
+    body { -webkit-touch-callout: none; }
+    input, textarea { -webkit-touch-callout: default; }
+
     /* iOS 26+ colors the status bar after a fixed element at the top of the
        page, and blurs the top of a home screen app that has none. It reads the
        declared background-color of an element that is full width and more than

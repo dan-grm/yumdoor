@@ -21,7 +21,7 @@ enum ItemAction {
   notFood,
 }
 
-/// The menu of [row], shown as [name]: edit (open rows only), whether the food
+/// The menu of [row], shown as [name]: edit, whether the food
 /// is usually at home, delete, and "Kein Lebensmittel" once it is known that
 /// its food is in no recipe (last, so the others don't move when it shows up);
 /// for a food in recipes, the sheet says why it is missing.
@@ -72,9 +72,7 @@ class _ItemActionsSheet extends ConsumerWidget {
               child: Text(name, style: t.titleS.copyWith(color: t.ink)),
             ),
             SizedBox(height: t.space2),
-            // A checked entry would get a new completion time.
-            if (row.completedAt == null)
-              option(l10n.shoppingEdit, ItemAction.edit),
+            option(l10n.shoppingEdit, ItemAction.edit),
             SwitchListTile(
               // Off and disabled until it is known.
               value: tagged.value ?? false,

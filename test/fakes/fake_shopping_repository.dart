@@ -276,7 +276,7 @@ class FakeShoppingRepository implements ShoppingRepository {
     final edited = <ShoppingEntry>[];
     for (final edit in list) {
       final index = entries.indexWhere((e) => e.id == edit.entry.id);
-      if (index < 0 || entries[index].checked) continue;
+      if (index < 0 || entries[index].checked != edit.entry.checked) continue;
       final entry = entries[index];
       edited.add(
         entries[index] = entry.copyWith(

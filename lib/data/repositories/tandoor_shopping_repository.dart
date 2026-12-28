@@ -328,6 +328,9 @@ class TandoorShoppingRepository implements ShoppingRepository {
   @override
   Future<List<ShoppingEntry>> editEntries(Iterable<ShoppingEntryEdit> edits) =>
       guardRequest(() async {
+        // With the preference on, a checked entry would get a new completion
+        // time.
+        if (edits.any((edit) => edit.entry.checked)) await _keepOnHand();
         final patches = ShoppingEntryPatches(_dio);
         // Entries of one recipe on the list that get the same note share the
         // new one, too.
@@ -353,7 +356,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
 
         final edited = <ShoppingEntry>[];
         // How to undo those sent, including one whose answer got lost.
-        final undo = <(int, Map<String, Object?>)>[];
+        final undo = <(ShoppingEntry, Map<String, Object?>)>[];
         try {
           for (final edit in edits) {
             // As the server has it now: the PATCH sets `checked`, and the list
@@ -361,7 +364,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
             final current = await _current(edit.entry.id);
             if (current == null) continue;
             final entry = current.toDomain();
-            if (entry.checked) continue;
+            if (entry.checked != edit.entry.checked) continue;
             final food = edit.changesFood && entry.food.id != edit.foodId;
             final unit = edit.changesUnit && entry.unit?.id != edit.unit?.id;
             final amount = edit.changesAmount && entry.amount != edit.amount;
@@ -377,7 +380,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
                 ? await listRecipeFor(current, edit.note)
                 : null;
             undo.add((
-              entry.id,
+              entry,
               {
                 if (food) 'food': entry.food.id,
                 if (unit) 'unit': entry.unit?.id,
@@ -390,13 +393,13 @@ class TandoorShoppingRepository implements ShoppingRepository {
               if (unit) 'unit': edit.unit?.id,
               if (amount) 'amount': edit.amount,
               if (note) 'list_recipe': listRecipe,
-            });
+            }, checked: entry.checked);
             edited.add(_parseEntry(changed).toDomain());
           }
         } on Object {
-          for (final (id, changes) in undo) {
+          for (final (entry, changes) in undo) {
             try {
-              await patches.patch(id, changes);
+              await patches.patch(entry.id, changes, checked: entry.checked);
             } on Object {
               // The list is read again after a failure and shows what is left.
             }

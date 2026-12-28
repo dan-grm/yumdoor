@@ -623,17 +623,22 @@ void main() {
       });
     }
 
-    testWidgets('selecting in light', tags: goldenTags, (tester) async {
-      store.write('shopping.supermarket', storedChoice);
-      await pumpList(tester, theme: lightTheme);
-      await tester.longPress(find.text('Karotten'));
+    testWidgets('a suggestion before it is added in light', tags: goldenTags, (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        theme: lightTheme,
+        foods: FakeFoodRepository(const [Food(id: 30, name: 'Maronen')]),
+      );
+      await tester.enterText(find.byType(TextField), '2 Maro, vorgekocht');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Feta'));
+      await tester.longPress(find.text('Maronen'));
       await tester.pumpAndSettle();
 
       await expectLater(
-        find.byType(ShoppingScreen),
-        matchesGoldenFile('../goldens/shopping_list_selecting_light.png'),
+        find.byType(MaterialApp),
+        matchesGoldenFile('../goldens/shopping_add_edit_light.png'),
       );
     });
 

@@ -21,13 +21,17 @@ class ShoppingEntryPatches {
     if (response.data case {'food_onhand': true}) _onHand.add(id);
   }
 
-  /// Changes the open entry [id] and returns it as Tandoor sends it.
-  Future<Object?> patch(int id, Map<String, Object?> changes) async =>
-      (await _dio.patch<Object?>(
-        '/api/shopping-list-entry/$id/',
-        // Only open entries are changed.
-        data: {...changes, 'checked': false},
-      )).data;
+  /// Changes the entry [id], which is [checked] or open and stays that way, and
+  /// returns it as Tandoor sends it.
+  Future<Object?> patch(
+    int id,
+    Map<String, Object?> changes, {
+    bool checked = false,
+  }) async => (await _dio.patch<Object?>(
+    '/api/shopping-list-entry/$id/',
+    // Without it, a checked entry would be open again.
+    data: {...changes, 'checked': checked},
+  )).data;
 
   /// Sets the flags again. Best effort: the change is what was asked for.
   Future<void> restoreOnHand() async {

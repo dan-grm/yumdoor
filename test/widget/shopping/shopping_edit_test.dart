@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,10 +8,12 @@ import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/router.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/design/components/buttons.dart';
+import 'package:yumdoor/design/components/long_press_ink_well.dart';
 import 'package:yumdoor/domain/models/food.dart';
 import 'package:yumdoor/domain/models/shopping.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
+import 'package:yumdoor/features/editor/editor_field.dart';
 
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_book_user_repositories.dart';
@@ -587,166 +590,188 @@ void main() {
     expect(find.text('Karotten'), findsOneWidget);
   });
 
-  testWidgets('a long press selects rows, which are deleted together', (
-    tester,
-  ) async {
-    await pumpList(tester);
-
-    await tester.longPress(find.text('Karotten'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-    expect(find.text('Einkaufsliste'), findsNothing);
-    // The rows' own actions are away while selecting.
-    expect(find.byTooltip('Mehr zu Feta'), findsNothing);
-
-    // A tap selects instead of checking off.
-    await tester.tap(find.text('Feta'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 ausgewählt'), findsOneWidget);
-    expect(repository.checkCalls, isEmpty);
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Feta auswählen')),
-      isSemantics(isChecked: true),
+  group('long press', () {
+    final sheet = find.text('Artikel bearbeiten');
+    Finder sheetField(String label) => find.descendant(
+      of: find.byWidgetPredicate((w) => w is EditorField && w.label == label),
+      matching: find.byType(TextField),
     );
 
-    await tester.tap(find.byTooltip('Ausgewählte löschen'));
-    await tester.pumpAndSettle();
+    testWidgets('on a row edits it and checks nothing off', (tester) async {
+      await pumpList(tester);
+      await tester.longPress(find.text('Karotten'));
+      await tester.pumpAndSettle();
 
-    expect(repository.deletedIds, unorderedEquals([101, 102, 105]));
-    expect(find.text('Karotten'), findsNothing);
-    expect(find.text('Feta'), findsNothing);
-    expect(find.text('2 Artikel gelöscht'), findsOneWidget);
-    // The selection is over.
-    expect(find.text('Einkaufsliste'), findsOneWidget);
+      expect(sheet, findsOneWidget);
+      expect(find.widgetWithText(PillButton, 'Speichern'), findsOneWidget);
+      expect(repository.checkCalls, isEmpty);
+    });
 
-    await tester.tap(find.text('Rückgängig'));
-    await tester.pumpAndSettle();
-    expect(
-      repository.addedItems.map((i) => i.foodId),
-      unorderedEquals([1, 1, 4]),
-    );
-  });
-
-  testWidgets('a second tap unselects, '
-      'closing keeps everything', (tester) async {
-    await pumpList(tester);
-
-    await tester.longPress(find.text('Feta'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Feta'));
-    await tester.pumpAndSettle();
-    expect(find.text('0 ausgewählt'), findsOneWidget);
-    // Nothing to delete yet.
-    expect(
-      tester
-          .widget<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.delete_outline_rounded),
+    testWidgets('lights up the row', (tester) async {
+      await pumpList(tester);
+      final box = find
+          .ancestor(
+            of: find.text('Feta'),
+            matching: find.descendant(
+              of: find.byType(LongPressInkWell),
+              matching: find.byType(DecoratedBox),
+            ),
           )
-          .onPressed,
-      isNull,
-    );
+          .first;
+      double alpha() =>
+          (tester.widget<DecoratedBox>(box).decoration as BoxDecoration)
+              .color!
+              .a;
+      expect(alpha(), 0);
 
-    await tester.tap(find.text('Feta'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-    await tester.tap(find.text('Feta'));
-    await tester.pumpAndSettle();
-    expect(find.text('0 ausgewählt'), findsOneWidget);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Feta')),
+      );
+      await tester.pump(kLongPressTimeout);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(alpha(), greaterThan(0.5));
+      await finger.up();
+      await tester.pumpAndSettle();
+    });
 
-    await tester.tap(find.byTooltip('Auswahl beenden'));
-    await tester.pumpAndSettle();
-    expect(find.text('Einkaufsliste'), findsOneWidget);
-    expect(repository.deletedIds, isEmpty);
-    expect(repository.checkCalls, isEmpty);
-    // Tapping checks off again.
-    await tester.tap(find.text('Feta'));
-    await tester.pump();
-    expect(repository.checkCalls.single.ids, {105});
-  });
-
-  testWidgets('a failed delete of the selection keeps it and says why', (
-    tester,
-  ) async {
-    repository.editFailure = const OfflineFailure();
-    await pumpList(tester);
-
-    await tester.longPress(find.text('Feta'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Ausgewählte löschen'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Nicht alles gelöscht.'), findsOneWidget);
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-    expect(find.text('Feta'), findsOneWidget);
-  });
-
-  testWidgets('a selected row that someone else partly ticks off stays one '
-      'selected row', (tester) async {
-    await pumpList(tester);
-    await tester.longPress(find.text('Karotten'));
-    await tester.pumpAndSettle();
-
-    // Lena buys the carrots for one of the two recipes.
-    repository.entries[0] = repository.entries[0].copyWith(
-      checked: true,
-      completedAt: DateTime.utc(2026, 11, 18, 11),
-      updatedAt: DateTime.utc(2026, 11, 18, 11),
-    );
-    await tester.fling(find.text('Feta'), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Erledigt · 4'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-    await tester.tap(find.byTooltip('Ausgewählte löschen'));
-    await tester.pumpAndSettle();
-    // Only what is still to buy.
-    expect(repository.deletedIds, [102]);
-  });
-
-  testWidgets('closing "Erledigt" takes its rows out of the selection', (
-    tester,
-  ) async {
-    await pumpList(tester);
-    await tester.tap(find.text('Erledigt · 3'));
-    await tester.pumpAndSettle();
-    await tester.longPress(find.text('Milch'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Feta'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 ausgewählt'), findsOneWidget);
-
-    await tester.tap(find.text('Erledigt · 3'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-    await tester.tap(find.text('Erledigt · 3'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 ausgewählt'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Ausgewählte löschen'));
-    await tester.pumpAndSettle();
-    expect(repository.deletedIds, [105]);
-  });
-
-  testWidgets('offline, deleting the selection is disabled and says why', (
-    tester,
-  ) async {
-    await pumpList(
+    testWidgets('on a checked row edits it, and it stays checked', (
       tester,
-      connectivity: FakeConnectivityService(isOnline: false),
-    );
+    ) async {
+      await pumpList(tester);
+      await tester.tap(find.text('Erledigt · 3'));
+      await tester.pumpAndSettle();
+      final before = repository.entries.singleWhere(
+        (e) => e.food.name == 'Milch',
+      );
+      await tester.longPress(find.text('Milch'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
 
-    await tester.longPress(find.text('Feta'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Ausgewählte löschen'));
-    await tester.pumpAndSettle();
+      await tester.enterText(sheetField('Notiz'), 'frisch');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PillButton, 'Speichern'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Offline kannst du nichts ändern'),
-      findsOneWidget,
-    );
-    expect(repository.deletedIds, isEmpty);
-    expect(find.text('Feta'), findsOneWidget);
+      final after = repository.entries.singleWhere((e) => e.id == before.id);
+      expect(after.note, 'frisch');
+      expect(after.checked, isTrue);
+      expect(after.completedAt, before.completedAt);
+      expect(find.text('Erledigt · 3'), findsOneWidget);
+    });
+
+    testWidgets('with a second finger or while scrolling does nothing', (
+      tester,
+    ) async {
+      await pumpList(tester);
+      final center = tester.getCenter(find.text('Karotten'));
+      final first = await tester.startGesture(center, pointer: 21);
+      final second = await tester.startGesture(
+        tester.getCenter(find.text('Feta')),
+        pointer: 22,
+      );
+      await tester.pump(kLongPressTimeout * 2);
+      await first.up();
+      await second.up();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
+      final finger = await tester.startGesture(center);
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(kLongPressTimeout * 2);
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(repository.checkCalls, isEmpty);
+    });
+
+    testWidgets('offline says why nothing happens', (tester) async {
+      await pumpList(
+        tester,
+        connectivity: FakeConnectivityService(isOnline: false),
+      );
+      await tester.longPress(find.text('Feta'));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
+      expect(
+        find.textContaining('Offline kannst du nichts ändern'),
+        findsOneWidget,
+      );
+    });
+
+    TextField input(WidgetTester tester, String label) =>
+        tester.widget<TextField>(sheetField(label));
+
+    testWidgets('on a suggestion opens it filled in and adds it only with '
+        'the button', (tester) async {
+      await pumpList(tester);
+      await type(tester, '200 g Zitro');
+      await tester.longPress(find.text('Zitrone'));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsOneWidget);
+      expect(repository.addedItems, isEmpty);
+      expect(input(tester, 'Menge').controller!.text, '200');
+      expect(find.text('g'), findsOneWidget);
+      expect(find.text('Zitrone'), findsWidgets);
+
+      // Closing adds nothing and keeps what was typed.
+      Navigator.of(tester.element(sheet)).pop();
+      await tester.pumpAndSettle();
+      expect(repository.addedItems, isEmpty);
+      expect(field(tester).controller.text, '200 g Zitro');
+
+      await tester.longPress(find.text('Zitrone'));
+      await tester.pumpAndSettle();
+      await tester.enterText(sheetField('Notiz'), 'bio');
+      await tester.pumpAndSettle();
+      await tester.tap(addButton.last);
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
+      expect(repository.addedItems.single, (
+        foodId: 20,
+        amount: 200.0,
+        unitId: 5,
+        note: 'bio',
+      ));
+      expect(find.text('Zitrone, bio auf die Liste gesetzt'), findsOneWidget);
+      expect(field(tester).controller.text, '');
+    });
+
+    testWidgets('carries over a typed note and an unknown word', (
+      tester,
+    ) async {
+      await pumpList(tester);
+      await type(tester, '2 dicke Zitro, bio');
+      await tester.longPress(find.text('Zitrone'));
+      await tester.pumpAndSettle();
+
+      expect(input(tester, 'Menge').controller!.text, '2');
+      expect(input(tester, 'Notiz').controller!.text, 'dicke, bio');
+    });
+
+    testWidgets('an unchanged suggestion is added as typed; a failure keeps '
+        'the sheet open', (tester) async {
+      repository.editFailure = const OfflineFailure();
+      await pumpList(tester);
+      await type(tester, 'Zitro');
+      await tester.longPress(find.text('Zitrone'));
+      await tester.pumpAndSettle();
+      await tester.tap(addButton.last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nicht hinzugefügt.'), findsOneWidget);
+
+      repository.editFailure = null;
+      await tester.tap(addButton.last);
+      await tester.pumpAndSettle();
+      expect(repository.addedItems.single, (
+        foodId: 20,
+        amount: 0.0,
+        unitId: null,
+        note: '',
+      ));
+    });
   });
 
   testWidgets('a failed delete keeps the row and says why', (tester) async {

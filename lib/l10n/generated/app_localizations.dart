@@ -3590,48 +3590,6 @@ abstract class AppLocalizations {
   /// **'Herkunft der Artikel'**
   String get shoppingShowSources;
 
-  /// Accessible name of a shopping row while rows are being selected.
-  ///
-  /// In de, this message translates to:
-  /// **'{name} auswählen'**
-  String shoppingSelect(String name);
-
-  /// Accessible name and tooltip of the button that ends selecting shopping rows without deleting them.
-  ///
-  /// In de, this message translates to:
-  /// **'Auswahl beenden'**
-  String get shoppingSelectionEnd;
-
-  /// In place of the shopping list heading while selecting rows: how many are selected.
-  ///
-  /// In de, this message translates to:
-  /// **'{count} ausgewählt'**
-  String shoppingSelectedCount(int count);
-
-  /// Accessible name and tooltip of the button that deletes the selected shopping rows.
-  ///
-  /// In de, this message translates to:
-  /// **'Ausgewählte löschen'**
-  String get shoppingDeleteSelected;
-
-  /// Snackbar after deleting the selected shopping rows, with an undo action.
-  ///
-  /// In de, this message translates to:
-  /// **'{count, plural, =1{1 Artikel gelöscht} other{{count} Artikel gelöscht}}'**
-  String shoppingDeletedSelected(int count);
-
-  /// Snackbar when deleting the selected shopping rows failed; some may be gone, the list shows what the server has.
-  ///
-  /// In de, this message translates to:
-  /// **'Nicht alles gelöscht. {reason}'**
-  String shoppingDeleteSelectedFailed(String reason);
-
-  /// Snackbar when undoing the deletion of several shopping rows failed.
-  ///
-  /// In de, this message translates to:
-  /// **'Nicht zurückgeholt. {reason}'**
-  String shoppingRestoreSelectedFailed(String reason);
-
   /// Foods the household usually has at home: title of their page, switch in the menu of a shopping list row, and label of such an ingredient when a recipe goes on the list.
   ///
   /// In de, this message translates to:
@@ -3770,6 +3728,18 @@ abstract class AppLocalizations {
   /// **'„{name}“ verwenden'**
   String shoppingItemPickerUse(String name);
 
+  /// Button of the "Artikel bearbeiten" sheet for a suggestion that isn't on the list yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinzufügen'**
+  String get shoppingEditAdd;
+
+  /// In the "Artikel bearbeiten" sheet when a suggestion couldn't be added.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht hinzugefügt. {reason}'**
+  String shoppingEditAddFailed(String reason);
+
   /// Explains what editing a shopping item does, shown on demand.
   ///
   /// In de, this message translates to:
@@ -3821,7 +3791,7 @@ abstract class AppLocalizations {
   /// Snackbar when the item was checked off (by someone else) while it was edited; checked items are not changed.
   ///
   /// In de, this message translates to:
-  /// **'{name} ist inzwischen abgehakt und wurde nicht geändert.'**
+  /// **'{name} wurde inzwischen ab- oder wieder angehakt und nicht geändert.'**
   String shoppingEditChecked(String name);
 
   /// Label of the supermarket category field when editing a shopping item.

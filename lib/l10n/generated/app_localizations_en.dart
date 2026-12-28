@@ -2308,43 +2308,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingShowSources => 'Where items come from';
 
   @override
-  String shoppingSelect(String name) {
-    return 'Select $name';
-  }
-
-  @override
-  String get shoppingSelectionEnd => 'Stop selecting';
-
-  @override
-  String shoppingSelectedCount(int count) {
-    return '$count selected';
-  }
-
-  @override
-  String get shoppingDeleteSelected => 'Delete selected';
-
-  @override
-  String shoppingDeletedSelected(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items deleted',
-      one: '1 item deleted',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingDeleteSelectedFailed(String reason) {
-    return 'Not everything was deleted. $reason';
-  }
-
-  @override
-  String shoppingRestoreSelectedFailed(String reason) {
-    return 'Not restored. $reason';
-  }
-
-  @override
   String get staplesTitle => 'Usually at home';
 
   @override
@@ -2441,6 +2404,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingEditAdd => 'Add';
+
+  @override
+  String shoppingEditAddFailed(String reason) {
+    return 'Not added. $reason';
+  }
+
+  @override
   String get shoppingEditInfo =>
       'Changes apply to your whole household. The category belongs to the item: it applies to everyone in this Tandoor space, on every list and from now on. New items are created in Tandoor as ingredients. Recipes stay as they are.';
 
@@ -2480,7 +2451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shoppingEditChecked(String name) {
-    return '$name was checked off meanwhile and wasn\'t changed.';
+    return '$name was checked or unchecked meanwhile and wasn\'t changed.';
   }
 
   @override

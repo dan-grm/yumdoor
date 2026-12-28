@@ -155,13 +155,13 @@ void main() {
     );
   });
 
-  testWidgets('checked-off rows cannot be edited', (tester) async {
+  testWidgets('checked-off rows can be edited, too', (tester) async {
     await pumpList(tester);
     await tapAndSettle(tester, find.text('Erledigt · 3'));
     await tapAndSettle(tester, find.byTooltip('Mehr zu Olivenöl'));
 
     expect(find.text('Löschen'), findsOneWidget);
-    expect(find.text('Artikel bearbeiten'), findsNothing);
+    expect(find.text('Artikel bearbeiten'), findsOneWidget);
   });
 
   testWidgets('saves every field, still there after a reload', (tester) async {
@@ -464,7 +464,9 @@ void main() {
     await save(tester);
 
     expect(
-      find.text('Feta ist inzwischen abgehakt und wurde nicht geändert.'),
+      find.text(
+        'Feta wurde inzwischen ab- oder wieder angehakt und nicht geändert.',
+      ),
       findsOneWidget,
     );
     expect(entries([105]).single.amount, 200);
@@ -734,7 +736,9 @@ void main() {
     await enter(tester, 'Menge', '300');
     await save(tester);
     expect(
-      find.text('Feta ist inzwischen abgehakt und wurde nicht geändert.'),
+      find.text(
+        'Feta wurde inzwischen ab- oder wieder angehakt und nicht geändert.',
+      ),
       findsOneWidget,
     );
     expect(entries([300]).single.amount, 100);
