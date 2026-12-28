@@ -18,7 +18,6 @@ import '../common/failure_view.dart';
 import '../common/offline_disabled.dart';
 import '../common/up_scope.dart';
 import '../common/user_avatar.dart';
-import 'link_row.dart';
 import 'settings_providers.dart';
 import 'settings_screen.dart';
 
@@ -183,22 +182,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  /// Back to the settings if they led here, instead of opening them again.
-  void _openSettings() {
-    final below = GoRouter.of(context)
-        .routerDelegate
-        .currentConfiguration
-        .matches
-        .reversed
-        .skip(1)
-        .firstOrNull;
-    if (below?.matchedLocation == settingsPath) {
-      context.pop();
-    } else {
-      unawaited(context.push(settingsPath));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -333,10 +316,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     textAlign: TextAlign.center,
                     style: t.caption.copyWith(color: t.inkMuted),
                   ),
-                  SizedBox(height: t.space6),
-                  // The start screen's picture leads here; the rest of the
-                  // settings is one tap further.
-                  LinkRow(label: l10n.settingsTitle, onTap: _openSettings),
                 ],
               ),
             ),

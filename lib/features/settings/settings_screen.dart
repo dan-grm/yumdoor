@@ -15,6 +15,7 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../auth/logout.dart';
 import '../common/up_scope.dart';
+import '../common/user_avatar.dart';
 import 'hidden_suggestions_settings.dart';
 import 'link_row.dart';
 import 'profile_screen.dart';
@@ -24,6 +25,9 @@ import 'settings_providers.dart';
 
 /// Where [SettingsScreen] is.
 const settingsPath = '/settings';
+
+/// The side of the profile picture next to "Profil".
+const _avatarSize = 32.0;
 
 /// Account, appearance and app information in one place (mockup
 /// `14-einstellungen`, without the sections whose features don't exist yet).
@@ -89,6 +93,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   SizedBox(height: t.space4),
                   LinkRow(
+                    leading: UserAvatar(
+                      userId: account.value?.id,
+                      name: account.value?.name ?? '',
+                      size: _avatarSize,
+                    ),
                     label: l10n.profileTitle,
                     onTap: () => unawaited(context.push(profilePath)),
                   ),
