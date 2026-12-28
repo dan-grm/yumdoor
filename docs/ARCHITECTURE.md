@@ -510,8 +510,12 @@ sealed class RecommendationReason { … }   // highlyRated(rating), notCookedSin
   computes them once per day, shared by both screens; pull to refresh invalidates it (with the same data, the same
   draw). Reasons are worded from the sealed type in `features/recommendations/reason_text.dart` (ratings and "not
   cooked since" share one line).
-  Offline the section is replaced by one line saying suggestions need the server. Until the user changes the
-  seasons, a dismissible hint (kept on the device) links to their settings (`/settings/season`).
+  Offline the section is replaced by one line saying suggestions need the server.
+- **"Saisonal im …"** below it shows up to 10 recipes with a keyword or food in season this month; "Mehr" opens
+  `/seasonal` with all. `seasonalRecipesProvider(day)` (keepAlive) makes one search for the keywords and one for the
+  foods and shuffles the result per day. It leaves out what the user rejected, but not recipes paused for fatigue,
+  and doesn't record its cards as shown. Recipes already among the suggestions above are left out where others are
+  left; without a match there is no section.
 - **Memory and fatigue** (`domain/models/recommendation_memory.dart`): `RecommendationMemory` remembers per recipe
   and day what Yumdoor suggested: the days it was shown (a card at least half on screen for a second, on the start screen
   or `/recommendations`, on the current route (no dialog or sheet over it) and a visible tab, with the app in the

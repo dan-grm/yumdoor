@@ -32,6 +32,7 @@ import '../recipe/ingredient_lines.dart';
 import '../recipe/recipe_screen.dart';
 import '../recommendations/recommendation_providers.dart';
 import '../recommendations/season_providers.dart';
+import '../recommendations/seasonal_providers.dart';
 import '../search/search_handoff.dart';
 import '../search/search_location.dart';
 import '../settings/settings_providers.dart';
@@ -41,10 +42,11 @@ import 'activity_section.dart';
 import 'books_section.dart';
 import 'home_providers.dart';
 import 'recommendation_section.dart';
+import 'seasonal_section.dart';
 
 /// The start screen (mockup 02-start, order as decided in #223): a greeting,
 /// today's date, a search bar that opens the search tab, what is planned for
-/// today, recipe books and suggestions. The next meal ([todaysMeals]) is shown large, with
+/// today, recipe books, suggestions and what is in season. The next meal ([todaysMeals]) is shown large, with
 /// buttons that open its recipe and cooking mode for the planned servings;
 /// the day's other meals are listed below it.
 ///
@@ -127,6 +129,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..invalidate(weekPlansProvider(week))
         ..invalidate(plannedRecipeProvider)
         ..invalidate(recommendationsProvider(today))
+        ..invalidate(seasonalRecipesProvider(today))
         ..invalidate(othersActivityProvider)
         ..invalidate(userPicturesProvider)
         ..invalidate(currentAccountProvider)
@@ -172,10 +175,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final showBooks = settled(plans);
     final showSuggestions = settled(ref.watch(booksProvider)) && showBooks;
     ref.watch(othersActivityProvider);
-    final showActivity = _activityShown |=
-        (ref.watch(isOfflineProvider) ||
-            settled(ref.watch(recommendationsProvider(today)))) &&
+    final offline = ref.watch(isOfflineProvider);
+    final showSeasonal =
+        !offline &&
+        settled(ref.watch(recommendationsProvider(today))) &&
         showSuggestions;
+    final showActivity = _activityShown |= offline
+        ? showSuggestions
+        : settled(ref.watch(seasonalRecipesProvider(today))) && showSeasonal;
 
     return Scaffold(
       body: SafeArea(
@@ -229,6 +236,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               SizedBox(height: t.space5),
                               RecommendationSection(today: today, side: side),
                             ],
+                            if (showSeasonal)
+                              SeasonalSection(
+                                today: today,
+                                side: side,
+                                space: t.space5,
+                              ),
                             if (showActivity) ...[
                               SizedBox(height: t.space6),
                               inset(ActivitySection(now: now)),

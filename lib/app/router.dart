@@ -20,6 +20,7 @@ import '../features/planner/planner_screen.dart';
 import '../features/recipe/cook_history_screen.dart';
 import '../features/recipe/recipe_screen.dart';
 import '../features/recommendations/recommendations_screen.dart';
+import '../features/recommendations/seasonal_screen.dart';
 import '../features/search/search_location.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/profile_screen.dart';
@@ -80,6 +81,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: recommendationsPath,
         pageBuilder: appPage((context, state) => const RecommendationsScreen()),
+      ),
+      GoRoute(
+        path: seasonalPath,
+        pageBuilder: appPage((context, state) => const SeasonalScreen()),
       ),
       GoRoute(
         path: feedPath,

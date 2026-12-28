@@ -121,6 +121,7 @@ void main() {
     size: size,
     overrides: [
       ...appOverrides(
+        tokenStore: loggedInTokenStore(),
         mealPlans: plans,
         recipes: recipes,
         connectivity: connectivity,
@@ -307,7 +308,11 @@ void main() {
       tester,
       location: '/',
       overrides: [
-        ...appOverrides(mealPlans: plans, recipes: recipes),
+        ...appOverrides(
+          tokenStore: loggedInTokenStore(),
+          mealPlans: plans,
+          recipes: recipes,
+        ),
         clockProvider.overrideWithValue(() => now),
       ],
       routes: [tabsRoute()],

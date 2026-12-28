@@ -26,6 +26,14 @@ void main() {
     expect(RecommendationMemory.retentionDays, 60);
   });
 
+  test('rejected are the blocked and the skipped, not the paused', () {
+    final memory = shownOn([1, 5, 9]).skipToday(3, day(10)).block(4);
+
+    expect(memory.isPaused(soup, day(10)), isTrue);
+    expect(memory.rejectedOn(day(10)), {3, 4});
+    expect(memory.rejectedOn(day(11)), {4});
+  });
+
   group('fatigue', () {
     test('pauses after three days shown, from the next day', () {
       final memory = shownOn([1, 5, 9]);

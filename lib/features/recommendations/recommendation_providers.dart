@@ -232,20 +232,4 @@ class RecommendationMemoryController extends _$RecommendationMemoryController {
   }
 }
 
-const _seasonalHintKey = 'home.seasonal-hint-dismissed';
-
-/// Whether the user dismissed the hint to set up the seasons, kept on
-/// this device.
-@Riverpod(keepAlive: true)
-class SeasonalHintDismissed extends _$SeasonalHintDismissed {
-  @override
-  bool build() =>
-      ref.watch(localStoreProvider).read(_seasonalHintKey) == 'true';
-
-  void dismiss() {
-    state = true;
-    ref.read(localStoreProvider).write(_seasonalHintKey, 'true');
-  }
-}
-
 Duration? _noRetry(int retryCount, Object error) => null;

@@ -5,11 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/offline.dart';
-import '../../app/season_settings.dart';
 import '../../design/components/buttons.dart';
 import '../../design/design.dart';
 import '../../domain/models/calendar_day.dart';
-import '../../domain/models/recommendation.dart';
+import '../../domain/models/recipe_summary.dart';
 import '../../l10n/l10n.dart';
 import '../common/recipe_image.dart';
 import '../recipe/recipe_screen.dart';
@@ -18,7 +17,6 @@ import '../recommendations/recommendation_providers.dart';
 import '../recommendations/recommendations_screen.dart';
 import '../recommendations/shown_recorder.dart';
 import '../recommendations/suggestion_actions.dart';
-import '../settings/season_screen.dart';
 import 'home_section.dart';
 
 /// "Vorschläge für dich" on the start screen: what to cook next, each with
@@ -27,8 +25,7 @@ import 'home_section.dart';
 ///
 /// It loads on its own, so a failure shows here and leaves the rest of the
 /// start screen alone. Suggestions need the server, so offline it is one
-/// line saying so. Until the user changes what is in season or
-/// dismisses it, a hint offers to do so.
+/// line saying so.
 class RecommendationSection extends ConsumerWidget {
   const RecommendationSection({
     super.key,
@@ -57,16 +54,7 @@ class RecommendationSection extends ConsumerWidget {
     }
 
     final suggestions = ref.watch(recommendationsProvider(today));
-    final seasons = ref.watch(seasonSettingsControllerProvider).value;
-    final showHint =
-        seasons != null &&
-        seasons.isEmpty &&
-        !ref.watch(seasonalHintDismissedProvider) &&
-        // Not before the cards above it, which would move it.
-        (suggestions.hasValue || suggestions.hasError);
-
     final Widget body = switch (suggestions) {
-      AsyncData(:final value) when value.isEmpty => const SizedBox.shrink(),
       AsyncData(:final value) => HomeCarousel(
         side: side,
         children: [
@@ -74,9 +62,21 @@ class RecommendationSection extends ConsumerWidget {
             ShownRecorder(
               recipeId: recommendation.recipe.id,
               day: today,
-              child: _SuggestionCard(
-                recommendation: recommendation,
+              child: SuggestionCard(
+                recipe: recommendation.recipe,
                 today: today,
+                caption: switch (reasonLines(
+                  context,
+                  recommendation.reasons,
+                  today,
+                )) {
+                  [final first, ...] => ReasonText(
+                    first,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  _ => null,
+                },
               ),
             ),
         ],
@@ -96,68 +96,63 @@ class RecommendationSection extends ConsumerWidget {
         ),
       ),
     };
-    final hasSuggestions = switch (suggestions) {
-      AsyncData(:final value) => value.isNotEmpty,
-      _ => true,
-    };
+    if (suggestions case AsyncData(value: [])) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasSuggestions) ...[
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: side),
-            child: HomeSectionHeader(
-              title: l10n.homeSuggestions,
-              actions: [
-                if (suggestions.hasValue)
-                  RoundIconButton(
-                    icon: Icons.shuffle_rounded,
-                    label: l10n.suggestionsOther,
-                    onPressed: suggestions.isLoading
-                        ? null
-                        : () => ref
-                              .read(recommendationRoundProvider(today).notifier)
-                              .next(),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: side),
+          child: HomeSectionHeader(
+            title: l10n.homeSuggestions,
+            actions: [
+              if (suggestions.hasValue)
+                RoundIconButton(
+                  icon: Icons.shuffle_rounded,
+                  label: l10n.suggestionsOther,
+                  onPressed: suggestions.isLoading
+                      ? null
+                      : () => ref
+                            .read(recommendationRoundProvider(today).notifier)
+                            .next(),
+                ),
+              if (suggestions.hasValue)
+                TextButton(
+                  onPressed: () => unawaited(context.push(recommendationsPath)),
+                  child: Text(
+                    l10n.homeSuggestionsMore,
+                    style: t.label.copyWith(color: t.sage),
                   ),
-                if (suggestions.hasValue)
-                  TextButton(
-                    onPressed: () =>
-                        unawaited(context.push(recommendationsPath)),
-                    child: Text(
-                      l10n.homeSuggestionsMore,
-                      style: t.label.copyWith(color: t.sage),
-                    ),
-                  ),
-              ],
-            ),
+                ),
+            ],
           ),
-          SizedBox(height: t.space2),
-          body,
-        ],
-        if (showHint) ...[
-          if (hasSuggestions) SizedBox(height: t.space4),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: side),
-            child: const _SeasonalHint(),
-          ),
-        ],
+        ),
+        SizedBox(height: t.space2),
+        body,
       ],
     );
   }
 }
 
-class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({required this.recommendation, required this.today});
+/// A recipe to cook next: image, name and [caption], with the menu to hide
+/// it. Opens the recipe.
+class SuggestionCard extends StatelessWidget {
+  const SuggestionCard({
+    super.key,
+    required this.recipe,
+    required this.today,
+    this.caption,
+  });
 
-  final Recommendation recommendation;
+  final RecipeSummary recipe;
   final CalendarDay today;
+
+  /// A line or two below the name.
+  final Widget? caption;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final recipe = recommendation.recipe;
-    final reasons = reasonLines(context, recommendation.reasons, today);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(t.radiusL),
       side: BorderSide(color: t.line),
@@ -215,15 +210,11 @@ class _SuggestionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: t.titleS.copyWith(color: t.ink),
                   ),
-                  if (reasons.isNotEmpty) ...[
+                  if (caption case final caption?) ...[
                     SizedBox(height: t.space1),
                     DefaultTextStyle.merge(
                       style: t.caption.copyWith(color: t.inkMuted),
-                      child: ReasonText(
-                        reasons.first,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: caption,
                     ),
                   ],
                 ],
@@ -249,56 +240,6 @@ class _Placeholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(t.radiusL),
       ),
       child: const AspectRatio(aspectRatio: 10 / 9),
-    );
-  }
-}
-
-/// Offers to set up what is in season, with a button that dismisses it
-/// for good.
-class _SeasonalHint extends ConsumerWidget {
-  const _SeasonalHint();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final l10n = context.l10n;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.sageSoft,
-        borderRadius: BorderRadius.circular(t.radiusL),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(t.space4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.homeSeasonalHint,
-                    style: t.body.copyWith(color: t.ink),
-                  ),
-                  SizedBox(height: t.space3),
-                  PillButton(
-                    label: l10n.homeSeasonalHintOpen,
-                    kind: PillButtonKind.secondary,
-                    compact: true,
-                    onPressed: () => unawaited(context.push(seasonPath)),
-                  ),
-                ],
-              ),
-            ),
-            RoundIconButton(
-              icon: Icons.close_rounded,
-              label: l10n.homeSeasonalHintDismiss,
-              onPressed: () =>
-                  ref.read(seasonalHintDismissedProvider.notifier).dismiss(),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

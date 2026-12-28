@@ -24,6 +24,7 @@ void main() {
         size: size,
         overrides: [
           ...appOverrides(
+            tokenStore: loggedInTokenStore(),
             recipes: FakeRecipeRepository([
               const Recipe(id: 1, name: 'Linseneintopf'),
             ]),
