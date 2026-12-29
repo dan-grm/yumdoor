@@ -124,7 +124,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logoutPendingBody =>
-      'What you checked off on the shopping list while offline isn\'t sent to Tandoor yet. Logging out loses it.';
+      'What you added to or checked off on the shopping list while offline isn\'t sent to Tandoor yet. Logging out loses it.';
 
   @override
   String get logoutPendingConfirm => 'Log out anyway';
@@ -2214,6 +2214,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingAmountMore(String amount) {
     return '$amount +';
   }
+
+  @override
+  String get shoppingUnsent => 'Not sent yet';
+
+  @override
+  String get shoppingUnsentHint =>
+      'This item is not in Tandoor yet. It is sent once you are back online.';
+
+  @override
+  String shoppingKept(String name) {
+    return '$name is saved and will be sent once you are back online.';
+  }
+
+  @override
+  String shoppingUnsentGone(String name) {
+    return '$name has been sent meanwhile. You can find it in the list.';
+  }
+
+  @override
+  String shoppingUnsentRefused(String reason) {
+    return 'Not sent. $reason';
+  }
+
+  @override
+  String get shoppingUnsentUnparsed =>
+      'I did not understand that. Try an amount and an item, such as “2 lemons”.';
+
+  @override
+  String get shoppingOfflineDisabled =>
+      'Offline you can only add and check off items. Everything else works again once you are connected.';
 
   @override
   String shoppingDone(int count) {

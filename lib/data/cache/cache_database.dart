@@ -267,12 +267,36 @@ class PendingShoppingChecks extends Table {
   Set<Column<Object>> get primaryKey => {server, entryId};
 }
 
+/// Items added to the shopping list that Tandoor doesn't have yet
+/// (`PendingShoppingItemCache`), kept and deleted like the
+/// [PendingShoppingChecks].
+@DataClassName('PendingShoppingItemRow')
+class PendingShoppingItemRows extends Table {
+  @override
+  String get tableName => 'pending_shopping_item';
+
+  /// The server it is for, as `TandoorConnection.serverUrl`.
+  TextColumn get server => text()();
+
+  /// The `PendingShoppingItem.id`.
+  TextColumn get itemId => text()();
+
+  /// When it was added, in microseconds since the epoch.
+  IntColumn get at => integer()();
+
+  /// The `PendingShoppingItem` as JSON.
+  TextColumn get json => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {server, itemId};
+}
+
 /// The [EditorDrafts] key of a new recipe's draft; Tandoor's ids start at 1.
 const newRecipeDraftId = 0;
 
-/// The offline cache, the editor's drafts and the shopping check-offs still
-/// to be sent. Everything but those two can be fetched again, so migrations
-/// start over instead of converting rows.
+/// The offline cache, the editor's drafts and the shopping check-offs and
+/// items still to be sent. Everything but those can be fetched again, so
+/// migrations start over instead of converting rows.
 @DriftDatabase(
   tables: [
     CachedRecipes,
@@ -287,6 +311,7 @@ const newRecipeDraftId = 0;
     EditorDrafts,
     EditorDraftPictures,
     PendingShoppingChecks,
+    PendingShoppingItemRows,
   ],
 )
 class CacheDatabase extends _$CacheDatabase {
@@ -298,9 +323,9 @@ class CacheDatabase extends _$CacheDatabase {
   /// this before they ask the server and store nothing once it changed.
   var clears = 0;
 
-  /// How many of the [clears] also deleted the shopping check-offs not sent
-  /// yet (`ShoppingCheckCache`), which a session ended by a rejected token
-  /// keeps.
+  /// How many of the [clears] also deleted the shopping check-offs and items
+  /// not sent yet (`ShoppingCheckCache`, `PendingShoppingItemCache`), which a
+  /// session ended by a rejected token keeps.
   var queueClears = 0;
 
   /// The database on the device: IndexedDB or OPFS through a worker on the
@@ -320,18 +345,27 @@ class CacheDatabase extends _$CacheDatabase {
   /// Bump this whenever a cached domain model (`Recipe`, `MealPlan`,
   /// `ShoppingEntry`, `Supermarket`, `RecipeBook`, `RecipeSummary`, `CookLog`
   /// and the models in them) or a table changes; opening the database then
-  /// drops all rows but the drafts and the pending check-offs.
+  /// drops all rows but the drafts and what is still to be sent.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   /// The first [schemaVersion] with [PendingShoppingChecks].
   static const firstQueueVersion = 5;
+
+  /// The first [schemaVersion] with [PendingShoppingItemRows].
+  static const firstItemsVersion = 11;
 
   /// The tables of the user's own work, which a version change keeps.
   Set<String> get userTables => {
     editorDrafts.actualTableName,
     editorDraftPictures.actualTableName,
+    ...queueTables,
+  };
+
+  /// The tables of what is still to be sent.
+  Set<String> get queueTables => {
     pendingShoppingChecks.actualTableName,
+    pendingShoppingItemRows.actualTableName,
   };
 
   @override
@@ -354,6 +388,11 @@ class CacheDatabase extends _$CacheDatabase {
           if (table.actualTableName == pendingShoppingChecks.actualTableName &&
               from < firstQueueVersion) {
             await delete(pendingShoppingChecks).go();
+          }
+          if (table.actualTableName ==
+                  pendingShoppingItemRows.actualTableName &&
+              from < firstItemsVersion) {
+            await delete(pendingShoppingItemRows).go();
           }
           continue;
         }

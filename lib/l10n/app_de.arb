@@ -150,7 +150,7 @@
   "@logoutPendingTitle": {
     "description": "Title of the dialog before logging out while shopping check-offs are not sent yet."
   },
-  "logoutPendingBody": "Was du offline auf der Einkaufsliste abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.",
+  "logoutPendingBody": "Was du offline auf der Einkaufsliste hinzugefügt oder abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.",
   "@logoutPendingBody": {
     "description": "Body of the dialog before logging out while shopping check-offs (or uncheckings) made offline are not sent yet."
   },
@@ -3131,6 +3131,52 @@
         "example": "1 Bund"
       }
     }
+  },
+  "shoppingUnsent": "Noch nicht gesendet",
+  "@shoppingUnsent": {
+    "description": "Section at the top of the shopping list: items added without a connection."
+  },
+  "shoppingUnsentHint": "Dieser Artikel ist noch nicht in Tandoor. Er wird gesendet, sobald du wieder verbunden bist.",
+  "@shoppingUnsentHint": {
+    "description": "In the sheet of an item added without a connection."
+  },
+  "shoppingKept": "{name} ist notiert und wird gesendet, sobald du wieder verbunden bist.",
+  "@shoppingKept": {
+    "description": "Snackbar after adding an item without a connection.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "2 Zitronen"
+      }
+    }
+  },
+  "shoppingUnsentGone": "{name} ist inzwischen gesendet. Du findest es in der Liste.",
+  "@shoppingUnsentGone": {
+    "description": "Snackbar when an unsent item was changed or deleted just after it was sent.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "2 Zitronen"
+      }
+    }
+  },
+  "shoppingUnsentRefused": "Nicht gesendet. {reason}",
+  "@shoppingUnsentRefused": {
+    "description": "Under an item the server did not take, with the reason.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Der Server hat gerade ein Problem."
+      }
+    }
+  },
+  "shoppingUnsentUnparsed": "Das habe ich nicht verstanden. Versuch es mit Menge und Artikel, etwa „2 Zitronen“.",
+  "@shoppingUnsentUnparsed": {
+    "description": "Under an unsent item whose text has no name."
+  },
+  "shoppingOfflineDisabled": "Offline kannst du Artikel nur hinzufügen und abhaken. Alles andere geht wieder, sobald du verbunden bist.",
+  "@shoppingOfflineDisabled": {
+    "description": "Why an action on an item that is already in Tandoor is disabled offline."
   },
   "shoppingDone": "Erledigt · {count}",
   "@shoppingDone": {

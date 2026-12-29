@@ -328,7 +328,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Normalerweise zuhause'), findsNothing);
       expect(
-        find.textContaining('Offline kannst du nichts ändern'),
+        find.textContaining('Offline kannst du Artikel nur hinzufügen'),
         findsOneWidget,
       );
 

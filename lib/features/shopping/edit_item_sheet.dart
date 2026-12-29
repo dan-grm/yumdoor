@@ -257,7 +257,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
       return;
     }
     if (ref.read(isOfflineProvider)) {
-      setState(() => _error = l10n.offlineWriteDisabled);
+      setState(() => _error = l10n.shoppingOfflineDisabled);
       return;
     }
     if (row == null) {
@@ -380,7 +380,7 @@ class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
     final t = context.tokens;
     final l10n = context.l10n;
     final error = ref.watch(isOfflineProvider)
-        ? l10n.offlineWriteDisabled
+        ? l10n.shoppingOfflineDisabled
         : _nameTooLong
         ? l10n.shoppingNameTooLong(nameLength)
         : _error;

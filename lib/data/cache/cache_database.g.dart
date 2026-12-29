@@ -4183,6 +4183,321 @@ class PendingShoppingChecksCompanion
   }
 }
 
+class $PendingShoppingItemRowsTable extends PendingShoppingItemRows
+    with TableInfo<$PendingShoppingItemRowsTable, PendingShoppingItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingShoppingItemRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverMeta = const VerificationMeta('server');
+  @override
+  late final GeneratedColumn<String> server = GeneratedColumn<String>(
+    'server',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [server, itemId, at, json];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_shopping_item';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingShoppingItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server')) {
+      context.handle(
+        _serverMeta,
+        server.isAcceptableOrUnknown(data['server']!, _serverMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {server, itemId};
+  @override
+  PendingShoppingItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingShoppingItemRow(
+      server: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingShoppingItemRowsTable createAlias(String alias) {
+    return $PendingShoppingItemRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PendingShoppingItemRow extends DataClass
+    implements Insertable<PendingShoppingItemRow> {
+  /// The server it is for, as `TandoorConnection.serverUrl`.
+  final String server;
+
+  /// The `PendingShoppingItem.id`.
+  final String itemId;
+
+  /// When it was added, in microseconds since the epoch.
+  final int at;
+
+  /// The `PendingShoppingItem` as JSON.
+  final String json;
+  const PendingShoppingItemRow({
+    required this.server,
+    required this.itemId,
+    required this.at,
+    required this.json,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server'] = Variable<String>(server);
+    map['item_id'] = Variable<String>(itemId);
+    map['at'] = Variable<int>(at);
+    map['json'] = Variable<String>(json);
+    return map;
+  }
+
+  PendingShoppingItemRowsCompanion toCompanion(bool nullToAbsent) {
+    return PendingShoppingItemRowsCompanion(
+      server: Value(server),
+      itemId: Value(itemId),
+      at: Value(at),
+      json: Value(json),
+    );
+  }
+
+  factory PendingShoppingItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingShoppingItemRow(
+      server: serializer.fromJson<String>(json['server']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      at: serializer.fromJson<int>(json['at']),
+      json: serializer.fromJson<String>(json['json']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'server': serializer.toJson<String>(server),
+      'itemId': serializer.toJson<String>(itemId),
+      'at': serializer.toJson<int>(at),
+      'json': serializer.toJson<String>(json),
+    };
+  }
+
+  PendingShoppingItemRow copyWith({
+    String? server,
+    String? itemId,
+    int? at,
+    String? json,
+  }) => PendingShoppingItemRow(
+    server: server ?? this.server,
+    itemId: itemId ?? this.itemId,
+    at: at ?? this.at,
+    json: json ?? this.json,
+  );
+  PendingShoppingItemRow copyWithCompanion(
+    PendingShoppingItemRowsCompanion data,
+  ) {
+    return PendingShoppingItemRow(
+      server: data.server.present ? data.server.value : this.server,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      at: data.at.present ? data.at.value : this.at,
+      json: data.json.present ? data.json.value : this.json,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingShoppingItemRow(')
+          ..write('server: $server, ')
+          ..write('itemId: $itemId, ')
+          ..write('at: $at, ')
+          ..write('json: $json')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(server, itemId, at, json);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingShoppingItemRow &&
+          other.server == this.server &&
+          other.itemId == this.itemId &&
+          other.at == this.at &&
+          other.json == this.json);
+}
+
+class PendingShoppingItemRowsCompanion
+    extends UpdateCompanion<PendingShoppingItemRow> {
+  final Value<String> server;
+  final Value<String> itemId;
+  final Value<int> at;
+  final Value<String> json;
+  final Value<int> rowid;
+  const PendingShoppingItemRowsCompanion({
+    this.server = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.json = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingShoppingItemRowsCompanion.insert({
+    required String server,
+    required String itemId,
+    required int at,
+    required String json,
+    this.rowid = const Value.absent(),
+  }) : server = Value(server),
+       itemId = Value(itemId),
+       at = Value(at),
+       json = Value(json);
+  static Insertable<PendingShoppingItemRow> custom({
+    Expression<String>? server,
+    Expression<String>? itemId,
+    Expression<int>? at,
+    Expression<String>? json,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (server != null) 'server': server,
+      if (itemId != null) 'item_id': itemId,
+      if (at != null) 'at': at,
+      if (json != null) 'json': json,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingShoppingItemRowsCompanion copyWith({
+    Value<String>? server,
+    Value<String>? itemId,
+    Value<int>? at,
+    Value<String>? json,
+    Value<int>? rowid,
+  }) {
+    return PendingShoppingItemRowsCompanion(
+      server: server ?? this.server,
+      itemId: itemId ?? this.itemId,
+      at: at ?? this.at,
+      json: json ?? this.json,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (server.present) {
+      map['server'] = Variable<String>(server.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingShoppingItemRowsCompanion(')
+          ..write('server: $server, ')
+          ..write('itemId: $itemId, ')
+          ..write('at: $at, ')
+          ..write('json: $json, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$CacheDatabase extends GeneratedDatabase {
   _$CacheDatabase(QueryExecutor e) : super(e);
   $CacheDatabaseManager get managers => $CacheDatabaseManager(this);
@@ -4207,6 +4522,8 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
       $EditorDraftPicturesTable(this);
   late final $PendingShoppingChecksTable pendingShoppingChecks =
       $PendingShoppingChecksTable(this);
+  late final $PendingShoppingItemRowsTable pendingShoppingItemRows =
+      $PendingShoppingItemRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4224,6 +4541,7 @@ abstract class _$CacheDatabase extends GeneratedDatabase {
     editorDrafts,
     editorDraftPictures,
     pendingShoppingChecks,
+    pendingShoppingItemRows,
   ];
 }
 
@@ -6754,6 +7072,218 @@ typedef $$PendingShoppingChecksTableProcessedTableManager =
       PendingShoppingCheckRow,
       PrefetchHooks Function()
     >;
+typedef $$PendingShoppingItemRowsTableCreateCompanionBuilder =
+    PendingShoppingItemRowsCompanion Function({
+      required String server,
+      required String itemId,
+      required int at,
+      required String json,
+      Value<int> rowid,
+    });
+typedef $$PendingShoppingItemRowsTableUpdateCompanionBuilder =
+    PendingShoppingItemRowsCompanion Function({
+      Value<String> server,
+      Value<String> itemId,
+      Value<int> at,
+      Value<String> json,
+      Value<int> rowid,
+    });
+
+class $$PendingShoppingItemRowsTableFilterComposer
+    extends Composer<_$CacheDatabase, $PendingShoppingItemRowsTable> {
+  $$PendingShoppingItemRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get server => $composableBuilder(
+    column: $table.server,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingShoppingItemRowsTableOrderingComposer
+    extends Composer<_$CacheDatabase, $PendingShoppingItemRowsTable> {
+  $$PendingShoppingItemRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get server => $composableBuilder(
+    column: $table.server,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingShoppingItemRowsTableAnnotationComposer
+    extends Composer<_$CacheDatabase, $PendingShoppingItemRowsTable> {
+  $$PendingShoppingItemRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get server =>
+      $composableBuilder(column: $table.server, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+}
+
+class $$PendingShoppingItemRowsTableTableManager
+    extends
+        RootTableManager<
+          _$CacheDatabase,
+          $PendingShoppingItemRowsTable,
+          PendingShoppingItemRow,
+          $$PendingShoppingItemRowsTableFilterComposer,
+          $$PendingShoppingItemRowsTableOrderingComposer,
+          $$PendingShoppingItemRowsTableAnnotationComposer,
+          $$PendingShoppingItemRowsTableCreateCompanionBuilder,
+          $$PendingShoppingItemRowsTableUpdateCompanionBuilder,
+          (
+            PendingShoppingItemRow,
+            BaseReferences<
+              _$CacheDatabase,
+              $PendingShoppingItemRowsTable,
+              PendingShoppingItemRow
+            >,
+          ),
+          PendingShoppingItemRow,
+          PrefetchHooks Function()
+        > {
+  $$PendingShoppingItemRowsTableTableManager(
+    _$CacheDatabase db,
+    $PendingShoppingItemRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingShoppingItemRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$PendingShoppingItemRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PendingShoppingItemRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> server = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingShoppingItemRowsCompanion(
+                server: server,
+                itemId: itemId,
+                at: at,
+                json: json,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String server,
+                required String itemId,
+                required int at,
+                required String json,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingShoppingItemRowsCompanion.insert(
+                server: server,
+                itemId: itemId,
+                at: at,
+                json: json,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $PendingShoppingItemRowsTable,
+                    PendingShoppingItemRow
+                  >(table),
+                  BaseReferences<
+                    _$CacheDatabase,
+                    $PendingShoppingItemRowsTable,
+                    PendingShoppingItemRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingShoppingItemRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CacheDatabase,
+      $PendingShoppingItemRowsTable,
+      PendingShoppingItemRow,
+      $$PendingShoppingItemRowsTableFilterComposer,
+      $$PendingShoppingItemRowsTableOrderingComposer,
+      $$PendingShoppingItemRowsTableAnnotationComposer,
+      $$PendingShoppingItemRowsTableCreateCompanionBuilder,
+      $$PendingShoppingItemRowsTableUpdateCompanionBuilder,
+      (
+        PendingShoppingItemRow,
+        BaseReferences<
+          _$CacheDatabase,
+          $PendingShoppingItemRowsTable,
+          PendingShoppingItemRow
+        >,
+      ),
+      PendingShoppingItemRow,
+      PrefetchHooks Function()
+    >;
 
 class $CacheDatabaseManager {
   final _$CacheDatabase _db;
@@ -6782,4 +7312,9 @@ class $CacheDatabaseManager {
       $$EditorDraftPicturesTableTableManager(_db, _db.editorDraftPictures);
   $$PendingShoppingChecksTableTableManager get pendingShoppingChecks =>
       $$PendingShoppingChecksTableTableManager(_db, _db.pendingShoppingChecks);
+  $$PendingShoppingItemRowsTableTableManager get pendingShoppingItemRows =>
+      $$PendingShoppingItemRowsTableTableManager(
+        _db,
+        _db.pendingShoppingItemRows,
+      );
 }

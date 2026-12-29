@@ -108,7 +108,7 @@ final class ShoppingListProvider
   ShoppingList create() => ShoppingList();
 }
 
-String _$shoppingListHash() => r'452f82a261f82b58d65fd57fc27ab4a3f78bd293';
+String _$shoppingListHash() => r'46ea156a58ea0a4fc442f310b64668748ce7d8aa';
 
 /// The entries of the household's shopping list, with the check states set
 /// on this device shown at once.
@@ -205,7 +205,7 @@ final class ShoppingCategoriesProvider
 String _$shoppingCategoriesHash() =>
     r'6c22277fd8f88d4c8ac85720e9ff51cb484f8b99';
 
-/// Sends check-offs left in the queue by an earlier start of the app, even
+/// Sends check-offs and items left in the queue by an earlier start of the app, even
 /// if the shopping list isn't opened: if there are any, it loads the
 /// [ShoppingList], which sends them as soon as the server answers. The app
 /// shell watches it.
@@ -213,7 +213,7 @@ String _$shoppingCategoriesHash() =>
 @ProviderFor(shoppingQueueReplay)
 final shoppingQueueReplayProvider = ShoppingQueueReplayProvider._();
 
-/// Sends check-offs left in the queue by an earlier start of the app, even
+/// Sends check-offs and items left in the queue by an earlier start of the app, even
 /// if the shopping list isn't opened: if there are any, it loads the
 /// [ShoppingList], which sends them as soon as the server answers. The app
 /// shell watches it.
@@ -221,7 +221,7 @@ final shoppingQueueReplayProvider = ShoppingQueueReplayProvider._();
 final class ShoppingQueueReplayProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// Sends check-offs left in the queue by an earlier start of the app, even
+  /// Sends check-offs and items left in the queue by an earlier start of the app, even
   /// if the shopping list isn't opened: if there are any, it loads the
   /// [ShoppingList], which sends them as soon as the server answers. The app
   /// shell watches it.
@@ -251,7 +251,7 @@ final class ShoppingQueueReplayProvider
 }
 
 String _$shoppingQueueReplayHash() =>
-    r'c76b1c4d49a5db7f3a69cbaf4f48a3e81395c743';
+    r'ed7d584c3b4d5705343b10ab10a9b90b71d69ebf';
 
 /// The supermarkets of the space, for the picker. The list works without
 /// them, so a failure only hides the picker.

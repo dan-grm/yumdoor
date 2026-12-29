@@ -12,7 +12,7 @@ abstract interface class OfflineCache {
   Future<Set<int>> recipeIds();
 
   /// Deletes everything, e.g. on logout. With [keepShoppingQueue], the
-  /// shopping check-offs not sent yet stay, for the next login to the same
+  /// shopping check-offs and items not sent yet stay, for the next login to the same
   /// server (`ShoppingCheckQueue`).
   Future<void> clear({bool keepShoppingQueue = false});
 }

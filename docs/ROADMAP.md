@@ -71,6 +71,8 @@ An end-to-end slice through every layer, deployable as a PWA.
 - Checking shopping entries off works offline: the one exception to "offline is read-only". Ticks are kept on the
   device and sent when the server answers again; the last tick sent wins. All other writes stay disabled offline
   (decided 2026-11-20)
+- Adding items to the shopping list works offline, too: the second exception (#315). They are kept on the device and
+  sent when the server answers again
 
 ## M5 — Recommendations and home
 

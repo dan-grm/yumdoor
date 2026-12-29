@@ -11,7 +11,9 @@ import 'package:yumdoor/domain/repositories/shopping_check_queue.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../../fakes/app_overrides.dart';
+import '../../../fakes/fake_book_user_repositories.dart';
 import '../../../fakes/fake_connectivity_service.dart';
+import '../../../fakes/fake_pending_shopping_items.dart';
 import '../../../fakes/fake_shopping_check_queue.dart';
 import '../../../fakes/fake_shopping_repository.dart';
 import '../../../fakes/in_memory_local_store.dart';
@@ -33,6 +35,12 @@ void main() {
       overrides: [
         tokenStoreProvider.overrideWithValue(loggedInTokenStore()),
         shoppingRepositoryProvider.overrideWithValue(repository),
+        userRepositoryProvider.overrideWithValue(
+          FakeUserRepository(const [anna, lena], anna.id),
+        ),
+        pendingShoppingItemsProvider.overrideWithValue(
+          FakePendingShoppingItems(),
+        ),
         shoppingCheckQueueProvider.overrideWithValue(queue),
         connectivityServiceProvider.overrideWithValue(connectivity),
         localStoreProvider.overrideWithValue(store),

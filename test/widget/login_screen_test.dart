@@ -284,8 +284,8 @@ void main() {
     expect(find.text('Abmelden?'), findsOneWidget);
     expect(
       find.text(
-        'Was du offline auf der Einkaufsliste abgehakt hast, ist noch nicht '
-        'an Tandoor gesendet. Beim Abmelden geht es verloren.',
+        'Was du offline auf der Einkaufsliste hinzugefügt oder abgehakt hast, '
+        'ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.',
       ),
       findsOneWidget,
     );

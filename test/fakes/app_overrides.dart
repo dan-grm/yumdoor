@@ -21,6 +21,7 @@ import 'fake_offline_cache.dart';
 import 'fake_page_background.dart';
 import 'fake_safe_area_insets.dart';
 import 'fake_recipe_page_reader.dart';
+import 'fake_pending_shopping_items.dart';
 import 'fake_recipe_picture_repository.dart';
 import 'fake_recipe_repository.dart';
 import 'fake_saved_filter_repository.dart';
@@ -67,6 +68,7 @@ List<Override> appOverrides({
   FakeMealTypeRepository? mealTypes,
   FakeShoppingRepository? shopping,
   FakeShoppingCheckQueue? shoppingQueue,
+  FakePendingShoppingItems? pendingItems,
   FakeOfflineCache? offlineCache,
   FakeDraftStore? drafts,
   FakeUnloadGuard? unloadGuard,
@@ -122,6 +124,9 @@ List<Override> appOverrides({
   ),
   shoppingCheckQueueProvider.overrideWithValue(
     shoppingQueue ?? FakeShoppingCheckQueue(),
+  ),
+  pendingShoppingItemsProvider.overrideWithValue(
+    pendingItems ?? FakePendingShoppingItems(),
   ),
   offlineCacheProvider.overrideWithValue(offlineCache ?? FakeOfflineCache()),
   draftStoreProvider.overrideWithValue(drafts ?? FakeDraftStore()),
