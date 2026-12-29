@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import '../features/common/offline_banner.dart';
-import '../features/cooking/cooking_providers.dart';
+import '../features/cooking/timer_banner.dart';
 import '../l10n/l10n.dart';
 import 'locale.dart';
 import 'page_background_sync.dart';
@@ -19,8 +19,6 @@ class YumdoorApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Timers saved before a reload keep alerting.
-    ref.watch(restoredTimersProvider);
     final themeMode = ref.watch(themeModeSettingProvider);
     final dark = switch (themeMode) {
       ThemeMode.system =>
@@ -42,7 +40,9 @@ class YumdoorApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => PageBackgroundSync(
         color: background,
-        child: SafeAreaSync(child: OfflineBanner(child: child!)),
+        child: SafeAreaSync(
+          child: TimerBanner(child: OfflineBanner(child: child!)),
+        ),
       ),
     );
   }

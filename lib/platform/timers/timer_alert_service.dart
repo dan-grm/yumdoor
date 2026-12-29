@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'alert_channels_stub.dart'
     if (dart.library.js_interop) 'alert_channels_web.dart';
 
@@ -24,19 +26,29 @@ abstract interface class TimerAlertService {
   /// user has answered the prompt.
   Future<TimerAlertCapabilities> prepare();
 
+  /// Unlocks audio again. Call it on taps while a timer runs: the platform
+  /// may have suspended audio since it started (another app, a locked phone),
+  /// and after a reload it was never unlocked.
+  void unlock();
+
+  /// Plays the chime once, from the user's tap. Returns whether it worked.
+  Future<bool> testSound();
+
   /// Signals a finished timer on every channel that works, at the same time,
   /// and returns which ones did. The notification is only shown while the app
-  /// is hidden; in the foreground the screen itself shows the finished timer.
+  /// is hidden and with [notify]; in the foreground the screen itself shows
+  /// the finished timer.
   /// [tag] identifies the timer, so two finished timers get two
   /// notifications.
   Future<TimerAlertOutcome> alert({
     required String title,
     required String body,
     required String tag,
+    bool notify,
   });
 
-  /// Closes the notifications of finished timers: the one of [tag], or all.
-  /// They stay until then.
+  /// Stops the chime and closes the notifications of finished timers: the
+  /// one of [tag], or all. They stay until then.
   Future<void> dismissAlerts({String? tag});
 }
 
@@ -81,23 +93,36 @@ class ChannelTimerAlertService implements TimerAlertService {
   }
 
   @override
-  Future<void> dismissAlerts({String? tag}) =>
-      _attempt(() => _channels.closeNotifications(tag: tag));
+  void unlock() {
+    if (_channels.canPlaySound) unawaited(_attempt(_channels.unlockSound));
+  }
+
+  @override
+  Future<bool> testSound() =>
+      _channels.canPlaySound ? _attempt(_channels.playChime) : _no();
+
+  @override
+  Future<void> dismissAlerts({String? tag}) => Future.wait([
+    _attempt(_channels.stopChime),
+    _attempt(() => _channels.closeNotifications(tag: tag)),
+  ]);
 
   @override
   Future<TimerAlertOutcome> alert({
     required String title,
     required String body,
     required String tag,
+    bool notify = true,
   }) async {
     // At the same time, so a slow channel can't hold up the others.
-    final notify =
+    final show =
+        notify &&
         !_channels.isVisible &&
         _channels.notificationAccess == NotificationAccess.granted;
     final [sound, vibration, notification] = await Future.wait([
       _channels.canPlaySound ? _attempt(_channels.playChime) : _no(),
       _channels.canVibrate ? _attempt(_channels.vibrate) : _no(),
-      notify
+      show
           ? _attempt(() => _channels.showNotification(title, body, tag))
           : _no(),
     ]);
@@ -209,8 +234,15 @@ abstract interface class AlertChannels {
   /// covered by another app may still count as visible, but not focused.
   bool get isVisible;
 
+  /// Makes audio ready to play, from the user's tap.
   Future<void> unlockSound();
+
+  /// Starts the chime, or lets the one playing go on. Throws if it can't be
+  /// heard.
   Future<void> playChime();
+
+  /// Silences a chime that is playing.
+  Future<void> stopChime();
   Future<void> vibrate();
   Future<void> requestNotificationPermission();
   Future<void> showNotification(String title, String body, String tag);

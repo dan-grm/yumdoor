@@ -75,7 +75,8 @@ class CookingProgressController extends _$CookingProgressController {
 /// Kept alive for the app's lifetime, with its own ticker, so a timer still
 /// alerts after cooking mode was closed with ×: once a second while timers
 /// run or have finished, it alerts for each finished one
-/// ([CookingTimer.needsAlert]) until it is turned off.
+/// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+/// banner on every screen (`TimerBanner`).
 @Riverpod(keepAlive: true)
 class CookingTimersController extends _$CookingTimersController {
   CookingProgressStore get _store => ref.read(cookingProgressStoreProvider);
@@ -84,7 +85,6 @@ class CookingTimersController extends _$CookingTimersController {
   TimerAlertService get _alerts => ref.read(timerAlertServiceProvider);
   Timer? _ticker;
   var _nextId = 0;
-  var _watchers = 0;
   String? _recipeName;
 
   @override
@@ -102,15 +102,8 @@ class CookingTimersController extends _$CookingTimersController {
     return timers;
   }
 
-  /// Cooking mode for this recipe is on screen (TimerBar): finished timers
-  /// alert again every 30 s until turned off. Elsewhere in the app they alert
-  /// once, since only cooking mode can turn them off.
-  void attach({required String recipeName}) {
-    _watchers++;
-    _recipeName = recipeName;
-  }
-
-  void detach() => _watchers--;
+  /// What the notifications call the recipe, known in cooking mode.
+  void nameRecipe(String name) => _recipeName = name;
 
   /// The notification text in the app's language; outside a widget, so from
   /// the chosen or device locale.
@@ -149,6 +142,7 @@ class CookingTimersController extends _$CookingTimersController {
     int? stepId,
   }) {
     final now = _now();
+    ref.read(timerRecipesProvider.notifier).add(recipeId);
     _set([
       ...state,
       CookingTimer.start(
@@ -186,26 +180,29 @@ class CookingTimersController extends _$CookingTimersController {
   /// Alerts, all at once, for every finished timer that is due.
   Future<void> tick() async {
     final now = _now();
-    final repeat = _watchers > 0;
     final due = [
       for (final timer in state)
-        if (timer.needsAlert(now, repeat: repeat)) timer,
+        if (timer.needsAlert(now)) timer,
     ];
     if (due.isEmpty) return;
     final alerts = _alerts;
     final l10n = _l10n;
+    final sound = ref.read(timerSoundProvider.notifier);
     _set([
       for (final timer in state)
         due.contains(timer) ? timer.alerted(now) : timer,
     ]);
-    await Future.wait([
+    final outcomes = await Future.wait([
       for (final timer in due)
         alerts.alert(
           title: l10n.timerChipFinished(timer.label),
           body: _recipeName ?? l10n.appTitle,
           tag: timer.id,
+          // It rings every 5 s, but a new notification every 30 s will do.
+          notify: timer.alerts % 6 == 0,
         ),
     ]);
+    sound.report(works: outcomes.every((outcome) => outcome.sound));
   }
 
   /// "Fertig": the timers stop and are forgotten, with their notifications.
@@ -219,14 +216,42 @@ class CookingTimersController extends _$CookingTimersController {
   }
 }
 
-/// Brings back the saved timers of every recipe at app start, so they keep
-/// alerting after a reload without opening cooking mode again.
+/// The recipes that have, or had, timers since the app started: at first the
+/// ones with timers saved before.
 @Riverpod(keepAlive: true)
-int restoredTimers(Ref ref) {
-  final now = ref.read(clockProvider)();
-  final ids = ref.read(cookingProgressStoreProvider).recipesWithTimers(now);
-  for (final id in ids) {
-    ref.read(cookingTimersControllerProvider(id));
+class TimerRecipes extends _$TimerRecipes {
+  @override
+  Set<int> build() => {
+    ...ref
+        .read(cookingProgressStoreProvider)
+        .recipesWithTimers(ref.read(clockProvider)()),
+  };
+
+  void add(int recipeId) {
+    if (!state.contains(recipeId)) state = {...state, recipeId};
   }
-  return ids.length;
+}
+
+/// The timers of every recipe. Watching it at app start also brings back the
+/// saved ones, so they keep alerting after a reload without opening cooking
+/// mode again.
+@Riverpod(keepAlive: true)
+List<({int recipeId, CookingTimer timer})> allTimers(Ref ref) => [
+  for (final recipeId in ref.watch(timerRecipesProvider))
+    for (final timer in ref.watch(cookingTimersControllerProvider(recipeId)))
+      (recipeId: recipeId, timer: timer),
+];
+
+/// Whether the timers' sound worked the last time it was played; `true`
+/// until then.
+@Riverpod(keepAlive: true)
+class TimerSound extends _$TimerSound {
+  @override
+  bool build() => true;
+
+  void report({required bool works}) => state = works;
+
+  /// Plays the sound once, from the user's tap.
+  Future<void> test() async =>
+      report(works: await ref.read(timerAlertServiceProvider).testSound());
 }

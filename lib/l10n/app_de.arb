@@ -836,6 +836,18 @@
   "@timerTurnOff": {
     "description": "Button in the timer sheet that turns off a finished timer."
   },
+  "timerSoundTest": "Ton testen",
+  "@timerSoundTest": {
+    "description": "Button in the timer sheets: plays the sound of a finished timer once."
+  },
+  "timerSoundBlocked": "Gerade ist kein Ton zu hören. Tippe auf den Bildschirm, um ihn einzuschalten.",
+  "@timerSoundBlocked": {
+    "description": "Below a finished timer or the sound test: the browser blocks the sound until the user taps."
+  },
+  "timerSoundUnsupported": "Dieses Gerät kann hier keinen Ton abspielen.",
+  "@timerSoundUnsupported": {
+    "description": "Like timerSoundBlocked, but the device has no way to play sounds."
+  },
   "timerBackgroundHint": "Timer melden sich nur, solange Yumdoor geöffnet ist.",
   "@timerBackgroundHint": {
     "description": "Shown once when a timer starts on a device that can't alert in the background (phones)."

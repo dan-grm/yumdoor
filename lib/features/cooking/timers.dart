@@ -13,6 +13,7 @@ import '../../l10n/formatting.dart';
 import '../../l10n/l10n.dart';
 import '../common/app_sheet.dart';
 import 'cooking_providers.dart';
+import 'timer_banner.dart';
 
 /// Rebuilds every second while [keepTicking] is on, for remaining times on
 /// screen.
@@ -53,20 +54,12 @@ class TimerBar extends ConsumerStatefulWidget {
 }
 
 class _TimerBarState extends ConsumerState<TimerBar> with _Ticking<TimerBar> {
-  late final CookingTimersController _controller;
-
   @override
   void initState() {
     super.initState();
-    _controller = ref.read(
-      cookingTimersControllerProvider(widget.recipeId).notifier,
-    )..attach(recipeName: widget.recipeName);
-  }
-
-  @override
-  void dispose() {
-    _controller.detach();
-    super.dispose();
+    ref
+        .read(cookingTimersControllerProvider(widget.recipeId).notifier)
+        .nameRecipe(widget.recipeName);
   }
 
   @override
@@ -315,6 +308,8 @@ class _TimerSheetState extends ConsumerState<_TimerSheet>
             ],
           ),
           SizedBox(height: t.space3),
+          const _SoundTest(),
+          SizedBox(height: t.space3),
           PillButton(
             label: l10n.timerDelete,
             kind: PillButtonKind.secondary,
@@ -413,6 +408,31 @@ class _NewTimerSheetState extends ConsumerState<_NewTimerSheet> {
             navigator.pop();
           },
         ),
+        SizedBox(height: t.space3),
+        const _SoundTest(),
+      ],
+    );
+  }
+}
+
+/// "Ton testen": plays the timers' sound once, and says if it can't.
+class _SoundTest extends ConsumerWidget {
+  const _SoundTest();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.tokens.space2,
+      children: [
+        PillButton(
+          label: context.l10n.timerSoundTest,
+          kind: PillButtonKind.secondary,
+          icon: Icons.volume_up_rounded,
+          onPressed: () =>
+              unawaited(ref.read(timerSoundProvider.notifier).test()),
+        ),
+        const TimerSoundWarning(),
       ],
     );
   }

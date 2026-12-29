@@ -586,6 +586,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get timerTurnOff => 'Ausschalten';
 
   @override
+  String get timerSoundTest => 'Ton testen';
+
+  @override
+  String get timerSoundBlocked =>
+      'Gerade ist kein Ton zu hören. Tippe auf den Bildschirm, um ihn einzuschalten.';
+
+  @override
+  String get timerSoundUnsupported =>
+      'Dieses Gerät kann hier keinen Ton abspielen.';
+
+  @override
   String get timerBackgroundHint =>
       'Timer melden sich nur, solange Yumdoor geöffnet ist.';
 

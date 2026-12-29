@@ -25,6 +25,9 @@ class PlatformAlertChannels implements AlertChannels {
   Future<void> playChime() => throw UnsupportedError('no sound');
 
   @override
+  Future<void> stopChime() async {}
+
+  @override
   Future<void> vibrate() => throw UnsupportedError('no vibration');
 
   @override
