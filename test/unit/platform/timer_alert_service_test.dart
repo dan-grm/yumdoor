@@ -210,7 +210,48 @@ void main() {
     });
   });
 
-  test('dismissAlerts closes the notifications', () async {
+  test('without notify, only the notification is left out', () async {
+    start(
+      FakeAlertChannels(
+        notificationAccess: NotificationAccess.granted,
+        isVisible: false,
+      ),
+    );
+
+    final outcome = await service.alert(
+      title: 't',
+      body: 'b',
+      tag: '1',
+      notify: false,
+    );
+
+    expect(outcome.sound, isTrue);
+    expect(outcome.notification, isFalse);
+  });
+
+  test('unlock only touches the sound', () async {
+    start(FakeAlertChannels());
+    service.unlock();
+    expect(channels.unlocks, 1);
+    expect(channels.permissionRequests, 0);
+
+    start(FakeAlertChannels(canPlaySound: false));
+    service.unlock();
+    expect(channels.unlocks, 0);
+  });
+
+  test('testSound says whether the sound works', () async {
+    start(FakeAlertChannels());
+    expect(await service.testSound(), isTrue);
+    expect(channels.vibrations, 0);
+    channels.soundFails = true;
+    expect(await service.testSound(), isFalse);
+
+    start(FakeAlertChannels(canPlaySound: false));
+    expect(await service.testSound(), isFalse);
+  });
+
+  test('dismissAlerts stops the chime and closes the notifications', () async {
     start(
       FakeAlertChannels(
         notificationAccess: NotificationAccess.granted,
@@ -222,6 +263,7 @@ void main() {
     await service.dismissAlerts();
 
     expect(channels.closes, 1);
+    expect(channels.stops, 1);
     expect(channels.notifications, isEmpty);
   });
 

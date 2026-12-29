@@ -55,7 +55,7 @@ void main() {
       ..isVisible = false;
     await controller().start(label: 'A', duration: const Duration(minutes: 1));
     await controller().start(label: 'B', duration: const Duration(minutes: 1));
-    controller().attach(recipeName: 'Suppe');
+    controller().nameRecipe('Suppe');
 
     now = now.add(const Duration(minutes: 1));
     await controller().tick();
@@ -86,31 +86,65 @@ void main() {
     addTearDown(reloaded.dispose);
     reloaded.read(localeOverrideProvider.notifier).set(const Locale('de'));
 
-    expect(reloaded.read(restoredTimersProvider), 1);
+    expect(reloaded.read(allTimersProvider), hasLength(1));
     expect(reloaded.exists(cookingTimersControllerProvider(7)), isTrue);
     now = now.add(const Duration(minutes: 1));
     await reloaded.read(cookingTimersControllerProvider(7).notifier).tick();
     expect(alerts.chimes, 1);
   });
 
-  test(
-    'without cooking mode on screen, a finished timer alerts once',
-    () async {
-      await controller().start(
-        label: 'A',
-        duration: const Duration(minutes: 1),
-      );
-      now = now.add(const Duration(minutes: 1));
+  test('rings every 5 s, with a notification every 30 s', () async {
+    alerts
+      ..notificationAccess = NotificationAccess.granted
+      ..isVisible = false;
+    await controller().start(label: 'A', duration: const Duration(minutes: 1));
+    now = now.add(const Duration(minutes: 1));
+    final shown = <int>[];
+    for (var i = 0; i < 7; i++) {
+      alerts.notifications.clear();
       await controller().tick();
-      now = now.add(const Duration(minutes: 1));
-      await controller().tick();
-      expect(alerts.chimes, 1);
+      if (alerts.notifications.isNotEmpty) shown.add(i);
+      now = now.add(const Duration(seconds: 5));
+    }
 
-      controller().attach(recipeName: 'Suppe');
-      await controller().tick();
-      expect(alerts.chimes, 2);
-    },
-  );
+    expect(alerts.chimes, 7);
+    expect(shown, [0, 6]);
+  });
+
+  test('turning a timer off stops its sound', () async {
+    await controller().start(label: 'A', duration: const Duration(minutes: 1));
+    now = now.add(const Duration(minutes: 1));
+    await controller().tick();
+    controller().remove(timers().single.id);
+
+    expect(alerts.stops, 1);
+  });
+
+  test('a sound that failed is reported until it works again', () async {
+    alerts.soundFails = true;
+    await controller().start(label: 'A', duration: const Duration(minutes: 1));
+    now = now.add(const Duration(minutes: 1));
+    expect(container.read(timerSoundProvider), isTrue);
+    await controller().tick();
+    expect(container.read(timerSoundProvider), isFalse);
+
+    alerts.soundFails = false;
+    now = now.add(const Duration(seconds: 5));
+    await controller().tick();
+    expect(container.read(timerSoundProvider), isTrue);
+  });
+
+  test('knows the timers of every recipe', () async {
+    await controller().start(label: 'A', duration: const Duration(minutes: 1));
+    await container
+        .read(cookingTimersControllerProvider(8).notifier)
+        .start(label: 'B', duration: const Duration(minutes: 1));
+
+    expect(
+      container.read(allTimersProvider).map((t) => (t.recipeId, t.timer.label)),
+      [(7, 'A'), (8, 'B')],
+    );
+  });
 
   test('forget closes only its own notifications', () async {
     alerts

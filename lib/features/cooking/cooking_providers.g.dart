@@ -260,7 +260,8 @@ abstract class _$CookingProgressController extends $Notifier<CookingProgress> {
 /// Kept alive for the app's lifetime, with its own ticker, so a timer still
 /// alerts after cooking mode was closed with ×: once a second while timers
 /// run or have finished, it alerts for each finished one
-/// ([CookingTimer.needsAlert]) until it is turned off.
+/// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+/// banner on every screen (`TimerBanner`).
 
 @ProviderFor(CookingTimersController)
 final cookingTimersControllerProvider = CookingTimersControllerFamily._();
@@ -271,7 +272,8 @@ final cookingTimersControllerProvider = CookingTimersControllerFamily._();
 /// Kept alive for the app's lifetime, with its own ticker, so a timer still
 /// alerts after cooking mode was closed with ×: once a second while timers
 /// run or have finished, it alerts for each finished one
-/// ([CookingTimer.needsAlert]) until it is turned off.
+/// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+/// banner on every screen (`TimerBanner`).
 final class CookingTimersControllerProvider
     extends $NotifierProvider<CookingTimersController, List<CookingTimer>> {
   /// The timers running while cooking [recipeId], saved so they survive paging
@@ -280,7 +282,8 @@ final class CookingTimersControllerProvider
   /// Kept alive for the app's lifetime, with its own ticker, so a timer still
   /// alerts after cooking mode was closed with ×: once a second while timers
   /// run or have finished, it alerts for each finished one
-  /// ([CookingTimer.needsAlert]) until it is turned off.
+  /// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+  /// banner on every screen (`TimerBanner`).
   CookingTimersControllerProvider._({
     required CookingTimersControllerFamily super.from,
     required int super.argument,
@@ -327,7 +330,7 @@ final class CookingTimersControllerProvider
 }
 
 String _$cookingTimersControllerHash() =>
-    r'c72c810bb5110d50cf90f9d52e26aa745240afb5';
+    r'a0b102154a92e5c34040787a7f63635f2f345057';
 
 /// The timers running while cooking [recipeId], saved so they survive paging
 /// and a reload.
@@ -335,7 +338,8 @@ String _$cookingTimersControllerHash() =>
 /// Kept alive for the app's lifetime, with its own ticker, so a timer still
 /// alerts after cooking mode was closed with ×: once a second while timers
 /// run or have finished, it alerts for each finished one
-/// ([CookingTimer.needsAlert]) until it is turned off.
+/// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+/// banner on every screen (`TimerBanner`).
 
 final class CookingTimersControllerFamily extends $Family
     with
@@ -361,7 +365,8 @@ final class CookingTimersControllerFamily extends $Family
   /// Kept alive for the app's lifetime, with its own ticker, so a timer still
   /// alerts after cooking mode was closed with ×: once a second while timers
   /// run or have finished, it alerts for each finished one
-  /// ([CookingTimer.needsAlert]) until it is turned off.
+  /// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+  /// banner on every screen (`TimerBanner`).
 
   CookingTimersControllerProvider call(int recipeId) =>
       CookingTimersControllerProvider._(argument: recipeId, from: this);
@@ -376,7 +381,8 @@ final class CookingTimersControllerFamily extends $Family
 /// Kept alive for the app's lifetime, with its own ticker, so a timer still
 /// alerts after cooking mode was closed with ×: once a second while timers
 /// run or have finished, it alerts for each finished one
-/// ([CookingTimer.needsAlert]) until it is turned off.
+/// ([CookingTimer.needsAlert]) until it is turned off, there or in the
+/// banner on every screen (`TimerBanner`).
 
 abstract class _$CookingTimersController extends $Notifier<List<CookingTimer>> {
   late final _$args = ref.$arg as int;
@@ -399,50 +405,184 @@ abstract class _$CookingTimersController extends $Notifier<List<CookingTimer>> {
   }
 }
 
-/// Brings back the saved timers of every recipe at app start, so they keep
-/// alerting after a reload without opening cooking mode again.
+/// The recipes that have, or had, timers since the app started: at first the
+/// ones with timers saved before.
 
-@ProviderFor(restoredTimers)
-final restoredTimersProvider = RestoredTimersProvider._();
+@ProviderFor(TimerRecipes)
+final timerRecipesProvider = TimerRecipesProvider._();
 
-/// Brings back the saved timers of every recipe at app start, so they keep
-/// alerting after a reload without opening cooking mode again.
-
-final class RestoredTimersProvider extends $FunctionalProvider<int, int, int>
-    with $Provider<int> {
-  /// Brings back the saved timers of every recipe at app start, so they keep
-  /// alerting after a reload without opening cooking mode again.
-  RestoredTimersProvider._()
+/// The recipes that have, or had, timers since the app started: at first the
+/// ones with timers saved before.
+final class TimerRecipesProvider
+    extends $NotifierProvider<TimerRecipes, Set<int>> {
+  /// The recipes that have, or had, timers since the app started: at first the
+  /// ones with timers saved before.
+  TimerRecipesProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'restoredTimersProvider',
+        name: r'timerRecipesProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$restoredTimersHash();
+  String debugGetCreateSourceHash() => _$timerRecipesHash();
 
   @$internal
   @override
-  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  int create(Ref ref) {
-    return restoredTimers(ref);
-  }
+  TimerRecipes create() => TimerRecipes();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
+  Override overrideWithValue(Set<int> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
+      providerOverride: $SyncValueProvider<Set<int>>(value),
     );
   }
 }
 
-String _$restoredTimersHash() => r'316a9c2d9af45878a5deab806bdd62d690bd78c6';
+String _$timerRecipesHash() => r'f3369d19bcc457401f5c0f2f8567fc99e00811c1';
+
+/// The recipes that have, or had, timers since the app started: at first the
+/// ones with timers saved before.
+
+abstract class _$TimerRecipes extends $Notifier<Set<int>> {
+  Set<int> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<int>, Set<int>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<int>, Set<int>>,
+              Set<int>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The timers of every recipe. Watching it at app start also brings back the
+/// saved ones, so they keep alerting after a reload without opening cooking
+/// mode again.
+
+@ProviderFor(allTimers)
+final allTimersProvider = AllTimersProvider._();
+
+/// The timers of every recipe. Watching it at app start also brings back the
+/// saved ones, so they keep alerting after a reload without opening cooking
+/// mode again.
+
+final class AllTimersProvider
+    extends
+        $FunctionalProvider<
+          List<({int recipeId, CookingTimer timer})>,
+          List<({int recipeId, CookingTimer timer})>,
+          List<({int recipeId, CookingTimer timer})>
+        >
+    with $Provider<List<({int recipeId, CookingTimer timer})>> {
+  /// The timers of every recipe. Watching it at app start also brings back the
+  /// saved ones, so they keep alerting after a reload without opening cooking
+  /// mode again.
+  AllTimersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'allTimersProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$allTimersHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<({int recipeId, CookingTimer timer})>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<({int recipeId, CookingTimer timer})> create(Ref ref) {
+    return allTimers(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<({int recipeId, CookingTimer timer})> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<List<({int recipeId, CookingTimer timer})>>(value),
+    );
+  }
+}
+
+String _$allTimersHash() => r'7a7bcb806e843bd737f5e953889b41f299096026';
+
+/// Whether the timers' sound worked the last time it was played; `true`
+/// until then.
+
+@ProviderFor(TimerSound)
+final timerSoundProvider = TimerSoundProvider._();
+
+/// Whether the timers' sound worked the last time it was played; `true`
+/// until then.
+final class TimerSoundProvider extends $NotifierProvider<TimerSound, bool> {
+  /// Whether the timers' sound worked the last time it was played; `true`
+  /// until then.
+  TimerSoundProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'timerSoundProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$timerSoundHash();
+
+  @$internal
+  @override
+  TimerSound create() => TimerSound();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$timerSoundHash() => r'043455008db67264af559b7164e9a1d1d6147e0b';
+
+/// Whether the timers' sound worked the last time it was played; `true`
+/// until then.
+
+abstract class _$TimerSound extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

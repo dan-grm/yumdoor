@@ -14,6 +14,7 @@ class CookingTimer {
     this.endsAt,
     this.pausedRemaining,
     this.lastAlertAt,
+    this.alerts = 0,
   }) : assert((endsAt == null) != (pausedRemaining == null));
 
   /// A timer of [duration] that runs from [now].
@@ -55,6 +56,12 @@ class CookingTimer {
   /// When the cook was last alerted that it finished.
   final DateTime? lastAlertAt;
 
+  /// How often the cook was alerted since it finished.
+  final int alerts;
+
+  /// Whether it finished and the cook was told, but hasn't turned it off.
+  bool get isRinging => alerts > 0;
+
   bool get isPaused => pausedRemaining != null;
 
   /// Time left at [now], never negative.
@@ -95,22 +102,29 @@ class CookingTimer {
   }
 
   /// Whether a finished timer should alert at [now]: right when it finishes,
-  /// then, with [repeat], every [alertInterval] until it is dismissed.
-  bool needsAlert(DateTime now, {bool repeat = true}) =>
+  /// then every [alertInterval] until it is turned off, [maxAlerts] times at
+  /// most. Counted, not timed, so the time the app was suspended for doesn't
+  /// use them up.
+  bool needsAlert(DateTime now) =>
       isFinished(now) &&
-      (lastAlertAt == null ||
-          (repeat && now.difference(lastAlertAt!) >= alertInterval));
+      alerts < maxAlerts &&
+      (lastAlertAt == null || now.difference(lastAlertAt!) >= alertInterval);
 
   /// How often a finished timer alerts again.
-  static const alertInterval = Duration(seconds: 30);
+  static const alertInterval = Duration(seconds: 5);
 
-  CookingTimer alerted(DateTime now) => _copy(lastAlertAt: now);
+  /// It rings for five minutes in all.
+  static const maxAlerts = 60;
+
+  CookingTimer alerted(DateTime now) =>
+      _copy(lastAlertAt: now, alerts: alerts + 1);
 
   CookingTimer _copy({
     Duration? duration,
     Object? endsAt = _keep,
     Object? pausedRemaining = _keep,
     DateTime? lastAlertAt,
+    int? alerts,
     bool clearAlert = false,
   }) => CookingTimer._(
     id: id,
@@ -123,6 +137,7 @@ class CookingTimer {
         ? this.pausedRemaining
         : pausedRemaining as Duration?,
     lastAlertAt: clearAlert ? null : lastAlertAt ?? this.lastAlertAt,
+    alerts: clearAlert ? 0 : alerts ?? this.alerts,
   );
 
   static const _keep = Object();
@@ -136,6 +151,7 @@ class CookingTimer {
     'endsAt': endsAt?.toUtc().toIso8601String(),
     'pausedMs': pausedRemaining?.inMilliseconds,
     'lastAlertAt': lastAlertAt?.toUtc().toIso8601String(),
+    'alerts': alerts,
   };
 
   /// Reads what [toJson] wrote; `null` if it isn't that.
@@ -150,6 +166,7 @@ class CookingTimer {
       final paused = json['pausedMs'];
       // Saved before it was stored: the current length is the best guess.
       final startedWith = json['startedWithMs'];
+      final alerts = json['alerts'];
       if ((endsAt == null) == (paused is! int)) return null;
       return CookingTimer._(
         id: id,
@@ -162,6 +179,7 @@ class CookingTimer {
         endsAt: endsAt,
         pausedRemaining: paused is int ? Duration(milliseconds: paused) : null,
         lastAlertAt: _date(json['lastAlertAt']),
+        alerts: alerts is int ? alerts : 0,
       );
     }
     return null;

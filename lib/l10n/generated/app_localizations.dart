@@ -950,6 +950,24 @@ abstract class AppLocalizations {
   /// **'Ausschalten'**
   String get timerTurnOff;
 
+  /// Button in the timer sheets: plays the sound of a finished timer once.
+  ///
+  /// In de, this message translates to:
+  /// **'Ton testen'**
+  String get timerSoundTest;
+
+  /// Below a finished timer or the sound test: the browser blocks the sound until the user taps.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerade ist kein Ton zu hören. Tippe auf den Bildschirm, um ihn einzuschalten.'**
+  String get timerSoundBlocked;
+
+  /// Like timerSoundBlocked, but the device has no way to play sounds.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Gerät kann hier keinen Ton abspielen.'**
+  String get timerSoundUnsupported;
+
   /// Shown once when a timer starts on a device that can't alert in the background (phones).
   ///
   /// In de, this message translates to:

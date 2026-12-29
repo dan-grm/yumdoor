@@ -758,7 +758,7 @@ void main() {
       expect(chip('Rösten ist fertig'), findsOneWidget);
       expect(alerts.chimes, 1);
 
-      await wait(tester, 30);
+      await wait(tester, 5);
       expect(alerts.chimes, 2);
 
       await tapAndWait(tester, find.text('fertig'));
@@ -819,9 +819,22 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(alerts.chimes, 1);
 
-      // Outside cooking mode it can't be turned off, so it alerts only once.
-      await wait(tester, 60);
+      await wait(tester, 5);
+      expect(alerts.chimes, 2);
+    });
+
+    testWidgets('the sound can be tried out, and says if it fails', (
+      tester,
+    ) async {
+      await pumpCooking(tester);
+      await tapAndWait(tester, find.byTooltip('Timer stellen'));
+      await tapAndWait(tester, find.text('Ton testen'));
       expect(alerts.chimes, 1);
+      expect(find.textContaining('kein Ton'), findsNothing);
+
+      alerts.soundFails = true;
+      await tapAndWait(tester, find.text('Ton testen'));
+      expect(find.textContaining('Gerade ist kein Ton'), findsOneWidget);
     });
 
     testWidgets('many steps and timers fit on a narrow phone', (tester) async {

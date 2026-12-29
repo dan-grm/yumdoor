@@ -1,6 +1,9 @@
 @TestOn('browser')
 library;
 
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/platform/connectivity/connectivity_service.dart';
 import 'package:yumdoor/platform/link_opener/link_opener.dart';
@@ -29,6 +32,25 @@ void main() {
 
   group('web AlertChannels', () {
     alertChannelsContract(PlatformAlertChannels.new);
+
+    test('the chime plays in a playback session, also on silent', () async {
+      final session = JSObject();
+      final navigator = web.window.navigator as JSObject;
+      navigator['audioSession'] = session;
+      addTearDown(() => navigator.delete('audioSession'.toJS));
+      String? type() => (session['type'] as JSString?)?.toDart;
+      final channels = PlatformAlertChannels();
+
+      // Chrome may refuse sound without a tap; the session is reset anyway.
+      final played = channels.playChime().then(
+        (_) => true,
+        onError: (_) => false,
+      );
+      expect(type(), 'playback');
+      if (await played) expect(type(), 'playback');
+      await channels.stopChime();
+      expect(type(), 'auto');
+    });
   });
 
   group('web LocalStore', () => localStoreContract(LocalStore.new));

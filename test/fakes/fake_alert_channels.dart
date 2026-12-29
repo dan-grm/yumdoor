@@ -57,6 +57,11 @@ class FakeAlertChannels implements AlertChannels {
     return Future.value();
   }
 
+  int stops = 0;
+
+  @override
+  Future<void> stopChime() async => stops++;
+
   @override
   Future<void> vibrate() async {
     if (vibrationFails) throw StateError('vibration refused');

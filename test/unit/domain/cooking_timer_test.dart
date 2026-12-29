@@ -91,21 +91,32 @@ void main() {
   });
 
   group('alerts', () {
-    test('when finished, then every 30 s until dismissed', () {
+    test('when finished, then every 5 s until dismissed', () {
       var t = timer(duration: const Duration(seconds: 10));
 
       expect(t.needsAlert(at(5)), isFalse);
+      expect(t.isRinging, isFalse);
       expect(t.needsAlert(at(10)), isTrue);
       t = t.alerted(at(10));
-      expect(t.needsAlert(at(39)), isFalse);
-      expect(t.needsAlert(at(40)), isTrue);
+      expect(t.isRinging, isTrue);
+      expect(t.needsAlert(at(14)), isFalse);
+      expect(t.needsAlert(at(15)), isTrue);
     });
 
-    test('without repeat, only once', () {
-      final t = timer(duration: const Duration(seconds: 10));
+    test('for five minutes in all, not counting a suspended app', () {
+      var t = timer(duration: const Duration(seconds: 10)).alerted(at(10));
+      // The phone was locked for an hour.
+      expect(t.needsAlert(at(3600)), isTrue);
+      for (var i = 1; i < CookingTimer.maxAlerts; i++) {
+        t = t.alerted(at(3600 + i * 5));
+      }
+      expect(t.needsAlert(at(9999)), isFalse);
+      expect(t.isRinging, isTrue);
 
-      expect(t.needsAlert(at(10), repeat: false), isTrue);
-      expect(t.alerted(at(10)).needsAlert(at(100), repeat: false), isFalse);
+      // Another minute, another round.
+      t = t.extend(const Duration(minutes: 1), at(10000));
+      expect(t.isRinging, isFalse);
+      expect(t.needsAlert(at(10060)), isTrue);
     });
   });
 
@@ -132,6 +143,7 @@ void main() {
       expect(read[0].remaining(at(300)), const Duration(minutes: 21));
       expect(read[0].startedWith, const Duration(minutes: 25));
       expect(read[0].lastAlertAt, at(1));
+      expect(read[0].alerts, 1);
       expect(read[1].stepId, isNull);
       expect(read[1].isPaused, isTrue);
       expect(read[1].remaining(at(9999)), const Duration(minutes: 4));
