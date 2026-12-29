@@ -81,16 +81,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
 
   Future<void> _keepScreenOn() async {
     final status = await _wakeLock.acquire();
-    if (!mounted) return;
-    setState(() => _wakeLockStatus = status);
-    final refused =
-        status == WakeLockStatus.unsupported || status == WakeLockStatus.denied;
-    if (refused && !ref.read(wakeLockHintShownProvider)) {
-      ref.read(wakeLockHintShownProvider.notifier).markShown();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.cookingWakeLockHint)));
-    }
+    if (mounted) setState(() => _wakeLockStatus = status);
   }
 
   void _toggleWakeLock() => _wakeLockStatus == WakeLockStatus.active
@@ -150,6 +141,12 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 status: _wakeLockStatus,
                 onToggle: _toggleWakeLock,
               ),
+              wakeLockHint: switch (_wakeLockStatus) {
+                WakeLockStatus.needsTap => context.l10n.cookingWakeLockTapHint,
+                WakeLockStatus.denied ||
+                WakeLockStatus.unsupported => context.l10n.cookingWakeLockHint,
+                WakeLockStatus.active || WakeLockStatus.inactive => null,
+              },
               onDone: () => _finish(_servingsOf(value)),
             ),
             AsyncError(:final error) => Column(
@@ -195,10 +192,36 @@ class _WakeLockButton extends StatelessWidget {
         WakeLockStatus.active => l10n.cookingScreenOn,
         WakeLockStatus.unsupported => l10n.cookingScreenUnavailable,
         WakeLockStatus.inactive ||
+        WakeLockStatus.needsTap ||
         WakeLockStatus.denied => l10n.cookingScreenOff,
       },
       selected: status == WakeLockStatus.active,
       onPressed: status == WakeLockStatus.unsupported ? null : onToggle,
+    );
+  }
+}
+
+/// Stays for as long as the screen may turn off although it should stay on.
+class _WakeLockHint extends StatelessWidget {
+  const _WakeLockHint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.butter,
+        borderRadius: BorderRadius.circular(t.radiusS),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.space3, vertical: t.space2),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(text, style: t.caption.copyWith(color: t.onButter)),
+        ),
+      ),
     );
   }
 }
@@ -209,6 +232,7 @@ class _CookingView extends StatefulWidget {
     required this.servings,
     required this.closeButton,
     required this.wakeLockButton,
+    required this.wakeLockHint,
     required this.onDone,
   });
 
@@ -216,6 +240,9 @@ class _CookingView extends StatefulWidget {
   final int servings;
   final Widget closeButton;
   final Widget wakeLockButton;
+
+  /// Why the screen may turn off; `null` if it stays on or needn't.
+  final String? wakeLockHint;
   final VoidCallback onDone;
 
   @override
@@ -304,6 +331,10 @@ class _CookingViewState extends State<_CookingView> {
             ],
           ),
         ),
+        if (widget.wakeLockHint case final hint?) ...[
+          SizedBox(height: t.space2),
+          _WakeLockHint(hint),
+        ],
         if (steps.isEmpty) ...[
           SizedBox(height: t.space2),
           TimerBar(recipeId: recipe.id, recipeName: recipe.name),

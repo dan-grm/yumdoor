@@ -4,6 +4,7 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
 
+import '../audio_session/audio_session_web.dart';
 import 'timer_alert_service.dart';
 
 /// Browser channels: a chime generated with Web Audio (no audio file, no
@@ -108,16 +109,6 @@ class PlatformAlertChannels implements AlertChannels {
     return context;
   }
 
-  /// iOS mutes Web Audio while the phone is on silent, unless the page's
-  /// audio session is for playback. That can stop music from other apps, so
-  /// it is only set while the chime plays. Only Safari has it.
-  static void _setSession(String type) {
-    if (!_navigator.has('audioSession')) return;
-    _navigator
-        .getProperty<JSObject>('audioSession'.toJS)
-        .setProperty('type'.toJS, type.toJS);
-  }
-
   /// The volume of the chime playing; `null` if none is.
   web.GainNode? _chime;
   Timer? _chimeEnd;
@@ -129,7 +120,8 @@ class PlatformAlertChannels implements AlertChannels {
   @override
   Future<void> playChime() async {
     if (_chime != null) return;
-    _setSession('playback');
+    // iOS mutes Web Audio on silent, unless the session is for playback.
+    WebAudioSession.chime = true;
     try {
       final context = await _running();
       if (_chime != null) return;
@@ -189,7 +181,7 @@ class PlatformAlertChannels implements AlertChannels {
     _chimeEnd = null;
     _chime?.disconnect();
     _chime = null;
-    _setSession('auto');
+    WebAudioSession.chime = false;
   }
 
   @override

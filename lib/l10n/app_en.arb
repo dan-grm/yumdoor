@@ -114,6 +114,7 @@
   "cookingScreenOn": "Screen stays on",
   "cookingScreenOff": "Keep screen on",
   "cookingScreenUnavailable": "Screen can't stay on",
+  "cookingWakeLockTapHint": "The screen may turn off. Tap once to keep it on.",
   "cookingWakeLockHint": "Your device can't keep the screen on here. Set a longer auto-lock while cooking.",
   "recipeStartCooking": "Start cooking · {servings}",
   "searchTitle": "Search",

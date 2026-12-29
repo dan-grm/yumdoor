@@ -5,7 +5,8 @@ import 'wake_lock_service_stub.dart'
 ///
 /// [acquire] states the wish to keep the screen on until [release]; the
 /// implementation reacquires the lock when the platform drops it (e.g. the
-/// browser releases it whenever the tab is hidden).
+/// browser releases it whenever the tab is hidden) and on the user's next tap
+/// if the platform asks for one.
 abstract interface class WakeLockService {
   /// The wake lock for the current platform.
   factory WakeLockService() = PlatformWakeLockService;
@@ -31,9 +32,12 @@ enum WakeLockStatus {
   /// visible again.
   inactive,
 
-  /// The platform has no wake lock; cooking mode shows a hint instead.
+  /// The platform has no wake lock; cooking mode shows a hint.
   unsupported,
 
-  /// The platform refused the request (permissions policy, battery saver).
+  /// Refused without a recent tap; the next tap anywhere requests it again.
+  needsTap,
+
+  /// Refused although the user tapped (permissions policy, battery saver).
   denied,
 }
