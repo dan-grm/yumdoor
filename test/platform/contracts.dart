@@ -85,7 +85,14 @@ void wakeLockContract(WakeLockService Function() create) {
     if (before == WakeLockStatus.unsupported) {
       expect(result, WakeLockStatus.unsupported);
     } else {
-      expect(result, isIn([WakeLockStatus.active, WakeLockStatus.denied]));
+      expect(
+        result,
+        isIn([
+          WakeLockStatus.active,
+          WakeLockStatus.needsTap,
+          WakeLockStatus.denied,
+        ]),
+      );
       await pumpEventQueue();
       expect(changes, [result]);
     }

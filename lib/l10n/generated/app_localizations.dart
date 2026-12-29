@@ -602,7 +602,13 @@ abstract class AppLocalizations {
   /// **'Bildschirm kann nicht anbleiben'**
   String get cookingScreenUnavailable;
 
-  /// Shown once when the wake lock is unsupported or refused.
+  /// Shown in cooking mode while the browser wants a tap before it keeps the screen on.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Bildschirm kann ausgehen. Tippe einmal, damit er anbleibt.'**
+  String get cookingWakeLockTapHint;
+
+  /// Shown in cooking mode for as long as the device can't keep the screen on.
   ///
   /// In de, this message translates to:
   /// **'Dein Gerät kann den Bildschirm hier nicht anlassen. Stell die automatische Sperre zum Kochen länger ein.'**

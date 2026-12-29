@@ -14,16 +14,6 @@ import '../../platform/timers/timer_alert_service.dart';
 
 part 'cooking_providers.g.dart';
 
-/// Whether cooking mode already told the user, in this app session, that the
-/// screen can't be kept on. The hint is shown once, not on every recipe.
-@Riverpod(keepAlive: true)
-class WakeLockHintShown extends _$WakeLockHintShown {
-  @override
-  bool build() => false;
-
-  void markShown() => state = true;
-}
-
 /// Whether cooking mode already said, in this app session, that timers can't
 /// alert while the app is in the background.
 @Riverpod(keepAlive: true)

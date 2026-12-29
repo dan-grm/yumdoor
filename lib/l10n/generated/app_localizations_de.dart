@@ -362,6 +362,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookingScreenUnavailable => 'Bildschirm kann nicht anbleiben';
 
   @override
+  String get cookingWakeLockTapHint =>
+      'Der Bildschirm kann ausgehen. Tippe einmal, damit er anbleibt.';
+
+  @override
   String get cookingWakeLockHint =>
       'Dein Gerät kann den Bildschirm hier nicht anlassen. Stell die automatische Sperre zum Kochen länger ein.';
 

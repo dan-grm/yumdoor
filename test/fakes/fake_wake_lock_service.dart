@@ -46,6 +46,13 @@ class FakeWakeLockService implements WakeLockService {
     if (_wanted) _set(outcome);
   }
 
+  /// The user taps; a platform that asked for it grants the lock.
+  void tap() {
+    if (_wanted && _status == WakeLockStatus.needsTap) {
+      _set(outcome = WakeLockStatus.active);
+    }
+  }
+
   void _set(WakeLockStatus status) {
     if (status == _status) return;
     _status = status;

@@ -359,6 +359,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookingScreenUnavailable => 'Screen can\'t stay on';
 
   @override
+  String get cookingWakeLockTapHint =>
+      'The screen may turn off. Tap once to keep it on.';
+
+  @override
   String get cookingWakeLockHint =>
       'Your device can\'t keep the screen on here. Set a longer auto-lock while cooking.';
 

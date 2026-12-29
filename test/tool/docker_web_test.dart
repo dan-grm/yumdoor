@@ -88,6 +88,8 @@ void main() {
     expect(csp, isNotNull);
     expect(csp, contains("script-src 'self' 'wasm-unsafe-eval';"));
     expect(csp, isNot(contains("'unsafe-eval'")));
+    // The silent video that keeps older iPads awake (silent_video.dart).
+    expect(csp, contains("media-src 'self' data:;"));
   });
 
   test('files the build generates are revalidated on every load', () {

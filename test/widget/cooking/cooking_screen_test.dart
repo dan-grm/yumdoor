@@ -266,37 +266,58 @@ void main() {
       expect(find.byTooltip('Bildschirm bleibt an'), findsOneWidget);
     });
 
-    testWidgets('if unsupported, a hint is shown once per session', (
-      tester,
-    ) async {
+    const deviceHint =
+        'Dein Gerät kann den Bildschirm hier nicht anlassen. Stell die '
+        'automatische Sperre zum Kochen länger ein.';
+    const tapHint =
+        'Der Bildschirm kann ausgehen. Tippe einmal, damit er anbleibt.';
+
+    testWidgets('if unsupported, a hint stays, every time', (tester) async {
       wakeLock = FakeWakeLockService(outcome: WakeLockStatus.unsupported);
       final router = await pumpCooking(tester);
-      const hint =
-          'Dein Gerät kann den Bildschirm hier nicht anlassen. Stell die '
-          'automatische Sperre zum Kochen länger ein.';
 
-      expect(find.text(hint), findsOneWidget);
+      expect(find.text(deviceHint), findsOneWidget);
       expect(find.byTooltip('Bildschirm kann nicht anbleiben'), findsOneWidget);
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text(deviceHint), findsOneWidget);
 
       router.pop();
       await tester.pumpAndSettle();
-      ScaffoldMessenger.of(tester.element(find.text('recipe screen')))
-          .clearSnackBars();
-      await tester.pumpAndSettle();
+      expect(find.text(deviceHint), findsNothing);
 
       unawaitedPush(router, '/recipe/7/cook?servings=4');
       await tester.pumpAndSettle();
-      expect(find.text(hint), findsNothing);
+      expect(find.text(deviceHint), findsOneWidget);
     });
 
-    testWidgets('if denied, the hint is shown too', (tester) async {
+    testWidgets('if refused after a tap, the same hint stays', (tester) async {
       wakeLock = FakeWakeLockService(outcome: WakeLockStatus.denied);
       await pumpCooking(tester);
 
-      expect(
-        find.textContaining('Dein Gerät kann den Bildschirm'),
-        findsOneWidget,
-      );
+      expect(find.text(deviceHint), findsOneWidget);
+      expect(find.byTooltip('Bildschirm anlassen'), findsOneWidget);
+    });
+
+    testWidgets('a hint asks for a tap and goes after it', (tester) async {
+      wakeLock = FakeWakeLockService(outcome: WakeLockStatus.needsTap);
+      await pumpCooking(tester);
+      expect(find.text(tapHint), findsOneWidget);
+
+      wakeLock.tap();
+      await tester.pumpAndSettle();
+      expect(find.text(tapHint), findsNothing);
+      expect(find.byTooltip('Bildschirm bleibt an'), findsOneWidget);
+    });
+
+    testWidgets('no hint while it stays on or was turned off', (tester) async {
+      await pumpCooking(tester);
+      expect(find.text(tapHint), findsNothing);
+      expect(find.text(deviceHint), findsNothing);
+
+      await tester.tap(find.byTooltip('Bildschirm bleibt an'));
+      await tester.pumpAndSettle();
+      expect(find.text(tapHint), findsNothing);
+      expect(find.text(deviceHint), findsNothing);
     });
   });
 

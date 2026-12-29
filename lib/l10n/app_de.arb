@@ -482,9 +482,13 @@
   "@cookingScreenUnavailable": {
     "description": "Label of the disabled wake lock toggle when the device can't keep the screen on."
   },
+  "cookingWakeLockTapHint": "Der Bildschirm kann ausgehen. Tippe einmal, damit er anbleibt.",
+  "@cookingWakeLockTapHint": {
+    "description": "Shown in cooking mode while the browser wants a tap before it keeps the screen on."
+  },
   "cookingWakeLockHint": "Dein Gerät kann den Bildschirm hier nicht anlassen. Stell die automatische Sperre zum Kochen länger ein.",
   "@cookingWakeLockHint": {
-    "description": "Shown once when the wake lock is unsupported or refused."
+    "description": "Shown in cooking mode for as long as the device can't keep the screen on."
   },
   "recipeStartCooking": "Kochen starten · {servings}",
   "@recipeStartCooking": {
