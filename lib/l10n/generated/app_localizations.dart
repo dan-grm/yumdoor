@@ -299,7 +299,7 @@ abstract class AppLocalizations {
   /// Body of the dialog before logging out while shopping check-offs (or uncheckings) made offline are not sent yet.
   ///
   /// In de, this message translates to:
-  /// **'Was du offline auf der Einkaufsliste abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.'**
+  /// **'Was du offline auf der Einkaufsliste hinzugefügt oder abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.'**
   String get logoutPendingBody;
 
   /// Dialog action: log out and drop the unsent check-offs.
@@ -3481,6 +3481,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{amount} +'**
   String shoppingAmountMore(String amount);
+
+  /// Section at the top of the shopping list: items added without a connection.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nicht gesendet'**
+  String get shoppingUnsent;
+
+  /// In the sheet of an item added without a connection.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Artikel ist noch nicht in Tandoor. Er wird gesendet, sobald du wieder verbunden bist.'**
+  String get shoppingUnsentHint;
+
+  /// Snackbar after adding an item without a connection.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist notiert und wird gesendet, sobald du wieder verbunden bist.'**
+  String shoppingKept(String name);
+
+  /// Snackbar when an unsent item was changed or deleted just after it was sent.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist inzwischen gesendet. Du findest es in der Liste.'**
+  String shoppingUnsentGone(String name);
+
+  /// Under an item the server did not take, with the reason.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gesendet. {reason}'**
+  String shoppingUnsentRefused(String reason);
+
+  /// Under an unsent item whose text has no name.
+  ///
+  /// In de, this message translates to:
+  /// **'Das habe ich nicht verstanden. Versuch es mit Menge und Artikel, etwa „2 Zitronen“.'**
+  String get shoppingUnsentUnparsed;
+
+  /// Why an action on an item that is already in Tandoor is disabled offline.
+  ///
+  /// In de, this message translates to:
+  /// **'Offline kannst du Artikel nur hinzufügen und abhaken. Alles andere geht wieder, sobald du verbunden bist.'**
+  String get shoppingOfflineDisabled;
 
   /// Header of the collapsible section of checked-off shopping items.
   ///

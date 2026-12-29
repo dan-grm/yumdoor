@@ -33,7 +33,7 @@
   "loginWhatIsTandoorText": "Tandoor is a free recipe manager that you run on your own server. Yumdoor is an app for your Tandoor server and doesn't work without one. Learn more at tandoor.dev.",
   "logout": "Log out",
   "logoutPendingTitle": "Log out?",
-  "logoutPendingBody": "What you checked off on the shopping list while offline isn't sent to Tandoor yet. Logging out loses it.",
+  "logoutPendingBody": "What you added to or checked off on the shopping list while offline isn't sent to Tandoor yet. Logging out loses it.",
   "logoutPendingConfirm": "Log out anyway",
   "logoutPendingKeep": "Stay logged in",
   "back": "Back",
@@ -720,6 +720,34 @@
   "shoppingAddedByMe": "you",
   "shoppingNamesAnd": "{first} and {last}",
   "shoppingAmountMore": "{amount} +",
+  "shoppingUnsent": "Not sent yet",
+  "shoppingUnsentHint": "This item is not in Tandoor yet. It is sent once you are back online.",
+  "shoppingKept": "{name} is saved and will be sent once you are back online.",
+  "@shoppingKept": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingUnsentGone": "{name} has been sent meanwhile. You can find it in the list.",
+  "@shoppingUnsentGone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingUnsentRefused": "Not sent. {reason}",
+  "@shoppingUnsentRefused": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingUnsentUnparsed": "I did not understand that. Try an amount and an item, such as “2 lemons”.",
+  "shoppingOfflineDisabled": "Offline you can only add and check off items. Everything else works again once you are connected.",
   "shoppingDone": "Done · {count}",
   "shoppingEmpty": "The shopping list is empty.",
   "shoppingEmptyHint": "Ingredients get on the list from a recipe or the week planner.",

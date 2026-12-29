@@ -229,7 +229,7 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
 
 ## Offline cache
 
-- Read-only offline, except for checking shopping list entries off (below): recipes the user has opened (and, from M4, the recipes of the meal plans the planner shows), the
+- Read-only offline, except for checking shopping list entries off and adding items (below): recipes the user has opened (and, from M4, the recipes of the meal plans the planner shows), the
   plans of the weeks the planner showed, the last loaded shopping list and the books (with the first pages of the
   books opened) are stored in Drift (`lib/data/cache/`).
 - Stored as domain models serialized to JSON (`Recipe.fromJson`/`toJson`) in a `cached_recipe` table (id, name,
@@ -304,12 +304,12 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
 - `ConnectivityService` plus requests drive the `isOffline` provider (`lib/app/offline.dart`): a request that can't
   connect sets it, any answer from the server (errors included) or the network coming back clears it. When offline,
   a banner is shown on every screen (`MaterialApp.builder`) and write actions are disabled (not hidden) through
-  `OfflineDisabled`, with a tooltip explaining why. No writes are queued, except shopping check-offs (below).
+  `OfflineDisabled`, with a tooltip explaining why. No writes are queued, except shopping check-offs and new items (below).
 - Shopping list check-offs (`ShoppingList` in `lib/features/shopping/shopping_providers.dart`) are optimistic: the
   check state set on the device is shown over the list read from the server and sent to Tandoor at once (not after
   the undo snackbar), one request after another so an undo can't overtake its check-off. It stays on top until a
   read that started after it was saved; a failure takes it back.
-- Checking off (and back on) is the one write that works offline (decided for M4, #116). Offline, on a list from
+- Checking off (and back on) works offline (decided for M4, #116). Offline, on a list from
   the cache, or when sending fails with `OfflineFailure`, the state goes into the `ShoppingCheckQueue`
   (`pending_shopping_check`: per server and entry id the wanted `checked` and when it was set, `ShoppingCheckCache`) instead of
   being taken back. It survives a reload or restart, and a cache version change keeps its table like the drafts'.
@@ -322,9 +322,22 @@ scrolling. In Flutter 3.47 the loader leaves out WebKit (`defaultWasmSupport` in
   keeps the queue for the next try. An online
   tick on a queued entry is sent at once and replaces its pending state. After a restart with a non-empty queue the
   app shell loads the list in the background, so the queue goes out even if the list isn't opened.
+- Adding a typed line is the other write that works offline (#315, `PendingItems` in
+  `lib/features/shopping/pending_items.dart`). Every line goes through it: it is stored on the device first
+  (`pending_shopping_item`, `PendingShoppingItemCache`, with the rules of the check-off queue for restarts, logout,
+  rejected tokens, other servers and rollbacks) and then sent. Online that is all the user notices, unless there is no
+  answer within 4 s; then the item shows in the section "Noch nicht gesendet" while sending goes on. The row shows the
+  typed text, because amount, unit and food are only found when it is sent. Until then it can be checked off, changed
+  and deleted on the device.
+- No duplicates: Tandoor has no idempotency key. Before the request, the item stores what it asks for and the newest
+  entry id known. If no answer comes, the next try reads the list and takes a newer entry of the same user with the
+  same food, unit, amount and note as its own; an equal entry of someone else stays separate. An item changed or
+  deleted while its entry may exist is kept, hidden, until that is known, and the entry is then deleted. Items are
+  sent one after another, each before its check-off. One the server refuses stays with the reason, and the others
+  still go out. Items of another user who logged in on the same device before are dropped, not sent.
 - Conflicts: the last check state sent wins. A check-off queued offline is sent even if someone else in the
   household changed the same entry meanwhile, as the bulk endpoint has no condition; their change is overwritten.
-- Logout asks before it drops unsent check-offs ("Abmelden?"), then clears the queue with the rest of the database.
+- Logout asks before it drops unsent check-offs and items ("Abmelden?"), then clears the queue with the rest of the database.
   A session that ends because the token was rejected (`SessionController.checkToken`) keeps the queue: each row
   carries the server it belongs to, and only a session on the same server reads (and sends) them; another server's
   session deletes them. Whoever logs in there next can only tick entries of their own household (the bulk endpoint

@@ -6,11 +6,12 @@ import '../../app/repository_providers.dart';
 import '../../app/session.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../shopping/pending_items.dart';
 import '../shopping/shopping_providers.dart';
 
-/// Logs out. If shopping check-offs made offline aren't sent yet, it tries
-/// to send them, and if that doesn't work, asks first, since logging out
-/// drops them.
+/// Logs out. If shopping check-offs or items made offline aren't sent yet, it
+/// tries to send them, and if that doesn't work, asks first, since logging
+/// out drops them.
 Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
   final l10n = context.l10n;
   final session = ref.read(sessionControllerProvider.notifier);
@@ -18,6 +19,7 @@ Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
       ? ref.read(shoppingListProvider.notifier)
       : null;
   final queue = ref.read(shoppingCheckQueueProvider);
+  final items = ref.read(pendingItemsProvider.notifier);
   if (list != null && !ref.read(isOfflineProvider)) {
     try {
       // The server may take them now; then there is nothing to lose.
@@ -26,10 +28,13 @@ Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
       // Asked about below.
     }
   }
+  await items.send().timeout(pendingItemPatience, onTimeout: () {});
   var pending = false;
   try {
     pending =
-        (await list?.hasPending() ?? false) || (await queue.read()).isNotEmpty;
+        (await list?.hasPending() ?? false) ||
+        (await queue.read()).isNotEmpty ||
+        await items.hasPending();
   } on Object {
     // Nothing to tell about, then.
   }

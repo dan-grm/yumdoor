@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/offline.dart';
 import '../../app/repository_providers.dart';
 import '../../design/components/buttons.dart';
 import '../../design/components/long_press_ink_well.dart';
@@ -33,24 +34,15 @@ final _leadingAmount = RegExp(r'^[\d.,/½¼¾⅓⅔\s-]+');
 ///
 /// The field is emptied at once; [onAdd] answers whether the line was added,
 /// if not it goes back into the field.
-/// With [enabled] false (offline) the field is read-only and a tap on it
-/// calls [onDisabledTap].
+/// Offline it works, too, without suggestions, which need the server.
 class AddItemField extends ConsumerStatefulWidget {
-  const AddItemField({
-    super.key,
-    required this.onAdd,
-    required this.onEdit,
-    required this.enabled,
-    required this.onDisabledTap,
-  });
+  const AddItemField({super.key, required this.onAdd, required this.onEdit});
 
   final Future<bool> Function(String line) onAdd;
 
   /// Gets the food, what was typed before it ("200 g ") and the note typed
   /// after it, and answers whether it was added.
   final Future<bool> Function(Food food, String before, String note) onEdit;
-  final bool enabled;
-  final VoidCallback onDisabledTap;
 
   @override
   ConsumerState<AddItemField> createState() => _AddItemFieldState();
@@ -85,7 +77,7 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
   Future<void> _changed(String text) async {
     final query = _query(text);
     final id = ++_queries;
-    if (query.trim().isEmpty) {
+    if (query.trim().isEmpty || ref.read(isOfflineProvider)) {
       setState(() => _suggestions = const []);
       return;
     }
@@ -150,18 +142,9 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
     setState(() => _suggestions = const []);
   }
 
-  void _pressed() {
-    if (!widget.enabled) {
-      widget.onDisabledTap();
-      return;
-    }
-    unawaited(_submit(_controller.text));
-  }
-
   /// Takes [text] out of the field and adds it once the lines before it are
   /// added, so the next one can be typed meanwhile.
   Future<void> _submit(String text) async {
-    if (!widget.enabled) return;
     // At once, not after adding: iOS opens the keyboard only within a tap.
     _focus.requestFocus();
     final line = text.trim();
@@ -211,16 +194,12 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
             child: TextField(
               controller: _controller,
               focusNode: _focus,
-              readOnly: !widget.enabled,
-              onTap: widget.enabled ? null : widget.onDisabledTap,
               onChanged: (text) => unawaited(_changed(text)),
               // Without this, "done" would close the keyboard.
               onEditingComplete: () {},
               onSubmitted: (text) => unawaited(_submit(text)),
               textInputAction: TextInputAction.done,
-              style: t.bodyL.copyWith(
-                color: widget.enabled ? t.ink : t.inkMuted,
-              ),
+              style: t.bodyL.copyWith(color: t.ink),
               cursorColor: t.sage,
               decoration: InputDecoration(
                 hintText: l10n.shoppingAddHint,
@@ -241,10 +220,10 @@ class _AddItemFieldState extends ConsumerState<AddItemField> {
                       builder: (context, value, _) => PillButton(
                         label: l10n.shoppingAddButton,
                         compact: true,
-                        kind: widget.enabled && value.text.trim().isNotEmpty
+                        kind: value.text.trim().isNotEmpty
                             ? PillButtonKind.accent
                             : PillButtonKind.subdued,
-                        onPressed: _pressed,
+                        onPressed: () => unawaited(_submit(_controller.text)),
                       ),
                     ),
                   ),

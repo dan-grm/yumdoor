@@ -17,6 +17,7 @@ import '../../domain/services/shopping_edit.dart';
 import '../../domain/services/shopping_items.dart';
 import '../../domain/services/shopping_list_groups.dart';
 import '../../l10n/l10n.dart';
+import 'pending_items.dart';
 
 part 'shopping_providers.g.dart';
 
@@ -319,7 +320,9 @@ class ShoppingList extends _$ShoppingList {
 
   /// After a read: if the server answered it, it may take the queue now.
   void _sendAfterRead(ShoppingListSnapshot snapshot) {
-    if (snapshot.cachedAt != null || _queued.isEmpty) return;
+    if (snapshot.cachedAt != null) return;
+    unawaited(ref.read(pendingItemsProvider.notifier).send(afterRead: true));
+    if (_queued.isEmpty) return;
     if (_rejectedAt case final at?
         when ref.read(clockProvider)().difference(at) < _retryAfterRejection) {
       return;
@@ -569,15 +572,50 @@ class ShoppingList extends _$ShoppingList {
     double amount, {
     int? unitId,
     String note = '',
-  }) => _edit((repository) async {
-    final entry = await repository.addItem(
-      foodId,
-      amount,
-      unitId: unitId,
-      note: note,
-    );
-    return (add: [entry], remove: const <int>{});
-  });
+  }) async =>
+      (await addEntry(foodId, amount, unitId: unitId, note: note)).failure;
+
+  /// Like [addItem]; also returns the new entry.
+  Future<({Failure? failure, ShoppingEntry? entry})> addEntry(
+    int foodId,
+    double amount, {
+    int? unitId,
+    String note = '',
+  }) async {
+    ShoppingEntry? added;
+    final failure = await _edit((repository) async {
+      final entry = added = await repository.addItem(
+        foodId,
+        amount,
+        unitId: unitId,
+        note: note,
+      );
+      return (add: [entry], remove: const <int>{});
+    });
+    return (failure: failure, entry: added);
+  }
+
+  /// The entries as the server has them now. Throws an [OfflineFailure] if
+  /// it can't be reached.
+  Future<List<ShoppingEntry>> fresh() async {
+    if (_server == null) {
+      await future;
+    } else {
+      await refresh();
+    }
+    if (_server?.cachedAt != null) throw const OfflineFailure();
+    return _view().entries;
+  }
+
+  /// The id of the newest entry known, 0 for an empty list; reads the list
+  /// first if the one shown isn't from the server.
+  Future<int> newestEntryId() async {
+    final server = _server;
+    final entries = server == null || server.cachedAt != null
+        ? await fresh()
+        : server.entries;
+    return entries.fold<int>(0, (newest, e) => e.id > newest ? e.id : newest);
+  }
 
   /// Adds [amount] in [unitId] of [item], a name with an optional note, as
   /// [ShoppingItems.itemFor] takes it; [food] is the one picked for it. With
@@ -1175,12 +1213,14 @@ Future<List<SupermarketCategory>> shoppingCategories(Ref ref) =>
 /// tries at once.
 const _retryAfterRejection = Duration(minutes: 1);
 
-/// Sends check-offs left in the queue by an earlier start of the app, even
+/// Sends check-offs and items left in the queue by an earlier start of the app, even
 /// if the shopping list isn't opened: if there are any, it loads the
 /// [ShoppingList], which sends them as soon as the server answers. The app
 /// shell watches it.
 @Riverpod(keepAlive: true)
 Future<void> shoppingQueueReplay(Ref ref) async {
+  // Reads and sends its items itself.
+  ref.listen(pendingItemsProvider, (_, _) {});
   final pending = await ref.watch(shoppingCheckQueueProvider).read();
   if (pending.isEmpty || !ref.mounted) return;
   ref.listen(shoppingListProvider, (_, _) {});

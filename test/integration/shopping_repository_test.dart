@@ -9,6 +9,8 @@ import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/cache/cache_database.dart';
+import 'package:yumdoor/core/failures.dart';
+import 'package:yumdoor/data/cache/pending_shopping_item_cache.dart';
 import 'package:yumdoor/data/cache/shopping_check_cache.dart';
 import 'package:yumdoor/data/repositories/tandoor_repositories.dart';
 import 'package:yumdoor/domain/models/calendar_day.dart';
@@ -22,11 +24,15 @@ import 'package:yumdoor/domain/services/food_note.dart';
 import 'package:yumdoor/domain/services/shopping_items.dart';
 import 'package:yumdoor/domain/services/shopping_edit.dart';
 import 'package:yumdoor/domain/services/shopping_list_groups.dart';
+import 'package:yumdoor/domain/repositories/shopping_repository.dart';
+import 'package:yumdoor/features/shopping/pending_items.dart';
 import 'package:yumdoor/features/shopping/shopping_providers.dart';
 
 import '../../tool/seed/data.dart';
 import '../fakes/fake_connectivity_service.dart';
+import '../fakes/fake_pending_shopping_items.dart';
 import '../fakes/fake_shopping_check_queue.dart';
+import '../fakes/in_memory_local_store.dart';
 import 'seeded_tandoor.dart';
 
 // Other test files run at the same time and may change entries of meal plans
@@ -46,6 +52,44 @@ extension on ShoppingItems {
     String? category,
   }) async =>
       (await itemFor(name, groupText: groupText, category: category))!.food;
+}
+
+/// [addItem] creates the entry, but the answer to the next [lost] requests
+/// gets lost.
+class _LossyShopping implements ShoppingRepository {
+  _LossyShopping(this._real);
+
+  final ShoppingRepository _real;
+  var lost = 0;
+
+  @override
+  Future<ShoppingEntry> addItem(
+    int foodId,
+    double amount, {
+    int? unitId,
+    String note = '',
+  }) async {
+    final entry = await _real.addItem(
+      foodId,
+      amount,
+      unitId: unitId,
+      note: note,
+    );
+    if (lost == 0) return entry;
+    lost--;
+    throw const OfflineFailure();
+  }
+
+  @override
+  Future<ShoppingListSnapshot> fetch({DateTime? updatedAfter}) =>
+      _real.fetch(updatedAfter: updatedAfter);
+
+  @override
+  Future<void> setChecked(Set<int> ids, {required bool checked}) =>
+      _real.setChecked(ids, checked: checked);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -479,6 +523,10 @@ void main() {
     final annasPhone = ProviderContainer(
       overrides: [
         shoppingRepositoryProvider.overrideWithValue(anna.shopping),
+        userRepositoryProvider.overrideWithValue(anna.users),
+        pendingShoppingItemsProvider.overrideWithValue(
+          FakePendingShoppingItems(),
+        ),
         shoppingCheckQueueProvider.overrideWithValue(FakeShoppingCheckQueue()),
       ],
     );
@@ -530,6 +578,10 @@ void main() {
     final annasPhone = ProviderContainer(
       overrides: [
         shoppingRepositoryProvider.overrideWithValue(anna.shopping),
+        userRepositoryProvider.overrideWithValue(anna.users),
+        pendingShoppingItemsProvider.overrideWithValue(
+          FakePendingShoppingItems(),
+        ),
         shoppingCheckQueueProvider.overrideWithValue(queue),
         connectivityServiceProvider.overrideWithValue(connectivity),
       ],
@@ -576,6 +628,77 @@ void main() {
   });
 
   // Here for the same reason as the tests above.
+  test('items added offline are sent once back online, also after a lost '
+      'answer', () async {
+    final db = CacheDatabase(NativeDatabase.memory());
+    final stored = PendingShoppingItemCache(db, server: tandoor.baseUrl);
+    final connectivity = FakeConnectivityService(isOnline: false);
+    final lossy = _LossyShopping(anna.shopping);
+    final before = {
+      for (final e in (await anna.shopping.fetch()).entries) e.id,
+    };
+    final annasPhone = ProviderContainer(
+      overrides: [
+        shoppingRepositoryProvider.overrideWithValue(lossy),
+        foodRepositoryProvider.overrideWithValue(anna.foods),
+        unitRepositoryProvider.overrideWithValue(anna.units),
+        userRepositoryProvider.overrideWithValue(anna.users),
+        localStoreProvider.overrideWithValue(
+          InMemoryLocalStore()..write('settings.language', 'de'),
+        ),
+        pendingShoppingItemsProvider.overrideWithValue(stored),
+        shoppingCheckQueueProvider.overrideWithValue(FakeShoppingCheckQueue()),
+        connectivityServiceProvider.overrideWithValue(connectivity),
+      ],
+    );
+    final newFood = 'Yumdoor Offline ${DateTime.now().microsecondsSinceEpoch}';
+    Future<List<ShoppingEntry>> sent() async => [
+      for (final e in (await ben.shopping.fetch()).entries)
+        if (!before.contains(e.id) &&
+            (e.food.name == newFood ||
+                (e.food.name == 'Mozzarella' && e.note == 'Probe')))
+          e,
+    ];
+    try {
+      annasPhone
+        ..listen(shoppingListProvider, (_, _) {})
+        ..listen(pendingItemsProvider, (_, _) {});
+      await annasPhone.read(shoppingListProvider.future);
+      final items = annasPhone.read(pendingItemsProvider.notifier);
+      expect(await items.add('3 Mozzarella, Probe'), isA<ItemKept>());
+      expect(await items.add('2 $newFood'), isA<ItemKept>());
+      items.setChecked(
+        annasPhone.read(pendingItemsProvider).last.item.id,
+        checked: true,
+      );
+      expect(await sent(), isEmpty);
+
+      // The first entry is created, but the phone doesn't hear of it.
+      lossy.lost = 1;
+      connectivity.isOnline = true;
+      for (var i = 0; i < 100 && lossy.lost > 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await items.send();
+      for (var i = 0; i < 100 && await items.hasPending(); i++) {
+        await items.send();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      expect(await stored.read(), isEmpty);
+      final entries = await sent();
+      expect(entries, hasLength(2));
+      final noted = entries.singleWhere((e) => e.food.name == 'Mozzarella');
+      expect((noted.amount, noted.note, noted.checked), (3.0, 'Probe', false));
+      final created = entries.singleWhere((e) => e.food.name == newFood);
+      expect((created.amount, created.checked), (2.0, true));
+    } finally {
+      annasPhone.dispose();
+      await anna.shopping.deleteEntries(await sent());
+      await db.close();
+    }
+  });
+
   test('adds, changes and removes the note of an item', () async {
     final foods = await anna.foods.autocomplete('Mozzarella');
     final food = foods.firstWhere((f) => f.name == 'Mozzarella');

@@ -12,6 +12,7 @@ import '../../design/components/buttons.dart';
 import '../../design/components/ingredient_row.dart';
 import '../../design/design.dart';
 import '../../domain/models/food.dart';
+import '../../domain/models/pending_shopping_item.dart';
 import '../../domain/models/shopping.dart';
 import '../../domain/services/food_note.dart';
 import '../../domain/services/scaling_service.dart';
@@ -28,6 +29,8 @@ import '../search/option_sheet.dart';
 import 'add_item_field.dart';
 import 'edit_item_sheet.dart';
 import 'item_actions_sheet.dart';
+import 'pending_item_sheet.dart';
+import 'pending_items.dart';
 import 'shopping_providers.dart';
 import 'shopping_sync.dart';
 import 'staples_screen.dart';
@@ -48,11 +51,12 @@ const shoppingFailureSnackBarDuration = Duration(seconds: 8);
 ///
 /// A tap checks a row off (or, under "Erledigt", back on), at once and
 /// straight to Tandoor ([ShoppingList.setChecked]); a snackbar offers to
-/// undo it. Ticking is the one change that works offline: it is kept on the
-/// device and sent once the server answers again; until then the row says
-/// "wird synchronisiert" and a line above the list counts the waiting rows.
-/// The other changes (adding, editing, on hand, deleting) need a
-/// connection.
+/// undo it. Ticking and adding a typed line work offline: they are kept on
+/// the device and sent once the server answers again; until then the row
+/// says "wird synchronisiert" and a line above the list counts the waiting
+/// rows. New items stand in a section of their own until they are sent
+/// ([PendingItems]), since their category isn't known yet. The other changes
+/// (editing, tagging, deleting what Tandoor has) need a connection.
 ///
 /// While the list is in view and online, it stays in sync with the
 /// household's ([ShoppingSync]): what the others tick off or add shows up
@@ -289,79 +293,59 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 
   /// Adds the typed [line] ("2 Zitronen"): the app splits it into amount,
   /// unit (only one the space has) and food, and finds or creates the food.
-  /// Tandoor's ingredient parser isn't used, it creates units. Returns
-  /// whether it is on the list now.
+  /// Tandoor's ingredient parser isn't used, it creates units. Without a
+  /// connection it is kept and sent later ([PendingItems]). Returns whether
+  /// it is on the list now.
   Future<bool> _addLine(String line) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
-      return false;
-    }
-    final list = ref.read(shoppingListProvider.notifier);
-    final groupText = shoppingItemsGroupText(context.l10n);
-    Failure? failure;
-    var noteTooLong = false;
-    final foodId = await () async {
-      try {
-        final parsed = await parseShoppingLine(
+    final result = await ref.read(pendingItemsProvider.notifier).add(line);
+    _show(messenger, (context) {
+      final l10n = context.l10n;
+      return switch (result) {
+        ItemAdded() => l10n.shoppingAdded(line),
+        ItemKept() => l10n.shoppingKept(line),
+        ItemNotAdded(problem: UnparsedItem()) => l10n.shoppingAddUnparsed(line),
+        ItemNotAdded(problem: ItemNoteTooLong()) => l10n.shoppingAddNoteTooLong(
           line,
-          () => ref.read(unitRepositoryProvider).autocomplete('', limit: 200),
-        );
-        if (parsed != null) {
-          // The note goes to the entry, so "Zucchini, groß" is the food
-          // "Zucchini"; a new food becomes a shopping item.
-          final item = await ref
-              .read(shoppingItemsProvider)
-              .itemFor(parsed.food, groupText: groupText);
-          if (item == null) {
-            noteTooLong = true;
-            return null;
-          }
-          failure = await list.addItem(
-            item.food.id,
-            parsed.amount,
-            unitId: parsed.unit?.id,
-            note: item.note,
-          );
-          return item.food.id;
-        }
-      } on Failure catch (error) {
-        failure = error;
-      } on Object catch (error, stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'shopping',
-          ),
-        );
-        failure = ServerFailure(cause: error);
-      }
-      return null;
-    }();
-    if (failure case final failure?) {
-      _show(
-        messenger,
-        (context) => context.l10n.shoppingAddFailed(
-          line,
-          failureMessage(context, failure),
+          maxItemNoteLength,
         ),
-        failed: true,
-      );
-      return false;
+        ItemNotAdded(problem: ItemRefused(:final failure)) =>
+          l10n.shoppingAddFailed(line, failureMessage(context, failure)),
+      };
+    }, failed: result is ItemNotAdded);
+    return result is! ItemNotAdded;
+  }
+
+  /// Opens an item that isn't sent yet, to change or delete it.
+  Future<void> _editPending(PendingItem pending) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final items = ref.read(pendingItemsProvider.notifier);
+    final item = pending.item;
+    final change = await showPendingItemSheet(
+      context,
+      pending,
+      problem: _problemText(context, pending.problem),
+    );
+    switch (change) {
+      case null:
+        return;
+      case PendingItemSaved(:final line):
+        if (items.setLine(item.id, line)) return;
+      case PendingItemDeleted():
+        if (items.delete(item.id)) {
+          _show(
+            messenger,
+            (context) => context.l10n.shoppingDeleted(item.line),
+            undo: () => items.restore(item),
+          );
+          return;
+        }
     }
-    if (foodId == null) {
-      _show(
-        messenger,
-        (context) => noteTooLong
-            ? context.l10n.shoppingAddNoteTooLong(line, maxItemNoteLength)
-            : context.l10n.shoppingAddUnparsed(line),
-        failed: true,
-      );
-      return false;
-    }
-    _show(messenger, (context) => context.l10n.shoppingAdded(line));
-    return true;
+    _show(
+      messenger,
+      (context) => context.l10n.shoppingUnsentGone(item.line),
+      failed: true,
+    );
   }
 
   /// Lets the user change the suggested [food] in a sheet before it is added,
@@ -370,7 +354,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   Future<bool> _addEdited(Food food, String before, String note) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      _show(messenger, (context) => context.l10n.shoppingOfflineDisabled);
       return false;
     }
     ShoppingLine? line;
@@ -413,14 +397,14 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   Future<void> _more(ShoppingListRow row, String name) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      _show(messenger, (context) => context.l10n.shoppingOfflineDisabled);
       return;
     }
     final action = await showItemActions(context, row, name: name);
     if (action == null || !mounted) return;
     // Gone offline while choosing.
     if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      _show(messenger, (context) => context.l10n.shoppingOfflineDisabled);
       return;
     }
     final list = ref.read(shoppingListProvider.notifier);
@@ -547,7 +531,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   Future<void> _edit(ShoppingListRow row, String name) async {
     final messenger = ScaffoldMessenger.of(context);
     if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      _show(messenger, (context) => context.l10n.shoppingOfflineDisabled);
       return;
     }
     final outcome = await showEditItemSheet(context, row, name: name);
@@ -576,7 +560,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     required String Function(BuildContext context, String reason) failed,
   }) async {
     if (_readOnly) {
-      _show(messenger, (context) => context.l10n.offlineWriteDisabled);
+      _show(messenger, (context) => context.l10n.shoppingOfflineDisabled);
       return;
     }
     final failure = await ref
@@ -612,13 +596,31 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final pendingIds = list.isReloading
         ? const <int>{}
         : list.value?.pendingIds ?? const <int>{};
-    final pendingRows = switch (groups.value) {
-      final groups? when pendingIds.isNotEmpty => _pendingRows(
-        groups,
-        pendingIds,
-      ),
-      _ => 0,
-    };
+    final pending = ref.watch(pendingItemsProvider);
+    final unsent = pending.isEmpty
+        ? null
+        : _PendingSection(
+            items: pending,
+            onToggle: (item, {required checked}) {
+              if (_touch.isAmbiguous) return;
+              ref
+                  .read(pendingItemsProvider.notifier)
+                  .setChecked(item.id, checked: checked);
+            },
+            onEdit: (item) {
+              if (!_touch.isAmbiguous) unawaited(_editPending(item));
+            },
+          );
+    final openUnsent = pending.where((p) => !p.item.checked).length;
+    final pendingRows =
+        pending.length +
+        switch (groups.value) {
+          final groups? when pendingIds.isNotEmpty => _pendingRows(
+            groups,
+            pendingIds,
+          ),
+          _ => 0,
+        };
 
     return Scaffold(
       body: SafeArea(
@@ -670,7 +672,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                       ),
                       if (groups.value case final groups?)
                         Text(
-                          l10n.shoppingShared(groups.openCount),
+                          l10n.shoppingShared(groups.openCount + openUnsent),
                           style: t.label.copyWith(color: t.inkMuted),
                         ),
                       if (list.value?.cachedAt case final cachedAt?
@@ -701,17 +703,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                         ),
                       ],
                       SizedBox(height: t.space3),
-                      AddItemField(
-                        onAdd: _addLine,
-                        onEdit: _addEdited,
-                        enabled:
-                            !ref.watch(isOfflineProvider) &&
-                            list.value?.cachedAt == null,
-                        onDisabledTap: () => _show(
-                          ScaffoldMessenger.of(context),
-                          (context) => context.l10n.offlineWriteDisabled,
-                        ),
-                      ),
+                      AddItemField(onAdd: _addLine, onEdit: _addEdited),
                       if (supermarkets.isNotEmpty) ...[
                         SizedBox(height: t.space2),
                         Align(
@@ -737,11 +729,13 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             SizedBox(height: t.space2),
             Expanded(
               child: switch (groups) {
-                AsyncValue(:final error?) => FailureView(
-                  error: error,
-                  onRetry: _reload,
+                AsyncValue(:final error?) => _unsentAbove(
+                  unsent,
+                  FailureView(error: error, onRetry: _reload),
                 ),
                 AsyncValue(value: final groups?) => _ListBody(
+                  unsent: unsent,
+                  hasOpenUnsent: openUnsent > 0,
                   groups: groups,
                   truncated: list.value?.truncated ?? false,
                   setup: _RowSetup(
@@ -763,12 +757,33 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                   onShowDone: (show) => setState(() => _showDone = show),
                   onRefresh: _refresh,
                 ),
-                _ => const LoadingIndicator(),
+                _ => _unsentAbove(unsent, const LoadingIndicator()),
               },
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// [body], shown in place of the list, with the items not sent yet above it.
+  Widget _unsentAbove(Widget? unsent, Widget body) {
+    if (unsent == null) return body;
+    final t = context.tokens;
+    return Column(
+      children: [
+        Flexible(
+          flex: 2,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: t.space5),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: t.sizeWide),
+              child: unsent,
+            ),
+          ),
+        ),
+        Expanded(child: body),
+      ],
     );
   }
 
@@ -872,6 +887,8 @@ class _RowSetup {
 /// together, with pull to refresh.
 class _ListBody extends StatelessWidget {
   const _ListBody({
+    required this.unsent,
+    required this.hasOpenUnsent,
     required this.groups,
     required this.truncated,
     required this.setup,
@@ -879,6 +896,11 @@ class _ListBody extends StatelessWidget {
     required this.onShowDone,
     required this.onRefresh,
   });
+
+  /// The section of the items not sent yet, if there are any, and whether
+  /// some of them are open.
+  final Widget? unsent;
+  final bool hasOpenUnsent;
 
   final ShoppingListGroups groups;
 
@@ -916,7 +938,10 @@ class _ListBody extends StatelessWidget {
                     style: t.caption.copyWith(color: t.inkMuted),
                   ),
                 ),
-              if (groups.isEmpty) ...[
+              ?unsent,
+              if (groups.isEmpty && unsent != null)
+                const SizedBox.shrink()
+              else if (groups.isEmpty) ...[
                 SizedBox(height: t.space4),
                 Text(l10n.shoppingEmpty, style: t.bodyL.copyWith(color: t.ink)),
                 SizedBox(height: t.space1),
@@ -924,7 +949,7 @@ class _ListBody extends StatelessWidget {
                   l10n.shoppingEmptyHint,
                   style: t.body.copyWith(color: t.inkMuted),
                 ),
-              ] else if (groups.sections.isEmpty) ...[
+              ] else if (groups.sections.isEmpty && !hasOpenUnsent) ...[
                 SizedBox(height: t.space4),
                 Text(
                   l10n.shoppingAllDone,
@@ -989,12 +1014,114 @@ class _ListBody extends StatelessWidget {
   }
 }
 
-/// [rows] in a card, with hairlines between them.
+/// Why an unsent item isn't on the list although the server answered; empty
+/// without a [problem].
+String _problemText(BuildContext context, PendingItemProblem? problem) {
+  final l10n = context.l10n;
+  return switch (problem) {
+    null => '',
+    UnparsedItem() => l10n.shoppingUnsentUnparsed,
+    ItemNoteTooLong() => l10n.shoppingNoteTooLong(maxItemNoteLength),
+    ItemRefused(:final failure) => l10n.shoppingUnsentRefused(
+      failureMessage(context, failure),
+    ),
+  };
+}
+
+/// The items typed without a connection, as typed, until Tandoor has them.
+class _PendingSection extends StatelessWidget {
+  const _PendingSection({
+    required this.items,
+    required this.onToggle,
+    required this.onEdit,
+  });
+
+  final List<PendingItem> items;
+  final void Function(PendingShoppingItem item, {required bool checked})
+  onToggle;
+  final void Function(PendingItem item) onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: t.space4, bottom: t.space2),
+          child: Semantics(
+            header: true,
+            child: Text(
+              l10n.shoppingUnsent.toUpperCase(),
+              style: t.overline.copyWith(color: t.inkMuted),
+            ),
+          ),
+        ),
+        _Card(
+          children: [
+            for (final pending in items)
+              Row(
+                key: ValueKey(pending.item.id),
+                children: [
+                  Expanded(
+                    child: IngredientRow(
+                      name: pending.item.line,
+                      done: pending.item.checked,
+                      status: pending.problem == null
+                          ? l10n.shoppingSyncing
+                          : _problemText(context, pending.problem),
+                      statusIcon: pending.problem == null
+                          ? Icons.sync_rounded
+                          : Icons.error_outline_rounded,
+                      toggleLabel: l10n.ingredientTickOff(pending.item.line),
+                      onToggle: () => onToggle(
+                        pending.item,
+                        checked: !pending.item.checked,
+                      ),
+                      onLongPress: () => onEdit(pending),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.shoppingActions(pending.item.line),
+                    icon: const Icon(Icons.more_vert_rounded),
+                    color: t.inkMuted,
+                    constraints: BoxConstraints(
+                      minWidth: t.sizeTouch,
+                      minHeight: t.sizeTouch,
+                    ),
+                    onPressed: () => onEdit(pending),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// [rows] in a card.
 class _RowCard extends StatelessWidget {
   const _RowCard({required this.rows, required this.setup});
 
   final List<ShoppingListRow> rows;
   final _RowSetup setup;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    children: [
+      for (final row in rows)
+        _Row(key: ValueKey(row.entryIds.first), row: row, setup: setup),
+    ],
+  );
+}
+
+/// [children] in a card, with hairlines between them.
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -1010,9 +1137,9 @@ class _RowCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (index, row) in rows.indexed) ...[
+            for (final (index, child) in children.indexed) ...[
               if (index > 0) Divider(height: 1, thickness: 1, color: t.line),
-              _Row(key: ValueKey(row.entryIds.first), row: row, setup: setup),
+              child,
             ],
           ],
         ),

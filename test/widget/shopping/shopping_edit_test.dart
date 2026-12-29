@@ -20,6 +20,7 @@ import '../../fakes/fake_book_user_repositories.dart';
 import '../../fakes/fake_connectivity_service.dart';
 import '../../fakes/fake_food_keyword_repositories.dart';
 import '../../fakes/fake_shopping_repository.dart';
+import '../../fakes/in_memory_local_store.dart';
 import '../../fixtures/shopping.dart';
 import '../fonts.dart';
 import '../harness.dart';
@@ -54,6 +55,7 @@ void main() {
         foods: foods,
         units: units,
         connectivity: connectivity,
+        localStore: InMemoryLocalStore()..write('settings.language', 'de'),
         tokenStore: loggedInTokenStore(),
         users: FakeUserRepository(const [anna, lena], anna.id),
       ),
@@ -140,7 +142,7 @@ void main() {
     final gate = Completer<void>();
     repository
       ..addGate = gate.future
-      ..editFailure = const OfflineFailure();
+      ..editFailure = const ServerFailure(statusCode: 500);
     await pumpList(tester);
 
     await type(tester, '2 Zitronen');
@@ -504,7 +506,7 @@ void main() {
   });
 
   testWidgets('a failed add says why', (tester) async {
-    repository.editFailure = const OfflineFailure();
+    repository.editFailure = const ServerFailure(statusCode: 500);
     await pumpList(tester);
 
     await type(tester, '2 Zitronen');
@@ -694,7 +696,7 @@ void main() {
 
       expect(sheet, findsNothing);
       expect(
-        find.textContaining('Offline kannst du nichts ändern'),
+        find.textContaining('Offline kannst du Artikel nur hinzufügen'),
         findsOneWidget,
       );
     });
@@ -786,26 +788,17 @@ void main() {
     expect(find.text('Feta'), findsOneWidget);
   });
 
-  testWidgets('offline, adding and row actions are disabled and say why', (
-    tester,
-  ) async {
+  testWidgets('offline, row actions are disabled and say why', (tester) async {
     await pumpList(
       tester,
       connectivity: FakeConnectivityService(isOnline: false),
-    );
-
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Offline kannst du nichts ändern'),
-      findsOneWidget,
     );
 
     await openActions(tester, 'Feta');
     expect(find.text('Normalerweise zuhause'), findsNothing);
     expect(find.text('Kein Lebensmittel'), findsNothing);
     expect(
-      find.textContaining('Offline kannst du nichts ändern'),
+      find.textContaining('Offline kannst du Artikel nur hinzufügen'),
       findsOneWidget,
     );
     expect(foods.created, isEmpty);

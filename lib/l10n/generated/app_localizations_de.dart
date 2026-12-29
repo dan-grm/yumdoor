@@ -126,7 +126,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get logoutPendingBody =>
-      'Was du offline auf der Einkaufsliste abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.';
+      'Was du offline auf der Einkaufsliste hinzugefügt oder abgehakt hast, ist noch nicht an Tandoor gesendet. Beim Abmelden geht es verloren.';
 
   @override
   String get logoutPendingConfirm => 'Trotzdem abmelden';
@@ -2225,6 +2225,36 @@ class AppLocalizationsDe extends AppLocalizations {
   String shoppingAmountMore(String amount) {
     return '$amount +';
   }
+
+  @override
+  String get shoppingUnsent => 'Noch nicht gesendet';
+
+  @override
+  String get shoppingUnsentHint =>
+      'Dieser Artikel ist noch nicht in Tandoor. Er wird gesendet, sobald du wieder verbunden bist.';
+
+  @override
+  String shoppingKept(String name) {
+    return '$name ist notiert und wird gesendet, sobald du wieder verbunden bist.';
+  }
+
+  @override
+  String shoppingUnsentGone(String name) {
+    return '$name ist inzwischen gesendet. Du findest es in der Liste.';
+  }
+
+  @override
+  String shoppingUnsentRefused(String reason) {
+    return 'Nicht gesendet. $reason';
+  }
+
+  @override
+  String get shoppingUnsentUnparsed =>
+      'Das habe ich nicht verstanden. Versuch es mit Menge und Artikel, etwa „2 Zitronen“.';
+
+  @override
+  String get shoppingOfflineDisabled =>
+      'Offline kannst du Artikel nur hinzufügen und abhaken. Alles andere geht wieder, sobald du verbunden bist.';
 
   @override
   String shoppingDone(int count) {

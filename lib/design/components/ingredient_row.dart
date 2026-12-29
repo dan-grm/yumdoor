@@ -25,6 +25,7 @@ class IngredientRow extends StatelessWidget {
     this.onToggle,
     this.toggleLabel = '',
     this.status = '',
+    this.statusIcon = Icons.sync_rounded,
     this.selected,
     this.onLongPress,
   }) : assert(onToggle == null || toggleLabel != ''),
@@ -36,9 +37,10 @@ class IngredientRow extends StatelessWidget {
   /// Called on a long press, which doesn't toggle.
   final VoidCallback? onLongPress;
 
-  /// A state of the row under the note, with a sync icon ("wird
+  /// A state of the row under the note, with [statusIcon] ("wird
   /// synchronisiert"), empty if none.
   final String status;
+  final IconData statusIcon;
 
   /// "Kreuzkümmel, gemahlen".
   final String name;
@@ -99,7 +101,7 @@ class IngredientRow extends StatelessWidget {
                       Row(
                         children: [
                           Icon(
-                            Icons.sync_rounded,
+                            statusIcon,
                             size: t.caption.fontSize,
                             color: t.inkMuted,
                           ),

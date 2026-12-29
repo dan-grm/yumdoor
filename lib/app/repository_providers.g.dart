@@ -1277,3 +1277,59 @@ final class ShoppingCheckQueueProvider
 
 String _$shoppingCheckQueueHash() =>
     r'f96c0d78e53f92c8f0292f594591eca917ff3b9b';
+
+/// Items added to the shopping list still to be sent, on the device; per
+/// session like the [shoppingCheckQueue].
+
+@ProviderFor(pendingShoppingItems)
+final pendingShoppingItemsProvider = PendingShoppingItemsProvider._();
+
+/// Items added to the shopping list still to be sent, on the device; per
+/// session like the [shoppingCheckQueue].
+
+final class PendingShoppingItemsProvider
+    extends
+        $FunctionalProvider<
+          PendingShoppingItems,
+          PendingShoppingItems,
+          PendingShoppingItems
+        >
+    with $Provider<PendingShoppingItems> {
+  /// Items added to the shopping list still to be sent, on the device; per
+  /// session like the [shoppingCheckQueue].
+  PendingShoppingItemsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingShoppingItemsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingShoppingItemsHash();
+
+  @$internal
+  @override
+  $ProviderElement<PendingShoppingItems> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PendingShoppingItems create(Ref ref) {
+    return pendingShoppingItems(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PendingShoppingItems value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PendingShoppingItems>(value),
+    );
+  }
+}
+
+String _$pendingShoppingItemsHash() =>
+    r'9afbde99ebcd5a8ee477039a7263cbaa43537f4c';

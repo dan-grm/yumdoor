@@ -160,16 +160,13 @@ class RecipeCache implements OfflineCache {
   Future<void> _clearTables({required bool keepShoppingQueue}) =>
       _db.transaction(() async {
         // Every table: saved searches, meal plans and the shopping list too,
-        // and the check-offs not sent yet unless kept (logout asks before
-        // it drops them). The editor's drafts aren't cached server content;
-        // DraftStore.clear deletes them.
+        // and the check-offs and items not sent yet unless kept (logout asks
+        // before it drops them). The editor's drafts aren't cached server
+        // content; DraftStore.clear deletes them.
         for (final table in _db.allTables) {
           final name = table.actualTableName;
           if (name == _db.editorDrafts.actualTableName) continue;
-          if (keepShoppingQueue &&
-              name == _db.pendingShoppingChecks.actualTableName) {
-            continue;
-          }
+          if (keepShoppingQueue && _db.queueTables.contains(name)) continue;
           await _db.delete(table).go();
         }
       });

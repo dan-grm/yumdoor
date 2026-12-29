@@ -8,6 +8,7 @@ import '../data/cache/cache_database.dart';
 import '../data/cache/cook_log_cache.dart';
 import '../data/cache/draft_cache.dart';
 import '../data/cache/meal_plan_cache.dart';
+import '../data/cache/pending_shopping_item_cache.dart';
 import '../data/cache/recipe_cache.dart';
 import '../data/cache/saved_filter_cache.dart';
 import '../data/cache/shopping_cache.dart';
@@ -27,6 +28,7 @@ import '../domain/repositories/meal_type_repository.dart';
 import '../domain/repositories/offline_cache.dart';
 import '../domain/repositories/recipe_page_reader.dart';
 import '../domain/repositories/recipe_picture_repository.dart';
+import '../domain/repositories/pending_shopping_items.dart';
 import '../domain/repositories/recipe_repository.dart';
 import '../domain/repositories/saved_filter_repository.dart';
 import '../domain/repositories/server_repository.dart';
@@ -209,4 +211,15 @@ ShoppingCheckQueue shoppingCheckQueue(Ref ref) {
   // First: without a session, this throws before the database is opened.
   final server = ref.watch(tandoorConnectionProvider).serverUrl;
   return ShoppingCheckCache(ref.watch(_cacheDatabaseProvider), server: server);
+}
+
+/// Items added to the shopping list still to be sent, on the device; per
+/// session like the [shoppingCheckQueue].
+@Riverpod(keepAlive: true)
+PendingShoppingItems pendingShoppingItems(Ref ref) {
+  final server = ref.watch(tandoorConnectionProvider).serverUrl;
+  return PendingShoppingItemCache(
+    ref.watch(_cacheDatabaseProvider),
+    server: server,
+  );
 }
