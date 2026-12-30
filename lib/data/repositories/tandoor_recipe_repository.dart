@@ -514,7 +514,13 @@ class TandoorRecipeRepository implements RecipeRepository {
     } on ServerFailure catch (failure) {
       // Loaded, but not an image Tandoor takes: then it keeps the old photo.
       // Removed here, so that a failed import always leaves none.
-      if (failure.statusCode == 400) await removeImage(id);
+      if (failure.statusCode == 400) {
+        try {
+          await removeImage(id);
+        } on Failure {
+          // Then the old photo stays; why the import failed matters more.
+        }
+      }
       rethrow;
     }
     // Without a photo if the server couldn't load it

@@ -1,13 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../core/failures.dart';
 import '../../domain/models/server_info.dart';
 import '../../domain/repositories/server_repository.dart';
 import '../api/api_failures.dart';
 import '../api/tandoor_dio.dart';
-import '../mappers/mapping.dart';
-import '../mappers/server_mapper.dart';
 
 class TandoorServerRepository implements ServerRepository {
   TandoorServerRepository({this._dioFor = createTandoorDio});
@@ -17,13 +14,21 @@ class TandoorServerRepository implements ServerRepository {
   @override
   Future<ServerInfo> fetchServerInfo(Uri serverUrl) async {
     final dio = _dioFor(serverUrl);
-    final client = api.TandoorApi(dio: dio, interceptors: const []);
     try {
       return await guardRequest(() async {
-        final response = await client
-            .getApiApi()
-            .apiServerSettingsCurrentRetrieve();
-        return requireBody(response.data).toDomain();
+        // Only the version, not the generated model: that one needs fields
+        // older servers don't send, and those should be told apart from
+        // something that isn't Tandoor.
+        final response = await dio.get<Object?>(
+          '/api/server-settings/current/',
+        );
+        return switch (response.data) {
+          {'version': final String version} => ServerInfo(version: version),
+          final body => throw ServerFailure(
+            statusCode: response.statusCode,
+            cause: body,
+          ),
+        };
       });
     } on NotFoundFailure {
       throw const IncompatibleServerFailure();

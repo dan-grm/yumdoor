@@ -588,6 +588,7 @@ Checked on 2.6.15 (Yumdoor's side is `TandoorShoppingRepository.addRecipe`):
   shows, so this also deletes entries checked off longer ago than their `shopping_recent_days`. A recipe added without a meal plan keeps an empty `ShoppingListRecipe`; it does no harm.
 - `bulk_create_entries` answers 200 with the request echoed, not the created entries. Entries with an unknown
   food, unit or ingredient, or without a food, are **skipped silently** (a 500 before 2.7).
+  Yumdoor therefore reads the recipe first and adds nothing if its ingredients have changed.
 - `servings` and entry `amount`s are rounded to 4 decimal places by the server; more is not an error.
 
 Each meal plan becomes its own `ShoppingListRecipe` with one entry per ingredient. The server does **not** merge
@@ -794,7 +795,7 @@ Yumdoor treats books like playlists (`BookRepository`): recipes are added to a b
 keywords for books.
 
 - **Fields:** `id, name, description, shared` (users), `created_by` (read-only), `filter` (a nested CustomFilter or
-  `null`, read-only), `filter_id`, `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
+  `null`; when written, Tandoor takes its `id` as `filter_id`), `filter_id`, `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
   `id` (`order_field`/`order_direction` can change it to `id` or `name`).
 - **`order` is one value per book**, set by its owner, not per user: someone a book is shared with sees it at the
   owner's position and can't change it.
@@ -802,7 +803,7 @@ keywords for books.
   with can only **read** it. Since 2.7 they can't add entries any more either (**404**,
   `RecipeBookEntrySerializer.create` checks the owner). Editing or deleting the book and removing an entry is a **403**.
   Yumdoor offers none of that for someone else's book.
-- **Writing the saved search:** `filter_id` (new in 2.7, also on create), `null` for a plain book; `filter` is read-only.
+- **Writing the saved search:** `filter_id` (new in 2.7, also on create), `null` for a plain book.
   A saved search that doesn't exist (any more) is a **400** `{"filter_id": [...]}`, as is one of someone else that isn't
   shared with the caller. Yumdoor then writes the book without the field, so a new book is plain and a changed one keeps
   what it has. `shared` is written as `[{"id": <user>}]`.

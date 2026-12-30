@@ -136,6 +136,28 @@ void main() {
       expect(book.id, 112);
     });
 
+    test('creates nothing if the user is unknown', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => request.method == 'GET'
+            ? jsonResponse({'detail': 'x'}, status: 500)
+            : jsonResponse(bookJson(0), status: 201),
+      );
+      final dio = createTandoorDio(serverUrl, token: 'tda_test')
+        ..httpClientAdapter = adapter;
+      final books = TandoorBookRepository(
+        api.TandoorApi(dio: dio, interceptors: const []).getApiApi(),
+        dio,
+        searchRecipes: (query, {page = 1, pageSize = 25, cancel}) async =>
+            const ResultPage(items: [], totalCount: 0, hasMore: false),
+      );
+
+      await expectLater(
+        books.create(name: 'Neu'),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect([for (final r in adapter.requests) r.method], ['GET']);
+    });
+
     test('sends a saved search by its id', () async {
       final (books, adapter) = repository(
         (_) => jsonResponse(bookJson(2), status: 201),

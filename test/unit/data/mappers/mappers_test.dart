@@ -4,13 +4,11 @@ import 'package:yumdoor/data/mappers/book_mapper.dart';
 import 'package:yumdoor/data/mappers/food_mapper.dart';
 import 'package:yumdoor/data/mappers/keyword_mapper.dart';
 import 'package:yumdoor/data/mappers/mapping.dart';
-import 'package:yumdoor/data/mappers/server_mapper.dart';
 import 'package:yumdoor/data/mappers/user_mapper.dart';
 import 'package:yumdoor/domain/models/keyword.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
-import 'package:yumdoor/domain/models/server_info.dart';
 import 'package:yumdoor/domain/models/unit.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 
@@ -130,15 +128,6 @@ void main() {
 
       expect(() => book.toDomain(userId: 1), throwsFormatException);
     });
-  });
-
-  test('maps the server settings', () {
-    final settings = api.standardSerializers.deserializeWith(
-      api.ServerSettings.serializer,
-      tandoorFixture('server_settings.json'),
-    )!;
-
-    expect(settings.toDomain(), const ServerInfo(version: '2.7.12'));
   });
 
   group('user name', () {

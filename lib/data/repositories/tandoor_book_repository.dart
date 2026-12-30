@@ -79,7 +79,9 @@ class TandoorBookRepository implements BookRepository {
   }) {
     final trimmed = requireName(name);
     return guardRequest(() async {
-      final userId = _currentUser.id();
+      // First, so that a failure here can't leave a book behind that a retry
+      // would create again.
+      final userId = await _currentUser.id();
       final response = await _writeWithSearch(
         savedSearch,
         (search) => _dio.post<Object?>(
@@ -92,7 +94,7 @@ class TandoorBookRepository implements BookRepository {
           },
         ),
       );
-      return _parse(response.data).toDomain(userId: await userId);
+      return _parse(response.data).toDomain(userId: userId);
     });
   }
 

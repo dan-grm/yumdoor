@@ -10,6 +10,7 @@ import '../../domain/services/shopping_edit.dart';
 import '../../domain/services/shopping_list_groups.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
+import '../mappers/recipe_mapper.dart';
 import '../mappers/shopping_mapper.dart';
 import 'shopping_entry_patches.dart';
 
@@ -247,6 +248,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
         await _deleteListRecipe(listRecipeId);
         _leftover = null;
       }
+      await _requireCurrent(recipe.id, shopping);
       // Without an id, the recipe can't be deleted again; the plan then
       // stays marked until it is added again and its entries deleted.
       final listRecipeId = await createListRecipe(
@@ -286,6 +288,26 @@ class TandoorShoppingRepository implements ShoppingRepository {
       }
     });
     return shopping;
+  }
+
+  /// Throws if the recipe changed on the server in a way that [shopping]
+  /// doesn't fit any more, e.g. after another device replaced an ingredient:
+  /// Tandoor would skip such entries without a word
+  /// (docs/TANDOOR_API.md#meal-plan--shopping-list).
+  Future<void> _requireCurrent(int recipeId, RecipeShopping shopping) async {
+    final recipe = requireBody(
+      (await _api.apiRecipeRetrieve(id: recipeId)).data,
+    ).toDomain();
+    final current = {
+      for (final step in recipe.steps)
+        for (final ingredient in step.ingredients)
+          (ingredient.id, ingredient.food?.id, ingredient.unit?.id),
+    };
+    for (final entry in shopping.entries) {
+      if (!current.contains((entry.ingredientId, entry.foodId, entry.unitId))) {
+        throw ServerFailure(cause: 'Recipe $recipeId has changed');
+      }
+    }
   }
 
   /// Food and unit go as plain ids; nested objects would rename them. The

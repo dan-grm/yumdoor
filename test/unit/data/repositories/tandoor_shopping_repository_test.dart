@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -20,6 +21,7 @@ import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/services/shopping_edit.dart';
 
 import '../../../fakes/fake_http_adapter.dart';
+import '../../../fixtures/tandoor_fixtures.dart';
 
 // The shopping and food repositories against canned responses. Behavior
 // against a real Tandoor is in test/integration/shopping_repository_test.dart.
@@ -335,8 +337,62 @@ void main() {
       ],
     );
 
+    // The recipe as the server has it, which is read before adding it.
+    Map<String, Object?> onServer({int basil = 4}) => {
+      ...tandoorFixture('recipe_karottensuppe.json')! as Map<String, Object?>,
+      'id': 7,
+      'steps': [
+        {
+          'id': 1,
+          'ingredients': [
+            for (final (id, food, unit) in [
+              (100, 1, 10),
+              (101, 2, null),
+              (102, 3, null),
+              (103, basil, null),
+            ])
+              {
+                'id': id,
+                'food': {'id': food, 'name': 'Food $food'},
+                'unit': unit == null ? null : {'id': unit, 'name': 'g'},
+                'amount': 1.0,
+              },
+          ],
+        },
+      ],
+    };
+
+    FakeHttpAdapter recipeAdapter(
+      FutureOr<ResponseBody> Function(RequestOptions request) respond, {
+      int basil = 4,
+    }) => FakeHttpAdapter(
+      (request) => request.method == 'GET'
+          ? jsonResponse(onServer(basil: basil))
+          : respond(request),
+    );
+
+    test('adds nothing if an ingredient has changed on the server', () async {
+      final adapter = recipeAdapter(
+        (_) => throw StateError('no write'),
+        basil: 5,
+      );
+
+      await expectLater(
+        shopping(adapter).addRecipe(salad, 3, mealPlanId: 9),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect(describe(adapter.requests.single), 'GET /recipe/7/');
+      // Not chosen, so it doesn't matter.
+      adapter.requests.clear();
+      await expectLater(
+        shopping(adapter).addRecipe(salad, 3, ingredientIds: {100}),
+        throwsA(anything),
+      );
+      expect(adapter.requests.last.method, 'POST');
+    });
+
     test('creates the recipe for the plan, then its entries', () async {
-      final adapter = FakeHttpAdapter((request) {
+      final adapter = recipeAdapter((request) {
         if (request.uri.path.endsWith('/shopping-list-recipe/')) {
           return jsonResponse({'id': 42, 'servings': 3.0}, status: 201);
         }
@@ -350,11 +406,12 @@ void main() {
       expect(
         [for (final r in adapter.requests) describe(r)],
         [
+          'GET /recipe/7/',
           'POST /shopping-list-recipe/',
           'POST /shopping-list-recipe/42/bulk_create_entries/',
         ],
       );
-      final [listRecipe, entries] = adapter.requests;
+      final [_, listRecipe, entries] = adapter.requests;
       expect(jsonDecode(jsonEncode(listRecipe.data)), {
         'recipe': 7,
         'servings': 3.0,
@@ -370,7 +427,7 @@ void main() {
     });
 
     test('scales to fractional servings and sends them', () async {
-      final adapter = FakeHttpAdapter((request) {
+      final adapter = recipeAdapter((request) {
         if (request.uri.path.endsWith('/shopping-list-recipe/')) {
           return jsonResponse({'id': 42}, status: 201);
         }
@@ -379,7 +436,7 @@ void main() {
 
       await shopping(adapter).addRecipe(salad, 1.5);
 
-      final [listRecipe, entries] = adapter.requests;
+      final [_, listRecipe, entries] = adapter.requests;
       expect(jsonDecode(jsonEncode(listRecipe.data))['servings'], 1.5);
       expect(
         (jsonDecode(jsonEncode(entries.data))['entries'] as List).first,
@@ -388,20 +445,20 @@ void main() {
     });
 
     test('sends no meal plan without one, and 1 serving for 0', () async {
-      final adapter = FakeHttpAdapter(
+      final adapter = recipeAdapter(
         (_) => jsonResponse({'id': 42}, status: 201),
       );
 
       await shopping(adapter).addRecipe(salad, 0);
 
-      expect(jsonDecode(jsonEncode(adapter.requests.first.data)), {
+      expect(jsonDecode(jsonEncode(adapter.requests[1].data)), {
         'recipe': 7,
         'servings': 1.0,
       });
     });
 
     test('creates nothing when everything is on hand', () async {
-      final adapter = FakeHttpAdapter((_) => throw StateError('no request'));
+      final adapter = recipeAdapter((_) => throw StateError('no request'));
       const onHand = Recipe(
         id: 8,
         name: 'Brot',
@@ -427,7 +484,7 @@ void main() {
     });
 
     test('deletes the recipe again when its entries fail', () async {
-      final adapter = FakeHttpAdapter((request) {
+      final adapter = recipeAdapter((request) {
         if (request.method == 'DELETE') return jsonResponse(null, status: 204);
         if (request.uri.path.endsWith('/bulk_create_entries/')) {
           return htmlResponse('<h1>Server Error (500)</h1>', status: 500);
@@ -447,7 +504,7 @@ void main() {
     });
 
     test('reports the original failure when the cleanup fails, too', () async {
-      final adapter = FakeHttpAdapter((request) {
+      final adapter = recipeAdapter((request) {
         if (request.uri.path.endsWith('/shopping-list-recipe/')) {
           return jsonResponse({'id': 42}, status: 201);
         }
@@ -468,7 +525,7 @@ void main() {
       final attempt = Object();
       var online = false;
       var id = 41;
-      final adapter = FakeHttpAdapter((request) {
+      final adapter = recipeAdapter((request) {
         if (request.uri.path.endsWith('/shopping-list-recipe/')) {
           return jsonResponse({'id': ++id}, status: 201);
         }
@@ -509,18 +566,20 @@ void main() {
         [for (final r in adapter.requests) describe(r)],
         [
           'DELETE /shopping-list-recipe/42/',
+          'GET /recipe/7/',
           'POST /shopping-list-recipe/',
           'POST /shopping-list-recipe/44/bulk_create_entries/',
+          'GET /recipe/7/',
           'POST /shopping-list-recipe/',
           'POST /shopping-list-recipe/45/bulk_create_entries/',
         ],
       );
-      final entries = jsonDecode(jsonEncode(adapter.requests[2].data));
+      final entries = jsonDecode(jsonEncode(adapter.requests[3].data));
       expect((entries as Map)['entries'], hasLength(1));
     });
 
     test('creates no entries when the recipe fails', () async {
-      final adapter = FakeHttpAdapter(
+      final adapter = recipeAdapter(
         (_) => jsonResponse({'recipe': 'Invalid'}, status: 400),
       );
 
@@ -528,7 +587,7 @@ void main() {
         shopping(adapter).addRecipe(salad, 4),
         throwsA(isA<ServerFailure>()),
       );
-      expect(adapter.requests, hasLength(1));
+      expect(adapter.requests, hasLength(2));
     });
   });
 
