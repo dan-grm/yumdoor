@@ -3915,7 +3915,7 @@
   },
   "dietSuggestion": "Vorschlag: {diet}",
   "@dietSuggestion": {
-    "description": "Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietNeither.",
+    "description": "Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietGroupNeither.",
     "placeholders": {
       "diet": {
         "type": "String"
@@ -3924,20 +3924,31 @@
   },
   "dietNoSuggestion": "Kein Vorschlag",
   "@dietNoSuggestion": {
-    "description": "Below an ingredient that is not classified and whose name does not say what it is."
+    "description": "Heading of the ingredients that are not classified and whose name does not say what they are."
   },
-  "dietApply": "{count, plural, =1{1 Vorschlag übernehmen} other{{count} Vorschläge übernehmen}}",
-  "@dietApply": {
-    "description": "Button that accepts the suggestions of all ingredients in the list.",
+  "dietApplyGroup": "Alle übernehmen",
+  "@dietApplyGroup": {
+    "description": "Button that accepts the suggestions of all ingredients in its group."
+  },
+  "dietGroup": "{name} · {count}",
+  "@dietGroup": {
+    "description": "Heading of a group of ingredients: what they are or likely are, and how many.",
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     }
   },
+  "dietGroupNeither": "Weder noch",
+  "@dietGroupNeither": {
+    "description": "In a heading or suggestion: ingredients that are neither vegan nor vegetarian."
+  },
   "dietApplying": "{done} von {total} übernommen",
   "@dietApplying": {
-    "description": "Progress in place of the label of dietApply.",
+    "description": "Progress in place of the label of dietApplyGroup.",
     "placeholders": {
       "done": {
         "type": "int"

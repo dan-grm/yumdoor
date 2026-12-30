@@ -2737,15 +2737,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dietNoSuggestion => 'Kein Vorschlag';
 
   @override
-  String dietApply(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Vorschläge übernehmen',
-      one: '1 Vorschlag übernehmen',
-    );
-    return '$_temp0';
+  String get dietApplyGroup => 'Alle übernehmen';
+
+  @override
+  String dietGroup(String name, int count) {
+    return '$name · $count';
   }
+
+  @override
+  String get dietGroupNeither => 'Weder noch';
 
   @override
   String dietApplying(int done, int total) {

@@ -4226,25 +4226,37 @@ abstract class AppLocalizations {
   /// **'Alle'**
   String get dietShowAll;
 
-  /// Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietNeither.
+  /// Below an ingredient that is not classified. diet is dietVegan, dietVegetarian or dietGroupNeither.
   ///
   /// In de, this message translates to:
   /// **'Vorschlag: {diet}'**
   String dietSuggestion(String diet);
 
-  /// Below an ingredient that is not classified and whose name does not say what it is.
+  /// Heading of the ingredients that are not classified and whose name does not say what they are.
   ///
   /// In de, this message translates to:
   /// **'Kein Vorschlag'**
   String get dietNoSuggestion;
 
-  /// Button that accepts the suggestions of all ingredients in the list.
+  /// Button that accepts the suggestions of all ingredients in its group.
   ///
   /// In de, this message translates to:
-  /// **'{count, plural, =1{1 Vorschlag übernehmen} other{{count} Vorschläge übernehmen}}'**
-  String dietApply(int count);
+  /// **'Alle übernehmen'**
+  String get dietApplyGroup;
 
-  /// Progress in place of the label of dietApply.
+  /// Heading of a group of ingredients: what they are or likely are, and how many.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} · {count}'**
+  String dietGroup(String name, int count);
+
+  /// In a heading or suggestion: ingredients that are neither vegan nor vegetarian.
+  ///
+  /// In de, this message translates to:
+  /// **'Weder noch'**
+  String get dietGroupNeither;
+
+  /// Progress in place of the label of dietApplyGroup.
   ///
   /// In de, this message translates to:
   /// **'{done} von {total} übernommen'**

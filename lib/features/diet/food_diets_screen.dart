@@ -37,9 +37,13 @@ class _FoodDietsScreenState extends ConsumerState<FoodDietsScreen> {
   final _text = TextEditingController();
   var _all = false;
 
-  /// Foods classified one by one since the open ones were listed. They stay in the list,
-  /// so nothing moves under the finger and a wrong tap can be corrected.
-  final _justDone = <int>{};
+  /// Foods classified one by one since the list was opened, with what they
+  /// were before. They stay where they are, so nothing moves under the finger
+  /// and a wrong tap can be corrected.
+  final _justDone = <int, Diet?>{};
+
+  /// The group whose suggestions are being accepted.
+  Diet? _accepting;
 
   @override
   void dispose() {
@@ -65,7 +69,7 @@ class _FoodDietsScreenState extends ConsumerState<FoodDietsScreen> {
   }
 
   void _classify(Food food, Diet diet) {
-    _justDone.add(food.id);
+    _justDone.putIfAbsent(food.id, () => food.diet);
     unawaited(
       _save(
         () => ref
@@ -76,9 +80,10 @@ class _FoodDietsScreenState extends ConsumerState<FoodDietsScreen> {
     );
   }
 
-  /// These leave the list of open ones at once, so what is left to decide
-  /// isn't buried below them.
-  void _accept(List<Food> foods) {
+  /// Accepts what is suggested for [foods], all of them as [diet]. They leave
+  /// the list of open ones at once.
+  void _accept(Diet diet, List<Food> foods) {
+    setState(() => _accepting = diet);
     unawaited(
       _save(
         () => ref.read(foodDietsProvider.notifier).acceptSuggestions(foods),
@@ -168,61 +173,135 @@ class _FoodDietsScreenState extends ConsumerState<FoodDietsScreen> {
     final t = context.tokens;
     final l10n = context.l10n;
     final text = TextMatcher(_text.text);
-    final shown = [
-      for (final food in list.foods)
-        if ((_all || food.diet == null || _justDone.contains(food.id)) &&
-            text.food(food))
-          food,
-    ];
-    final acceptable = [
-      for (final food in shown)
-        if (food.diet == null && list.suggestions.containsKey(food.id)) food,
-    ];
-    return ListView.builder(
+    // The open ones by suggestion, all by what they are; `null` is the group
+    // without either.
+    final groups = <Diet?, List<Food>>{
+      if (_all) null: [],
+      for (final diet in Diet.values) diet: [],
+      if (!_all) null: [],
+    };
+    for (final food in list.foods) {
+      final done = _justDone.containsKey(food.id);
+      if (!_all && food.diet != null && !done) continue;
+      if (!text.food(food)) continue;
+      final group = _all
+          ? (done ? _justDone[food.id] : food.diet)
+          : list.suggestions[food.id];
+      groups[group]!.add(food);
+    }
+    groups.removeWhere((_, foods) => foods.isEmpty);
+    final side = EdgeInsets.symmetric(horizontal: t.space5);
+    return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(
-        t.space5,
-        0,
-        t.space5,
-        t.space6 + MediaQuery.paddingOf(context).bottom,
-      ),
-      itemCount: 1 + (shown.isEmpty ? 1 : shown.length),
-      itemBuilder: (context, index) {
-        if (index == 0) return _header(context, list, acceptable);
-        if (shown.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.symmetric(vertical: t.space6),
-            child: Text(
-              list.foods.isEmpty
-                  ? l10n.dietNoFoods
-                  : text.isEmpty
-                  ? l10n.dietNoneOpen
-                  : l10n.dietNoneFound,
-              textAlign: TextAlign.center,
-              style: t.body.copyWith(color: t.inkMuted),
+      slivers: [
+        SliverPadding(
+          padding: side,
+          sliver: SliverToBoxAdapter(child: _header(context, list)),
+        ),
+        if (groups.isEmpty)
+          SliverPadding(
+            padding: side.copyWith(top: t.space6, bottom: t.space6),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                list.foods.isEmpty
+                    ? l10n.dietNoFoods
+                    : text.isEmpty
+                    ? l10n.dietNoneOpen
+                    : l10n.dietNoneFound,
+                textAlign: TextAlign.center,
+                style: t.body.copyWith(color: t.inkMuted),
+              ),
             ),
-          );
-        }
-        final food = shown[index - 1];
-        return _FoodRow(
-          key: ValueKey(food.id),
-          food: food,
-          suggestion: list.suggestions[food.id],
-          enabled: list.progress == null,
-          onClassify: (diet) => _classify(food, diet),
-        );
-      },
+          ),
+        for (final MapEntry(key: diet, value: foods) in groups.entries)
+          SliverMainAxisGroup(
+            key: ValueKey((_all, diet)),
+            slivers: [
+              PinnedHeaderSliver(child: _groupHeader(list, diet, foods)),
+              SliverPadding(
+                padding: side.copyWith(bottom: t.space5),
+                sliver: SliverList.builder(
+                  itemCount: foods.length,
+                  itemBuilder: (context, index) {
+                    final food = foods[index];
+                    return _FoodRow(
+                      key: ValueKey(food.id),
+                      food: food,
+                      // The heading says it for the open ones.
+                      suggestion: _all && food.diet == null
+                          ? list.suggestions[food.id]
+                          : null,
+                      enabled: list.progress == null,
+                      onClassify: (diet) => _classify(food, diet),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        SliverPadding(
+          padding: EdgeInsets.only(
+            bottom: t.space6 + MediaQuery.paddingOf(context).bottom,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _header(
-    BuildContext context,
-    FoodDietList list,
-    List<Food> acceptable,
-  ) {
+  /// What the [foods] below are or likely are, and the button to accept that.
+  Widget _groupHeader(FoodDietList list, Diet? diet, List<Food> foods) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final progress = list.progress;
+    final name = switch (diet) {
+      null => _all ? l10n.dietShowOpen : l10n.dietNoSuggestion,
+      Diet.neither => l10n.dietGroupNeither,
+      final diet => dietName(l10n, diet),
+    };
+    final acceptable = [
+      if (!_all && diet != null)
+        for (final food in foods)
+          if (food.diet == null) food,
+    ];
+    final progress = _accepting == diet ? list.progress : null;
+    return ColoredBox(
+      color: t.bg,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.space5, vertical: t.space2),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: t.space3,
+          runSpacing: t.space2,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.dietGroup(name, foods.length),
+                style: t.titleS.copyWith(color: t.ink),
+              ),
+            ),
+            if (diet != null && acceptable.isNotEmpty)
+              OfflineDisabled(
+                builder: (context, enabled) => PillButton(
+                  label: progress == null
+                      ? l10n.dietApplyGroup
+                      : l10n.dietApplying(progress.done, progress.total),
+                  icon: Icons.done_all_rounded,
+                  compact: true,
+                  onPressed: enabled && list.progress == null
+                      ? () => _accept(diet, acceptable)
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, FoodDietList list) {
+    final t = context.tokens;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -259,28 +338,13 @@ class _FoodDietsScreenState extends ConsumerState<FoodDietsScreen> {
             ),
           ],
         ),
-        if (progress != null || acceptable.isNotEmpty) ...[
-          SizedBox(height: t.space3),
-          OfflineDisabled(
-            builder: (context, enabled) => PillButton(
-              label: progress == null
-                  ? l10n.dietApply(acceptable.length)
-                  : l10n.dietApplying(progress.done, progress.total),
-              icon: Icons.done_all_rounded,
-              compact: true,
-              onPressed: enabled && progress == null
-                  ? () => _accept(acceptable)
-                  : null,
-            ),
-          ),
-        ],
         SizedBox(height: t.space3),
       ],
     );
   }
 }
 
-/// An ingredient, what it likely is, and the choices.
+/// An ingredient, what it likely is if [suggestion] is given, and the choices.
 class _FoodRow extends StatelessWidget {
   const _FoodRow({
     super.key,
@@ -310,11 +374,15 @@ class _FoodRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(food.name, style: t.label.copyWith(color: t.ink)),
-            if (food.diet == null)
-              Text(switch (suggestion) {
-                final diet? => l10n.dietSuggestion(dietName(l10n, diet)),
-                null => l10n.dietNoSuggestion,
-              }, style: t.caption.copyWith(color: t.inkMuted)),
+            if (suggestion case final diet?)
+              Text(
+                l10n.dietSuggestion(
+                  diet == Diet.neither
+                      ? l10n.dietGroupNeither
+                      : dietName(l10n, diet),
+                ),
+                style: t.caption.copyWith(color: t.inkMuted),
+              ),
             OfflineDisabled(
               builder: (context, online) => Wrap(
                 spacing: t.space2,
