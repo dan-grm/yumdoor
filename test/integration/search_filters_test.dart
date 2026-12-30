@@ -69,7 +69,10 @@ void main() {
           if (recipe.author == user) recipe.name,
       };
       expect(expected, isNotEmpty);
-      expect(await names(RecipeQuery(createdBy: id)), expected, reason: user);
+      // Other tests create recipes of their own meanwhile.
+      final found = (await names(RecipeQuery(createdBy: id)))
+          .intersection({for (final recipe in seedRecipes) recipe.name});
+      expect(found, expected, reason: user);
     }
   });
 
