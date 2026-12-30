@@ -112,10 +112,6 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
         unawaited(_change(recipeId, add: true));
       case _Membership.found:
         setState(() => _notice = _Notice(l10n.bookRemoveDynamicOnly));
-      case _Membership.added when !book.own:
-        setState(
-          () => _notice = _Notice(l10n.bookRemoveOwnerOnly(book.owner.name)),
-        );
       case _Membership.added:
         unawaited(
           _change(

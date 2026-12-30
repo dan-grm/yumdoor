@@ -21,6 +21,7 @@ part 'patched_space.g.dart';
 /// * [aiCreditsBalance]
 /// * [aiCreditsMonthly]
 /// * [aiDefaultProvider]
+/// * [aiDefaultProviderId]
 /// * [aiEnabled]
 /// * [aiMonthlyCreditsUsed]
 /// * [allowSharing]
@@ -63,6 +64,9 @@ abstract class PatchedSpace
 
   @BuiltValueField(wireName: r'ai_default_provider')
   AiProvider? get aiDefaultProvider;
+
+  @BuiltValueField(wireName: r'ai_default_provider_id')
+  int? get aiDefaultProviderId;
 
   @BuiltValueField(wireName: r'ai_enabled')
   bool? get aiEnabled;
@@ -202,6 +206,13 @@ class _$PatchedSpaceSerializer implements PrimitiveSerializer<PatchedSpace> {
       yield serializers.serialize(
         object.aiDefaultProvider,
         specifiedType: const FullType.nullable(AiProvider),
+      );
+    }
+    if (object.aiDefaultProviderId != null) {
+      yield r'ai_default_provider_id';
+      yield serializers.serialize(
+        object.aiDefaultProviderId,
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.aiEnabled != null) {
@@ -471,6 +482,14 @@ class _$PatchedSpaceSerializer implements PrimitiveSerializer<PatchedSpace> {
           ) as AiProvider?;
           if (valueDes == null) continue;
           result.aiDefaultProvider.replace(valueDes);
+          break;
+        case r'ai_default_provider_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.aiDefaultProviderId = valueDes;
           break;
         case r'ai_enabled':
           final valueDes = serializers.deserialize(

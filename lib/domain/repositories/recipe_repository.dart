@@ -31,7 +31,7 @@ abstract interface class RecipeRepository {
   /// show it (the recommendations do this), it comes from the server only:
   /// it isn't stored for offline use, no stored copy is returned, and
   /// [Recipe.lastCooked] isn't looked up (one request less), so it is
-  /// `null` on Tandoor 2.6.15.
+  /// `null` on Tandoor 2.7.12.
   Future<Recipe> fetchRecipe(
     int id, {
     bool allowCached = true,

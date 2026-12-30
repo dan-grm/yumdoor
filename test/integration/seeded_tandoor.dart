@@ -30,8 +30,8 @@ class SeededTandoor {
   String token(String username) =>
       (_users[username] as Map<String, dynamic>)['token'] as String;
 
-  /// The password of a seeded user. Password logins count against
-  /// Tandoor's limit of 10 a day per IP address; use them sparingly.
+  /// The password of a seeded user. Tandoor allows 5
+  /// password logins a minute per IP address; use them sparingly.
   String password(String username) =>
       (_users[username] as Map<String, dynamic>)['password'] as String;
 }

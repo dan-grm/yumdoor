@@ -23,9 +23,8 @@ void main() {
     }
   }
 
-  // /api-token-auth/ allows 10 requests per day and IP, so this is the only
-  // password login in the suite. It hands out the user's existing token,
-  // which is the one the seed created.
+  // Tandoor allows 5 password logins a minute per IP address, so these two are
+  // the only ones in the suite.
   test('password login → device token → logout revokes only that', () async {
     final session = await repository.loginWithPassword(
       tandoor.baseUrl,
@@ -43,6 +42,17 @@ void main() {
     expect(await works(tandoor.token('ben')), isTrue);
     // Revoking again is harmless.
     await repository.revoke(session);
+  });
+
+  test('a wrong password is reported as such', () async {
+    await expectLater(
+      repository.loginWithPassword(
+        tandoor.baseUrl,
+        username: 'ben',
+        password: 'not ${tandoor.password('ben')}',
+      ),
+      throwsA(isA<InvalidCredentialsFailure>()),
+    );
   });
 
   test('token login accepts a valid token and rejects others', () async {

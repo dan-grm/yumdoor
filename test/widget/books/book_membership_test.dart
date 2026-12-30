@@ -216,31 +216,20 @@ void main() {
       expect(books.entries[2], isEmpty);
     });
 
-    testWidgets('a shared book can be added to but not removed from', (
-      tester,
-    ) async {
+    testWidgets("a book of someone else can't be changed", (tester) async {
       await openSheet(tester);
-      expect(
-        tester.widget<CheckboxListTile>(box('Lenas Lieblinge')).onChanged,
-        isNotNull,
-      );
-      // Said before the tick, as it can't be taken back.
-      expect(
-        find.text('Nur Lena kann Rezepte aus diesem Buch entfernen.'),
-        findsOneWidget,
-      );
-      await tester.tap(box('Lenas Lieblinge'));
-      await tester.pumpAndSettle();
-
-      expect(books.entries[3], {carrots});
       expect(
         tester.widget<CheckboxListTile>(box('Lenas Lieblinge')).onChanged,
         isNull,
       );
       expect(
-        find.text('Nur Lena kann Rezepte aus diesem Buch entfernen.'),
+        find.text('Nur Lena kann die Rezepte in diesem Buch ändern.'),
         findsOneWidget,
       );
+      await tester.tap(box('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+
+      expect(books.entries[3] ?? const <int>{}, isEmpty);
     });
 
     testWidgets('"Neues Buch" creates the book and adds the recipe', (

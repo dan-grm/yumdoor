@@ -1,13 +1,16 @@
-# Tandoor API notes (verified against 2.6.15)
+# Tandoor API notes (verified against 2.7.12)
 
 What Yumdoor relies on in the Tandoor API, checked against the source at tag
-[`2.6.15`](https://github.com/TandoorRecipes/recipes/tree/2.6.15) (commit `7e1c427`).
+[`2.7.12`](https://github.com/TandoorRecipes/recipes/tree/2.7.12) (commit `53a109d`).
 Paths below are relative to the Tandoor repo. When the pinned version is bumped, re-check
 every section and update this file in the same PR.
 
+"Checked on 2.6.15" marks what was measured on that version. For 2.7.12, the source changes since then were reviewed and
+the integration tests run; where neither showed a difference, the note was left as it is.
+
 ## Schema
 
-- `GET /openapi/` serves the schema (drf-spectacular, `cookbook/urls.py:128`). It is **not** under `/api/`.
+- `GET /openapi/` serves the schema (drf-spectacular, `cookbook/urls.py:125`). It is **not** under `/api/`.
   YAML by default; `?format=json` for JSON. No authentication needed (spectacular's default `SERVE_PERMISSIONS`).
 - Tandoor does not commit a schema. Its own Vue client (`vue3/src/openapi/`) is generated with
   openapi-generator from this endpoint, so that generator is known to handle the schema.
@@ -32,50 +35,54 @@ every section and update this file in the same PR.
 
 ## Authentication
 
-- Auth classes: Django session and OAuth2 bearer token (`recipes/settings.py:396`). Header: `Authorization: Bearer <token>`.
-- `POST /api-token-auth/` with `username` and `password` (form or JSON) returns
-  `{id, token, scope, expires, user_id}` (`cookbook/views/api.py:2567`).
-  - **The schema is wrong here:** it declares the `AuthToken` request body (`username`, `password`, `token`) as the
-    response, so the generated client can't read it. `TandoorAuthRepository` calls this endpoint with plain Dio.
-  - Wrong credentials: **400** `{"non_field_errors": ["Unable to log in with provided credentials."]}`.
-  - Tokens look like `tda_<uuid>`, scope `read write app`, expiry **5 years**.
-  - **It reuses** an existing unexpired read+write token for that user if one exists. Every device that logs in
-    with a password gets the same token, so revoking it logs out all of them.
-  - Throttled to **10 requests per day per IP** for anonymous callers. The login screen must handle HTTP 429
-    clearly. Tests and the seed script must not log in repeatedly; they create tokens once.
-  - Accounts that only use SSO have no password; they must paste a token (created in Tandoor under
-    settings → API tokens).
-- Per-device tokens: with a valid token, `POST /api/access-token/` `{scope: "read write", expires}` creates a new
+- Auth classes, tried in this order (`recipes/settings.py:447`): OAuth2 bearer token (`Authorization: Bearer <token>`),
+  django-allauth's `X-Session-Token`, Django session.
+- **Password login:** `POST /_allauth/app/v1/auth/login` with JSON `{username, password}`, django-allauth's headless API
+  for apps. It isn't in the schema, so `TandoorAuthRepository` calls it with plain Dio. `/api-token-auth/` is gone
+  since 2.7.0. Checked on 2.7.12:
+  - Success: 200, `meta.session_token`. Sent as `X-Session-Token`, it works for `/api/` too. `username` also takes the
+    email address.
+  - Wrong credentials: **400** `{"status": 400, "errors": [{"code": "username_password_mismatch", …}]}`.
+  - Limits: 5 logins per minute and IP address, then **429** `{"status": 429}` (`ACCOUNT_RATE_LIMITS`). allauth's own
+    defaults also allow only 10 wrong ones per minute and IP address and 5 in 5 minutes per account; by its source
+    that is a 400 with the code `too_many_login_attempts`. Yumdoor shows both as "too many attempts". Tests must log in
+    sparingly.
+  - **401** with `data.flows` means that the password alone isn't enough, e.g. with
+    `ACCOUNT_EMAIL_VERIFICATION=mandatory` and an unconfirmed address (from the source). Yumdoor then points to Tandoor
+    itself and to API tokens, as it does for accounts that only use SSO.
+  - `DELETE /_allauth/app/v1/auth/session` ends the session and answers **401** when it worked. Tokens created with it
+    stay valid.
+  - The app endpoints ignore cookies and need no CSRF token.
+- **Behind a proxy** `/_allauth/` must reach Tandoor. The limits count the client's IP address, which allauth takes from
+  `X-Forwarded-For`, skipping `ALLAUTH_TRUSTED_PROXY_COUNT` (default 1) proxies. With one more proxy in front of the
+  image's nginx (a tunnel, for example) everyone shares one limit unless it is set to 2 (from the source, not tried).
+- Per-device tokens: with a valid token or login session, `POST /api/access-token/` `{scope: "read write", expires}` creates a new
   token. The full token is returned only within 15 seconds of creation; afterwards it is masked
-  (`cookbook/serializer.py:1905`). Yumdoor uses this to get its own token per device, so logout can
+  (`cookbook/serializer.py:2262`). Yumdoor uses this to get its own token per device, so logout can
   `DELETE /api/access-token/{id}/` without logging out other devices.
-  - `expires` is required (400 `{"expires": ["This field is required."]}` without it). Yumdoor asks for 5 years,
-    like `/api-token-auth/`.
+  - `expires` is required (400 `{"expires": ["This field is required."]}` without it). Yumdoor asks for 5 years.
   - A token can delete itself (204); afterwards it gets 403. Other tokens of the user keep working.
 - A cheap request to check a token: `GET /api/user-preference/` returns a list with only the caller's own row.
-- **Session cookies beat the bearer token** (checked on 2.6.15). Session authentication comes first, so if the
-  browser also holds a Tandoor session (the user is logged into Tandoor's UI on the same origin, which the web build
-  shares), every request is authenticated **as the session's user**, and every POST, PUT, PATCH and DELETE without a
-  CSRF token fails with 403 `CSRF Failed: CSRF token missing.`, `/api-token-auth/` included. Fix: send the
-  `csrftoken` cookie (not HttpOnly) as `X-CSRFToken`, like Tandoor's frontend (`lib/data/api/csrf_interceptor.dart`,
-  `lib/platform/csrf/`). Requests then work, but still act as the session's user; if that is a different user than
-  the one logged into Yumdoor, Yumdoor shows that user's data. A token check can't detect a bad token in that state.
-  Native apps don't share cookies and are not affected.
+- **A valid bearer token beats a session cookie** (checked on 2.7.12; it was the other way round before 2.7). If the
+  browser also holds a Tandoor session (the web build shares its origin with Tandoor's UI), requests still act as
+  Yumdoor's user, and unsafe ones need no CSRF token. But an **invalid** token falls back to the session, so a token
+  check can't detect a bad token in that state, and requests act as the session's user. Unsafe requests then need the
+  `csrftoken` cookie as `X-CSRFToken` (`lib/data/api/csrf_interceptor.dart`, `lib/platform/csrf/`). The space is taken
+  from the session's user (`ScopeMiddleware`), which only matters if the two users are in different spaces. Native apps
+  don't share cookies and are not affected.
 - Scope check: safe methods need `read`, everything else `write` (`CustomTokenHasReadWriteScope`).
   The meal-plan endpoints also accept a `mealplan`-only scope.
-- **A missing or invalid token gets 403, not 401** (checked on 2.6.15). Session authentication comes first and
-  sends no `WWW-Authenticate` header, so DRF answers `NotAuthenticated` with 403. The `detail` text is translated by
-  `Accept-Language` ("Anmeldedaten fehlen."), and a valid token without permission also gets 403, so the two can't
-  be told apart. Yumdoor treats every 401 and 403 as `UnauthorizedFailure` (`lib/data/api/api_failures.dart`).
+- **A missing or invalid token gets 403, not 401** (checked on 2.7.12): `ScopeMiddleware`
+  (`cookbook/helper/scope_middleware.py`) refuses every `/api/` request without a user, except for a few public ones. A
+  valid token without permission also gets 403, so the two can't be told apart. Yumdoor treats every 401 and 403 as
+  `UnauthorizedFailure` (`lib/data/api/api_failures.dart`).
 - `GET /api/server-settings/current/` is public and returns `version`; used for the login version check.
-  Unknown paths outside `/api/` redirect (302) to Tandoor's HTML login page, so a wrong base path gets HTML with
+  Unknown paths outside `/api/` redirect (302) to Tandoor's HTML login page (`/account/login/`), so a wrong base path gets HTML with
   status 200 after the redirect, not a 404.
-- Tandoor has a `feature-frontend-auth` branch in development (allauth headless). Auth may change in a later
-  2.x release; recheck on every version bump.
 
 ## CORS and deployment
 
-- CORS headers are sent **only for `/api/bookmarklet-import*`** (`CORS_URLS_REGEX`, `recipes/settings.py:691`),
+- CORS headers are sent **only for `/api/bookmarklet-import*`** (`CORS_URLS_REGEX`, `recipes/settings.py:743`),
   and this is not configurable by environment variable.
 - Consequence: **the web build only works same-origin with its Tandoor server** (served from the same host, e.g.
   under `/app/`, or behind a reverse proxy that serves both). A server URL that differs from the PWA's origin
@@ -84,7 +91,7 @@ every section and update this file in the same PR.
 
 ## Recipe search
 
-`GET /api/recipe/` (`cookbook/views/api.py:1722`, logic in `cookbook/helper/recipe_search.py`, `cookbook/managers.py`).
+`GET /api/recipe/` (`cookbook/views/api.py:1726`, logic in `cookbook/helper/recipe_search.py`, `cookbook/managers.py`).
 Paginated: `page`, `page_size` (default 25, max 100). List items use `RecipeOverview` (no steps; keywords only as
 `{id, label}`). A page past the end is a 404; use `next` to know whether there is another page.
 
@@ -100,7 +107,7 @@ Paginated: `page`, `page_size` (default 25, max 100). List items use `RecipeOver
 | Created / updated / viewed | `createdon*`, `updatedon*`, `viewedon_gte/lte`, `createdby` |
 | Cookable from on-hand foods | `makenow` (true, or an int = number of allowed missing foods) |
 | Saved filter | `filter` (CustomFilter id). **Replaces every other parameter**, paging aside (see below) |
-| Sort | `sort_order`: one of `score, name, lastcooked, rating, created_at, lastviewed` (prefix `-` for descending), or `random=true`. **Not** `times_cooked` (see below) |
+| Sort | `sort_order`: one of `score, name, lastcooked, rating, created_at, lastviewed` (prefix `-` for descending), or `random=true`. **Not** `times_cooked`; by how often it was cooked is `favorite` (see below) |
 
 **Text search only matches recipe names by default.** A new user's `SearchPreference` is `plain` with `icontains`,
 `trigram` and `unaccent` on `name` only and no fulltext fields (checked on a fresh 2.6.15). `query=Karotte` does not
@@ -129,8 +136,9 @@ without a text search. `name` is `Lower(name)`. `rating`, `lastcooked` and `last
 directions and, like the filters, count only the caller's own cook logs and views. Sorting by `rating` fills in the
 overview's `rating` (otherwise it can be `null`), and so do the `rating`, `rating_gte` and `rating_lte` filters
 (`RecipeQuerySet.by_rating`, `managers.py:164`); `lastcooked` and `lastviewed` are not in the response.
-**`times_cooked` and `-times_cooked` are a 500** (`FieldError`: the annotation is called `favorite`, which isn't an
-allowed key), so Yumdoor can't sort by how often a recipe was cooked. There is no tie-breaker, so recipes with the
+**`times_cooked` and `-times_cooked` are a 500** (on 2.7.12 an `AttributeError`: the method they call doesn't exist),
+but `favorite` and `-favorite`, new in 2.7, are accepted and sort by how often the caller cooked a recipe
+(`with_favorite`; only that they answer 200 was checked). Yumdoor doesn't offer that yet. There is no tie-breaker, so recipes with the
 same key can move between pages. `random=true` (or `sort_order=random`) orders by `?` **on every request**: pages
 overlap and some recipes never show; the universal search drops the repeats. Views are recorded only by
 `POST /api/view-log/ {recipe}`, which Tandoor's web UI sends when a recipe is opened, and so does Yumdoor when it
@@ -186,7 +194,7 @@ searches (name, foods, keywords) once more per selected book and merges them.
 
 ### Saved searches
 
-`/api/custom-filter/` (`CustomFilterViewSet`, `cookbook/views/api.py:2530`; checked on 2.6.15): `{id, name, search,
+`/api/custom-filter/` (`CustomFilterViewSet`, `cookbook/views/api.py:2615`; checked on 2.6.15): `{id, name, search,
 shared, created_by}`, paginated. `search` is a JSON **string** of search parameters. The list holds the filters the
 user created or that are shared with them (`shared`, a list of users), dynamic books' filters included (they are
 the same model). The permission is `CustomIsOwner`: only the **creator** can retrieve, change or delete one by id;
@@ -229,7 +237,7 @@ Food and keyword pickers use `GET /api/food/?query=` and `GET /api/keyword/?quer
 `query` matches `name` with `icontains` (plus `unaccent` if the search preference has it on that model), names
 starting with the text first; the plural name is not searched (`Karotten` doesn't find `Karotte`). **With a fuzzy
 search preference** (`lookup`, or `trigram` on the model) it doesn't filter at all and only orders by trigram
-similarity (`FuzzyFilterMixin`, `cookbook/views/api.py:291`), so `query=Karotte` can return `Kartoffel`. The
+similarity (`FuzzyFilterMixin`, `cookbook/views/api.py:289`), so `query=Karotte` can return `Kartoffel`. The
 universal search keeps only foods and keywords whose name contains the text.
 `parent` is read-only (also on create); the tree is changed with `PUT /api/food/{id}/move/{parent_id}/` (`0` = root,
 see [Shopping items](#shopping-items)).
@@ -244,7 +252,7 @@ is a text, since fuzzy ordering of a short text puts matches anywhere in the lis
 
 ### Season settings
 
-Tandoor has no place for settings of other apps: `UserPreference` has only its own fields (`cookbook/models.py:479`).
+Tandoor has no place for settings of other apps: `UserPreference` has only its own fields (`cookbook/models.py:481`).
 A `CustomFilter` is per user (`created_by`), readable on every device, and its `search` takes any text, so Yumdoor
 keeps the season settings in one: `{"yumdoor_season": {"4": {"foods": {"12": "Spargel"}, "removed_keywords":
 ["ostern"]}}, "version": "2"}`, named `Yumdoor Saison #<user id>` (names are unique per space). Yumdoor finds it by
@@ -277,15 +285,17 @@ it there, Yumdoor leaves that alone and creates one with another name. Checked o
 
 ## Recipe images
 
-`PUT /api/recipe/{id}/image/` (`RecipeViewSet.image`, `cookbook/views/api.py:1856`; `RecipeImageSerializer`,
-`cookbook/serializer.py:1237`; `cookbook/helper/image_processing.py`). Verified on 2.6.15:
+`PUT /api/recipe/{id}/image/` (`RecipeViewSet.image`, `cookbook/views/api.py:1859`; `RecipeImageSerializer`,
+`cookbook/serializer.py:1491`; `cookbook/helper/image_processing.py`). Verified on 2.6.15:
 
 - **Multipart only** (`MultiPartParser`); JSON is a 415. The file goes in `image`; `image_url` instead makes the
   server download it. The generated client types `image` as a string, so Yumdoor sends the form with plain Dio
   (`TandoorRecipeRepository.uploadImage`).
 - **Formats:** the file name must end in `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif` (any case); without one, or
   with another (`photo.heic`), it's a 400 from Django's `ImageField`. The content must be an image Pillow can
-  open, else 400 ("Upload a valid image"). A PNG named `.jpg` is accepted and stored as PNG. Yumdoor sniffs the
+  open, else 400 ("Upload a valid image"). Since 2.7.10 the content decides: anything but JPEG, PNG, WebP or GIF, or an
+  image of **more than 15 megapixels**, is a **400** `{"error": true, "msg": "Unsupported image type."}` and leaves the old
+  image. A PNG named `.jpg` is accepted and stored as PNG. Yumdoor sniffs the
   type from the content and sends a matching name (`PickedImage.fileName`).
 - **Size:** Tandoor has no limit of its own; the nginx in the official image allows 512 MB. A reverse proxy in
   front of it often allows less (nginx's default is 1 MB) and answers **413**, which Yumdoor explains as "too large
@@ -302,7 +312,8 @@ it there, Yumdoor leaves that alone and creates one with another name. Checked o
   (`build_absolute_uri`). Yumdoor resolves the path against the server URL instead of fetching the recipe again. Every upload gets a
   new file name, so cached copies never go stale. Media under `/media/` is served without authentication.
 - **From a URL:** with `image_url` the server loads the image itself. If it can't, it answers 200 with
-  `"image": null`, and the recipe has no photo afterwards (`TandoorRecipeRepository.importImage`).
+  `"image": null`, and the recipe has no photo afterwards. If it loads something it doesn't take (see Formats), it's the
+  400, and the old photo stays; `TandoorRecipeRepository.importImage` then removes it, so both end the same way.
 - **Removing:** a PUT with an empty form (no `image`, no `image_url`) sets the image to `null` (200). An `image`
   field with an empty value is a **500**.
 - **Permissions:** like a recipe update: 403 for a user who may not change the recipe (also for someone else's
@@ -312,7 +323,7 @@ it there, Yumdoor leaves that alone and creates one with another name. Checked o
 
 `POST /api/recipe/` creates a recipe, `PATCH /api/recipe/{id}/` changes one, both with steps, ingredients, foods,
 units and keywords nested in the body. `RecipeSerializer` and the nested serializers are drf-writable-nested
-(0.7.2) `WritableNestedModelSerializer`s (`cookbook/serializer.py:48`, `:1054`, `:1193`). Verified on 2.6.15:
+(0.7.2) `WritableNestedModelSerializer`s (`cookbook/serializer.py:71`, `:1054`, `:1193`). Verified on 2.6.15:
 
 - **Required:** `name` and `steps` on create (`steps` may be one empty step, not missing). A new step needs
   `ingredients` (may be `[]`); a new ingredient needs `food`, `unit` (both may be `null`) and `amount`. A PATCH
@@ -326,7 +337,7 @@ units and keywords nested in the body. `RecipeSerializer` and the nested seriali
   `step_recipe` (sub-recipe), `file`, `show_as_header` and `show_ingredients_table`. New items are created with
   model defaults: `show_as_header` and `show_ingredients_table` `true`, `time` and `order` `0`, `note` `null`.
 - **`order`** is stored as sent and nothing renumbers it. Steps and ingredients come back sorted by
-  `['order', 'pk']` (`cookbook/models.py:955`, `:986`), so a save sends every item's position as its `order`.
+  `['order', 'pk']` (`cookbook/models.py:957`, `:986`), so a save sends every item's position as its `order`.
 - **`original_text`** is kept only when an ingredient is created; an update drops it (`serializer.py:1009`).
 - **Foods, units and keywords are get-or-create by name** when sent without an `id`: keywords by name
   (`serializer.py:725`; on the PostgreSQL setup `{"name": "backen"}` found "Backen"), units by name or plural name ignoring case (`:747`), foods by name or plural name
@@ -370,8 +381,8 @@ steps and ingredients) plus `internal: true`.
 
 ## Cook log (ratings, comments, feed)
 
-- `CookLog` fields: `recipe`, `servings` (integer, nullable), `rating` (integer, nullable), `comment` (text,
-  nullable), `created_by`, `created_at` (settable, defaults to now) (`cookbook/models.py:1492`).
+- `CookLog` fields: `recipe`, `servings` (decimal since 2.7, 4 places, nullable), `rating` (integer, nullable), `comment` (text,
+  nullable), `created_by`, `created_at` (settable, defaults to now) (`cookbook/models.py:1489`).
   `POST /api/cook-log/` with `{recipe, servings, rating?, comment?}` creates an entry for the caller (201).
 - **`rating` is not validated:** the server stores any integer (`6` and `0` are accepted). Yumdoor only sends 1–5
   (`NewCookLog`).
@@ -379,7 +390,7 @@ steps and ingredients) plus `internal: true`.
   edit or delete (others get 403). The only filter is `recipe`. Ordering is by **id ascending** with no ordering
   parameter, so a newest-first feed reads `count` and then fetches pages from the end. `page_size` max 200.
 - **Recent activity** (`CookLogRepository.recent`, checked on 2.6.15; `CookLogViewSet` in `cookbook/views/api.py`,
-  `CookLog` in `cookbook/models.py:1492`):
+  `CookLog` in `cookbook/models.py:1489`):
   - The order is `Meta.ordering = ('pk',)`; `DefaultPagination` takes 50 by default and silently caps `page_size` at
     200. A page past the end is a **404** (`Invalid page.`). Reading from the end costs one extra request for the
     count (Yumdoor reads page 1 with its page size, which is the whole log in small spaces) and an `OFFSET` query
@@ -394,9 +405,9 @@ steps and ingredients) plus `internal: true`.
     (`GET /api/recipe/<id>/`), or takes the copy stored for offline use.
   - A **deleted recipe or user** leaves nothing behind: `recipe` and `created_by` are `on_delete=CASCADE`, so their
     entries are gone from the list (checked: the count drops after deleting a recipe).
-  - **Someone else's private recipe** shows up: the cook log isn't filtered by recipe visibility, but
-    `GET /api/recipe/<id>/` answers **403** to everyone but its author and the users it is shared with. Yumdoor
-    leaves those entries out.
+  - Entries of **someone else's private recipe** are left out by Tandoor since 2.7 (`CookLogViewSet.get_queryset`).
+    `GET /api/recipe/<id>/` answers **403** to everyone but its author and the users it is shared with; Yumdoor
+    leaves out entries whose recipe it can't load.
 - **Feed** (`CookLogRepository.feed`): reads pages of 25 from the end, as `recent` does, until it has 20 entries
   it can show, and returns a cursor with the next page number and the lowest id shown. New entries get higher ids
   and land after the pages already read; a deletion moves the later entries one place towards page 1, so the next
@@ -418,7 +429,7 @@ steps and ingredients) plus `internal: true`.
   who may edit and delete anyone's. Yumdoor lets everyone, admins included, edit and delete only their own: it
   reads the entry first and throws `UnauthorizedFailure` itself. Changing `created_at` doesn't change the id, so
   the entry keeps its place in the id-ordered list.
-- **`last_cooked` on recipes is always `null`** in 2.6.15, in the list and the detail: the queryset annotates
+- **`last_cooked` on recipes is always `null`** in 2.7.12, in the list and the detail: the queryset annotates
   `lastcooked` (`managers.py:60`), but `RecipeSerializer` reads `last_cooked`. The `cookedon_*` filters and the
   `lastcooked` sort order work. Yumdoor reads the recipe's cook log instead (`GET /api/cook-log/?recipe=<id>`,
   newest pages first, at most 300 entries back) and takes the caller's newest `created_at`. It stops at a page with
@@ -429,13 +440,13 @@ steps and ingredients) plus `internal: true`.
   (`views/api.py:795`), each with the `user`, for every user.
 - The legacy `Comment` model has no API in v2. Comments live in `CookLog.comment`, as assumed.
 - **Mismatch with the mockups:** CookLog has **no image field**. Screen 08 ("Fertig gekocht") shows a photo; that
-  is not possible in 2.6.15 without a workaround, so Yumdoor drops the photo (see the roadmap, M2).
+  is not possible in 2.7.12 without a workaround, so Yumdoor drops the photo (see the roadmap, M2).
 
 ## Households, meal plans and sharing
 
 - **Mismatch with our assumption:** meal-plan "sharing" in v2 is **household-based**. `MealPlan` still has a `shared`
   many-to-many field, but the serializer does not expose it and the queryset ignores it. A user sees meal plans
-  created by themselves and by anyone in their household (`cookbook/views/api.py:1503`). There is nothing to
+  created by themselves and by anyone in their household (`cookbook/views/api.py:1507`). There is nothing to
   configure per plan.
 - Same for shopping list entries and shopping-list recipes: visible to the creator and their household.
 - A **normal user cannot list household members.** `/api/household/` is space-owner only, and `/api/user-space/`
@@ -499,7 +510,7 @@ Yumdoor's side is `lib/data/repositories/tandoor_meal_plan_repository.dart` and 
 ## On-hand foods
 
 - `Food.food_onhand` is a boolean that is true if **any household member** has marked the food on hand
-  (`CustomOnHandField`, `cookbook/serializer.py:152`). Writing it via `PATCH /api/food/{id}/ {food_onhand}` (no
+  (`CustomOnHandField`, `cookbook/serializer.py:233`). Writing it via `PATCH /api/food/{id}/ {food_onhand}` (no
   other field needed) sets or clears it for the whole household; checked on 2.6.15, the other member sees the
   change at once. Clearing removes every household member, whoever set it. An unknown food gets 404.
 - `Food.ignore_shopping` marks foods that never go on the list (salt, water).
@@ -561,23 +572,22 @@ There are two server paths and one client path:
    `POST /api/shopping-list-recipe/ {recipe, servings, mealplan}` followed by
    `POST /api/shopping-list-recipe/{id}/bulk_create_entries/ {entries: [{amount, food_id, unit_id, ingredient_id}], shopping_lists_ids}`.
    `shopping_lists_ids` is optional in the schema, but the view reads it unconditionally
-   (`cookbook/views/api.py:2251`), so always send it (`[]` for none).
+   (`ShoppingListRecipeViewSet.bulk_create_entries`), so always send it (`[]` for none): without it, it's a 500.
 
 Checked on 2.6.15 (Yumdoor's side is `TandoorShoppingRepository.addRecipe`):
 
 - The meal plan's `shopping` flag means "has a `ShoppingListRecipe`", nothing more. It is true as soon as the
   `ShoppingListRecipe` exists, before any entries, and **stays true when all its entries are deleted** (the
   `ShoppingListRecipe` remains, invisible in the list). Deleting the `ShoppingListRecipe`
-  (`DELETE /api/shopping-list-recipe/{id}/`, household members may) deletes its entries and clears the flag.
-  `PATCH /api/shopping-list-recipe/{id}/ {mealplan: null}` unlinks it instead: the flag clears and its entries
-  stay (as entries of the recipe without a plan).
+  (`DELETE /api/shopping-list-recipe/{id}/`, only its creator; 403 for the household) deletes its entries and clears
+  the flag. **It can't be unlinked any more:** on 2.7.12, `mealplan: null` in a POST or PATCH is a **500**
+  (`validate_mealplan` reads the creator of `None`). Leave `mealplan` out when there is no plan.
   Yumdoor deletes the `ShoppingListRecipe` again when `bulk_create_entries` fails. After deleting entries of a meal
-  plan it checks `GET /api/shopping-list-entry/?mealplan=<id>` and, when nothing is left, unlinks the plan's
-  `ShoppingListRecipe`s (`GET /api/shopping-list-recipe/?mealplan=<id>`). Unlinking, not deleting, because the
-  count only covers what the caller's list shows: checked entries older than their `shopping_recent_days` may still
-  be on another household member's list, and a delete would take them along. A recipe added without a meal plan keeps an empty `ShoppingListRecipe`; it does no harm.
-- `bulk_create_entries` answers 200 with the request echoed, not the created entries. An unknown `food_id` gets
-  a 500 (HTML), and the `ShoppingListRecipe` stays.
+  plan it checks `GET /api/shopping-list-entry/?mealplan=<id>` and, when nothing is left, deletes the plan's
+  `ShoppingListRecipe`s (`GET /api/shopping-list-recipe/?mealplan=<id>`). The count only covers what the caller's list
+  shows, so this also deletes entries checked off longer ago than their `shopping_recent_days`. A recipe added without a meal plan keeps an empty `ShoppingListRecipe`; it does no harm.
+- `bulk_create_entries` answers 200 with the request echoed, not the created entries. Entries with an unknown
+  food, unit or ingredient, or without a food, are **skipped silently** (a 500 before 2.7).
 - `servings` and entry `amount`s are rounded to 4 decimal places by the server; more is not an error.
 
 Each meal plan becomes its own `ShoppingListRecipe` with one entry per ingredient. The server does **not** merge
@@ -587,7 +597,7 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
 ## Shopping list
 
 - `GET /api/shopping-list-entry/`: entries created by the user or anyone in their household
-  (`ShoppingListEntryViewSet.get_queryset`, `cookbook/views/api.py:2293`), unchecked ones plus those completed
+  (`ShoppingListEntryViewSet.get_queryset`, `cookbook/views/api.py:2352`), unchecked ones plus those completed
   within the user's `shopping_recent_days` (max 14), ordered by id. Each entry embeds `food` (with
   `supermarket_category`, no on-hand flag), `unit` (`null` for none), `created_by` and `list_recipe_data`: `null`
   for an item added by hand, else the `ShoppingListRecipe` with `recipe_data`, `servings` and `meal_plan_data`
@@ -622,7 +632,7 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
 - Check off: `POST /api/shopping-list-entry/bulk/ {ids, checked}`. It sets `checked`, `updated_at` and
   `completed_at` (cleared on uncheck) for the ids the household has; unknown ids, and an empty list, are ignored
   with 200. The response echoes the request with a `timestamp`. Any household member can check off anyone's entries.
-  All entries of one call get the **same** `completed_at` (one queryset `update`, `cookbook/views/api.py:2361`);
+  All entries of one call get the **same** `completed_at` (one queryset `update`, `cookbook/views/api.py:2443`);
   Yumdoor's done section merges checked entries of a food and unit only when it matches.
 - Add an item by hand: `POST /api/shopping-list-entry/ {food: <id>, unit: <id or null>, amount}` (201, the new
   entry). `amount` is required (0 for none). **Gotcha: nested `food`/`unit` objects rename them.**
@@ -658,12 +668,12 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
     changed in this sheet.
   - Only the case differs, or the name is the food's plural: Tandoor returns the same food, so nothing changes.
     Changing how a food is written would mean renaming the food itself, in every recipe; Yumdoor doesn't offer that.
-- **Notes:** Tandoor has none. `ShoppingListEntry` (2.6.15 and 2.7.8) has no note or comment field (`list_recipe`,
+- **Notes:** Tandoor has none. `ShoppingListEntry` (2.7.12) has no note or comment field (`list_recipe`,
   `shopping_lists`, `food`, `unit`, `ingredient`, `amount`, `order`, `checked`, `created_by`, `created_at`,
   `updated_at`, `completed_at`, `delay_until`), and Tandoor's own UI offers none. Yumdoor keeps the note of an entry
   in the **name of its `ShoppingListRecipe`**, so a note never makes a food of its own. Tandoor leaves that name empty
   for recipes and shows it nowhere; every read of the list embeds it (`list_recipe_data.name`). Checked on 2.6.15:
-  - Add: `POST /api/shopping-list-recipe/ {"name": "groß", "recipe": null, "mealplan": null, "servings": 1}`, then the
+  - Add: `POST /api/shopping-list-recipe/ {"name": "groß", "recipe": null, "servings": 1}`, then the
     entry with `list_recipe: <id>`. One with neither recipe nor meal plan is no source: the entry counts as added by
     hand. The name has at most **32 characters** (400 beyond); Yumdoor says so and never cuts a note.
   - Change or remove: only who created a `ShoppingListRecipe` may rename it (others in the household get **403**), so
@@ -677,7 +687,7 @@ amounts across recipes; merging per food and unit for display is our job. "Add t
     one. Tandoor's own UI doesn't, so a change made there leaves entries with a note as they were,
     until the servings are changed in Yumdoor.
   - If someone else created one of them, the plan stays marked as on the list (`shopping`) after its last entry is
-    deleted, as only they can unlink it. Yumdoor can't tell that from a plan whose entries were bought a while ago
+    deleted, as only they can delete it. Yumdoor can't tell that from a plan whose entries were bought a while ago
     (Tandoor no longer lists those), so "add the week" skips it.
   - Rows merge entries of the same food, unit **and** note; different notes stay separate rows.
   - Typing "Burger Patties, von Vegetarian Butcher" makes the food "Burger Patties" with the note after the first
@@ -784,21 +794,18 @@ Yumdoor treats books like playlists (`BookRepository`): recipes are added to a b
 keywords for books.
 
 - **Fields:** `id, name, description, shared` (users), `created_by` (read-only), `filter` (a nested CustomFilter or
-  `null`), `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
+  `null`, read-only), `filter_id`, `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
   `id` (`order_field`/`order_direction` can change it to `id` or `name`).
 - **`order` is one value per book**, set by its owner, not per user: someone a book is shared with sees it at the
   owner's position and can't change it.
 - **Permissions** (`(CustomIsOwner | (CustomIsShared & IsReadOnlyDRF))` on both view sets): someone a book is shared
-  with can read it and **add** entries (`RecipeBookEntrySerializer.create` checks owner or shared), but gets **403** for
-  editing or deleting the book and for **removing any entry**, even one they added: an entry's owner is the book's
-  creator. Adding to a book that isn't theirs or shared with them is a 404.
-- **Writing the saved search:** the nested `filter` is a `WritableNestedModelSerializer` write. On create (POST) it
-  needs the filter's `name` and `search` (400 without them) and **overwrites** the CustomFilter with them. A PATCH with
-  only `{"filter": {"id": <id>}}` attaches the filter and leaves it as it is (a partial nested update), also for a
-  filter someone else created and shared. So Yumdoor creates the book, then PATCHes the filter's id; `"filter": null`
-  makes the book plain again. `shared` is written as `[{"id": <user>}]`. A filter id that doesn't exist (any more) is
-  a **400** `{"filter": {"name": [...], "search": [...]}}` (the nested write tries to create one); Yumdoor then saves
-  the book without it.
+  with can only **read** it. Since 2.7 they can't add entries any more either (**404**,
+  `RecipeBookEntrySerializer.create` checks the owner). Editing or deleting the book and removing an entry is a **403**.
+  Yumdoor offers none of that for someone else's book.
+- **Writing the saved search:** `filter_id` (new in 2.7, also on create), `null` for a plain book; `filter` is read-only.
+  A saved search that doesn't exist (any more) is a **400** `{"filter_id": [...]}`, as is one of someone else that isn't
+  shared with the caller. Yumdoor then writes the book without the field, so a new book is plain and a changed one keeps
+  what it has. `shared` is written as `[{"id": <user>}]`.
 - **Deleting a book** deletes its entries (`on_delete=CASCADE`) but **keeps its saved search**, which stays in the
   creator's saved searches. **Deleting the saved search** makes the book plain (`RecipeBook.filter` is `SET_NULL`);
   its entries stay.
@@ -827,7 +834,7 @@ keywords for books.
 ## Recipe import
 
 `POST /api/recipe-from-source/` with `{"url": "…"}` reads the recipe on a web page
-(`RecipeUrlImportView`, `cookbook/views/api.py:2592`; `cookbook/helper/recipe_url_import.py`). Tandoor loads the page,
+(`RecipeUrlImportView`, `cookbook/views/api.py:2646`; `cookbook/helper/recipe_url_import.py`). Tandoor loads the page,
 not the client. With `{"data": "<html or JSON-LD>"}` it takes the page from the request. Verified on 2.6.15:
 
 - **200:** `{"recipe": …, "images": […], "duplicates": [{"id", "name"}], "recipe_id": null, "error": false, "msg": ""}`.
@@ -852,7 +859,7 @@ not the client. With `{"data": "<html or JSON-LD>"}` it takes the page from the 
 ## Ingredient parser
 
 `POST /api/ingredient-parser/post/` splits ingredient lines into amount, unit, food and note
-(`IngredientParserView`, `cookbook/views/api.py:3319`; the parser is `cookbook/helper/ingredient_parser.py`).
+(`IngredientParserView`, `cookbook/views/api.py:3355`; the parser is `cookbook/helper/ingredient_parser.py`).
 Tandoor's own editor uses it for its "paste ingredients" dialog (`vue3/src/components/inputs/StepEditor.vue`),
 and so does Yumdoor's recipe editor. The shopping list's "Artikel hinzufügen" does not: a multi-word item such as
 `4,0 Burger Patties, …` became unit "Burger" + food "Patties" and left a bogus unit in the space. Neither does the
@@ -891,7 +898,7 @@ Verified on 2.6.15:
 
 ## User files
 
-`/api/user-file/` (`UserFileViewSet`, `cookbook/views/api.py:2458`; `UserFile`, `cookbook/models.py:1639`), the
+`/api/user-file/` (`UserFileViewSet`, `cookbook/views/api.py:2543`; `UserFile`, `cookbook/models.py:1636`), the
 "file area" of the space. Yumdoor keeps pictures there that Tandoor has no field for. Verified on 2.6.15:
 
 - **Create:** `POST`, multipart, `name` (max. 128 characters) and `file` → 201 with `id`, `name`, `preview`,

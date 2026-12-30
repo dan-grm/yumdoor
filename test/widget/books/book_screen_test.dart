@@ -136,12 +136,12 @@ void main() {
     expect(order, [...order]..sort());
   });
 
-  testWidgets('a shared book can get recipes but not be edited', (
-    tester,
-  ) async {
+  testWidgets('a book of someone else can only be read', (tester) async {
     await pumpBook(tester, 3);
 
-    expect(find.byTooltip('Rezept hinzufügen'), findsOneWidget);
+    expect(find.text('Lenas Lieblinge'), findsOneWidget);
+    expect(find.byTooltip('Rezept hinzufügen'), findsNothing);
+    expect(find.text('Rezept hinzufügen'), findsNothing);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 

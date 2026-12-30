@@ -10,7 +10,6 @@ import 'package:tandoor_api/src/auth/basic_auth.dart';
 import 'package:tandoor_api/src/auth/bearer_auth.dart';
 import 'package:tandoor_api/src/auth/oauth.dart';
 import 'package:tandoor_api/src/api/api_api.dart';
-import 'package:tandoor_api/src/api/api_token_auth_api.dart';
 
 class TandoorApi {
   static const String basePath = r'http://localhost';
@@ -132,11 +131,5 @@ class TandoorApi {
   /// by doing that all interceptors will not be executed
   ApiApi getApiApi() {
     return ApiApi(dio, serializers);
-  }
-
-  /// Get ApiTokenAuthApi instance, base route and serializer can be overridden by a given but be careful,
-  /// by doing that all interceptors will not be executed
-  ApiTokenAuthApi getApiTokenAuthApi() {
-    return ApiTokenAuthApi(dio, serializers);
   }
 }

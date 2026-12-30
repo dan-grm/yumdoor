@@ -3,14 +3,14 @@
 Milestones follow the feature priority. Each milestone is a GitHub milestone; each bullet becomes one or more
 issues, each issue one PR. Scope inside a milestone can move; the order of milestones only changes by agreement.
 
-Pinned Tandoor version: **2.6.15**.
+Pinned Tandoor version: **2.7.12**.
 
 ## M1 — Walking skeleton
 
 An end-to-end slice through every layer, deployable as a PWA.
 
 - Repo foundation: Flutter app scaffold, lints, `.gitattributes`, layer import check
-- Local Tandoor 2.6.15 via Docker Compose, plus a dev proxy so the web app is same-origin
+- Local Tandoor 2.7.12 via Docker Compose, plus a dev proxy so the web app is same-origin
 - Seed script with synthetic data (DE/EN recipes, carrots in several, keywords, ratings, cook logs, books,
   two users in one household, shared meal plans, shopping entries)
 - Committed OpenAPI schema and generated `tandoor_api` package, reproducible via `tool/`

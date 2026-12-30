@@ -17,6 +17,7 @@ part 'patched_recipe_book.g.dart';
 /// * [createdBy]
 /// * [description]
 /// * [filter]
+/// * [filterId]
 /// * [id]
 /// * [name]
 /// * [order]
@@ -32,6 +33,9 @@ abstract class PatchedRecipeBook
 
   @BuiltValueField(wireName: r'filter')
   CustomFilter? get filter;
+
+  @BuiltValueField(wireName: r'filter_id')
+  int? get filterId;
 
   @BuiltValueField(wireName: r'id')
   int? get id;
@@ -90,6 +94,13 @@ class _$PatchedRecipeBookSerializer
       yield serializers.serialize(
         object.filter,
         specifiedType: const FullType.nullable(CustomFilter),
+      );
+    }
+    if (object.filterId != null) {
+      yield r'filter_id';
+      yield serializers.serialize(
+        object.filterId,
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.id != null) {
@@ -170,6 +181,14 @@ class _$PatchedRecipeBookSerializer
           ) as CustomFilter?;
           if (valueDes == null) continue;
           result.filter.replace(valueDes);
+          break;
+        case r'filter_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.filterId = valueDes;
           break;
         case r'id':
           final valueDes = serializers.deserialize(

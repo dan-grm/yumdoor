@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$CookLog {
 
  int get id; int get recipeId;/// The servings that were cooked, `null` if not recorded.
- int? get servings;/// 1 to 5 stars, `null` if not rated.
+ double? get servings;/// 1 to 5 stars, `null` if not rated.
  int? get rating;/// `null` if there is none.
  String? get comment; UserRef? get createdBy; DateTime get createdAt;
 /// Create a copy of CookLog
@@ -54,7 +54,7 @@ abstract mixin class $CookLogCopyWith<$Res>  {
   factory $CookLogCopyWith(CookLog value, $Res Function(CookLog) _then) = _$CookLogCopyWithImpl;
 @useResult
 $Res call({
- int id, int recipeId, int? servings, int? rating, String? comment, UserRef? createdBy, DateTime createdAt
+ int id, int recipeId, double? servings, int? rating, String? comment, UserRef? createdBy, DateTime createdAt
 });
 
 
@@ -76,7 +76,7 @@ class _$CookLogCopyWithImpl<$Res>
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as int,servings: freezed == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as int?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+as double?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int?,comment: freezed == comment ? _self.comment : comment // ignore: cast_nullable_to_non_nullable
 as String?,createdBy: freezed == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
 as UserRef?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
@@ -177,7 +177,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int recipeId,  int? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int recipeId,  double? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CookLog() when $default != null:
 return $default(_that.id,_that.recipeId,_that.servings,_that.rating,_that.comment,_that.createdBy,_that.createdAt);case _:
@@ -198,7 +198,7 @@ return $default(_that.id,_that.recipeId,_that.servings,_that.rating,_that.commen
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int recipeId,  int? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int recipeId,  double? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _CookLog():
 return $default(_that.id,_that.recipeId,_that.servings,_that.rating,_that.comment,_that.createdBy,_that.createdAt);case _:
@@ -218,7 +218,7 @@ return $default(_that.id,_that.recipeId,_that.servings,_that.rating,_that.commen
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int recipeId,  int? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int recipeId,  double? servings,  int? rating,  String? comment,  UserRef? createdBy,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _CookLog() when $default != null:
 return $default(_that.id,_that.recipeId,_that.servings,_that.rating,_that.comment,_that.createdBy,_that.createdAt);case _:
@@ -239,7 +239,7 @@ class _CookLog implements CookLog {
 @override final  int id;
 @override final  int recipeId;
 /// The servings that were cooked, `null` if not recorded.
-@override final  int? servings;
+@override final  double? servings;
 /// 1 to 5 stars, `null` if not rated.
 @override final  int? rating;
 /// `null` if there is none.
@@ -279,7 +279,7 @@ abstract mixin class _$CookLogCopyWith<$Res> implements $CookLogCopyWith<$Res> {
   factory _$CookLogCopyWith(_CookLog value, $Res Function(_CookLog) _then) = __$CookLogCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int recipeId, int? servings, int? rating, String? comment, UserRef? createdBy, DateTime createdAt
+ int id, int recipeId, double? servings, int? rating, String? comment, UserRef? createdBy, DateTime createdAt
 });
 
 
@@ -301,7 +301,7 @@ class __$CookLogCopyWithImpl<$Res>
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,recipeId: null == recipeId ? _self.recipeId : recipeId // ignore: cast_nullable_to_non_nullable
 as int,servings: freezed == servings ? _self.servings : servings // ignore: cast_nullable_to_non_nullable
-as int?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+as double?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int?,comment: freezed == comment ? _self.comment : comment // ignore: cast_nullable_to_non_nullable
 as String?,createdBy: freezed == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
 as UserRef?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable

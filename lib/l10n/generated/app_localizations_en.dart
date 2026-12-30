@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String loginServerUnsupported(String version) {
-    return 'Tandoor $version isn\'t supported. Yumdoor needs Tandoor 2.x.';
+    return 'Tandoor $version isn\'t supported. Yumdoor needs Tandoor 2.7 or a later 2.x version.';
   }
 
   @override
@@ -106,8 +106,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server didn\'t accept this token. Check that it\'s complete and still valid.';
 
   @override
+  String get loginErrorNotAllowed =>
+      'Tandoor doesn\'t let you in this way. Log in to Tandoor itself once to see what\'s missing, or use an API token here.';
+
+  @override
   String get loginErrorThrottled =>
-      'Too many login attempts today: Tandoor allows ten a day. Try again tomorrow or log in with an API token.';
+      'Too many login attempts. Wait five minutes, then try again.';
 
   @override
   String get loginWhatIsTandoor => 'What is Tandoor?';
@@ -170,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This recipe doesn\'t exist, or you\'re not allowed to see it.';
 
   @override
-  String servings(int count) {
+  String servings(num count) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -185,7 +189,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String servingsCustom(int count, String unit) {
+  String servingsCustom(num count, String unit) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -3131,7 +3135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bookSheetOwnerOnly(String name) {
-    return 'Only $name can remove recipes from this book.';
+    return 'Only $name can change the recipes in this book.';
   }
 
   @override
@@ -3205,7 +3209,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookEditorSharedHelp =>
-      'Selected people can add recipes but not change or remove anything.';
+      'Selected people can view the book but not change anything in it.';
 
   @override
   String get bookEditorSharedEmpty =>

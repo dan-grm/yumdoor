@@ -4,7 +4,7 @@ Yumdoor is a Flutter client for self-hosted Tandoor Recipes (AGPL-3.0). Two deve
 girlfriend, build it mostly through Claude Code. Read this file first, then the doc for the area you touch:
 
 - `docs/ARCHITECTURE.md`: layers, stack, platform abstraction, offline, security
-- `docs/TANDOOR_API.md`: **verified** Tandoor 2.6.15 API behavior and gotchas. Check here before assuming how an
+- `docs/TANDOOR_API.md`: **verified** Tandoor 2.7.12 API behavior and gotchas. Check here before assuming how an
   endpoint works; if you find it wrong, fix the doc in the same PR.
 - `docs/ROADMAP.md`: milestones and open decisions
 - `docs/design/`: design system (tokens, components, mockups). Mockups are German phone screens at 390 px.
@@ -13,7 +13,7 @@ girlfriend, build it mostly through Claude Code. Read this file first, then the 
 
 - General Tandoor client: never hardcode anything about our own server, users, meal types or categories.
 - No ads, analytics, tracking or third-party requests at runtime.
-- Target Tandoor **2.6.15** (pinned in `TANDOOR_VERSION`). Only the latest 2.x line is supported.
+- Target Tandoor **2.7.12** (pinned in `TANDOOR_VERSION`). Only the latest 2.x line is supported.
 - Servings are chosen on the recipe screen and are read-only in cooking mode.
 - Offline is read-only, with two exceptions on the shopping list: checking entries off (and back on) and adding items
   work offline, are kept on the device and are sent when the server answers again. Every other write action is disabled when offline
@@ -46,7 +46,7 @@ dart run build_runner build -d                    # freezed, riverpod, drift cod
 flutter gen-l10n                                  # localization (also runs on pub get)
 dart run tool/gen_tokens.dart                     # docs/design/tokens.json → lib/design/tokens.g.dart
 
-docker compose -f docker/tandoor/compose.yml up -d   # local Tandoor 2.6.15 on http://localhost:8080
+docker compose -f docker/tandoor/compose.yml up -d   # local Tandoor 2.7.12 on http://localhost:8080
 dart run tool/seed.dart                           # synthetic data; prints the test users' credentials
 flutter run -d chrome                             # dev app; Tandoor requests are proxied (web_dev_config.yaml)
 
@@ -78,7 +78,7 @@ docker compose -f docker/tandoor/compose.yml down -v        # reset: delete data
 - `dart run tool/seed.dart` creates the users `admin`, `anna`, `ben` (Anna and Ben share a household; password
   `<name>-dev-only`), ~25 DE/EN recipes, cook logs, books, this week's meal plans and a shopping list. Re-running is
   a no-op; `--reset` deletes the seeded space and starts over. Tokens go to `.seed/credentials.json`.
-- `flutter run -d chrome` serves the app on `http://localhost:8081` and proxies `/api/`, `/api-token-auth/`,
+- `flutter run -d chrome` serves the app on `http://localhost:8081` and proxies `/api/`, `/_allauth/`,
   `/openapi/` and `/media/` to Tandoor (`web_dev_config.yaml`), so the app is same-origin with it.
 
 ## Workflow
@@ -120,16 +120,18 @@ rules and the PR format, and runs headless. Only the latest 2.x line is bumped a
 Details and source references are in `docs/TANDOOR_API.md`.
 
 - The web build only works same-origin with Tandoor (Tandoor sends no CORS headers for `/api/`).
-- `/api-token-auth/` is limited to 10 requests/day/IP and returns the **same** token to every device. Yumdoor
-  creates its own per-device token right after login.
+- Password login goes through `/_allauth/app/v1/auth/login` (not in the schema; called with plain Dio) and is limited to
+  5 per minute and IP. Yumdoor creates its own per-device token right after login.
+- Only a book's owner can change it or its recipes; people it is shared with can only read it.
+- Never send `mealplan: null` to `/api/shopping-list-recipe/`: it's a 500. Leave the field out.
 - Search `rating` / `lastcooked` filters count only the current user's cook logs.
 - Meal plan sharing is per household; the `shared` field on meal plans is unused.
 - Step text may contain Jinja-like templates (`{{ ingredients[0] }}`, `{{ scale(100) }}`).
 - Shopping entries for a meal plan are built client-side, then created with `bulk_create_entries`.
 - Check shopping entries off with the bulk endpoint; a PATCH without `checked` can clear the on-hand flag.
 - A missing or invalid token gets **403**, not 401. Both map to `UnauthorizedFailure`.
-- On the web, a Tandoor session cookie in the same browser wins over the bearer token, and unsafe requests need
-  `X-CSRFToken` (`CsrfInterceptor`). `/api-token-auth/`'s response doesn't match the schema; it's called with plain Dio.
+- On the web, an invalid bearer token falls back to a Tandoor session cookie in the same browser; unsafe requests then
+  need `X-CSRFToken` (`CsrfInterceptor`).
 
 ## Contributions
 

@@ -28,8 +28,7 @@ const _entryPageSize = 100;
 /// (docs/TANDOOR_API.md#recipe-books).
 ///
 /// Books are written through [Dio] directly: the generated client can't
-/// send `filter: null`, and its `CustomFilter` needs a name and search where
-/// Tandoor only needs the id.
+/// send `filter_id: null`.
 class TandoorBookRepository implements BookRepository {
   TandoorBookRepository(
     this._api,
@@ -80,43 +79,20 @@ class TandoorBookRepository implements BookRepository {
   }) {
     final trimmed = requireName(name);
     return guardRequest(() async {
-      // Before the book exists, so a failure here can't leave it behind.
-      final userId = await _currentUser.id();
-      // A nested `filter` on create needs the saved search's name and search
-      // and would overwrite them; a PATCH with only its id doesn't
-      // (docs/TANDOOR_API.md#recipe-books).
-      final response = await _dio.post<Object?>(
-        '/api/recipe-book/',
-        data: {
-          'name': trimmed,
-          'description': description.trim(),
-          'shared': _users(sharedWith),
-        },
+      final userId = _currentUser.id();
+      final response = await _writeWithSearch(
+        savedSearch,
+        (search) => _dio.post<Object?>(
+          '/api/recipe-book/',
+          data: {
+            'name': trimmed,
+            'description': description.trim(),
+            'shared': _users(sharedWith),
+            if (savedSearch != null) ...search,
+          },
+        ),
       );
-      final created = _parse(response.data);
-      if (savedSearch == null) return created.toDomain(userId: userId);
-      final id = requireId(created.id, 'RecipeBook');
-      try {
-        final patched = await _dio.patch<Object?>(
-          '/api/recipe-book/$id/',
-          data: {'filter': _filter(savedSearch)},
-        );
-        return _parse(patched.data).toDomain(userId: userId);
-      } on Object catch (e) {
-        // Deleted meanwhile: the book stays plain, as the result says.
-        if (e is DioException && _savedSearchGone(e)) {
-          return created.toDomain(userId: userId);
-        }
-        // Without it, trying again would create the book twice.
-        try {
-          await _api.apiRecipeBookDestroy(id: id);
-        } on DioException {
-          // It stays, as a plain book: say so rather than fail, or trying
-          // again would create it twice.
-          return created.toDomain(userId: userId);
-        }
-        rethrow;
-      }
+      return _parse(response.data).toDomain(userId: await userId);
     });
   }
 
@@ -125,30 +101,38 @@ class TandoorBookRepository implements BookRepository {
     final name = requireName(book.name);
     return guardRequest(() async {
       final userId = _currentUser.id();
-      Future<Response<Object?>> patch(SavedFilter? savedSearch) =>
-          _dio.patch<Object?>(
-            '/api/recipe-book/${book.id}/',
-            data: {
-              'name': name,
-              'description': book.description.trim(),
-              'shared': _users(book.sharedWith),
-              'filter': switch (savedSearch) {
-                final filter? => _filter(filter),
-                null => null,
-              },
-            },
-          );
-      Response<Object?> response;
-      try {
-        response = await patch(book.savedSearch);
-      } on DioException catch (e) {
-        // Deleted since the book was loaded, which made the book plain on
-        // Tandoor; the result says so.
-        if (!_savedSearchGone(e)) rethrow;
-        response = await patch(null);
-      }
+      final response = await _writeWithSearch(
+        book.savedSearch,
+        (search) => _dio.patch<Object?>(
+          '/api/recipe-book/${book.id}/',
+          data: {
+            'name': name,
+            'description': book.description.trim(),
+            'shared': _users(book.sharedWith),
+            ...search,
+          },
+        ),
+      );
       return _parse(response.data).toDomain(userId: await userId);
     });
+  }
+
+  /// Writes a book with [write], which adds the given field for its saved
+  /// search to the request.
+  ///
+  /// If [savedSearch] was deleted since it was loaded, or its owner no longer
+  /// shares it, the book is written without that field: a new book is plain,
+  /// a changed one keeps what it has. The answer says which it is.
+  Future<Response<Object?>> _writeWithSearch(
+    SavedFilter? savedSearch,
+    Future<Response<Object?>> Function(Map<String, Object?> search) write,
+  ) async {
+    try {
+      return await write({'filter_id': savedSearch?.id});
+    } on DioException catch (e) {
+      if (savedSearch == null || !_savedSearchRefused(e)) rethrow;
+      return write(const {});
+    }
   }
 
   @override
@@ -332,12 +316,11 @@ class TandoorBookRepository implements BookRepository {
   }
 
   /// Whether [e] is Tandoor's 400 for a saved search that doesn't exist (any
-  /// more): a nested write with an unknown id tries to create one, which
-  /// needs a name and search.
-  static bool _savedSearchGone(DioException e) =>
+  /// more) or that the user may not use.
+  static bool _savedSearchRefused(DioException e) =>
       e.response?.statusCode == 400 &&
       switch (e.response?.data) {
-        {'filter': _} => true,
+        {'filter_id': _} => true,
         _ => false,
       };
 
@@ -345,10 +328,6 @@ class TandoorBookRepository implements BookRepository {
   static List<Map<String, int>> _users(List<UserRef> users) => [
     for (final user in users) {'id': user.id},
   ];
-
-  /// A saved search to attach: only its id, so a PATCH leaves its name and
-  /// search as they are.
-  static Map<String, int> _filter(SavedFilter filter) => {'id': filter.id};
 
   static api.RecipeBook _parse(Object? json) {
     try {

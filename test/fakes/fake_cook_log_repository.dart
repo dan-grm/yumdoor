@@ -33,7 +33,7 @@ class FakeCookLogRepository implements CookLogRepository {
     final log = CookLog(
       id: entries.length + 1,
       recipeId: entry.recipeId,
-      servings: entry.servings,
+      servings: entry.servings.toDouble(),
       rating: entry.rating,
       comment: entry.comment,
       createdAt: entry.cookedAt ?? now,

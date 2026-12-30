@@ -138,7 +138,7 @@ void main() {
       tandoorFixture('server_settings.json'),
     )!;
 
-    expect(settings.toDomain(), const ServerInfo(version: '2.6.15'));
+    expect(settings.toDomain(), const ServerInfo(version: '2.7.12'));
   });
 
   group('user name', () {

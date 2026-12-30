@@ -18,6 +18,8 @@ class _$UserPreference extends UserPreference {
   @override
   final MealType? defaultMealType;
   @override
+  final int? defaultMealTypeId;
+  @override
   final DefaultPageEnum? defaultPage;
   @override
   final String? defaultUnit;
@@ -75,6 +77,7 @@ class _$UserPreference extends UserPreference {
     this.csvPrefix,
     this.defaultDelay,
     this.defaultMealType,
+    this.defaultMealTypeId,
     this.defaultPage,
     this.defaultUnit,
     this.filterToSupermarket,
@@ -116,6 +119,7 @@ class _$UserPreference extends UserPreference {
         csvPrefix == other.csvPrefix &&
         defaultDelay == other.defaultDelay &&
         defaultMealType == other.defaultMealType &&
+        defaultMealTypeId == other.defaultMealTypeId &&
         defaultPage == other.defaultPage &&
         defaultUnit == other.defaultUnit &&
         filterToSupermarket == other.filterToSupermarket &&
@@ -150,6 +154,7 @@ class _$UserPreference extends UserPreference {
     _$hash = $jc(_$hash, csvPrefix.hashCode);
     _$hash = $jc(_$hash, defaultDelay.hashCode);
     _$hash = $jc(_$hash, defaultMealType.hashCode);
+    _$hash = $jc(_$hash, defaultMealTypeId.hashCode);
     _$hash = $jc(_$hash, defaultPage.hashCode);
     _$hash = $jc(_$hash, defaultUnit.hashCode);
     _$hash = $jc(_$hash, filterToSupermarket.hashCode);
@@ -186,6 +191,7 @@ class _$UserPreference extends UserPreference {
           ..add('csvPrefix', csvPrefix)
           ..add('defaultDelay', defaultDelay)
           ..add('defaultMealType', defaultMealType)
+          ..add('defaultMealTypeId', defaultMealTypeId)
           ..add('defaultPage', defaultPage)
           ..add('defaultUnit', defaultUnit)
           ..add('filterToSupermarket', filterToSupermarket)
@@ -239,6 +245,11 @@ class UserPreferenceBuilder
       _$this._defaultMealType ??= MealTypeBuilder();
   set defaultMealType(MealTypeBuilder? defaultMealType) =>
       _$this._defaultMealType = defaultMealType;
+
+  int? _defaultMealTypeId;
+  int? get defaultMealTypeId => _$this._defaultMealTypeId;
+  set defaultMealTypeId(int? defaultMealTypeId) =>
+      _$this._defaultMealTypeId = defaultMealTypeId;
 
   DefaultPageEnum? _defaultPage;
   DefaultPageEnum? get defaultPage => _$this._defaultPage;
@@ -363,6 +374,7 @@ class UserPreferenceBuilder
       _csvPrefix = $v.csvPrefix;
       _defaultDelay = $v.defaultDelay;
       _defaultMealType = $v.defaultMealType?.toBuilder();
+      _defaultMealTypeId = $v.defaultMealTypeId;
       _defaultPage = $v.defaultPage;
       _defaultUnit = $v.defaultUnit;
       _filterToSupermarket = $v.filterToSupermarket;
@@ -416,6 +428,7 @@ class UserPreferenceBuilder
             csvPrefix: csvPrefix,
             defaultDelay: defaultDelay,
             defaultMealType: _defaultMealType?.build(),
+            defaultMealTypeId: defaultMealTypeId,
             defaultPage: defaultPage,
             defaultUnit: defaultUnit,
             filterToSupermarket: filterToSupermarket,

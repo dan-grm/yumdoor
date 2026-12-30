@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ServerInfo {
 
-/// The Tandoor version, e.g. `2.6.15`.
+/// The Tandoor version, e.g. `2.7.12`.
  String get version;
 /// Create a copy of ServerInfo
 /// with the given fields replaced by the non-null parameter values.
@@ -216,7 +216,7 @@ class _ServerInfo extends ServerInfo {
   const _ServerInfo({required this.version}): super._();
   
 
-/// The Tandoor version, e.g. `2.6.15`.
+/// The Tandoor version, e.g. `2.7.12`.
 @override final  String version;
 
 /// Create a copy of ServerInfo

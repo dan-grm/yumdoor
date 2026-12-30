@@ -427,10 +427,9 @@ class TandoorShoppingRepository implements ShoppingRepository {
   ///
   /// Deleting a plan's last entries leaves its `ShoppingListRecipe`, and
   /// with it the plan's `shopping` flag. So when a meal plan of the deleted
-  /// entries has none left on the list, its recipes are unlinked from it
-  /// (not deleted, which would delete checked entries other household
-  /// members may still see). That cleanup is best effort, and skipped for
-  /// a plan whose entries failed to delete.
+  /// entries has none left on the list, its `ShoppingListRecipe`s are deleted
+  /// too. That cleanup is best effort, and skipped for a plan whose entries
+  /// failed to delete.
   @override
   Future<void> deleteEntries(Iterable<ShoppingEntry> entries) async {
     final list = entries.toList();
@@ -457,7 +456,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
     };
     for (final planId in plans) {
       try {
-        await _unlinkIfEmpty(planId);
+        await _clearIfEmpty(planId);
       } on Object {
         // The plan stays marked as on the list.
       }
@@ -473,10 +472,14 @@ class TandoorShoppingRepository implements ShoppingRepository {
     }
   }
 
-  /// Unlinks the `ShoppingListRecipe`s of the meal plan [mealPlanId] from it
-  /// if the plan has no entries on the list, so it is no longer marked.
-  /// Their entries, if any, stay as they are.
-  Future<void> _unlinkIfEmpty(int mealPlanId) async {
+  /// Deletes the `ShoppingListRecipe`s of the meal plan [mealPlanId] if the
+  /// plan has no entries on the list, so it is no longer marked.
+  ///
+  /// This also deletes entries that were bought too long ago to be on the
+  /// list. Unlinking them from the plan would keep those, but Tandoor 2.7.12
+  /// answers `mealplan: null` with a 500
+  /// (docs/TANDOOR_API.md#meal-plan--shopping-list).
+  Future<void> _clearIfEmpty(int mealPlanId) async {
     final left = requireBody(
       (await _api.apiShoppingListEntryList(
         mealplan: mealPlanId,
@@ -501,10 +504,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
     }
     for (final id in ids) {
       try {
-        await _dio.patch<Object?>(
-          '/api/shopping-list-recipe/$id/',
-          data: {'mealplan': null},
-        );
+        await _deleteListRecipe(id);
       } on DioException {
         // Gone already, or someone else's (403): the others are still tried.
       }

@@ -217,15 +217,18 @@ void main() {
     await anna.books.add(created.id, pfannkuchen);
     // Twice is once.
     await anna.books.add(created.id, pfannkuchen);
-    // Ben, whom it is shared with, can add.
-    await ben.books.add(created.id, curry);
+    await anna.books.add(created.id, curry);
     expect(await names(RecipeQuery(bookIds: {created.id})), {
       'Pfannkuchen',
       'Hähnchen-Curry',
     });
     expect((await anna.books.recipeCount(created)).count, 2);
 
-    // But not remove.
+    // Ben, whom it is shared with, can neither add nor remove.
+    await expectLater(
+      ben.books.add(created.id, await recipeId('Rindergulasch')),
+      throwsA(isA<NotFoundFailure>()),
+    );
     await expectLater(
       ben.books.remove(created.id, curry),
       throwsA(isA<UnauthorizedFailure>()),

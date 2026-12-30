@@ -14,7 +14,7 @@ part 'step_template.freezed.dart';
 /// - `{{ scale(x) }}`: the number x, scaled.
 ///
 /// `n` counts the step's ingredients in their order on the server, headers
-/// included, and may be negative like a Python index (Tandoor 2.6.15,
+/// included, and may be negative like a Python index (Tandoor 2.7.12,
 /// `cookbook/helper/template_helper.py`). Headers render empty. Nothing is
 /// evaluated: anything else between `{{ }}`, an index out of range or broken
 /// braces stays in the text as written, where Tandoor would replace the whole

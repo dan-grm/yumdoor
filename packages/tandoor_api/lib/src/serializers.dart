@@ -17,7 +17,6 @@ import 'package:tandoor_api/src/model/date.dart';
 import 'package:tandoor_api/src/model/access_token.dart';
 import 'package:tandoor_api/src/model/ai_log.dart';
 import 'package:tandoor_api/src/model/ai_provider.dart';
-import 'package:tandoor_api/src/model/auth_token.dart';
 import 'package:tandoor_api/src/model/auto_meal_plan.dart';
 import 'package:tandoor_api/src/model/automation.dart';
 import 'package:tandoor_api/src/model/automation_type_enum.dart';
@@ -212,7 +211,6 @@ part 'serializers.g.dart';
   AccessToken,
   AiLog,
   AiProvider,
-  AuthToken,
   AutoMealPlan,
   Automation,
   AutomationTypeEnum,

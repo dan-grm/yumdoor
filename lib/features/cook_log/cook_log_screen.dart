@@ -194,7 +194,7 @@ Widget _editView(
   return _CookLogView(
     key: ValueKey(editId),
     recipe: recipe,
-    servings: math.max(entry.servings ?? recipe.servings, 1),
+    servings: math.max(recipe.servings, 1),
     entry: entry,
   );
 }
@@ -252,7 +252,10 @@ class _CookLogView extends ConsumerStatefulWidget {
 class _CookLogViewState extends ConsumerState<_CookLogView> {
   final _comment = TextEditingController();
   int? _rating;
-  late int? _servings = widget.entry == null ? widget.servings : null;
+
+  /// The entry's own servings, `null` if it has none; those of a new entry
+  /// are fixed.
+  late double? _servings = widget.entry?.servings;
   late DateTime _cookedAt =
       widget.entry?.createdAt ?? ref.read(clockProvider)();
   var _saving = false;
@@ -266,15 +269,14 @@ class _CookLogViewState extends ConsumerState<_CookLogView> {
     if (widget.entry case final entry?) {
       _rating = entry.rating;
       _comment.text = entry.comment ?? '';
-      _servings = entry.servings;
     }
   }
 
   /// The servings shown: the entry's own, or the recipe's if it has none.
-  int get _shownServings => _servings ?? widget.servings;
+  double get _shownServings => _servings ?? widget.servings.toDouble();
 
   void _changeServings(int by) =>
-      setState(() => _servings = math.max(_shownServings + by, 1));
+      setState(() => _servings = math.max(_shownServings + by, 1.0));
 
   Future<void> _pickDate() async {
     final local = _cookedAt.toLocal();
@@ -740,7 +742,7 @@ class _EditFields extends StatelessWidget {
   });
 
   final bool showServings;
-  final int servings;
+  final double servings;
   final String date;
   final bool enabled;
   final ValueChanged<int> onServings;
@@ -777,7 +779,10 @@ class _EditFields extends StatelessWidget {
                     icon: const Icon(Icons.remove_rounded),
                     color: t.sage,
                   ),
-                  Text('$servings', style: t.titleS.copyWith(color: t.ink)),
+                  Text(
+                    LocaleFormat.of(context).amount(servings),
+                    style: t.titleS.copyWith(color: t.ink),
+                  ),
                   IconButton(
                     tooltip: l10n.cookLogServingsMore,
                     onPressed: enabled ? () => onServings(1) : null,

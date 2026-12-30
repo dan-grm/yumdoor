@@ -34,7 +34,7 @@ class TandoorRecipeRepository implements RecipeRepository {
   /// takes the file as a string (docs/TANDOOR_API.md#recipe-images).
   final Dio _dio;
 
-  /// When the current user last cooked a recipe. Tandoor 2.6.15 sends
+  /// When the current user last cooked a recipe. Tandoor 2.7.12 sends
   /// `last_cooked: null` on every recipe, so [fetchRecipe] asks this instead
   /// (see [CookLogRepository.lastCooked]).
   final Future<DateTime?> Function(int recipeId)? lastCooked;
@@ -504,12 +504,23 @@ class TandoorRecipeRepository implements RecipeRepository {
   }
 
   @override
-  Future<Uri> importImage(int id, Uri url) async =>
-      // Without a photo if the server couldn't load it
-      // (docs/TANDOOR_API.md#recipe-images).
-      _imageUrl(
-        await _putImage(id, FormData.fromMap({'image_url': url.toString()})),
+  Future<Uri> importImage(int id, Uri url) async {
+    final String? path;
+    try {
+      path = await _putImage(
+        id,
+        FormData.fromMap({'image_url': url.toString()}),
       );
+    } on ServerFailure catch (failure) {
+      // Loaded, but not an image Tandoor takes: then it keeps the old photo.
+      // Removed here, so that a failed import always leaves none.
+      if (failure.statusCode == 400) await removeImage(id);
+      rethrow;
+    }
+    // Without a photo if the server couldn't load it
+    // (docs/TANDOOR_API.md#recipe-images).
+    return _imageUrl(path);
+  }
 
   /// [path] is relative to the server's origin (`/media/recipes/…`, or
   /// wherever `MEDIA_URL` puts it), like the absolute URL a fetch would give.

@@ -9,7 +9,7 @@ import 'package:yumdoor/domain/repositories/recipe_page_reader.dart';
 
 import '../../../fakes/fake_http_adapter.dart';
 
-/// As Tandoor 2.6.15 answers, shortened.
+/// As Tandoor 2.7.12 answers, shortened.
 Map<String, Object?> _answer([Map<String, Object?> recipe = const {}]) => {
   'recipe': {
     'steps': [

@@ -11,8 +11,8 @@ import '../../l10n/l10n.dart';
 import '../common/step_text.dart';
 
 /// [count] servings in words, with the recipe's own serving unit if it has one:
-/// "4 Portionen", "12 Stück".
-String servingsLabel(BuildContext context, int count, String servingsText) =>
+/// "4 Portionen", "12 Stück", "2,5 Portionen".
+String servingsLabel(BuildContext context, num count, String servingsText) =>
     servingsText.trim().isEmpty
     ? context.l10n.servings(count)
     : context.l10n.servingsCustom(count, servingsText.trim());

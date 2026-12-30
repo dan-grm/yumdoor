@@ -303,7 +303,7 @@ Map<String, Object?> _entryToJson(CookLog entry) => {
 CookLog _entryFromJson(Map<String, dynamic> json) => CookLog(
   id: json['id'] as int,
   recipeId: json['recipeId'] as int,
-  servings: json['servings'] as int?,
+  servings: (json['servings'] as num?)?.toDouble(),
   rating: json['rating'] as int?,
   comment: json['comment'] as String?,
   createdBy: switch (json['createdBy']) {

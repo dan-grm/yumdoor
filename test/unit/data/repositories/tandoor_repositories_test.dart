@@ -893,6 +893,24 @@ void main() {
         expect(form.files, isEmpty);
       });
 
+      test('removes the old photo if an import is refused', () async {
+        final adapter = FakeHttpAdapter(
+          (request) => (request.data as FormData).fields.isEmpty
+              ? jsonResponse({'image': null, 'image_url': null})
+              : jsonResponse({
+                  'error': true,
+                  'msg': 'Unsupported image type.',
+                }, status: 400),
+        );
+
+        await expectLater(
+          repository(adapter)
+              .importImage(58, Uri.parse('https://example.org/a.avif')),
+          throwsA(isA<ServerFailure>()),
+        );
+        expect(adapter.requests, hasLength(2));
+      });
+
       test('maps a refused size to a ServerFailure with 413', () async {
         final adapter = imageAdapter(status: 413);
 
@@ -1271,7 +1289,7 @@ void main() {
 
       final info = await repository(adapter).fetchServerInfo(serverUrl);
 
-      expect(info.version, '2.6.15');
+      expect(info.version, '2.7.12');
       final request = adapter.requests.single;
       expect(request.uri.path, '/tandoor/api/server-settings/current/');
       expect(request.headers, isNot(contains('Authorization')));

@@ -397,7 +397,6 @@ void main() {
       expect(jsonDecode(jsonEncode(adapter.requests.first.data)), {
         'recipe': 7,
         'servings': 1.0,
-        'mealplan': null,
       });
     });
 
@@ -565,12 +564,7 @@ void main() {
       await shopping(adapter).addItem(105, 1, note: 'groß');
 
       final [recipe, item] = adapter.requests;
-      expect(recipe.data, {
-        'name': 'groß',
-        'recipe': null,
-        'mealplan': null,
-        'servings': 1.0,
-      });
+      expect(recipe.data, {'name': 'groß', 'recipe': null, 'servings': 1.0});
       expect(item.data, {
         'food': 105,
         'unit': null,
@@ -871,13 +865,11 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
-    test('unlinks the recipes of a plan with no entries left', () async {
+    test('deletes the recipes of a plan with no entries left', () async {
       final adapter = FakeHttpAdapter(
         (request) =>
             planCheck(request, listRecipes: [42, 43]) ??
-            (request.method == 'PATCH'
-                ? jsonResponse({'id': 42, 'servings': 4.0})
-                : jsonResponse(null, status: 204)),
+            jsonResponse(null, status: 204),
       );
 
       await shopping(adapter).deleteEntries([
@@ -892,14 +884,10 @@ void main() {
           'DELETE /shopping-list-entry/2/',
           'GET /shopping-list-entry/?mealplan=9',
           'GET /shopping-list-recipe/?mealplan=9',
-          'PATCH /shopping-list-recipe/42/',
-          'PATCH /shopping-list-recipe/43/',
+          'DELETE /shopping-list-recipe/42/',
+          'DELETE /shopping-list-recipe/43/',
         ],
       );
-      // Not deleted: that would delete their checked entries, too.
-      expect(jsonDecode(jsonEncode(adapter.requests.last.data)), {
-        'mealplan': null,
-      });
     });
 
     test('skips the cleanup for a plan whose entries failed', () async {
@@ -937,8 +925,6 @@ void main() {
             planCheck(request, listRecipes: [42]) ??
             (request.uri.path.endsWith('/shopping-list-entry/5/')
                 ? jsonResponse({'detail': 'Fehler'}, status: 500)
-                : request.method == 'PATCH'
-                ? jsonResponse({'id': 42, 'servings': 4.0})
                 : jsonResponse(null, status: 204)),
       );
 
@@ -952,7 +938,7 @@ void main() {
 
       expect(
         describe(adapter.requests.last),
-        'PATCH /shopping-list-recipe/42/',
+        'DELETE /shopping-list-recipe/42/',
       );
     });
 

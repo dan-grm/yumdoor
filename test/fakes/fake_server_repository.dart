@@ -5,7 +5,7 @@ import 'package:yumdoor/domain/repositories/server_repository.dart';
 /// [ServerRepository] that answers every URL with [version], or throws
 /// [failure] if set.
 class FakeServerRepository implements ServerRepository {
-  FakeServerRepository({this.version = '2.6.15', this.failure});
+  FakeServerRepository({this.version = '2.7.12', this.failure});
 
   String version;
   Failure? failure;

@@ -164,8 +164,8 @@ void main() {
       await openPage(tester, 'Teilen mit');
       expect(
         find.text(
-          'Ausgewählte Personen können Rezepte hinzufügen, aber nichts '
-          'ändern oder entfernen.',
+          'Ausgewählte Personen können das Buch ansehen, aber nichts daran '
+          'ändern.',
         ),
         findsOneWidget,
       );

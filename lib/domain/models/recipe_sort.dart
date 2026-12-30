@@ -1,7 +1,7 @@
 /// How search results are ordered.
 ///
-/// Tandoor 2.6.15 can't sort by how often a recipe was cooked (its
-/// `times_cooked` sort order is a server error), so that isn't offered.
+/// By how often a recipe was cooked isn't offered yet; Tandoor calls it
+/// `favorite` (docs/TANDOOR_API.md#recipe-search).
 enum RecipeSort {
   /// Best match for the search text first; by name without text.
   relevance,

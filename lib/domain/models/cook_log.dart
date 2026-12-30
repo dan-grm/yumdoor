@@ -18,7 +18,7 @@ abstract class CookLog with _$CookLog {
     required int recipeId,
 
     /// The servings that were cooked, `null` if not recorded.
-    int? servings,
+    double? servings,
 
     /// 1 to 5 stars, `null` if not rated.
     int? rating,
@@ -40,12 +40,12 @@ abstract class RecentCookLog with _$RecentCookLog {
   }) = _RecentCookLog;
 }
 
-/// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
-/// [minCookLogRating]..[maxCookLogRating]; returns [comment] trimmed, `null`
+/// Throws an [ArgumentError] for [servings] that aren't positive or a [rating]
+/// outside [minCookLogRating]..[maxCookLogRating]; returns [comment] trimmed, `null`
 /// if blank.
-String? _checked(int? servings, int? rating, String? comment) {
-  if (servings != null && servings < 1) {
-    throw ArgumentError.value(servings, 'servings', 'must be at least 1');
+String? _checked(num? servings, int? rating, String? comment) {
+  if (servings != null && servings <= 0) {
+    throw ArgumentError.value(servings, 'servings', 'must be positive');
   }
   if (rating != null &&
       (rating < minCookLogRating || rating > maxCookLogRating)) {
@@ -61,8 +61,8 @@ String? _checked(int? servings, int? rating, String? comment) {
 
 /// A cook log entry to create, for the current user.
 class NewCookLog {
-  /// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
-  /// [minCookLogRating]..[maxCookLogRating]. A blank [comment] counts as none.
+  /// Throws an [ArgumentError] for [servings] that aren't positive or a [rating]
+  /// outside [minCookLogRating]..[maxCookLogRating]. A blank [comment] counts as none.
   /// Without [cookedAt], the server uses the current time.
   factory NewCookLog({
     required int recipeId,
@@ -113,10 +113,10 @@ class NewCookLog {
 /// The new values of an existing entry. Every field is replaced, so each is
 /// required: a `null` [servings] or [rating] or a blank [comment] clears it.
 class CookLogEdit {
-  /// Throws an [ArgumentError] for [servings] below 1 or a [rating] outside
-  /// [minCookLogRating]..[maxCookLogRating].
+  /// Throws an [ArgumentError] for [servings] that aren't positive or a [rating]
+  /// outside [minCookLogRating]..[maxCookLogRating].
   factory CookLogEdit({
-    required int? servings,
+    required double? servings,
     required int? rating,
     required String? comment,
     required DateTime cookedAt,
@@ -127,7 +127,7 @@ class CookLogEdit {
 
   const CookLogEdit._(this.servings, this.rating, this.comment, this.cookedAt);
 
-  final int? servings;
+  final double? servings;
   final int? rating;
   final String? comment;
 

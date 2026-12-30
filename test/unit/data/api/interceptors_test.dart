@@ -95,7 +95,7 @@ void main() {
       final dio = createTandoorDio(serverUrl, csrfToken: () => null)
         ..httpClientAdapter = adapter;
 
-      await dio.post<Object?>('/api-token-auth/');
+      await dio.post<Object?>('/_allauth/');
 
       expect(adapter.requests.single.headers, isNot(contains('X-CSRFToken')));
     });

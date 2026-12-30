@@ -13,6 +13,7 @@ part 'inventory_location.g.dart';
 ///
 /// Properties:
 /// * [household]
+/// * [householdId]
 /// * [id]
 /// * [isFreezer]
 /// * [name]
@@ -20,7 +21,10 @@ part 'inventory_location.g.dart';
 abstract class InventoryLocation
     implements Built<InventoryLocation, InventoryLocationBuilder> {
   @BuiltValueField(wireName: r'household')
-  Household get household;
+  Household? get household;
+
+  @BuiltValueField(wireName: r'household_id')
+  int? get householdId;
 
   @BuiltValueField(wireName: r'id')
   int? get id;
@@ -57,11 +61,20 @@ class _$InventoryLocationSerializer
     InventoryLocation object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'household';
-    yield serializers.serialize(
-      object.household,
-      specifiedType: const FullType(Household),
-    );
+    if (object.household != null) {
+      yield r'household';
+      yield serializers.serialize(
+        object.household,
+        specifiedType: const FullType.nullable(Household),
+      );
+    }
+    if (object.householdId != null) {
+      yield r'household_id';
+      yield serializers.serialize(
+        object.householdId,
+        specifiedType: const FullType(int),
+      );
+    }
     if (object.id != null) {
       yield r'id';
       yield serializers.serialize(
@@ -111,9 +124,18 @@ class _$InventoryLocationSerializer
         case r'household':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(Household),
-          ) as Household;
+            specifiedType: const FullType.nullable(Household),
+          ) as Household?;
+          if (valueDes == null) continue;
           result.household.replace(valueDes);
+          break;
+        case r'household_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.householdId = valueDes;
           break;
         case r'id':
           final valueDes = serializers.deserialize(

@@ -64,7 +64,8 @@ Future<int> createListRecipe(
     data: {
       if (note.isNotEmpty) 'name': note,
       'recipe': recipeId,
-      'mealplan': mealPlanId,
+      // Tandoor 2.7.12 answers an explicit `null` with a 500.
+      'mealplan': ?mealPlanId,
       'servings': servings,
     },
   );

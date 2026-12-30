@@ -11,12 +11,10 @@ export 'package:tandoor_api/src/serializers.dart';
 export 'package:tandoor_api/src/model/date.dart';
 
 export 'package:tandoor_api/src/api/api_api.dart';
-export 'package:tandoor_api/src/api/api_token_auth_api.dart';
 
 export 'package:tandoor_api/src/model/access_token.dart';
 export 'package:tandoor_api/src/model/ai_log.dart';
 export 'package:tandoor_api/src/model/ai_provider.dart';
-export 'package:tandoor_api/src/model/auth_token.dart';
 export 'package:tandoor_api/src/model/auto_meal_plan.dart';
 export 'package:tandoor_api/src/model/automation.dart';
 export 'package:tandoor_api/src/model/automation_type_enum.dart';

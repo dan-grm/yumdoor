@@ -23,6 +23,7 @@ part 'user_preference.g.dart';
 /// * [csvPrefix]
 /// * [defaultDelay]
 /// * [defaultMealType]
+/// * [defaultMealTypeId]
 /// * [defaultPage]
 /// * [defaultUnit]
 /// * [filterToSupermarket]
@@ -64,6 +65,9 @@ abstract class UserPreference
 
   @BuiltValueField(wireName: r'default_meal_type')
   MealType? get defaultMealType;
+
+  @BuiltValueField(wireName: r'default_meal_type_id')
+  int? get defaultMealTypeId;
 
   @BuiltValueField(wireName: r'default_page')
   DefaultPageEnum? get defaultPage;
@@ -199,6 +203,13 @@ class _$UserPreferenceSerializer
       yield serializers.serialize(
         object.defaultMealType,
         specifiedType: const FullType.nullable(MealType),
+      );
+    }
+    if (object.defaultMealTypeId != null) {
+      yield r'default_meal_type_id';
+      yield serializers.serialize(
+        object.defaultMealTypeId,
+        specifiedType: const FullType.nullable(int),
       );
     }
     if (object.defaultPage != null) {
@@ -435,6 +446,14 @@ class _$UserPreferenceSerializer
           ) as MealType?;
           if (valueDes == null) continue;
           result.defaultMealType.replace(valueDes);
+          break;
+        case r'default_meal_type_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.defaultMealTypeId = valueDes;
           break;
         case r'default_page':
           final valueDes = serializers.deserialize(

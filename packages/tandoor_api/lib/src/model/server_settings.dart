@@ -14,6 +14,8 @@ part 'server_settings.g.dart';
 /// * [customSpaceTheme]
 /// * [debug]
 /// * [disableExternalConnectors]
+/// * [email]
+/// * [enableSignup]
 /// * [forceThemeFromSpace]
 /// * [hosted]
 /// * [imprintUrl]
@@ -28,6 +30,7 @@ part 'server_settings.g.dart';
 /// * [navLogo]
 /// * [privacyUrl]
 /// * [shoppingMinAutosyncInterval]
+/// * [socialaccountOnly]
 /// * [termsUrl]
 /// * [unauthenticatedThemeFromSpace]
 /// * [version]
@@ -42,6 +45,12 @@ abstract class ServerSettings
 
   @BuiltValueField(wireName: r'disable_external_connectors')
   bool get disableExternalConnectors;
+
+  @BuiltValueField(wireName: r'email')
+  bool get email;
+
+  @BuiltValueField(wireName: r'enable_signup')
+  bool get enableSignup;
 
   @BuiltValueField(wireName: r'force_theme_from_space')
   int get forceThemeFromSpace;
@@ -84,6 +93,9 @@ abstract class ServerSettings
 
   @BuiltValueField(wireName: r'shopping_min_autosync_interval')
   String get shoppingMinAutosyncInterval;
+
+  @BuiltValueField(wireName: r'socialaccount_only')
+  bool get socialaccountOnly;
 
   @BuiltValueField(wireName: r'terms_url')
   String get termsUrl;
@@ -135,6 +147,16 @@ class _$ServerSettingsSerializer
     yield r'disable_external_connectors';
     yield serializers.serialize(
       object.disableExternalConnectors,
+      specifiedType: const FullType(bool),
+    );
+    yield r'email';
+    yield serializers.serialize(
+      object.email,
+      specifiedType: const FullType(bool),
+    );
+    yield r'enable_signup';
+    yield serializers.serialize(
+      object.enableSignup,
       specifiedType: const FullType(bool),
     );
     yield r'force_theme_from_space';
@@ -225,6 +247,11 @@ class _$ServerSettingsSerializer
       object.shoppingMinAutosyncInterval,
       specifiedType: const FullType(String),
     );
+    yield r'socialaccount_only';
+    yield serializers.serialize(
+      object.socialaccountOnly,
+      specifiedType: const FullType(bool),
+    );
     yield r'terms_url';
     yield serializers.serialize(
       object.termsUrl,
@@ -288,6 +315,20 @@ class _$ServerSettingsSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.disableExternalConnectors = valueDes;
+          break;
+        case r'email':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.email = valueDes;
+          break;
+        case r'enable_signup':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.enableSignup = valueDes;
           break;
         case r'force_theme_from_space':
           final valueDes = serializers.deserialize(
@@ -395,6 +436,13 @@ class _$ServerSettingsSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.shoppingMinAutosyncInterval = valueDes;
+          break;
+        case r'socialaccount_only':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.socialaccountOnly = valueDes;
           break;
         case r'terms_url':
           final valueDes = serializers.deserialize(

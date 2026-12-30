@@ -48,9 +48,9 @@ Future<void> showBookSheet(
 /// toggling a check adds or removes the recipe right away. "Neues Buch"
 /// creates a book and adds the recipe to it in one step.
 ///
-/// Someone a book is shared with can add recipes but not remove them
-/// (docs/TANDOOR_API.md#recipe-books); their books that hold the recipe are
-/// disabled and say why.
+/// Only the owner of a book changes its recipes
+/// (docs/TANDOOR_API.md#recipe-books); the books of others are disabled and
+/// say why.
 class BookSheet extends ConsumerStatefulWidget {
   const BookSheet({
     super.key,
@@ -333,9 +333,7 @@ class _BookTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    // Only the owner removes entries; anyone it is shared with adds.
-    final cantRemove = checked && !book.own;
-    final enabled = !offline && !busy && !cantRemove;
+    final enabled = !offline && !busy && book.own;
     return CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
@@ -344,9 +342,8 @@ class _BookTile extends StatelessWidget {
       onChanged: enabled ? (value) => onChanged(value ?? false) : null,
       title: Text(
         book.name,
-        style: t.label.copyWith(color: cantRemove ? t.inkMuted : t.ink),
+        style: t.label.copyWith(color: book.own ? t.ink : t.inkMuted),
       ),
-      // Said before the tick too: it can't be taken back here.
       subtitle: !book.own
           ? Text(
               l10n.bookSheetOwnerOnly(book.owner.name),

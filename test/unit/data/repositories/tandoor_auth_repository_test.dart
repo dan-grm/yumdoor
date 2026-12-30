@@ -7,7 +7,7 @@ import 'package:yumdoor/domain/models/session.dart';
 
 import '../../../fakes/fake_http_adapter.dart';
 
-// TandoorAuthRepository against canned responses shaped like Tandoor 2.6.15's
+// TandoorAuthRepository against canned responses shaped like Tandoor 2.7.12's
 // (checked with curl against the local Tandoor). The real thing is in
 // test/integration/auth_repository_test.dart.
 void main() {
@@ -29,14 +29,25 @@ void main() {
 
   ResponseBody tandoor(RequestOptions request) =>
       switch ((request.method, request.uri.path)) {
-        ('POST', '/tandoor/api-token-auth/') => jsonResponse({
-          'id': 8,
-          'token': 'tda_login',
-          'scope': 'read write',
-          'expires': '2031-10-21T18:01:11.787557Z',
-          'user_id': 8,
-          'test': 8,
+        ('POST', '/tandoor/_allauth/app/v1/auth/login') => jsonResponse({
+          'status': 200,
+          'data': {
+            'user': {'id': 8, 'display': 'anna', 'username': 'anna'},
+            'methods': [
+              {'method': 'password', 'at': 1798652011.5, 'username': 'anna'},
+            ],
+          },
+          'meta': {'is_authenticated': true, 'session_token': 'login-session'},
         }),
+        ('DELETE', '/tandoor/_allauth/app/v1/auth/session') => jsonResponse({
+          'status': 401,
+          'data': {
+            'flows': [
+              {'id': 'login'},
+            ],
+          },
+          'meta': {'is_authenticated': false},
+        }, status: 401),
         ('POST', '/tandoor/api/access-token/') => jsonResponse({
           'id': 11,
           'token': 'tda_device',
@@ -49,7 +60,7 @@ void main() {
       };
 
   group('loginWithPassword', () {
-    test('creates a device token with the login token', () async {
+    test('creates a device token and ends the login session', () async {
       respond = tandoor;
 
       final session = await repository.loginWithPassword(
@@ -62,10 +73,13 @@ void main() {
         session,
         Session(serverUrl: serverUrl, token: 'tda_device', deviceTokenId: 11),
       );
-      final [login, create] = adapter.requests;
+      final [login, create, end] = adapter.requests;
       expect(login.data, {'username': 'anna', 'password': password});
       expect(login.headers, isNot(contains('Authorization')));
-      expect(create.headers['Authorization'], 'Bearer tda_login');
+      expect(login.headers, isNot(contains('X-Session-Token')));
+      expect(create.headers['X-Session-Token'], 'login-session');
+      expect(end.method, 'DELETE');
+      expect(end.headers['X-Session-Token'], 'login-session');
       final body = create.data as Map<String, dynamic>;
       expect(body['scope'], 'read write');
       final expires = DateTime.parse(body['expires'] as String);
@@ -77,7 +91,14 @@ void main() {
 
     test('reports wrong credentials', () async {
       respond = (_) => jsonResponse({
-        'non_field_errors': ['Unable to log in with provided credentials.'],
+        'status': 400,
+        'errors': [
+          {
+            'message': 'The username and/or password are not correct.',
+            'code': 'username_password_mismatch',
+            'param': 'password',
+          },
+        ],
       }, status: 400);
 
       await expectLater(
@@ -115,6 +136,59 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('reports too many wrong passwords for the account', () async {
+      respond = (_) => jsonResponse({
+        'status': 400,
+        'errors': [
+          {'message': 'x', 'code': 'too_many_login_attempts'},
+        ],
+      }, status: 400);
+
+      await expectLater(
+        repository.loginWithPassword(
+          serverUrl,
+          username: 'anna',
+          password: password,
+        ),
+        throwsA(isA<ThrottledFailure>()),
+      );
+    });
+
+    test('reports that Tandoor wants another step', () async {
+      respond = (_) => jsonResponse({
+        'status': 401,
+        'data': {
+          'flows': [
+            {'id': 'verify_email', 'is_pending': true},
+          ],
+        },
+        'meta': {'is_authenticated': false},
+      }, status: 401);
+
+      await expectLater(
+        repository.loginWithPassword(
+          serverUrl,
+          username: 'anna',
+          password: password,
+        ),
+        throwsA(isA<UnauthorizedFailure>()),
+      );
+    });
+
+    test('logs in although ending the login session fails', () async {
+      respond = (request) => request.method == 'DELETE'
+          ? jsonResponse({}, status: 500)
+          : tandoor(request);
+
+      final session = await repository.loginWithPassword(
+        serverUrl,
+        username: 'anna',
+        password: password,
+      );
+
+      expect(session.token, 'tda_device');
     });
 
     test('never puts the password into a failure', () async {

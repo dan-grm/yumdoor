@@ -14,6 +14,8 @@ class _$Space extends Space {
   @override
   final AiProvider? aiDefaultProvider;
   @override
+  final int? aiDefaultProviderId;
+  @override
   final bool? aiEnabled;
   @override
   final int? aiMonthlyCreditsUsed;
@@ -83,6 +85,7 @@ class _$Space extends Space {
     this.aiCreditsBalance,
     this.aiCreditsMonthly,
     this.aiDefaultProvider,
+    this.aiDefaultProviderId,
     this.aiEnabled,
     this.aiMonthlyCreditsUsed,
     this.allowSharing,
@@ -129,6 +132,7 @@ class _$Space extends Space {
         aiCreditsBalance == other.aiCreditsBalance &&
         aiCreditsMonthly == other.aiCreditsMonthly &&
         aiDefaultProvider == other.aiDefaultProvider &&
+        aiDefaultProviderId == other.aiDefaultProviderId &&
         aiEnabled == other.aiEnabled &&
         aiMonthlyCreditsUsed == other.aiMonthlyCreditsUsed &&
         allowSharing == other.allowSharing &&
@@ -168,6 +172,7 @@ class _$Space extends Space {
     _$hash = $jc(_$hash, aiCreditsBalance.hashCode);
     _$hash = $jc(_$hash, aiCreditsMonthly.hashCode);
     _$hash = $jc(_$hash, aiDefaultProvider.hashCode);
+    _$hash = $jc(_$hash, aiDefaultProviderId.hashCode);
     _$hash = $jc(_$hash, aiEnabled.hashCode);
     _$hash = $jc(_$hash, aiMonthlyCreditsUsed.hashCode);
     _$hash = $jc(_$hash, allowSharing.hashCode);
@@ -209,6 +214,7 @@ class _$Space extends Space {
           ..add('aiCreditsBalance', aiCreditsBalance)
           ..add('aiCreditsMonthly', aiCreditsMonthly)
           ..add('aiDefaultProvider', aiDefaultProvider)
+          ..add('aiDefaultProviderId', aiDefaultProviderId)
           ..add('aiEnabled', aiEnabled)
           ..add('aiMonthlyCreditsUsed', aiMonthlyCreditsUsed)
           ..add('allowSharing', allowSharing)
@@ -262,6 +268,11 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
       _$this._aiDefaultProvider ??= AiProviderBuilder();
   set aiDefaultProvider(AiProviderBuilder? aiDefaultProvider) =>
       _$this._aiDefaultProvider = aiDefaultProvider;
+
+  int? _aiDefaultProviderId;
+  int? get aiDefaultProviderId => _$this._aiDefaultProviderId;
+  set aiDefaultProviderId(int? aiDefaultProviderId) =>
+      _$this._aiDefaultProviderId = aiDefaultProviderId;
 
   bool? _aiEnabled;
   bool? get aiEnabled => _$this._aiEnabled;
@@ -420,6 +431,7 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
       _aiCreditsBalance = $v.aiCreditsBalance;
       _aiCreditsMonthly = $v.aiCreditsMonthly;
       _aiDefaultProvider = $v.aiDefaultProvider?.toBuilder();
+      _aiDefaultProviderId = $v.aiDefaultProviderId;
       _aiEnabled = $v.aiEnabled;
       _aiMonthlyCreditsUsed = $v.aiMonthlyCreditsUsed;
       _allowSharing = $v.allowSharing;
@@ -478,6 +490,7 @@ class SpaceBuilder implements Builder<Space, SpaceBuilder> {
             aiCreditsBalance: aiCreditsBalance,
             aiCreditsMonthly: aiCreditsMonthly,
             aiDefaultProvider: _aiDefaultProvider?.build(),
+            aiDefaultProviderId: aiDefaultProviderId,
             aiEnabled: aiEnabled,
             aiMonthlyCreditsUsed: aiMonthlyCreditsUsed,
             allowSharing: allowSharing,
