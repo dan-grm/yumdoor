@@ -1195,14 +1195,19 @@
     }
   },
   "dietNoSuggestion": "No suggestion",
-  "dietApply": "{count, plural, =1{Accept 1 suggestion} other{Accept {count} suggestions}}",
-  "@dietApply": {
+  "dietApplyGroup": "Accept all",
+  "dietGroup": "{name} · {count}",
+  "@dietGroup": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     }
   },
+  "dietGroupNeither": "Neither",
   "dietApplying": "{done} of {total} accepted",
   "@dietApplying": {
     "placeholders": {

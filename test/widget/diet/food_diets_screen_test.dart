@@ -30,7 +30,8 @@ void main() {
       Food(id: 4, name: 'Speck'),
       Food(id: 5, name: 'Salz', diet: Diet.vegan),
       Food(id: 6, name: 'Küchenrolle'),
-    ])..uses = {1: 2, 2: 7, 3: 1, 4: 3, 5: 20};
+      Food(id: 7, name: 'Zucker'),
+    ])..uses = {1: 2, 2: 7, 3: 1, 4: 3, 5: 20, 7: 9};
   });
 
   Future<GoRouter> pump(
@@ -79,23 +80,46 @@ void main() {
     expect(find.byType(FoodDietsScreen), findsOneWidget);
   });
 
-  testWidgets('lists the open foods of recipes, most used first', (
+  /// The button that accepts the group headed [heading].
+  Finder accept(String heading) => find.descendant(
+    of: find
+        .ancestor(of: find.text(heading), matching: find.byType(Wrap))
+        .first,
+    matching: find.byType(PillButton),
+  );
+
+  testWidgets('groups the open foods by suggestion, most used first', (
     tester,
   ) async {
     await pump(tester);
+    tester.view.physicalSize = const Size(390, 1600);
+    await tester.pumpAndSettle();
 
-    expect(find.text('4 noch offen'), findsOneWidget);
+    expect(find.text('5 noch offen'), findsOneWidget);
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('Butter'), lessThan(top('Speck')));
-    expect(top('Speck'), lessThan(top('Karotte')));
-    expect(find.text('Vorschlag: Vegetarisch'), findsOneWidget);
-    expect(find.text('Vorschlag: Nein'), findsOneWidget);
+    final order = [
+      'Vegan · 2',
+      'Zucker',
+      'Karotte',
+      'Vegetarisch · 1',
+      'Butter',
+      'Weder noch · 1',
+      'Speck',
+      'Kein Vorschlag · 1',
+      'Pesto',
+    ].map(top).toList();
+    expect(order, [...order]..sort());
     // Classified already, and in no recipe.
     expect(find.text('Salz'), findsNothing);
     expect(find.text('Küchenrolle'), findsNothing);
 
     await tester.tap(find.text('Alle'));
     await tester.pumpAndSettle();
+    expect(top('Noch offen · 5'), lessThan(top('Pesto')));
+    expect(find.text('Vorschlag: Weder noch'), findsOneWidget);
+    expect(find.byType(PillButton), findsNothing);
+    expect(top('Pesto'), lessThan(top('Vegan · 1')));
+    expect(top('Vegan · 1'), lessThan(top('Salz')));
     expect(selected(tester, 'Salz', 'Vegan'), isTrue);
     expect(find.text('Küchenrolle'), findsNothing);
   });
@@ -106,7 +130,7 @@ void main() {
     await tester.tap(chip('Butter', 'Vegan'));
     await tester.pumpAndSettle();
     expect(dietOf(2), Diet.vegan);
-    expect(find.text('3 noch offen'), findsOneWidget);
+    expect(find.text('4 noch offen'), findsOneWidget);
     // Still there, to correct it.
     expect(selected(tester, 'Butter', 'Vegan'), isTrue);
 
@@ -117,24 +141,43 @@ void main() {
     await tester.tap(chip('Butter', 'Vegetarisch'));
     await tester.pumpAndSettle();
     expect(dietOf(2), isNull);
-    expect(find.text('4 noch offen'), findsOneWidget);
+    expect(find.text('5 noch offen'), findsOneWidget);
   });
 
-  testWidgets('accepts the suggestions at once', (tester) async {
+  testWidgets('accepts one group, leaving what was corrected', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.text('3 Vorschläge übernehmen'));
+    final before = tester.getTopLeft(find.text('Zucker')).dy;
+    await tester.tap(chip('Zucker', 'Nein'));
+    await tester.pumpAndSettle();
+    // Doesn't move to another group.
+    expect(tester.getTopLeft(find.text('Zucker')).dy, before);
+
+    await tester.tap(accept('Vegan · 2'));
     await tester.pumpAndSettle();
 
-    expect(dietOf(1), Diet.vegan);
-    expect(dietOf(2), Diet.vegetarian);
-    expect(dietOf(4), Diet.neither);
-    expect(dietOf(3), isNull);
-    expect(find.text('1 noch offen'), findsOneWidget);
-    expect(find.byType(PillButton), findsNothing);
-    // What is left to decide is on top.
-    expect(find.text('Butter'), findsNothing);
-    expect(find.text('Pesto'), findsOneWidget);
+    expect(foods.diets, [
+      (foodId: 7, diet: Diet.neither),
+      (foodId: 1, diet: Diet.vegan),
+    ]);
+    expect(find.text('Karotte'), findsNothing);
+    expect(find.text('Zucker'), findsOneWidget);
+    expect(accept('Vegan · 1'), findsNothing);
+    expect(accept('Vegetarisch · 1'), findsOneWidget);
+    expect(accept('Kein Vorschlag · 1'), findsNothing);
+    expect(find.text('3 noch offen'), findsOneWidget);
+  });
+
+  testWidgets('the heading stays while its group is scrolled', (tester) async {
+    foods = FakeFoodRepository([
+      for (var i = 1; i < 30; i++) Food(id: i, name: 'Karotte $i'),
+    ])..uses = {for (var i = 1; i < 30; i++) i: 1};
+    await pump(tester);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text('Karotte 1'), findsNothing);
+    expect(accept('Vegan · 29').hitTestable(), findsOneWidget);
   });
 
   testWidgets('only accepts those of the foods searched for', (tester) async {
@@ -143,7 +186,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'karot');
     await tester.pumpAndSettle();
     expect(find.text('Butter'), findsNothing);
-    await tester.tap(find.text('1 Vorschlag übernehmen'));
+    await tester.tap(accept('Vegan · 1'));
     await tester.pumpAndSettle();
     expect(foods.diets, [(foodId: 1, diet: Diet.vegan)]);
 
@@ -160,13 +203,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Das konnte nicht gespeichert werden.'), findsOneWidget);
     expect(selected(tester, 'Butter', 'Vegan'), isFalse);
-    expect(find.text('4 noch offen'), findsOneWidget);
+    expect(find.text('5 noch offen'), findsOneWidget);
 
-    await tester.tap(find.text('3 Vorschläge übernehmen'));
+    await tester.tap(accept('Vegetarisch · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Das konnte nicht gespeichert werden.'), findsOneWidget);
     // Can be tried again.
-    expect(find.textContaining('übernehmen'), findsWidgets);
+    expect(accept('Vegetarisch · 1'), findsOneWidget);
     expect(dietOf(2), isNull);
   });
 
@@ -177,10 +220,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(foods.diets, isEmpty);
-    expect(
-      tester.widget<PillButton>(find.byType(PillButton)).onPressed,
-      isNull,
-    );
+    for (final button in tester.widgetList<PillButton>(
+      find.byType(PillButton),
+    )) {
+      expect(button.onPressed, isNull);
+    }
   });
 
   testWidgets('shows a failure and tries again', (tester) async {
