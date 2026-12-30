@@ -75,7 +75,7 @@ lib/
 packages/
   tandoor_api/              generated Dart client + committed schema (schema/openapi-<version>.json)
 docker/
-  tandoor/                  docker-compose for local Tandoor 2.6.15 + Postgres
+  tandoor/                  docker-compose for local Tandoor 2.7.12 + Postgres
   web/                      Dockerfile and nginx config for the PWA image
 tool/                       Dart scripts: fetch_schema, generate_api, seed, record_fixtures, check_imports, gen_tokens
 test/                       unit/ (domain), widget/, integration/ (against docker Tandoor)
@@ -125,11 +125,12 @@ over-declares it.
 ## Authentication and session
 
 1. The login screen asks for the server URL (default: the PWA's own origin, derived from the base href) and
-   calls `GET /api/server-settings/current/` to check that it is Tandoor 2.x and show its version. On the web, a
+   calls `GET /api/server-settings/current/` to check that it is Tandoor 2.7 or a later 2.x and show its version. On the web, a
    server on another origin is explained instead of requested (the browser would block it silently).
 2. The user enters username and password, or pastes an API token.
-   - Password: `POST /api-token-auth/` returns a token. Yumdoor immediately uses it to create a **device token**
-     (`POST /api/access-token/`, scope `read write`) and keeps only the device token. Credentials are never stored.
+   - Password: `POST /_allauth/app/v1/auth/login` opens a login session. Yumdoor immediately uses it to create a
+     **device token** (`POST /api/access-token/`, scope `read write`), ends the session and keeps only the device
+     token. Credentials are never stored.
    - Pasted token: checked with `GET /api/user-preference/`, then used as is.
    - `AuthRepository` (`lib/data/repositories/tandoor_auth_repository.dart`) talks to the server;
      `SessionController` (`lib/app/session.dart`) keeps the session in `TokenStore`, and the router sends everyone
@@ -192,7 +193,7 @@ shows the origin and explains the constraint.
   `test/web_loading_test.dart` compares them. What it loads is listed there by file name: check it when Flutter's
   loader changes.
 - Local development has the same constraint. `flutter run -d chrome` serves on its own port (8081), so dev
-  requests to Tandoor's paths (`/api/`, `/api-token-auth/`, `/openapi/`, `/media/`) are proxied to the local
+  requests to Tandoor's paths (`/api/`, `/_allauth/`, `/openapi/`, `/media/`) are proxied to the local
   Tandoor by Flutter's `web_dev_config.yaml` proxy rules (Flutter 3.35+).
 
 ## Renderer
@@ -584,6 +585,6 @@ A redesign replaces `tokens.json` (and possibly component widgets in `lib/design
 |---|---|---|
 | Unit | `test/unit/` | Domain services, mappers (with JSON fixtures recorded from the seeded Tandoor by `tool/record_fixtures.dart`) |
 | Widget | `test/widget/` | Key screens with fake repositories via provider overrides; golden tests for cooking mode in DE at 390 px |
-| Integration | `test/integration/` | Repositories against the dockerized Tandoor 2.6.15 with seed data (`flutter test --tags integration`, Dart VM, no browser, so no CORS) |
+| Integration | `test/integration/` | Repositories against the dockerized Tandoor 2.7.12 with seed data (`flutter test --tags integration`, Dart VM, no browser, so no CORS) |
 
 UI end-to-end tests in a browser are not part of M1.

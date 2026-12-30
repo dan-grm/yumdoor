@@ -20,7 +20,7 @@ class _$CookLog extends CookLog {
   @override
   final int recipe;
   @override
-  final int? servings;
+  final double? servings;
   @override
   final DateTime? updatedAt;
 
@@ -115,9 +115,9 @@ class CookLogBuilder implements Builder<CookLog, CookLogBuilder> {
   int? get recipe => _$this._recipe;
   set recipe(int? recipe) => _$this._recipe = recipe;
 
-  int? _servings;
-  int? get servings => _$this._servings;
-  set servings(int? servings) => _$this._servings = servings;
+  double? _servings;
+  double? get servings => _$this._servings;
+  set servings(double? servings) => _$this._servings = servings;
 
   DateTime? _updatedAt;
   DateTime? get updatedAt => _$this._updatedAt;

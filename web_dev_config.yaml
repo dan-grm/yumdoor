@@ -7,7 +7,7 @@ server:
   proxy:
     - prefix: /api/
       target: http://localhost:8080/
-    - prefix: /api-token-auth/
+    - prefix: /_allauth/
       target: http://localhost:8080/
     - prefix: /openapi/
       target: http://localhost:8080/

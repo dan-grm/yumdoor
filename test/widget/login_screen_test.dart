@@ -81,7 +81,7 @@ void main() {
         testServerUrl.toString(),
       );
       expect(server.requested, [testServerUrl]);
-      expect(find.text('Tandoor 2.6.15 gefunden'), findsOneWidget);
+      expect(find.text('Tandoor 2.7.12 gefunden'), findsOneWidget);
     });
 
     testWidgets('defaults to the app origin on the web', (tester) async {
@@ -121,7 +121,7 @@ void main() {
 
       expect(
         find.text(
-          'Tandoor 1.5.24 wird nicht unterstützt. Yumdoor braucht Tandoor 2.x.',
+          'Tandoor 1.5.24 wird nicht unterstützt. Yumdoor braucht Tandoor 2.7 oder eine neuere 2.x-Version.',
         ),
         findsOneWidget,
       );
@@ -181,13 +181,25 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
     });
 
-    testWidgets('explains the daily login limit', (tester) async {
+    testWidgets('explains the login limit', (tester) async {
       await pumpLogin(tester);
       auth.failure = const ThrottledFailure();
 
       await logInWithPassword(tester);
 
-      expect(find.textContaining('Tandoor erlaubt zehn pro Tag'), findsOne);
+      expect(find.textContaining('Zu viele Anmeldeversuche'), findsOne);
+    });
+
+    testWidgets('says when the password alone is not enough', (tester) async {
+      await pumpLogin(tester);
+      auth.failure = const UnauthorizedFailure();
+
+      await logInWithPassword(tester);
+
+      expect(
+        find.textContaining('Tandoor lässt dich so nicht herein'),
+        findsOne,
+      );
     });
 
     testWidgets('reports a lost connection', (tester) async {

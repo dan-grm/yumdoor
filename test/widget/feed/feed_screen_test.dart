@@ -33,7 +33,7 @@ void main() {
     UserRef? by,
     Duration ago, {
     int? rating,
-    int? servings,
+    double? servings,
     String? comment,
   }) {
     cookLogs.recipes[id] = RecipeSummary(id: id, name: name, servings: 2);

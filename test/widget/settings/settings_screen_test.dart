@@ -81,7 +81,7 @@ void main() {
     expect(find.text('Anna Beispiel'), findsOneWidget);
     expect(find.text('anna'), findsOneWidget);
     expect(find.text('tandoor.example.com'), findsOneWidget);
-    expect(find.text('2.6.15'), findsOneWidget);
+    expect(find.text('2.7.12'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('AGPL-3.0'),
       200,

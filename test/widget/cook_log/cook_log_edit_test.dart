@@ -42,7 +42,7 @@ void main() {
     Duration ago, {
     int? rating,
     String? comment,
-    int? servings = 2,
+    double? servings = 2,
   }) {
     cookLogs.entries.add(
       CookLog(
@@ -149,6 +149,18 @@ void main() {
     expect(find.text('Neu und besser'), findsOneWidget);
     expect(find.text('Alt'), findsNothing);
     expect(find.text('3 Portionen'), findsOneWidget);
+  });
+
+  testWidgets('keeps servings that are not whole', (tester) async {
+    cooked(1, _me, const Duration(hours: 2), servings: 2.5);
+    await pump(tester);
+    await openEdit(tester);
+
+    expect(find.text('2,5'), findsOneWidget);
+    await tap(tester, find.byTooltip('4 Sterne'));
+    await tap(tester, find.text('Speichern'));
+
+    expect(cookLogs.entries.single.servings, 2.5);
   });
 
   testWidgets('changes the date and keeps the time', (tester) async {

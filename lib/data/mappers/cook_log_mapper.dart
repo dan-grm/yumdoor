@@ -26,7 +26,7 @@ extension NewCookLogMapper on NewCookLog {
   api.CookLog toApi() => api.CookLog(
     (b) => b
       ..recipe = recipeId
-      ..servings = servings
+      ..servings = servings.toDouble()
       ..rating = rating
       ..comment = comment
       ..createdAt = cookedAt?.toUtc(),

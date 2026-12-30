@@ -35,7 +35,7 @@ final class InvalidCredentialsFailure extends Failure {
   String toString() => 'InvalidCredentialsFailure';
 }
 
-/// Too many requests (HTTP 429), e.g. more than 10 password logins a day.
+/// Too many requests (HTTP 429), e.g. more than 5 password logins a minute.
 final class ThrottledFailure extends Failure {
   const ThrottledFailure({this.retryAfter});
 

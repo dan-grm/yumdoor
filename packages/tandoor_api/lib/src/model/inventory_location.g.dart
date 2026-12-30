@@ -8,7 +8,9 @@ part of 'inventory_location.dart';
 
 class _$InventoryLocation extends InventoryLocation {
   @override
-  final Household household;
+  final Household? household;
+  @override
+  final int? householdId;
   @override
   final int? id;
   @override
@@ -21,7 +23,8 @@ class _$InventoryLocation extends InventoryLocation {
   ]) => (InventoryLocationBuilder()..update(updates))._build();
 
   _$InventoryLocation._({
-    required this.household,
+    this.household,
+    this.householdId,
     this.id,
     this.isFreezer,
     required this.name,
@@ -39,6 +42,7 @@ class _$InventoryLocation extends InventoryLocation {
     if (identical(other, this)) return true;
     return other is InventoryLocation &&
         household == other.household &&
+        householdId == other.householdId &&
         id == other.id &&
         isFreezer == other.isFreezer &&
         name == other.name;
@@ -48,6 +52,7 @@ class _$InventoryLocation extends InventoryLocation {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, household.hashCode);
+    _$hash = $jc(_$hash, householdId.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, isFreezer.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
@@ -59,6 +64,7 @@ class _$InventoryLocation extends InventoryLocation {
   String toString() {
     return (newBuiltValueToStringHelper(r'InventoryLocation')
           ..add('household', household)
+          ..add('householdId', householdId)
           ..add('id', id)
           ..add('isFreezer', isFreezer)
           ..add('name', name))
@@ -73,6 +79,10 @@ class InventoryLocationBuilder
   HouseholdBuilder? _household;
   HouseholdBuilder get household => _$this._household ??= HouseholdBuilder();
   set household(HouseholdBuilder? household) => _$this._household = household;
+
+  int? _householdId;
+  int? get householdId => _$this._householdId;
+  set householdId(int? householdId) => _$this._householdId = householdId;
 
   int? _id;
   int? get id => _$this._id;
@@ -93,7 +103,8 @@ class InventoryLocationBuilder
   InventoryLocationBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _household = $v.household.toBuilder();
+      _household = $v.household?.toBuilder();
+      _householdId = $v.householdId;
       _id = $v.id;
       _isFreezer = $v.isFreezer;
       _name = $v.name;
@@ -121,7 +132,8 @@ class InventoryLocationBuilder
       _$result =
           _$v ??
           _$InventoryLocation._(
-            household: household.build(),
+            household: _household?.build(),
+            householdId: householdId,
             id: id,
             isFreezer: isFreezer,
             name: BuiltValueNullFieldError.checkNotNull(
@@ -134,7 +146,7 @@ class InventoryLocationBuilder
       late String _$failedField;
       try {
         _$failedField = 'household';
-        household.build();
+        _household?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'InventoryLocation',

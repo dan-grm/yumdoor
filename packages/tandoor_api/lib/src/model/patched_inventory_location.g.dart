@@ -10,6 +10,8 @@ class _$PatchedInventoryLocation extends PatchedInventoryLocation {
   @override
   final Household? household;
   @override
+  final int? householdId;
+  @override
   final int? id;
   @override
   final bool? isFreezer;
@@ -22,6 +24,7 @@ class _$PatchedInventoryLocation extends PatchedInventoryLocation {
 
   _$PatchedInventoryLocation._({
     this.household,
+    this.householdId,
     this.id,
     this.isFreezer,
     this.name,
@@ -40,6 +43,7 @@ class _$PatchedInventoryLocation extends PatchedInventoryLocation {
     if (identical(other, this)) return true;
     return other is PatchedInventoryLocation &&
         household == other.household &&
+        householdId == other.householdId &&
         id == other.id &&
         isFreezer == other.isFreezer &&
         name == other.name;
@@ -49,6 +53,7 @@ class _$PatchedInventoryLocation extends PatchedInventoryLocation {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, household.hashCode);
+    _$hash = $jc(_$hash, householdId.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, isFreezer.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
@@ -60,6 +65,7 @@ class _$PatchedInventoryLocation extends PatchedInventoryLocation {
   String toString() {
     return (newBuiltValueToStringHelper(r'PatchedInventoryLocation')
           ..add('household', household)
+          ..add('householdId', householdId)
           ..add('id', id)
           ..add('isFreezer', isFreezer)
           ..add('name', name))
@@ -75,6 +81,10 @@ class PatchedInventoryLocationBuilder
   HouseholdBuilder? _household;
   HouseholdBuilder get household => _$this._household ??= HouseholdBuilder();
   set household(HouseholdBuilder? household) => _$this._household = household;
+
+  int? _householdId;
+  int? get householdId => _$this._householdId;
+  set householdId(int? householdId) => _$this._householdId = householdId;
 
   int? _id;
   int? get id => _$this._id;
@@ -96,6 +106,7 @@ class PatchedInventoryLocationBuilder
     final $v = _$v;
     if ($v != null) {
       _household = $v.household?.toBuilder();
+      _householdId = $v.householdId;
       _id = $v.id;
       _isFreezer = $v.isFreezer;
       _name = $v.name;
@@ -124,6 +135,7 @@ class PatchedInventoryLocationBuilder
           _$v ??
           _$PatchedInventoryLocation._(
             household: _household?.build(),
+            householdId: householdId,
             id: id,
             isFreezer: isFreezer,
             name: name,

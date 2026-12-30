@@ -27,7 +27,7 @@ services:
       retries: 30
 
   web_recipes:
-    image: vabene1111/recipes:${TANDOOR_VERSION:-2.6.15}
+    image: vabene1111/recipes:${TANDOOR_VERSION:-2.7.12}
     restart: unless-stopped
     env_file: *env
     # The image's nginx also listens on [::]:80 and exits where the kernel has

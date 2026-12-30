@@ -27,8 +27,10 @@ class TandoorAuthRepository implements AuthRepository {
   /// What the device token may do: everything but Tandoor's `app` scope.
   static const deviceTokenScope = 'read write';
 
-  /// As long as the tokens `/api-token-auth/` hands out.
+  /// So long that a device in use doesn't have to log in again.
   static const deviceTokenLifetime = Duration(days: 5 * 365);
+
+  static const _sessionTokenHeader = 'X-Session-Token';
 
   @override
   Future<Session> loginWithPassword(
@@ -36,62 +38,93 @@ class TandoorAuthRepository implements AuthRepository {
     required String username,
     required String password,
   }) async {
-    // /api-token-auth/ returns the same token to every device that logs in
-    // as this user, so it only serves to create a token of our own and is
-    // neither stored nor revoked.
-    final loginToken = await _obtainLoginToken(serverUrl, username, password);
-    return _withClient(serverUrl, loginToken, (client) async {
-      final created = requireBody(
-        (await client.apiAccessTokenCreate(
-          accessToken: api.AccessToken(
-            (b) => b
-              ..scope = deviceTokenScope
-              ..expires = DateTime.now().toUtc().add(deviceTokenLifetime),
-          ),
-        )).data,
+    final dio = _dioFor(serverUrl);
+    try {
+      // The login session only serves to create a token for this device, which
+      // outlives it. Neither the credentials nor the session are stored.
+      dio.options.headers[_sessionTokenHeader] = await _logIn(
+        dio,
+        username,
+        password,
       );
+      final client = api.TandoorApi(
+        dio: dio,
+        interceptors: const [],
+      ).getApiApi();
+      final created = await guardRequest(
+        () async => requireBody(
+          (await client.apiAccessTokenCreate(
+            accessToken: api.AccessToken(
+              (b) => b
+                ..scope = deviceTokenScope
+                ..expires = DateTime.now().toUtc().add(deviceTokenLifetime),
+            ),
+          )).data,
+        ),
+      );
+      await _endLoginSession(dio);
       // The full token is only returned right after creation.
       final token = created.token;
       if (token == null || token.isEmpty) {
-        throw const FormatException('Device token without a token');
+        throw const ServerFailure(cause: 'Device token without a token');
       }
       return Session(
         serverUrl: serverUrl,
         token: token,
         deviceTokenId: requireId(created.id, 'AccessToken'),
       );
-    });
-  }
-
-  Future<String> _obtainLoginToken(
-    Uri serverUrl,
-    String username,
-    String password,
-  ) async {
-    final dio = _dioFor(serverUrl);
-    try {
-      // Not through the generated client: the schema declares the request
-      // body as the response, but Tandoor answers
-      // `{id, token, scope, expires, user_id}`.
-      final response = await dio.post<Object?>(
-        '/api-token-auth/',
-        data: {'username': username, 'password': password},
-      );
-      final body = response.data;
-      final token = body is Map ? body['token'] : null;
-      if (token is! String || token.isEmpty) {
-        throw ServerFailure(statusCode: response.statusCode);
-      }
-      return token;
-    } on DioException catch (e) {
-      // Wrong credentials are a 400 with `non_field_errors`. Never put the
-      // request (it holds the password) into the failure.
-      if (e.response?.statusCode == 400) {
-        throw const InvalidCredentialsFailure();
-      }
-      throw failureFromDioException(e);
     } finally {
       dio.close();
+    }
+  }
+
+  /// Logs in with django-allauth's API for apps and returns the token of the
+  /// new login session. It isn't in Tandoor's schema
+  /// (docs/TANDOOR_API.md#authentication).
+  Future<String> _logIn(Dio dio, String username, String password) async {
+    try {
+      final response = await dio.post<Object?>(
+        '/_allauth/app/v1/auth/login',
+        data: {'username': username, 'password': password},
+      );
+      return switch (response.data) {
+        {'meta': {'session_token': final String token}} when token.isNotEmpty =>
+          token,
+        _ => throw ServerFailure(statusCode: response.statusCode),
+      };
+    } on DioException catch (e) {
+      // Never put the request (it holds the password) into the failure.
+      if (e.response case Response(statusCode: 400, :final data)) {
+        throw switch (data) {
+          {'errors': final List<Object?> errors}
+              when errors.any(
+                (error) => switch (error) {
+                  {'code': 'too_many_login_attempts'} => true,
+                  _ => false,
+                },
+              ) =>
+            const ThrottledFailure(),
+          _ => const InvalidCredentialsFailure(),
+        };
+      }
+      // A 401 asks for another step, such as confirming the email address.
+      throw failureFromDioException(e);
+    }
+  }
+
+  /// Ends the login session. If that fails, it expires by itself.
+  Future<void> _endLoginSession(Dio dio) async {
+    try {
+      await dio.delete<Object?>(
+        '/_allauth/app/v1/auth/session',
+        options: Options(
+          receiveTimeout: const Duration(seconds: 5),
+          // 401 is how it says that nobody is logged in any more.
+          validateStatus: (status) => status == 200 || status == 401,
+        ),
+      );
+    } on DioException {
+      // The device token works all the same.
     }
   }
 

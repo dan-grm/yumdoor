@@ -18,6 +18,11 @@ import '../../../fixtures/tandoor_fixtures.dart';
 
 // Recipe books against canned responses. Behavior against a real Tandoor is
 // in test/integration/book_repository_test.dart.
+/// Tandoor's 400 for a `filter_id` that doesn't exist (any more).
+const savedSearchGone = {
+  'filter_id': ['Invalid pk "999" - object does not exist.'],
+};
+
 void main() {
   final serverUrl = Uri.parse('https://example.com/tandoor');
 
@@ -131,12 +136,31 @@ void main() {
       expect(book.id, 112);
     });
 
-    test('attaches a saved search by its id afterwards', () async {
-      final dynamicBook = bookJson(2);
+    test('creates nothing if the user is unknown', () async {
+      final adapter = FakeHttpAdapter(
+        (request) => request.method == 'GET'
+            ? jsonResponse({'detail': 'x'}, status: 500)
+            : jsonResponse(bookJson(0), status: 201),
+      );
+      final dio = createTandoorDio(serverUrl, token: 'tda_test')
+        ..httpClientAdapter = adapter;
+      final books = TandoorBookRepository(
+        api.TandoorApi(dio: dio, interceptors: const []).getApiApi(),
+        dio,
+        searchRecipes: (query, {page = 1, pageSize = 25, cancel}) async =>
+            const ResultPage(items: [], totalCount: 0, hasMore: false),
+      );
+
+      await expectLater(
+        books.create(name: 'Neu'),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect([for (final r in adapter.requests) r.method], ['GET']);
+    });
+
+    test('sends a saved search by its id', () async {
       final (books, adapter) = repository(
-        (request) => request.method == 'POST'
-            ? jsonResponse({...dynamicBook, 'filter': null}, status: 201)
-            : jsonResponse(dynamicBook),
+        (_) => jsonResponse(bookJson(2), status: 201),
       );
 
       final book = await books.create(
@@ -144,67 +168,17 @@ void main() {
         savedSearch: const SavedFilter(id: 151, name: 'Schnell & vegetarisch'),
       );
 
-      final [post, patch] = apiRequests(adapter);
-      expect((body(post)! as Map).containsKey('filter'), isFalse);
-      expect(patch.method, 'PATCH');
-      expect(patch.uri.path, '/tandoor/api/recipe-book/114/');
-      expect(body(patch), {
-        'filter': {'id': 151},
-      });
+      final request = apiRequests(adapter).single;
+      expect(request.method, 'POST');
+      expect((body(request)! as Map)['filter_id'], 151);
       expect(book.savedSearch?.id, 151);
-    });
-
-    test('deletes the book again if the saved search fails', () async {
-      final (books, adapter) = repository(
-        (request) => switch (request.method) {
-          'POST' => jsonResponse(bookJson(2), status: 201),
-          'PATCH' => jsonResponse({'detail': 'x'}, status: 500),
-          _ => ResponseBody.fromString('', 204),
-        },
-      );
-
-      await expectLater(
-        books.create(
-          name: 'Schnelle Küche',
-          savedSearch: const SavedFilter(id: 151, name: 'x'),
-        ),
-        throwsA(isA<ServerFailure>()),
-      );
-      expect(
-        [for (final r in apiRequests(adapter)) r.method],
-        ['POST', 'PATCH', 'DELETE'],
-      );
-    });
-
-    test('returns the plain book if it cannot be deleted again', () async {
-      final (books, _) = repository(
-        (request) => request.method == 'POST'
-            ? jsonResponse({...bookJson(2), 'filter': null}, status: 201)
-            : throw DioException.connectionError(
-                requestOptions: request,
-                reason: 'offline',
-              ),
-      );
-
-      final book = await books.create(
-        name: 'Schnelle Küche',
-        savedSearch: const SavedFilter(id: 151, name: 'x'),
-      );
-
-      expect(book.id, 114);
-      expect(book.isDynamic, isFalse);
     });
 
     test('creates a plain book if the saved search is gone', () async {
       final (books, adapter) = repository(
-        (request) => request.method == 'POST'
-            ? jsonResponse({...bookJson(2), 'filter': null}, status: 201)
-            : jsonResponse({
-                'filter': {
-                  'name': ['This field is required.'],
-                  'search': ['This field is required.'],
-                },
-              }, status: 400),
+        (request) => (body(request)! as Map).containsKey('filter_id')
+            ? jsonResponse(savedSearchGone, status: 400)
+            : jsonResponse({...bookJson(2), 'filter': null}, status: 201),
       );
 
       final book = await books.create(
@@ -215,8 +189,25 @@ void main() {
       expect(book.isDynamic, isFalse);
       expect(
         [for (final r in apiRequests(adapter)) r.method],
-        ['POST', 'PATCH'],
+        ['POST', 'POST'],
       );
+    });
+
+    test('reports any other error without trying again', () async {
+      final (books, adapter) = repository(
+        (_) => jsonResponse({
+          'name': ['x'],
+        }, status: 400),
+      );
+
+      await expectLater(
+        books.create(
+          name: 'Schnelle Küche',
+          savedSearch: const SavedFilter(id: 151, name: 'x'),
+        ),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect(apiRequests(adapter), hasLength(1));
     });
 
     test('refuses a blank name', () {
@@ -247,29 +238,24 @@ void main() {
       'name': 'Lieblinge',
       'description': '',
       'shared': <Object>[],
-      'filter': {'id': 5},
+      'filter_id': 5,
     });
-    expect((body(second)! as Map)['filter'], isNull);
-    expect((body(second)! as Map).containsKey('filter'), isTrue);
+    expect((body(second)! as Map)['filter_id'], isNull);
+    expect((body(second)! as Map).containsKey('filter_id'), isTrue);
   });
 
   test('update leaves out a saved search deleted meanwhile', () async {
     final (books, adapter) = repository(
-      (request) => (body(request)! as Map)['filter'] != null
-          ? jsonResponse({
-              'filter': {
-                'name': ['This field is required.'],
-                'search': ['This field is required.'],
-              },
-            }, status: 400)
+      (request) => (body(request)! as Map).containsKey('filter_id')
+          ? jsonResponse(savedSearchGone, status: 400)
           : jsonResponse({...bookJson(2), 'filter': null}),
     );
 
     final saved = await books.update(domainBook(2).copyWith(name: 'Neu'));
 
     final [first, second] = apiRequests(adapter);
-    expect((body(first)! as Map)['filter'], {'id': 151});
-    expect((body(second)! as Map)['filter'], isNull);
+    expect((body(first)! as Map)['filter_id'], 151);
+    expect((body(second)! as Map).containsKey('filter_id'), isFalse);
     expect((body(second)! as Map)['name'], 'Neu');
     expect(saved.isDynamic, isFalse);
   });

@@ -42,7 +42,7 @@ abstract class PatchedCookLog
   int? get recipe;
 
   @BuiltValueField(wireName: r'servings')
-  int? get servings;
+  double? get servings;
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime? get updatedAt;
@@ -119,7 +119,7 @@ class _$PatchedCookLogSerializer
       yield r'servings';
       yield serializers.serialize(
         object.servings,
-        specifiedType: const FullType.nullable(int),
+        specifiedType: const FullType.nullable(double),
       );
     }
     if (object.updatedAt != null) {
@@ -207,8 +207,8 @@ class _$PatchedCookLogSerializer
         case r'servings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+            specifiedType: const FullType.nullable(double),
+          ) as double?;
           if (valueDes == null) continue;
           result.servings = valueDes;
           break;

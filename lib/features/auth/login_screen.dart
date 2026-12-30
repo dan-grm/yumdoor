@@ -168,7 +168,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       UnauthorizedFailure() =>
         _method == LoginMethod.token
             ? l10n.loginErrorToken
-            : l10n.loginErrorCredentials,
+            : l10n.loginErrorNotAllowed,
       ThrottledFailure() => l10n.loginErrorThrottled,
       OfflineFailure() => l10n.loginServerUnreachable,
       IncompatibleServerFailure() => l10n.loginServerNotTandoor,

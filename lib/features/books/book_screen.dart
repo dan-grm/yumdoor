@@ -268,21 +268,23 @@ class _RecipesState extends ConsumerState<_Recipes> {
                       children: [
                         const _BackButton(),
                         const Spacer(),
-                        OfflineDisabled(
-                          fromCache: fromCache,
-                          builder: (context, enabled) => RoundIconButton(
-                            icon: Icons.add_rounded,
-                            label: l10n.bookAddRecipe,
-                            onPressed: enabled
-                                ? () =>
-                                      unawaited(showBookAddSheet(context, book))
-                                : null,
-                          ),
-                        ),
-                        // Only the owner can edit a book
+                        // Only the owner changes a book and its recipes
                         // (docs/TANDOOR_API.md#recipe-books).
-                        if (book.own)
+                        if (book.own) ...[
+                          OfflineDisabled(
+                            fromCache: fromCache,
+                            builder: (context, enabled) => RoundIconButton(
+                              icon: Icons.add_rounded,
+                              label: l10n.bookAddRecipe,
+                              onPressed: enabled
+                                  ? () => unawaited(
+                                      showBookAddSheet(context, book),
+                                    )
+                                  : null,
+                            ),
+                          ),
                           _EditButton(book: book, fromCache: fromCache),
+                        ],
                       ],
                     ),
                     SizedBox(height: t.space3),
@@ -657,17 +659,18 @@ class _Empty extends StatelessWidget {
               ),
               SizedBox(height: t.space2),
             ],
-            OfflineDisabled(
-              fromCache: fromCache,
-              builder: (context, enabled) => PillButton(
-                label: l10n.bookAddRecipe,
-                onPressed: enabled
-                    ? () => unawaited(showBookAddSheet(context, book))
-                    : null,
-                kind: PillButtonKind.secondary,
-                compact: true,
+            if (book.own)
+              OfflineDisabled(
+                fromCache: fromCache,
+                builder: (context, enabled) => PillButton(
+                  label: l10n.bookAddRecipe,
+                  onPressed: enabled
+                      ? () => unawaited(showBookAddSheet(context, book))
+                      : null,
+                  kind: PillButtonKind.secondary,
+                  compact: true,
+                ),
               ),
-            ),
           ],
         ),
       ),

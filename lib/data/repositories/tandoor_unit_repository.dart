@@ -36,7 +36,7 @@ class TandoorUnitRepository implements UnitRepository {
         .toList();
   });
 
-  /// `DefaultPagination.max_page_size` (`cookbook/views/api.py:224`).
+  /// `DefaultPagination.max_page_size` (`cookbook/views/api.py:222`).
   static const _maxPageSize = 200;
 
   @override

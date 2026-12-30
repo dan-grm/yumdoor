@@ -4,7 +4,7 @@
 //
 // 1. Bootstrap (tool/seed/bootstrap.py through `docker compose exec`): users,
 //    space, household and one API token per user. The token API needs a user,
-//    and /api-token-auth/ is limited to 10 requests per day.
+//    and password logins are limited to 5 a minute.
 // 2. Everything else over the REST API, as the user who would have created it.
 //
 // Running it again on a seeded instance does nothing; `--reset` deletes the

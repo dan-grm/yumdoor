@@ -8,9 +8,10 @@ import '../models/session.dart';
 abstract interface class AuthRepository {
   /// Exchanges [username] and [password] for a new token for this device.
   ///
-  /// Throws [InvalidCredentialsFailure] for a wrong username or password and
-  /// [ThrottledFailure] after too many password logins (Tandoor allows 10 a
-  /// day per IP address).
+  /// Throws [InvalidCredentialsFailure] for a wrong username or password,
+  /// [ThrottledFailure] after too many password logins (Tandoor allows 5 a
+  /// minute per IP address) and [UnauthorizedFailure] if Tandoor doesn't let
+  /// the user in with the password alone.
   Future<Session> loginWithPassword(
     Uri serverUrl, {
     required String username,

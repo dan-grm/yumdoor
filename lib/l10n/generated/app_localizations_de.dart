@@ -35,7 +35,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String loginServerUnsupported(String version) {
-    return 'Tandoor $version wird nicht unterstützt. Yumdoor braucht Tandoor 2.x.';
+    return 'Tandoor $version wird nicht unterstützt. Yumdoor braucht Tandoor 2.7 oder eine neuere 2.x-Version.';
   }
 
   @override
@@ -108,8 +108,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Server hat dieses Token nicht angenommen. Prüf, ob es vollständig ist und noch gilt.';
 
   @override
+  String get loginErrorNotAllowed =>
+      'Tandoor lässt dich so nicht herein. Melde dich einmal direkt in Tandoor an, um zu sehen, was fehlt, oder nutze hier ein API-Token.';
+
+  @override
   String get loginErrorThrottled =>
-      'Zu viele Anmeldeversuche heute: Tandoor erlaubt zehn pro Tag. Versuch es morgen wieder oder melde dich mit einem API-Token an.';
+      'Zu viele Anmeldeversuche. Warte fünf Minuten und versuch es dann noch einmal.';
 
   @override
   String get loginWhatIsTandoor => 'Was ist Tandoor?';
@@ -173,7 +177,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Rezept gibt es nicht, oder du darfst es nicht sehen.';
 
   @override
-  String servings(int count) {
+  String servings(num count) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -188,7 +192,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String servingsCustom(int count, String unit) {
+  String servingsCustom(num count, String unit) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -3145,7 +3149,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String bookSheetOwnerOnly(String name) {
-    return 'Nur $name kann Rezepte aus diesem Buch entfernen.';
+    return 'Nur $name kann die Rezepte in diesem Buch ändern.';
   }
 
   @override
@@ -3219,7 +3223,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get bookEditorSharedHelp =>
-      'Ausgewählte Personen können Rezepte hinzufügen, aber nichts ändern oder entfernen.';
+      'Ausgewählte Personen können das Buch ansehen, aber nichts daran ändern.';
 
   @override
   String get bookEditorSharedEmpty =>

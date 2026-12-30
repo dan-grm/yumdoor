@@ -11,7 +11,6 @@ Serializers _$serializers =
           ..add(AccessToken.serializer)
           ..add(AiLog.serializer)
           ..add(AiProvider.serializer)
-          ..add(AuthToken.serializer)
           ..add(AutoMealPlan.serializer)
           ..add(Automation.serializer)
           ..add(AutomationTypeEnum.serializer)

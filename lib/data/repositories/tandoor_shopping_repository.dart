@@ -10,6 +10,7 @@ import '../../domain/services/shopping_edit.dart';
 import '../../domain/services/shopping_list_groups.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
+import '../mappers/recipe_mapper.dart';
 import '../mappers/shopping_mapper.dart';
 import 'shopping_entry_patches.dart';
 
@@ -247,6 +248,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
         await _deleteListRecipe(listRecipeId);
         _leftover = null;
       }
+      await _requireCurrent(recipe.id, shopping);
       // Without an id, the recipe can't be deleted again; the plan then
       // stays marked until it is added again and its entries deleted.
       final listRecipeId = await createListRecipe(
@@ -286,6 +288,26 @@ class TandoorShoppingRepository implements ShoppingRepository {
       }
     });
     return shopping;
+  }
+
+  /// Throws if the recipe changed on the server in a way that [shopping]
+  /// doesn't fit any more, e.g. after another device replaced an ingredient:
+  /// Tandoor would skip such entries without a word
+  /// (docs/TANDOOR_API.md#meal-plan--shopping-list).
+  Future<void> _requireCurrent(int recipeId, RecipeShopping shopping) async {
+    final recipe = requireBody(
+      (await _api.apiRecipeRetrieve(id: recipeId)).data,
+    ).toDomain();
+    final current = {
+      for (final step in recipe.steps)
+        for (final ingredient in step.ingredients)
+          (ingredient.id, ingredient.food?.id, ingredient.unit?.id),
+    };
+    for (final entry in shopping.entries) {
+      if (!current.contains((entry.ingredientId, entry.foodId, entry.unitId))) {
+        throw ServerFailure(cause: 'Recipe $recipeId has changed');
+      }
+    }
   }
 
   /// Food and unit go as plain ids; nested objects would rename them. The
@@ -427,10 +449,9 @@ class TandoorShoppingRepository implements ShoppingRepository {
   ///
   /// Deleting a plan's last entries leaves its `ShoppingListRecipe`, and
   /// with it the plan's `shopping` flag. So when a meal plan of the deleted
-  /// entries has none left on the list, its recipes are unlinked from it
-  /// (not deleted, which would delete checked entries other household
-  /// members may still see). That cleanup is best effort, and skipped for
-  /// a plan whose entries failed to delete.
+  /// entries has none left on the list, its `ShoppingListRecipe`s are deleted
+  /// too. That cleanup is best effort, and skipped for a plan whose entries
+  /// failed to delete.
   @override
   Future<void> deleteEntries(Iterable<ShoppingEntry> entries) async {
     final list = entries.toList();
@@ -457,7 +478,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
     };
     for (final planId in plans) {
       try {
-        await _unlinkIfEmpty(planId);
+        await _clearIfEmpty(planId);
       } on Object {
         // The plan stays marked as on the list.
       }
@@ -473,10 +494,14 @@ class TandoorShoppingRepository implements ShoppingRepository {
     }
   }
 
-  /// Unlinks the `ShoppingListRecipe`s of the meal plan [mealPlanId] from it
-  /// if the plan has no entries on the list, so it is no longer marked.
-  /// Their entries, if any, stay as they are.
-  Future<void> _unlinkIfEmpty(int mealPlanId) async {
+  /// Deletes the `ShoppingListRecipe`s of the meal plan [mealPlanId] if the
+  /// plan has no entries on the list, so it is no longer marked.
+  ///
+  /// This also deletes entries that were bought too long ago to be on the
+  /// list. Unlinking them from the plan would keep those, but Tandoor 2.7.12
+  /// answers `mealplan: null` with a 500
+  /// (docs/TANDOOR_API.md#meal-plan--shopping-list).
+  Future<void> _clearIfEmpty(int mealPlanId) async {
     final left = requireBody(
       (await _api.apiShoppingListEntryList(
         mealplan: mealPlanId,
@@ -501,10 +526,7 @@ class TandoorShoppingRepository implements ShoppingRepository {
     }
     for (final id in ids) {
       try {
-        await _dio.patch<Object?>(
-          '/api/shopping-list-recipe/$id/',
-          data: {'mealplan': null},
-        );
+        await _deleteListRecipe(id);
       } on DioException {
         // Gone already, or someone else's (403): the others are still tried.
       }

@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// Shown when the server runs a Tandoor version other than 2.x.
   ///
   /// In de, this message translates to:
-  /// **'Tandoor {version} wird nicht unterstützt. Yumdoor braucht Tandoor 2.x.'**
+  /// **'Tandoor {version} wird nicht unterstützt. Yumdoor braucht Tandoor 2.7 oder eine neuere 2.x-Version.'**
   String loginServerUnsupported(String version);
 
   /// Shown when something answered at the URL, but not Tandoor.
@@ -266,10 +266,16 @@ abstract class AppLocalizations {
   /// **'Der Server hat dieses Token nicht angenommen. Prüf, ob es vollständig ist und noch gilt.'**
   String get loginErrorToken;
 
-  /// Login error when Tandoor's daily password login limit (HTTP 429) is reached.
+  /// Password login refused although the credentials may be right, e.g. the email address isn't confirmed or only single sign-on is allowed.
   ///
   /// In de, this message translates to:
-  /// **'Zu viele Anmeldeversuche heute: Tandoor erlaubt zehn pro Tag. Versuch es morgen wieder oder melde dich mit einem API-Token an.'**
+  /// **'Tandoor lässt dich so nicht herein. Melde dich einmal direkt in Tandoor an, um zu sehen, was fehlt, oder nutze hier ein API-Token.'**
+  String get loginErrorNotAllowed;
+
+  /// Login error when Tandoor's limit for password logins is reached: 5 a minute per IP address, 5 wrong ones in 5 minutes per account.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu viele Anmeldeversuche. Warte fünf Minuten und versuch es dann noch einmal.'**
   String get loginErrorThrottled;
 
   /// Link at the bottom of the login screen that explains Tandoor.
@@ -378,13 +384,13 @@ abstract class AppLocalizations {
   ///
   /// In de, this message translates to:
   /// **'{count, plural, =1{1 Portion} other{{count} Portionen}}'**
-  String servings(int count);
+  String servings(num count);
 
   /// Number of servings with the recipe's own serving unit, e.g. '12 Stück'.
   ///
   /// In de, this message translates to:
   /// **'{count} {unit}'**
-  String servingsCustom(int count, String unit);
+  String servingsCustom(num count, String unit);
 
   /// Accessible label of the minus button in the servings picker.
   ///
@@ -4784,10 +4790,10 @@ abstract class AppLocalizations {
   /// **'Anlegen und hinzufügen'**
   String get bookSheetCreate;
 
-  /// Reason shown under a shared book in the add-to-book sheet that already holds the recipe.
+  /// Reason shown under a book shared with the user in the add-to-book sheet, where it can't be ticked.
   ///
   /// In de, this message translates to:
-  /// **'Nur {name} kann Rezepte aus diesem Buch entfernen.'**
+  /// **'Nur {name} kann die Rezepte in diesem Buch ändern.'**
   String bookSheetOwnerOnly(String name);
 
   /// Snackbar after creating a book from the add-to-book sheet.
@@ -4889,7 +4895,7 @@ abstract class AppLocalizations {
   /// Help under the sharing heading of the book editor.
   ///
   /// In de, this message translates to:
-  /// **'Ausgewählte Personen können Rezepte hinzufügen, aber nichts ändern oder entfernen.'**
+  /// **'Ausgewählte Personen können das Buch ansehen, aber nichts daran ändern.'**
   String get bookEditorSharedHelp;
 
   /// Shown in the book editor when the space has no other users.

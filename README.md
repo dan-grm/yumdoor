@@ -24,7 +24,7 @@ No ads, no tracking, no analytics.
 
 ## Requirements
 
-- A Tandoor server running **2.6.15** (Yumdoor targets the latest 2.x release and is tested against the pinned
+- A Tandoor server running **2.7.12** (Yumdoor targets the latest 2.x release and is tested against the pinned
   version).
 - For the web app (PWA): Yumdoor must be served **from the same origin** as Tandoor, for example
   `https://recipes.example.com/app/`, because Tandoor does not allow cross-origin API requests.
@@ -73,6 +73,9 @@ server {
 Then open `https://recipes.example.com/app/` and log in with your Tandoor account. The app can be installed from
 the browser and starts offline with the recipes you've opened. With Caddy, the same is
 `handle /app/* { reverse_proxy yumdoor:8080 }` before Tandoor's `reverse_proxy`.
+
+Set Tandoor's `ALLAUTH_TRUSTED_PROXY_COUNT` to the number of proxies in front of it, including the nginx inside Tandoor's
+image: 2 for the setup above, one more for a tunnel in front of it. Otherwise all visitors share Tandoor's limit of 5 logins per minute.
 
 ## Development
 

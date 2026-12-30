@@ -14,6 +14,8 @@ class _$PatchedRecipeBook extends PatchedRecipeBook {
   @override
   final CustomFilter? filter;
   @override
+  final int? filterId;
+  @override
   final int? id;
   @override
   final String? name;
@@ -30,6 +32,7 @@ class _$PatchedRecipeBook extends PatchedRecipeBook {
     this.createdBy,
     this.description,
     this.filter,
+    this.filterId,
     this.id,
     this.name,
     this.order,
@@ -50,6 +53,7 @@ class _$PatchedRecipeBook extends PatchedRecipeBook {
         createdBy == other.createdBy &&
         description == other.description &&
         filter == other.filter &&
+        filterId == other.filterId &&
         id == other.id &&
         name == other.name &&
         order == other.order &&
@@ -62,6 +66,7 @@ class _$PatchedRecipeBook extends PatchedRecipeBook {
     _$hash = $jc(_$hash, createdBy.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, filter.hashCode);
+    _$hash = $jc(_$hash, filterId.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, order.hashCode);
@@ -76,6 +81,7 @@ class _$PatchedRecipeBook extends PatchedRecipeBook {
           ..add('createdBy', createdBy)
           ..add('description', description)
           ..add('filter', filter)
+          ..add('filterId', filterId)
           ..add('id', id)
           ..add('name', name)
           ..add('order', order)
@@ -99,6 +105,10 @@ class PatchedRecipeBookBuilder
   CustomFilterBuilder? _filter;
   CustomFilterBuilder get filter => _$this._filter ??= CustomFilterBuilder();
   set filter(CustomFilterBuilder? filter) => _$this._filter = filter;
+
+  int? _filterId;
+  int? get filterId => _$this._filterId;
+  set filterId(int? filterId) => _$this._filterId = filterId;
 
   int? _id;
   int? get id => _$this._id;
@@ -126,6 +136,7 @@ class PatchedRecipeBookBuilder
       _createdBy = $v.createdBy?.toBuilder();
       _description = $v.description;
       _filter = $v.filter?.toBuilder();
+      _filterId = $v.filterId;
       _id = $v.id;
       _name = $v.name;
       _order = $v.order;
@@ -157,6 +168,7 @@ class PatchedRecipeBookBuilder
             createdBy: _createdBy?.build(),
             description: description,
             filter: _filter?.build(),
+            filterId: filterId,
             id: id,
             name: name,
             order: order,

@@ -14,6 +14,10 @@ class _$ServerSettings extends ServerSettings {
   @override
   final bool disableExternalConnectors;
   @override
+  final bool email;
+  @override
+  final bool enableSignup;
+  @override
   final int forceThemeFromSpace;
   @override
   final bool hosted;
@@ -42,6 +46,8 @@ class _$ServerSettings extends ServerSettings {
   @override
   final String shoppingMinAutosyncInterval;
   @override
+  final bool socialaccountOnly;
+  @override
   final String termsUrl;
   @override
   final int unauthenticatedThemeFromSpace;
@@ -55,6 +61,8 @@ class _$ServerSettings extends ServerSettings {
     this.customSpaceTheme,
     required this.debug,
     required this.disableExternalConnectors,
+    required this.email,
+    required this.enableSignup,
     required this.forceThemeFromSpace,
     required this.hosted,
     required this.imprintUrl,
@@ -69,6 +77,7 @@ class _$ServerSettings extends ServerSettings {
     this.navLogo,
     required this.privacyUrl,
     required this.shoppingMinAutosyncInterval,
+    required this.socialaccountOnly,
     required this.termsUrl,
     required this.unauthenticatedThemeFromSpace,
     required this.version,
@@ -87,6 +96,8 @@ class _$ServerSettings extends ServerSettings {
         customSpaceTheme == other.customSpaceTheme &&
         debug == other.debug &&
         disableExternalConnectors == other.disableExternalConnectors &&
+        email == other.email &&
+        enableSignup == other.enableSignup &&
         forceThemeFromSpace == other.forceThemeFromSpace &&
         hosted == other.hosted &&
         imprintUrl == other.imprintUrl &&
@@ -101,6 +112,7 @@ class _$ServerSettings extends ServerSettings {
         navLogo == other.navLogo &&
         privacyUrl == other.privacyUrl &&
         shoppingMinAutosyncInterval == other.shoppingMinAutosyncInterval &&
+        socialaccountOnly == other.socialaccountOnly &&
         termsUrl == other.termsUrl &&
         unauthenticatedThemeFromSpace == other.unauthenticatedThemeFromSpace &&
         version == other.version;
@@ -112,6 +124,8 @@ class _$ServerSettings extends ServerSettings {
     _$hash = $jc(_$hash, customSpaceTheme.hashCode);
     _$hash = $jc(_$hash, debug.hashCode);
     _$hash = $jc(_$hash, disableExternalConnectors.hashCode);
+    _$hash = $jc(_$hash, email.hashCode);
+    _$hash = $jc(_$hash, enableSignup.hashCode);
     _$hash = $jc(_$hash, forceThemeFromSpace.hashCode);
     _$hash = $jc(_$hash, hosted.hashCode);
     _$hash = $jc(_$hash, imprintUrl.hashCode);
@@ -126,6 +140,7 @@ class _$ServerSettings extends ServerSettings {
     _$hash = $jc(_$hash, navLogo.hashCode);
     _$hash = $jc(_$hash, privacyUrl.hashCode);
     _$hash = $jc(_$hash, shoppingMinAutosyncInterval.hashCode);
+    _$hash = $jc(_$hash, socialaccountOnly.hashCode);
     _$hash = $jc(_$hash, termsUrl.hashCode);
     _$hash = $jc(_$hash, unauthenticatedThemeFromSpace.hashCode);
     _$hash = $jc(_$hash, version.hashCode);
@@ -139,6 +154,8 @@ class _$ServerSettings extends ServerSettings {
           ..add('customSpaceTheme', customSpaceTheme)
           ..add('debug', debug)
           ..add('disableExternalConnectors', disableExternalConnectors)
+          ..add('email', email)
+          ..add('enableSignup', enableSignup)
           ..add('forceThemeFromSpace', forceThemeFromSpace)
           ..add('hosted', hosted)
           ..add('imprintUrl', imprintUrl)
@@ -153,6 +170,7 @@ class _$ServerSettings extends ServerSettings {
           ..add('navLogo', navLogo)
           ..add('privacyUrl', privacyUrl)
           ..add('shoppingMinAutosyncInterval', shoppingMinAutosyncInterval)
+          ..add('socialaccountOnly', socialaccountOnly)
           ..add('termsUrl', termsUrl)
           ..add('unauthenticatedThemeFromSpace', unauthenticatedThemeFromSpace)
           ..add('version', version))
@@ -177,6 +195,14 @@ class ServerSettingsBuilder
   bool? get disableExternalConnectors => _$this._disableExternalConnectors;
   set disableExternalConnectors(bool? disableExternalConnectors) =>
       _$this._disableExternalConnectors = disableExternalConnectors;
+
+  bool? _email;
+  bool? get email => _$this._email;
+  set email(bool? email) => _$this._email = email;
+
+  bool? _enableSignup;
+  bool? get enableSignup => _$this._enableSignup;
+  set enableSignup(bool? enableSignup) => _$this._enableSignup = enableSignup;
 
   int? _forceThemeFromSpace;
   int? get forceThemeFromSpace => _$this._forceThemeFromSpace;
@@ -237,6 +263,11 @@ class ServerSettingsBuilder
   set shoppingMinAutosyncInterval(String? shoppingMinAutosyncInterval) =>
       _$this._shoppingMinAutosyncInterval = shoppingMinAutosyncInterval;
 
+  bool? _socialaccountOnly;
+  bool? get socialaccountOnly => _$this._socialaccountOnly;
+  set socialaccountOnly(bool? socialaccountOnly) =>
+      _$this._socialaccountOnly = socialaccountOnly;
+
   String? _termsUrl;
   String? get termsUrl => _$this._termsUrl;
   set termsUrl(String? termsUrl) => _$this._termsUrl = termsUrl;
@@ -261,6 +292,8 @@ class ServerSettingsBuilder
       _customSpaceTheme = $v.customSpaceTheme;
       _debug = $v.debug;
       _disableExternalConnectors = $v.disableExternalConnectors;
+      _email = $v.email;
+      _enableSignup = $v.enableSignup;
       _forceThemeFromSpace = $v.forceThemeFromSpace;
       _hosted = $v.hosted;
       _imprintUrl = $v.imprintUrl;
@@ -275,6 +308,7 @@ class ServerSettingsBuilder
       _navLogo = $v.navLogo;
       _privacyUrl = $v.privacyUrl;
       _shoppingMinAutosyncInterval = $v.shoppingMinAutosyncInterval;
+      _socialaccountOnly = $v.socialaccountOnly;
       _termsUrl = $v.termsUrl;
       _unauthenticatedThemeFromSpace = $v.unauthenticatedThemeFromSpace;
       _version = $v.version;
@@ -311,6 +345,16 @@ class ServerSettingsBuilder
             r'ServerSettings',
             'disableExternalConnectors',
           ),
+          email: BuiltValueNullFieldError.checkNotNull(
+            email,
+            r'ServerSettings',
+            'email',
+          ),
+          enableSignup: BuiltValueNullFieldError.checkNotNull(
+            enableSignup,
+            r'ServerSettings',
+            'enableSignup',
+          ),
           forceThemeFromSpace: BuiltValueNullFieldError.checkNotNull(
             forceThemeFromSpace,
             r'ServerSettings',
@@ -344,6 +388,11 @@ class ServerSettingsBuilder
             shoppingMinAutosyncInterval,
             r'ServerSettings',
             'shoppingMinAutosyncInterval',
+          ),
+          socialaccountOnly: BuiltValueNullFieldError.checkNotNull(
+            socialaccountOnly,
+            r'ServerSettings',
+            'socialaccountOnly',
           ),
           termsUrl: BuiltValueNullFieldError.checkNotNull(
             termsUrl,

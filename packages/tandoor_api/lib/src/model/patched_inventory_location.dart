@@ -13,6 +13,7 @@ part 'patched_inventory_location.g.dart';
 ///
 /// Properties:
 /// * [household]
+/// * [householdId]
 /// * [id]
 /// * [isFreezer]
 /// * [name]
@@ -22,6 +23,9 @@ abstract class PatchedInventoryLocation
         Built<PatchedInventoryLocation, PatchedInventoryLocationBuilder> {
   @BuiltValueField(wireName: r'household')
   Household? get household;
+
+  @BuiltValueField(wireName: r'household_id')
+  int? get householdId;
 
   @BuiltValueField(wireName: r'id')
   int? get id;
@@ -66,7 +70,14 @@ class _$PatchedInventoryLocationSerializer
       yield r'household';
       yield serializers.serialize(
         object.household,
-        specifiedType: const FullType(Household),
+        specifiedType: const FullType.nullable(Household),
+      );
+    }
+    if (object.householdId != null) {
+      yield r'household_id';
+      yield serializers.serialize(
+        object.householdId,
+        specifiedType: const FullType(int),
       );
     }
     if (object.id != null) {
@@ -124,6 +135,14 @@ class _$PatchedInventoryLocationSerializer
           ) as Household?;
           if (valueDes == null) continue;
           result.household.replace(valueDes);
+          break;
+        case r'household_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.householdId = valueDes;
           break;
         case r'id':
           final valueDes = serializers.deserialize(

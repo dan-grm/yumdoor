@@ -7,7 +7,7 @@
   "loginServerInvalid": "That isn't a valid address.",
   "loginServerChecking": "Checking server …",
   "loginServerFound": "Found Tandoor {version}",
-  "loginServerUnsupported": "Tandoor {version} isn't supported. Yumdoor needs Tandoor 2.x.",
+  "loginServerUnsupported": "Tandoor {version} isn't supported. Yumdoor needs Tandoor 2.7 or a later 2.x version.",
   "loginServerNotTandoor": "There is no Tandoor 2.x at this address.",
   "loginServerUnreachable": "Can't reach the server. Check the address and your connection.",
   "loginServerError": "The server reported an error. Please try again later.",
@@ -28,7 +28,8 @@
   "loginSubmit": "Log in",
   "loginErrorCredentials": "Wrong username or password.",
   "loginErrorToken": "The server didn't accept this token. Check that it's complete and still valid.",
-  "loginErrorThrottled": "Too many login attempts today: Tandoor allows ten a day. Try again tomorrow or log in with an API token.",
+  "loginErrorNotAllowed": "Tandoor doesn't let you in this way. Log in to Tandoor itself once to see what's missing, or use an API token here.",
+  "loginErrorThrottled": "Too many login attempts. Wait five minutes, then try again.",
   "loginWhatIsTandoor": "What is Tandoor?",
   "loginWhatIsTandoorText": "Tandoor is a free recipe manager that you run on your own server. Yumdoor is an app for your Tandoor server and doesn't work without one. Learn more at tandoor.dev.",
   "logout": "Log out",
@@ -1393,7 +1394,7 @@
   "@bookSheetCreate": {
     "description": "Button that creates the new book and adds the recipe to it."
   },
-  "bookSheetOwnerOnly": "Only {name} can remove recipes from this book.",
+  "bookSheetOwnerOnly": "Only {name} can change the recipes in this book.",
   "@bookSheetOwnerOnly": {
     "description": "Reason shown under a shared book in the add-to-book sheet that already holds the recipe.",
     "placeholders": {
@@ -1489,7 +1490,7 @@
       }
     }
   },
-  "bookEditorSharedHelp": "Selected people can add recipes but not change or remove anything.",
+  "bookEditorSharedHelp": "Selected people can view the book but not change anything in it.",
   "@bookEditorSharedHelp": {
     "description": "Help under the sharing heading of the book editor."
   },
