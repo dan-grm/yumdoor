@@ -107,7 +107,7 @@ Paginated: `page`, `page_size` (default 25, max 100). List items use `RecipeOver
 | Created / updated / viewed | `createdon*`, `updatedon*`, `viewedon_gte/lte`, `createdby` |
 | Cookable from on-hand foods | `makenow` (true, or an int = number of allowed missing foods) |
 | Saved filter | `filter` (CustomFilter id). **Replaces every other parameter**, paging aside (see below) |
-| Sort | `sort_order`: one of `score, name, lastcooked, rating, created_at, lastviewed` (prefix `-` for descending), or `random=true`. **Not** `times_cooked`; by how often it was cooked is `favorite` (see below) |
+| Sort | `sort_order`: one of `score, name, lastcooked, favorite, rating, created_at, lastviewed` (prefix `-` for descending), or `random=true`. `favorite` is how often it was cooked, **not** `times_cooked` (see below) |
 
 **Text search only matches recipe names by default.** A new user's `SearchPreference` is `plain` with `icontains`,
 `trigram` and `unaccent` on `name` only and no fulltext fields (checked on a fresh 2.6.15). `query=Karotte` does not
@@ -137,9 +137,9 @@ directions and, like the filters, count only the caller's own cook logs and view
 overview's `rating` (otherwise it can be `null`), and so do the `rating`, `rating_gte` and `rating_lte` filters
 (`RecipeQuerySet.by_rating`, `managers.py:164`); `lastcooked` and `lastviewed` are not in the response.
 **`times_cooked` and `-times_cooked` are a 500** (on 2.7.12 an `AttributeError`: the method they call doesn't exist),
-but `favorite` and `-favorite`, new in 2.7, are accepted and sort by how often the caller cooked a recipe
-(`with_favorite`; only that they answer 200 was checked). Yumdoor doesn't offer that yet. There is no tie-breaker, so recipes with the
-same key can move between pages. `random=true` (or `sort_order=random`) orders by `?` **on every request**: pages
+but `favorite` and `-favorite`, new in 2.7, sort by how often the caller cooked a recipe (`with_favorite`; checked on
+2.7.12 against the cook logs of two users). The count isn't in the response, so Yumdoor can't sort by it offline. There
+is no tie-breaker, so recipes with the same key can move between pages. `random=true` (or `sort_order=random`) orders by `?` **on every request**: pages
 overlap and some recipes never show; the universal search drops the repeats. Views are recorded only by
 `POST /api/view-log/ {recipe}`, which Tandoor's web UI sends when a recipe is opened, and so does Yumdoor when it
 loads a recipe. Tandoor keeps at most one view per recipe and user every 5 minutes (`ViewLogSerializer.create`), and

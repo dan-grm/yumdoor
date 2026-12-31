@@ -544,6 +544,13 @@ void main() {
     expect(location(router), '/search?sort=rating');
     expect(recipes.searches.last.query.sort, RecipeSort.rating);
     expect(find.text('Sortiert: nach Bewertung'), findsOneWidget);
+
+    await tester.tap(find.text('Sortiert: nach Bewertung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Am häufigsten gekocht'));
+    await tester.pumpAndSettle();
+    expect(location(router), '/search?sort=most_cooked');
+    expect(find.text('Sortiert: am häufigsten gekocht'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

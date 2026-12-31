@@ -843,6 +843,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'relevance': 'best match',
       'name': 'by name',
       'lastCooked': 'last cooked',
+      'mostCooked': 'most cooked',
       'rating': 'by rating',
       'newest': 'newest first',
       'recentlyViewed': 'recently viewed',
@@ -857,7 +858,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSortHint =>
-      'Last cooked, rating and recently viewed count only your own cook logs and views.';
+      'Last cooked, most cooked, rating and recently viewed count only your own cook logs and views.';
 
   @override
   String searchSortOption(String sort) {
@@ -865,6 +866,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'relevance': 'Best match',
       'name': 'Name (A–Z)',
       'lastCooked': 'Last cooked',
+      'mostCooked': 'Most cooked',
       'rating': 'Best rated',
       'newest': 'Newest first',
       'recentlyViewed': 'Recently viewed',

@@ -10,6 +10,7 @@ void main() {
         RecipeSort.relevance: (sortOrder: null, random: null),
         RecipeSort.name: (sortOrder: 'name', random: null),
         RecipeSort.lastCooked: (sortOrder: '-lastcooked', random: null),
+        RecipeSort.mostCooked: (sortOrder: '-favorite', random: null),
         RecipeSort.rating: (sortOrder: '-rating', random: null),
         RecipeSort.newest: (sortOrder: '-created_at', random: null),
         RecipeSort.recentlyViewed: (sortOrder: '-lastviewed', random: null),

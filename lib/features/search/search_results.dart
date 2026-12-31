@@ -227,6 +227,7 @@ class _SortButton extends StatelessWidget {
       title: l10n.searchSortTitle,
       hint: l10n.searchSortHint,
       selected: current,
+      tall: true,
       options: [
         for (final sort in RecipeSort.values)
           if (sort != RecipeSort.relevance || query.text.trim().isNotEmpty)
