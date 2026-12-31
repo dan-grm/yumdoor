@@ -94,7 +94,7 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'5c4e3d6c3ff2e5c8bc7302570834796590a4364c';
+String _$authRepositoryHash() => r'69960456ade0afa9cbff0d25a665dc58099e103d';
 
 /// The server and token of the current session.
 ///

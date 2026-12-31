@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yumdoor/app/offline.dart';
+import 'package:yumdoor/app/platform_providers.dart';
 import 'package:yumdoor/app/repository_providers.dart';
 import 'package:yumdoor/app/session.dart';
 import 'package:yumdoor/core/failures.dart';
@@ -10,6 +12,7 @@ import 'package:yumdoor/platform/token_store/token_store.dart';
 import '../../fakes/app_overrides.dart';
 import '../../fakes/fake_auth_repository.dart';
 import '../../fakes/fake_connectivity_service.dart';
+import '../../fakes/fake_cookieless_requests.dart';
 import '../../fakes/fake_draft_store.dart';
 import '../../fakes/fake_offline_cache.dart';
 import '../../fakes/in_memory_token_store.dart';
@@ -24,17 +27,23 @@ void main() {
   late InMemoryLocalStore localStore;
   late ProviderContainer container;
 
-  void start(InMemoryTokenStore tokenStore) {
+  void start(InMemoryTokenStore tokenStore, {bool web = false}) {
     store = tokenStore;
     container = ProviderContainer(
-      overrides: appOverrides(
-        tokenStore: store,
-        auth: auth,
-        connectivity: connectivity,
-        offlineCache: offlineCache,
-        drafts: drafts,
-        localStore: localStore,
-      ),
+      overrides: [
+        ...appOverrides(
+          tokenStore: store,
+          auth: auth,
+          connectivity: connectivity,
+          offlineCache: offlineCache,
+          drafts: drafts,
+          localStore: localStore,
+        ),
+        if (web)
+          cookielessRequestsProvider.overrideWithValue(
+            FakeCookielessRequests(),
+          ),
+      ],
     );
     addTearDown(container.dispose);
   }
@@ -183,6 +192,39 @@ void main() {
   });
 
   group('checkToken', () {
+    test('runs once at the start of the web app', () async {
+      start(loggedInTokenStore(), web: true);
+      auth.rejectedTokens.add(FakeAuthRepository.deviceToken);
+
+      expect(await session(), isNotNull);
+      await pumpEventQueue();
+
+      expect(auth.verified, hasLength(1));
+      expect(await session(), isNull);
+      expect(store.token, isNull);
+    });
+
+    test('at the start keeps the session offline', () async {
+      start(loggedInTokenStore(), web: true);
+      auth.failure = const OfflineFailure();
+
+      await session();
+      await pumpEventQueue();
+
+      expect(await session(), isNotNull);
+
+      // The check is made up for once the server answers again.
+      auth
+        ..failure = null
+        ..rejectedTokens.add(FakeAuthRepository.deviceToken);
+      container.read(isOfflineProvider.notifier)
+        ..reportServerReachable(false)
+        ..reportServerReachable(true);
+      await pumpEventQueue();
+
+      expect(await session(), isNull);
+    });
+
     test('ends the session when the token was rejected', () async {
       start(loggedInTokenStore());
       await session();
