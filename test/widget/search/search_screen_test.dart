@@ -843,6 +843,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('says it can not sort by most cooked offline', (tester) async {
+    recipes.fromCache = true;
+    await pumpSearch(tester, location: '/search?sort=most_cooked');
+
+    expect(find.textContaining('nicht nach „am häufigsten'), findsOneWidget);
+  });
+
+  testWidgets('the longest sort order fits with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpSearch(tester, location: '/search?sort=most_cooked');
+
+    await tester.scrollUntilVisible(
+      find.textContaining('am häufigsten'),
+      100,
+      scrollable: find
+          .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+          .last,
+    );
+    expect(find.textContaining('am häufigsten'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('adds and removes the cookable filters', (tester) async {
     final router = await pumpSearch(tester);
 

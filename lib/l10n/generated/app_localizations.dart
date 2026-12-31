@@ -1184,6 +1184,12 @@ abstract class AppLocalizations {
   /// **'Offline lässt sich nicht zählen, wie oft du ein Rezept gekocht hast. Gezeigt werden alle schon gekochten.'**
   String get searchOfflineTimesNote;
 
+  /// Shown above offline results when they should be sorted by how often they were cooked.
+  ///
+  /// In de, this message translates to:
+  /// **'Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.'**
+  String get searchOfflineMostCookedNote;
+
   /// Heading of the screen after cooking, where the user rates the recipe.
   ///
   /// In de, this message translates to:

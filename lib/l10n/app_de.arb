@@ -1021,6 +1021,10 @@
   "@searchOfflineTimesNote": {
     "description": "Shown above offline results when the times-cooked filter asks for several times."
   },
+  "searchOfflineMostCookedNote": "Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.",
+  "@searchOfflineMostCookedNote": {
+    "description": "Shown above offline results when they should be sorted by how often they were cooked."
+  },
   "cookLogTitle": "Guten Appetit!",
   "@cookLogTitle": {
     "description": "Heading of the screen after cooking, where the user rates the recipe."

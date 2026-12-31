@@ -734,6 +734,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Offline, how often you cooked a recipe isn\'t known. Showing every recipe you\'ve cooked.';
 
   @override
+  String get searchOfflineMostCookedNote =>
+      'Offline, recipes can\'t be sorted by how often you cooked them. The ones you opened last come first.';
+
+  @override
   String get cookLogTitle => 'Enjoy your meal!';
 
   @override

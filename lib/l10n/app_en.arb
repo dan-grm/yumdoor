@@ -225,6 +225,7 @@
   "searchTimesNeverFilter": "Never cooked by you",
   "searchTimesMinFilter": "Cooked by you {count}+ times",
   "searchOfflineTimesNote": "Offline, how often you cooked a recipe isn't known. Showing every recipe you've cooked.",
+  "searchOfflineMostCookedNote": "Offline, recipes can't be sorted by how often you cooked them. The ones you opened last come first.",
   "cookLogTitle": "Enjoy your meal!",
   "cookLogSubtitle": "{recipe} · {servings}",
   "cookLogClose": "Close without saving",

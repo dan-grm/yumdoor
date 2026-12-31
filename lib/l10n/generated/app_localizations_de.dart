@@ -742,6 +742,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Offline lässt sich nicht zählen, wie oft du ein Rezept gekocht hast. Gezeigt werden alle schon gekochten.';
 
   @override
+  String get searchOfflineMostCookedNote =>
+      'Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.';
+
+  @override
   String get cookLogTitle => 'Guten Appetit!';
 
   @override

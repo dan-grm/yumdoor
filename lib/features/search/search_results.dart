@@ -125,6 +125,13 @@ class _ResultList extends ConsumerWidget {
                           ),
                           SizedBox(height: t.space1),
                         ],
+                        if (query.effectiveSort == RecipeSort.mostCooked) ...[
+                          Text(
+                            l10n.searchOfflineMostCookedNote,
+                            style: t.caption.copyWith(color: t.inkMuted),
+                          ),
+                          SizedBox(height: t.space1),
+                        ],
                         if (query.maxMissingFoods != null) ...[
                           Text(
                             l10n.searchOfflineCookableNote,
@@ -150,16 +157,19 @@ class _ResultList extends ConsumerWidget {
                   ),
                 Row(
                   children: [
-                    Expanded(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          l10n.searchResultCount(results.totalCount),
-                          style: t.label.copyWith(color: t.ink),
-                        ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.searchResultCount(results.totalCount),
+                        style: t.label.copyWith(color: t.ink),
                       ),
                     ),
-                    _SortButton(query: query, onChange: onChange),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: _SortButton(query: query, onChange: onChange),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -254,9 +264,11 @@ class _SortButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                l10n.searchSortButton(query.effectiveSort.name),
-                style: t.caption.copyWith(color: t.inkMuted),
+              Flexible(
+                child: Text(
+                  l10n.searchSortButton(query.effectiveSort.name),
+                  style: t.caption.copyWith(color: t.inkMuted),
+                ),
               ),
               Icon(
                 Icons.expand_more_rounded,
