@@ -52,8 +52,10 @@ part 'repository_providers.g.dart';
 ServerRepository serverRepository(Ref ref) => TandoorServerRepository();
 
 @Riverpod(keepAlive: true)
-AuthRepository authRepository(Ref ref) =>
-    TandoorAuthRepository(csrfToken: ref.watch(csrfTokenSourceProvider).read);
+AuthRepository authRepository(Ref ref) => TandoorAuthRepository(
+  csrfToken: ref.watch(csrfTokenSourceProvider).read,
+  cookieless: ref.watch(cookielessRequestsProvider),
+);
 
 /// The server and token of the current session.
 ///

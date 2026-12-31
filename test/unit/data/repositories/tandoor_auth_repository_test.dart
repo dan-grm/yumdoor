@@ -5,6 +5,7 @@ import 'package:yumdoor/data/api/tandoor_dio.dart';
 import 'package:yumdoor/data/repositories/tandoor_auth_repository.dart';
 import 'package:yumdoor/domain/models/session.dart';
 
+import '../../../fakes/fake_cookieless_requests.dart';
 import '../../../fakes/fake_http_adapter.dart';
 
 // TandoorAuthRepository against canned responses shaped like Tandoor 2.7.12's
@@ -289,5 +290,65 @@ void main() {
 
       expect(repository.revoke(device), throwsA(isA<OfflineFailure>()));
     });
+  });
+
+  group('with a Tandoor login in the same browser', () {
+    late FakeCookielessRequests cookieless;
+
+    setUp(() {
+      // What the cookie's user gets, whatever the token.
+      respond = (_) => jsonResponse(<Object?>[]);
+      cookieless = FakeCookielessRequests();
+      repository = TandoorAuthRepository(
+        dioFor: (url, {token}) =>
+            createTandoorDio(url, token: token)..httpClientAdapter = adapter,
+        cookieless: cookieless,
+      );
+    });
+
+    test('refuses a token that only works by the cookie', () async {
+      cookieless.answer = (
+        status: 403,
+        body: '{"detail": "Authentication credentials were not provided."}',
+      );
+
+      await expectLater(
+        repository.loginWithToken(serverUrl, 'tda_typo'),
+        throwsA(isA<UnauthorizedFailure>()),
+      );
+      final (url, headers) = cookieless.requests.first;
+      expect('$url', 'https://example.com/tandoor/api/user-preference/');
+      expect(headers['Authorization'], 'Bearer tda_typo');
+    });
+
+    for (final (name, settings) in [
+      ('refused', (status: 403, body: '{"detail": "Login required"}')),
+      ('answered with a page', (status: 200, body: '<h1>Log in</h1>')),
+      ('not answered', null),
+    ]) {
+      test('accepts a token if a proxy needs a cookie ($name)', () async {
+        cookieless
+          ..answer = (status: 403, body: '{"detail": "Login required"}')
+          ..settings = settings;
+
+        final session = await repository.loginWithToken(serverUrl, 'tda_ok');
+
+        expect(session.token, 'tda_ok');
+      });
+    }
+
+    for (final (name, answer) in [
+      ('works', (status: 200, body: '{"results": []}')),
+      ('gets a server error', (status: 502, body: '{"detail": "x"}')),
+      ('gets no answer', null),
+    ]) {
+      test('accepts a token if the check without cookies $name', () async {
+        cookieless.answer = answer;
+
+        final session = await repository.loginWithToken(serverUrl, 'tda_ok');
+
+        expect(session.token, 'tda_ok');
+      });
+    }
   });
 }

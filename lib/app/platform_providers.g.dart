@@ -92,6 +92,54 @@ final class CsrfTokenSourceProvider
 
 String _$csrfTokenSourceHash() => r'6dc4dece0002a1d99b36926d7811b5933f56ef67';
 
+@ProviderFor(cookielessRequests)
+final cookielessRequestsProvider = CookielessRequestsProvider._();
+
+final class CookielessRequestsProvider
+    extends
+        $FunctionalProvider<
+          CookielessRequests,
+          CookielessRequests,
+          CookielessRequests
+        >
+    with $Provider<CookielessRequests> {
+  CookielessRequestsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cookielessRequestsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cookielessRequestsHash();
+
+  @$internal
+  @override
+  $ProviderElement<CookielessRequests> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CookielessRequests create(Ref ref) {
+    return cookielessRequests(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CookielessRequests value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CookielessRequests>(value),
+    );
+  }
+}
+
+String _$cookielessRequestsHash() =>
+    r'b864cbdaa0512153beef9d126c185aab050f2307';
+
 /// In the web build, the origin the app is served from. Tandoor sends no CORS
 /// headers, so it is the only origin whose Tandoor the app can reach
 /// (docs/TANDOOR_API.md#cors-and-deployment). `null` in native apps.

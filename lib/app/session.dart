@@ -6,6 +6,7 @@ import '../core/failures.dart';
 import '../domain/models/session.dart';
 import '../platform/token_store/token_store.dart';
 import 'cooking_progress_store.dart';
+import 'offline.dart';
 import 'platform_providers.dart';
 import 'repository_providers.dart';
 
@@ -15,7 +16,10 @@ part 'session.g.dart';
 /// while nobody is logged in.
 ///
 /// Only the token is stored, never the password. Starting the app reads the
-/// stored session without asking the server, so it also starts offline.
+/// stored session without asking the server, so it also starts offline. On the
+/// web the token is checked afterwards, and whenever the app is back online:
+/// Tandoor doesn't report a bad one if the browser has a Tandoor login of its
+/// own.
 @Riverpod(keepAlive: true)
 class SessionController extends _$SessionController {
   Future<void>? _tokenCheck;
@@ -23,9 +27,22 @@ class SessionController extends _$SessionController {
   @override
   Future<Session?> build() async {
     final store = ref.watch(tokenStoreProvider);
+    final checksItself = ref.read(cookielessRequestsProvider).needed;
+    if (checksItself) {
+      ref.listen(isOfflineProvider, (was, offline) {
+        if (was == true && !offline) unawaited(checkToken());
+      });
+    }
     final serverUrl = await store.readServerUrl();
     final token = await store.readToken();
     if (serverUrl == null || token == null) return null;
+    if (checksItself) {
+      // Once the session below is in place.
+      scheduleMicrotask(() async {
+        await future;
+        if (ref.mounted) await checkToken();
+      });
+    }
     return Session(
       serverUrl: serverUrl,
       token: token.token,

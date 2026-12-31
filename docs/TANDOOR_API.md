@@ -65,8 +65,9 @@ the integration tests run; where neither showed a difference, the note was left 
 - A cheap request to check a token: `GET /api/user-preference/` returns a list with only the caller's own row.
 - **A valid bearer token beats a session cookie** (checked on 2.7.12; it was the other way round before 2.7). If the
   browser also holds a Tandoor session (the web build shares its origin with Tandoor's UI), requests still act as
-  Yumdoor's user, and unsafe ones need no CSRF token. But an **invalid** token falls back to the session, so a token
-  check can't detect a bad token in that state, and requests act as the session's user. Unsafe requests then need the
+  Yumdoor's user, and unsafe ones need no CSRF token. But an **invalid** token falls back to the session, and requests act as the
+  session's user. So `TandoorAuthRepository.verify` also asks without cookies (`lib/platform/cookieless_requests/`),
+  at login, at every start of the web app and when it is back online. Unsafe requests then need the
   `csrftoken` cookie as `X-CSRFToken` (`lib/data/api/csrf_interceptor.dart`, `lib/platform/csrf/`). The space is taken
   from the session's user (`ScopeMiddleware`), which only matters if the two users are in different spaces. Native apps
   don't share cookies and are not affected.

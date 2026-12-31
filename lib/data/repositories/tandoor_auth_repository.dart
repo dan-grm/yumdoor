@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:tandoor_api/tandoor_api.dart' as api;
 
 import '../../core/failures.dart';
 import '../../domain/models/session.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../platform/cookieless_requests/cookieless_requests.dart';
 import '../api/api_failures.dart';
 import '../api/tandoor_dio.dart';
 import '../mappers/mapping.dart';
@@ -13,16 +16,19 @@ typedef TandoorDioFactory = Dio Function(Uri serverUrl, {String? token});
 
 class TandoorAuthRepository implements AuthRepository {
   /// [csrfToken] reads the browser's CSRF cookie (see `CsrfInterceptor`);
-  /// tests pass [dioFor] instead.
+  /// tests pass [dioFor] instead. [cookieless] checks a token without the
+  /// browser's cookies.
   TandoorAuthRepository({
     TandoorDioFactory? dioFor,
     String? Function()? csrfToken,
+    this._cookieless,
   }) : _dioFor =
            dioFor ??
            ((serverUrl, {token}) =>
                createTandoorDio(serverUrl, token: token, csrfToken: csrfToken));
 
   final TandoorDioFactory _dioFor;
+  final CookielessRequests? _cookieless;
 
   /// What the device token may do: everything but Tandoor's `app` scope.
   static const deviceTokenScope = 'read write';
@@ -136,11 +142,49 @@ class TandoorAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> verify(Session session) =>
-      _withClient(session.serverUrl, session.token, (client) async {
-        // Small, needs a valid token, and every user may read their own.
-        await client.apiUserPreferenceList();
-      });
+  Future<void> verify(Session session) async {
+    await _withClient(session.serverUrl, session.token, (client) async {
+      // Small, needs a valid token, and every user may read their own.
+      await client.apiUserPreferenceList();
+    });
+    if (await _worksOnlyByCookie(session)) throw const UnauthorizedFailure();
+  }
+
+  /// Whether Tandoor refuses the token of [session] once the browser's cookies
+  /// are left out: then someone is logged into Tandoor in this browser, and
+  /// requests would act as them (docs/TANDOOR_API.md#authentication).
+  ///
+  /// Only a refusal by Tandoor itself counts. A login proxy in front of it may
+  /// need its own cookie; then Tandoor's public settings can't be read without
+  /// one either.
+  Future<bool> _worksOnlyByCookie(Session session) async {
+    final cookieless = _cookieless;
+    if (cookieless == null || !cookieless.needed) return false;
+    final base = '${session.serverUrl}'.replaceFirst(RegExp(r'/+$'), '');
+    final answer = await cookieless.get(
+      Uri.parse('$base/api/user-preference/'),
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ${session.token}',
+      },
+    );
+    if (answer == null || (answer.status != 401 && answer.status != 403)) {
+      return false;
+    }
+    final settings = await cookieless.get(
+      Uri.parse('$base/api/server-settings/current/'),
+      headers: {'Accept': 'application/json'},
+    );
+    if (settings == null || settings.status != 200) return false;
+    try {
+      return switch (jsonDecode(settings.body)) {
+        {'version': String _} => true,
+        _ => false,
+      };
+    } on FormatException {
+      return false;
+    }
+  }
 
   @override
   Future<void> revoke(Session session) async {

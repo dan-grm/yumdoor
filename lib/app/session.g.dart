@@ -12,7 +12,10 @@ part of 'session.dart';
 /// while nobody is logged in.
 ///
 /// Only the token is stored, never the password. Starting the app reads the
-/// stored session without asking the server, so it also starts offline.
+/// stored session without asking the server, so it also starts offline. On the
+/// web the token is checked afterwards, and whenever the app is back online:
+/// Tandoor doesn't report a bad one if the browser has a Tandoor login of its
+/// own.
 
 @ProviderFor(SessionController)
 final sessionControllerProvider = SessionControllerProvider._();
@@ -21,14 +24,20 @@ final sessionControllerProvider = SessionControllerProvider._();
 /// while nobody is logged in.
 ///
 /// Only the token is stored, never the password. Starting the app reads the
-/// stored session without asking the server, so it also starts offline.
+/// stored session without asking the server, so it also starts offline. On the
+/// web the token is checked afterwards, and whenever the app is back online:
+/// Tandoor doesn't report a bad one if the browser has a Tandoor login of its
+/// own.
 final class SessionControllerProvider
     extends $AsyncNotifierProvider<SessionController, Session?> {
   /// The current login, kept across app starts in the [TokenStore]; `null`
   /// while nobody is logged in.
   ///
   /// Only the token is stored, never the password. Starting the app reads the
-  /// stored session without asking the server, so it also starts offline.
+  /// stored session without asking the server, so it also starts offline. On the
+  /// web the token is checked afterwards, and whenever the app is back online:
+  /// Tandoor doesn't report a bad one if the browser has a Tandoor login of its
+  /// own.
   SessionControllerProvider._()
     : super(
         from: null,
@@ -48,13 +57,16 @@ final class SessionControllerProvider
   SessionController create() => SessionController();
 }
 
-String _$sessionControllerHash() => r'ff33c5f5a0064ce9e53c044b523c220feea2f987';
+String _$sessionControllerHash() => r'9dd9ed20d447b6b504d4a02ca68e8d6c8b5031a8';
 
 /// The current login, kept across app starts in the [TokenStore]; `null`
 /// while nobody is logged in.
 ///
 /// Only the token is stored, never the password. Starting the app reads the
-/// stored session without asking the server, so it also starts offline.
+/// stored session without asking the server, so it also starts offline. On the
+/// web the token is checked afterwards, and whenever the app is back online:
+/// Tandoor doesn't report a bad one if the browser has a Tandoor login of its
+/// own.
 
 abstract class _$SessionController extends $AsyncNotifier<Session?> {
   FutureOr<Session?> build();

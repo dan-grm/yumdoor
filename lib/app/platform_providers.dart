@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../platform/connectivity/connectivity_service.dart';
+import '../platform/cookieless_requests/cookieless_requests.dart';
 import '../platform/csrf/csrf_token_source.dart';
 import '../platform/image_picker/image_picker_service.dart';
 import '../platform/image_processor/image_processor.dart';
@@ -25,6 +26,9 @@ TokenStore tokenStore(Ref ref) => SecureStorageTokenStore();
 
 @Riverpod(keepAlive: true)
 CsrfTokenSource csrfTokenSource(Ref ref) => CsrfTokenSource();
+
+@Riverpod(keepAlive: true)
+CookielessRequests cookielessRequests(Ref ref) => CookielessRequests();
 
 /// In the web build, the origin the app is served from. Tandoor sends no CORS
 /// headers, so it is the only origin whose Tandoor the app can reach
