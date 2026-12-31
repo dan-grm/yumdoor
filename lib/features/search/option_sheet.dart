@@ -12,18 +12,21 @@ typedef SheetOption<T> = (String label, T value);
 /// Lets the user pick one of [options] and returns its value, or `null` if
 /// the sheet was closed. [hint] explains the choices under the [title]; the
 /// option with the value [selected], if any, is marked as the current one.
+/// With many options, [tall] lets the sheet grow beyond about half the screen.
 Future<T?> showOptionSheet<T>(
   BuildContext context, {
   required String title,
   String? hint,
   required List<SheetOption<T>> options,
   T? selected,
+  bool tall = false,
 }) => showLoadingOptionSheet<T>(
   context,
   title: title,
   hint: hint,
   options: (_) => AsyncData(options),
   selected: selected,
+  tall: tall,
 );
 
 /// Like [showOptionSheet] for options that are loaded: [options] watches
@@ -39,10 +42,11 @@ Future<T?> showLoadingOptionSheet<T>(
   String Function(WidgetRef ref)? empty,
   String? Function(WidgetRef ref)? note,
   T? selected,
+  bool tall = false,
 }) {
   return showAppSheet<T>(
     context,
-    tall: false,
+    tall: tall,
     builder: (context) => _OptionSheet<T>(
       title: title,
       hint: hint,

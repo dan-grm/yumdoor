@@ -4,7 +4,8 @@ import 'text_match.dart';
 
 /// Compares recipes in [sort] order by what a [RecipeSummary] carries, or
 /// `null` when it carries nothing to compare by ([RecipeSort.relevance],
-/// [RecipeSort.recentlyViewed] and [RecipeSort.random]).
+/// [RecipeSort.mostCooked], [RecipeSort.recentlyViewed] and
+/// [RecipeSort.random]).
 ///
 /// Recipes that compare equal are in no particular order. Server results
 /// carry no last-cooked date (docs/TANDOOR_API.md), so for them
@@ -15,6 +16,7 @@ Comparator<RecipeSummary>? recipeOrder(RecipeSort sort) => switch (sort) {
   RecipeSort.lastCooked => _byLastCooked,
   RecipeSort.newest => _byNewest,
   RecipeSort.relevance ||
+  RecipeSort.mostCooked ||
   RecipeSort.recentlyViewed ||
   RecipeSort.random => null,
 };

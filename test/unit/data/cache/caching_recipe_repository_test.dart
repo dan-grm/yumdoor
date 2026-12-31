@@ -370,6 +370,7 @@ void main() {
         expect(await ids(RecipeSort.newest), [8, 7]);
         // Opened in Yumdoor: most recently opened first.
         expect(await ids(RecipeSort.recentlyViewed), [7, 8]);
+        expect(await ids(RecipeSort.mostCooked), [7, 8]);
         expect(await ids(RecipeSort.random), unorderedEquals([7, 8]));
       });
 

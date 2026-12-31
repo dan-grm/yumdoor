@@ -544,6 +544,13 @@ void main() {
     expect(location(router), '/search?sort=rating');
     expect(recipes.searches.last.query.sort, RecipeSort.rating);
     expect(find.text('Sortiert: nach Bewertung'), findsOneWidget);
+
+    await tester.tap(find.text('Sortiert: nach Bewertung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Am häufigsten gekocht'));
+    await tester.pumpAndSettle();
+    expect(location(router), '/search?sort=most_cooked');
+    expect(find.text('Sortiert: am häufigsten gekocht'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -833,6 +840,29 @@ void main() {
       find.textContaining('Offline lässt sich nicht zählen'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('says it can not sort by most cooked offline', (tester) async {
+    recipes.fromCache = true;
+    await pumpSearch(tester, location: '/search?sort=most_cooked');
+
+    expect(find.textContaining('nicht nach „am häufigsten'), findsOneWidget);
+  });
+
+  testWidgets('the longest sort order fits with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpSearch(tester, location: '/search?sort=most_cooked');
+
+    await tester.scrollUntilVisible(
+      find.textContaining('am häufigsten'),
+      100,
+      scrollable: find
+          .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+          .last,
+    );
+    expect(find.textContaining('am häufigsten'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

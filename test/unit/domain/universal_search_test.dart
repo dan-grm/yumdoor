@@ -276,6 +276,7 @@ void main() {
     test('without a key in the results, name matches come first', () async {
       for (final sort in [
         RecipeSort.lastCooked,
+        RecipeSort.mostCooked,
         RecipeSort.recentlyViewed,
         RecipeSort.random,
       ]) {

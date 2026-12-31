@@ -1021,6 +1021,10 @@
   "@searchOfflineTimesNote": {
     "description": "Shown above offline results when the times-cooked filter asks for several times."
   },
+  "searchOfflineMostCookedNote": "Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.",
+  "@searchOfflineMostCookedNote": {
+    "description": "Shown above offline results when they should be sorted by how often they were cooked."
+  },
   "cookLogTitle": "Guten Appetit!",
   "@cookLogTitle": {
     "description": "Heading of the screen after cooking, where the user rates the recipe."
@@ -1164,7 +1168,7 @@
   "@searchBookAllChosen": {
     "description": "Cookbook filter sheet when every book is already a filter."
   },
-  "searchSortButton": "Sortiert: {sort, select, relevance{passend} name{nach Name} lastCooked{zuletzt gekocht} rating{nach Bewertung} newest{neueste zuerst} recentlyViewed{zuletzt angesehen} random{zufällig} other{passend}}",
+  "searchSortButton": "Sortiert: {sort, select, relevance{passend} name{nach Name} lastCooked{zuletzt gekocht} mostCooked{am häufigsten gekocht} rating{nach Bewertung} newest{neueste zuerst} recentlyViewed{zuletzt angesehen} random{zufällig} other{passend}}",
   "@searchSortButton": {
     "description": "Button next to the result count that opens the sort sheet; shows the current order (mockup 03-suche: 'Sortiert: passend').",
     "placeholders": {
@@ -1178,11 +1182,11 @@
   "@searchSortTitle": {
     "description": "Title of the sort sheet."
   },
-  "searchSortHint": "Zuletzt gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.",
+  "searchSortHint": "Zuletzt gekocht, Am häufigsten gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.",
   "@searchSortHint": {
     "description": "Under the title of the sort sheet: Tandoor sorts by the user's own cook logs and views."
   },
-  "searchSortOption": "{sort, select, relevance{Passend zur Suche} name{Name (A–Z)} lastCooked{Zuletzt gekocht} rating{Beste Bewertung} newest{Neueste zuerst} recentlyViewed{Zuletzt angesehen} random{Zufällig} other{Passend zur Suche}}",
+  "searchSortOption": "{sort, select, relevance{Passend zur Suche} name{Name (A–Z)} lastCooked{Zuletzt gekocht} mostCooked{Am häufigsten gekocht} rating{Beste Bewertung} newest{Neueste zuerst} recentlyViewed{Zuletzt angesehen} random{Zufällig} other{Passend zur Suche}}",
   "@searchSortOption": {
     "description": "A choice in the sort sheet.",
     "placeholders": {

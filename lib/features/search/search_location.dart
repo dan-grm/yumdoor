@@ -33,6 +33,7 @@ String _sortName(RecipeSort sort) => switch (sort) {
   RecipeSort.relevance => 'relevance',
   RecipeSort.name => 'name',
   RecipeSort.lastCooked => 'last_cooked',
+  RecipeSort.mostCooked => 'most_cooked',
   RecipeSort.rating => 'rating',
   RecipeSort.newest => 'newest',
   RecipeSort.recentlyViewed => 'viewed',

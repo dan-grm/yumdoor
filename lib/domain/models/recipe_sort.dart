@@ -1,7 +1,4 @@
 /// How search results are ordered.
-///
-/// By how often a recipe was cooked isn't offered yet; Tandoor calls it
-/// `favorite` (docs/TANDOOR_API.md#recipe-search).
 enum RecipeSort {
   /// Best match for the search text first; by name without text.
   relevance,
@@ -11,6 +8,9 @@ enum RecipeSort {
 
   /// Most recently cooked by the current user first, never cooked last.
   lastCooked,
+
+  /// Most often cooked by the current user first, never cooked last.
+  mostCooked,
 
   /// Best rated by the current user first, unrated last.
   rating,

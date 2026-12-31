@@ -266,8 +266,9 @@ class CachingRecipeRepository implements RecipeRepository {
 /// Sorts [items], which come most recently opened first, in the order of
 /// [query] ([RecipeQuery.effectiveSort]), as close to the server as the
 /// stored data allows. By relevance (there is no score offline; the universal
-/// search puts name matches first) and by recently viewed (opened in
-/// Yumdoor) they stay as they are; equal ones too.
+/// search puts name matches first), by how often they were cooked (the count isn't
+/// stored) and by recently viewed (opened in Yumdoor) they stay as they are;
+/// equal ones too.
 void _sort(List<RecipeSummary> items, RecipeQuery query) {
   if (query.effectiveSort == RecipeSort.random) {
     items.shuffle(Random());

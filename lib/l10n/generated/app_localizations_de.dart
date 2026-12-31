@@ -742,6 +742,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Offline lässt sich nicht zählen, wie oft du ein Rezept gekocht hast. Gezeigt werden alle schon gekochten.';
 
   @override
+  String get searchOfflineMostCookedNote =>
+      'Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.';
+
+  @override
   String get cookLogTitle => 'Guten Appetit!';
 
   @override
@@ -851,6 +855,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'relevance': 'passend',
       'name': 'nach Name',
       'lastCooked': 'zuletzt gekocht',
+      'mostCooked': 'am häufigsten gekocht',
       'rating': 'nach Bewertung',
       'newest': 'neueste zuerst',
       'recentlyViewed': 'zuletzt angesehen',
@@ -865,7 +870,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get searchSortHint =>
-      'Zuletzt gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.';
+      'Zuletzt gekocht, Am häufigsten gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.';
 
   @override
   String searchSortOption(String sort) {
@@ -873,6 +878,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'relevance': 'Passend zur Suche',
       'name': 'Name (A–Z)',
       'lastCooked': 'Zuletzt gekocht',
+      'mostCooked': 'Am häufigsten gekocht',
       'rating': 'Beste Bewertung',
       'newest': 'Neueste zuerst',
       'recentlyViewed': 'Zuletzt angesehen',

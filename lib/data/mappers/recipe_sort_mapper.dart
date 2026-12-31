@@ -11,6 +11,8 @@ import '../../domain/models/recipe_sort.dart';
       RecipeSort.relevance => (sortOrder: null, random: null),
       RecipeSort.name => (sortOrder: 'name', random: null),
       RecipeSort.lastCooked => (sortOrder: '-lastcooked', random: null),
+      // Its name in Tandoor; `times_cooked` is a server error.
+      RecipeSort.mostCooked => (sortOrder: '-favorite', random: null),
       RecipeSort.rating => (sortOrder: '-rating', random: null),
       RecipeSort.newest => (sortOrder: '-created_at', random: null),
       RecipeSort.recentlyViewed => (sortOrder: '-lastviewed', random: null),

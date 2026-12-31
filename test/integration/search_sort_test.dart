@@ -74,6 +74,21 @@ void main() {
     expect(sorted.first.id, viewed.id);
   });
 
+  test('most cooked first', () async {
+    // Every recipe cooked at least n times comes before all the others.
+    final sorted = [
+      for (final r in await all(const RecipeQuery(sort: RecipeSort.mostCooked)))
+        r.id,
+    ];
+    for (final times in [1, 2]) {
+      final cooked = {
+        for (final r in await all(RecipeQuery(minTimesCooked: times))) r.id,
+      };
+      expect(cooked, isNotEmpty);
+      expect(sorted.take(cooked.length).toSet(), cooked, reason: '$times');
+    }
+  });
+
   test('the universal search merges by rating', () async {
     final search = UniversalSearch(
       recipes: anna.recipes,

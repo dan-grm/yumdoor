@@ -1184,6 +1184,12 @@ abstract class AppLocalizations {
   /// **'Offline lässt sich nicht zählen, wie oft du ein Rezept gekocht hast. Gezeigt werden alle schon gekochten.'**
   String get searchOfflineTimesNote;
 
+  /// Shown above offline results when they should be sorted by how often they were cooked.
+  ///
+  /// In de, this message translates to:
+  /// **'Offline lässt sich nicht nach „am häufigsten gekocht“ sortieren. Zuletzt geöffnete Rezepte stehen oben.'**
+  String get searchOfflineMostCookedNote;
+
   /// Heading of the screen after cooking, where the user rates the recipe.
   ///
   /// In de, this message translates to:
@@ -1355,7 +1361,7 @@ abstract class AppLocalizations {
   /// Button next to the result count that opens the sort sheet; shows the current order (mockup 03-suche: 'Sortiert: passend').
   ///
   /// In de, this message translates to:
-  /// **'Sortiert: {sort, select, relevance{passend} name{nach Name} lastCooked{zuletzt gekocht} rating{nach Bewertung} newest{neueste zuerst} recentlyViewed{zuletzt angesehen} random{zufällig} other{passend}}'**
+  /// **'Sortiert: {sort, select, relevance{passend} name{nach Name} lastCooked{zuletzt gekocht} mostCooked{am häufigsten gekocht} rating{nach Bewertung} newest{neueste zuerst} recentlyViewed{zuletzt angesehen} random{zufällig} other{passend}}'**
   String searchSortButton(String sort);
 
   /// Title of the sort sheet.
@@ -1367,13 +1373,13 @@ abstract class AppLocalizations {
   /// Under the title of the sort sheet: Tandoor sorts by the user's own cook logs and views.
   ///
   /// In de, this message translates to:
-  /// **'Zuletzt gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.'**
+  /// **'Zuletzt gekocht, Am häufigsten gekocht, Bewertung und Zuletzt angesehen zählen nur deine eigenen Kochprotokolle und Aufrufe.'**
   String get searchSortHint;
 
   /// A choice in the sort sheet.
   ///
   /// In de, this message translates to:
-  /// **'{sort, select, relevance{Passend zur Suche} name{Name (A–Z)} lastCooked{Zuletzt gekocht} rating{Beste Bewertung} newest{Neueste zuerst} recentlyViewed{Zuletzt angesehen} random{Zufällig} other{Passend zur Suche}}'**
+  /// **'{sort, select, relevance{Passend zur Suche} name{Name (A–Z)} lastCooked{Zuletzt gekocht} mostCooked{Am häufigsten gekocht} rating{Beste Bewertung} newest{Neueste zuerst} recentlyViewed{Zuletzt angesehen} random{Zufällig} other{Passend zur Suche}}'**
   String searchSortOption(String sort);
 
   /// Chip after the saved searches that saves the current search; also the title of its dialog.
