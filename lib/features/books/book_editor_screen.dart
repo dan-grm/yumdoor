@@ -195,8 +195,8 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     final navigator = Navigator.of(context);
     final sharedWith = _shared;
-    final open = _open;
-    final savedSearch = open ? null : _savedSearch;
+    final savedSearch = _open ? null : _savedSearch;
+    var open = _open;
     final description = _description.text.trim();
     setState(() {
       _busy = true;
@@ -205,6 +205,17 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
     RecipeBook saved;
     try {
       if (_stored case var stored?) {
+        // Opened on another device meanwhile: writing what this one knows
+        // would close it and lose what was added since.
+        if (!stored.isOpen) {
+          final now = (await repository.books()).books
+              .where((book) => book.id == stored.id && book.isOpen)
+              .firstOrNull;
+          if (now != null) {
+            _stored = stored = now;
+            open = savedSearch == null;
+          }
+        }
         // First, as closing needs the saved search the book has.
         if (stored.isOpen && !open) {
           _stored = stored = await repository.setOpen(stored, false);

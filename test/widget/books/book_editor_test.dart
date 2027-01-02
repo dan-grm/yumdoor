@@ -472,6 +472,16 @@ void main() {
       expect(books.list.first.isDynamic, isFalse);
     });
 
+    testWidgets('a book opened on another device stays open', (tester) async {
+      await openEdit(tester);
+      final elsewhere = _mine.copyWith(savedSearch: openSearch(1, _mine.name));
+      books.list[0] = elsewhere;
+      await tester.enterText(nameField(), 'Schnell');
+      await tapButton(tester, 'Speichern');
+
+      expect(books.list.first, elsewhere.copyWith(name: 'Schnell'));
+    });
+
     testWidgets('does not go with a saved search', (tester) async {
       await openNew(tester);
       await openPage(tester, 'Dynamisch');
