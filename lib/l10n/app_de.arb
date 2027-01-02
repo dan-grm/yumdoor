@@ -4544,6 +4544,16 @@
       }
     }
   },
+  "bookRemoveAddedByOwner": "Nur {name} kann dieses Rezept entfernen",
+  "@bookRemoveAddedByOwner": {
+    "description": "Shown for a recipe that the owner put into the book before others were allowed to.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Anna"
+      }
+    }
+  },
   "bookRecipeRemoved": "\"{recipe}\" aus dem Buch entfernt",
   "@bookRecipeRemoved": {
     "description": "Snackbar after removing a recipe from a book, with an undo action.",
@@ -4586,13 +4596,25 @@
       }
     }
   },
-  "bookEditorSharedHelp": "Ausgewählte Personen können das Buch ansehen, aber nichts daran ändern.",
+  "bookEditorSharedHelp": "Ausgewählte Personen können das Buch ansehen. Rezepte hinzufügen können sie nur, wenn du das im Buch erlaubst.",
   "@bookEditorSharedHelp": {
     "description": "Help under the sharing heading of the book editor."
   },
   "bookEditorSharedEmpty": "Außer dir gibt es hier niemanden, mit dem du teilen kannst.",
   "@bookEditorSharedEmpty": {
     "description": "Shown in the book editor when the space has no other users."
+  },
+  "bookEditorOpenTitle": "Andere dürfen Rezepte hinzufügen",
+  "@bookEditorOpenTitle": {
+    "description": "Switch in the book editor: not only the owner can add and remove recipes."
+  },
+  "bookEditorOpenHelp": "Alle, die das Buch sehen, können dann Rezepte hinzufügen und wieder entfernen. In Tandoor selbst bekommen diese Rezepte ein Stichwort.",
+  "@bookEditorOpenHelp": {
+    "description": "Explains the switch; Tandoor shows the keyword Yumdoor uses for it."
+  },
+  "bookEditorOpenNotDynamic": "Geht nicht zusammen mit einer gespeicherten Suche.",
+  "@bookEditorOpenNotDynamic": {
+    "description": "Why the switch is disabled while the book has a saved search."
   },
   "bookEditorDynamicTitle": "Dynamisch",
   "@bookEditorDynamicTitle": {

@@ -51,7 +51,7 @@ class BookCard extends ConsumerWidget {
                 Stack(
                   children: [
                     _Covers(covers),
-                    if (book?.isDynamic ?? false)
+                    if (book?.chosenSearch != null)
                       PositionedDirectional(
                         end: t.space2,
                         top: t.space2,

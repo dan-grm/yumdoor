@@ -80,9 +80,9 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
     });
     try {
       if (add) {
-        await repository.add(widget.book.id, recipeId);
+        await repository.add(widget.book, recipeId);
       } else {
-        await repository.remove(widget.book.id, recipeId);
+        await repository.remove(widget.book, recipeId);
       }
       bookContentsChanged(container);
       if (mounted) {
@@ -112,6 +112,10 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
         unawaited(_change(recipeId, add: true));
       case _Membership.found:
         setState(() => _notice = _Notice(l10n.bookRemoveDynamicOnly));
+      case _Membership.addedByOwner:
+        setState(
+          () => _notice = _Notice(l10n.bookRemoveAddedByOwner(book.owner.name)),
+        );
       case _Membership.added:
         unawaited(
           _change(
@@ -140,11 +144,17 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
     final found = book.isDynamic
         ? ref.watch(bookFoundIdsProvider(book.id)).value ?? const <int>{}
         : const <int>{};
-    _Membership membershipOf(int id) => _changed[id] ?? added.contains(id)
-        ? _Membership.added
-        : found.contains(id)
-        ? _Membership.found
-        : _Membership.none;
+    _Membership membershipOf(int id) {
+      if (!book.own && added.contains(id)) return _Membership.addedByOwner;
+      // An open book finds what was added to it.
+      if (_changed[id] ??
+          (added.contains(id) || (book.isOpen && found.contains(id)))) {
+        return _Membership.added;
+      }
+      return !book.isOpen && found.contains(id)
+          ? _Membership.found
+          : _Membership.none;
+    }
 
     Widget trailing(int id) => SizedBox.square(
       dimension: t.sizeTouch,
@@ -155,7 +165,7 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
                 child: const CircularProgressIndicator(),
               )
             : switch (membershipOf(id)) {
-                _Membership.added => Icon(
+                _Membership.added || _Membership.addedByOwner => Icon(
                   Icons.check_circle_rounded,
                   color: t.sage,
                 ),
@@ -209,7 +219,7 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
                       : () => _tapped(
                           recipe.id,
                           membershipOf(recipe.id),
-                          found: found.contains(recipe.id),
+                          found: !book.isOpen && found.contains(recipe.id),
                         ),
                   trailing: trailing(recipe.id),
                 ),
@@ -272,9 +282,9 @@ class _BookAddSheetState extends ConsumerState<_BookAddSheet> {
   }
 }
 
-/// How a recipe is in the book: put there, only because its saved search finds
-/// it, or not at all.
-enum _Membership { added, found, none }
+/// How a recipe is in the book: put there, put there by someone else who owns
+/// the book, only because its saved search finds it, or not at all.
+enum _Membership { added, addedByOwner, found, none }
 
 class _Notice {
   const _Notice(this.text, {this.isError = false, this.undo});

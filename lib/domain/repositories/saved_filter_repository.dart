@@ -6,7 +6,8 @@ import '../models/saved_filter.dart';
 /// throw a [Failure].
 abstract interface class SavedFilterRepository {
   /// Every saved search the user can use, by name. Includes the saved
-  /// searches of dynamic books, which Tandoor stores the same way.
+  /// searches of dynamic books, which Tandoor stores the same way, but not
+  /// those of open books.
   Future<List<SavedFilter>> savedFilters();
 
   /// Saves [query] as [name]. Its sort order is saved too.

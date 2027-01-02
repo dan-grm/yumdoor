@@ -100,7 +100,7 @@ void main() {
         sharedWith: const [],
         savedSearch: saved,
       );
-      addTearDown(() => anna.books.delete(book.id));
+      addTearDown(() => anna.books.delete(book));
 
       final preview = await UniversalSearch(
         recipes: anna.recipes,

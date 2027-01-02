@@ -122,7 +122,8 @@ Details and source references are in `docs/TANDOOR_API.md`.
 - The web build only works same-origin with Tandoor (Tandoor sends no CORS headers for `/api/`).
 - Password login goes through `/_allauth/app/v1/auth/login` (not in the schema; called with plain Dio) and is limited to
   5 per minute and IP. Yumdoor creates its own per-device token right after login.
-- Only a book's owner can change it or its recipes; people it is shared with can only read it.
+- Only a book's owner can change it or its recipes; people it is shared with can only read it. Yumdoor's open books get
+  around that with a hidden keyword per book (`isBookKeyword`).
 - Never send `mealplan: null` to `/api/shopping-list-recipe/`: it's a 500. Leave the field out.
 - Search `rating` / `lastcooked` filters count only the current user's cook logs.
 - Meal plan sharing is per household; the `shared` field on meal plans is unused.

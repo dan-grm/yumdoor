@@ -57,7 +57,9 @@ void main() {
           final found = await list(page);
           names.addAll(found.items);
           if (!found.hasMore) {
-            expect(names, hasLength(found.totalCount));
+            // The count includes the keywords of open books, which aren't
+            // listed; another test may have one right now.
+            expect(names.length, lessThanOrEqualTo(found.totalCount));
             return names;
           }
         }

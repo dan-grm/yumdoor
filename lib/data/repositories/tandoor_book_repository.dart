@@ -10,11 +10,14 @@ import '../../domain/models/result_page.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/models/user_ref.dart';
 import '../../domain/repositories/book_repository.dart';
+import '../../domain/services/book_keyword.dart';
 import '../api/api_failures.dart';
 import '../api/extra_query_interceptor.dart';
 import '../mappers/book_mapper.dart';
+import '../mappers/keyword_mapper.dart';
 import '../mappers/mapping.dart';
 import '../mappers/recipe_mapper.dart';
+import '../mappers/saved_filter_mapper.dart';
 import 'current_user.dart';
 import 'saved_search.dart';
 
@@ -115,8 +118,135 @@ class TandoorBookRepository implements BookRepository {
           },
         ),
       );
-      return _parse(response.data).toDomain(userId: await userId);
+      final saved = _parse(response.data).toDomain(userId: await userId);
+      if (saved.openKeywordId case final keyword?) {
+        await _rename(saved, keyword);
+      }
+      return saved;
     });
+  }
+
+  /// Names the keyword and the saved search of the open [book] after it. Only
+  /// Tandoor shows them, so a failure doesn't matter.
+  Future<void> _rename(RecipeBook book, int keywordId) async {
+    final name = bookKeywordName(book.id, book.name);
+    final search = book.savedSearch!;
+    if (search.name == name) return;
+    await _ignoringFailure(
+      () => _api.apiKeywordPartialUpdate(
+        id: keywordId,
+        patchedKeyword: api.PatchedKeyword((b) => b..name = name),
+      ),
+    );
+    await _ignoringFailure(
+      () => _api.apiCustomFilterPartialUpdate(
+        id: search.id,
+        patchedCustomFilter: api.PatchedCustomFilter((b) => b..name = name),
+      ),
+    );
+  }
+
+  static Future<void> _ignoringFailure(
+    Future<Object?> Function() request,
+  ) async {
+    try {
+      await request();
+    } on DioException {
+      // What is left over is hidden in Yumdoor.
+    }
+  }
+
+  @override
+  Future<RecipeBook> setOpen(RecipeBook book, bool open) =>
+      guardRequest(() async => open ? await _open(book) : await _close(book));
+
+  Future<RecipeBook> _open(RecipeBook book) async {
+    if (book.isOpen) return book;
+    final userId = await _currentUser.id();
+    final name = bookKeywordName(book.id, book.name);
+    // Tandoor gives back the one there is, from an earlier try.
+    final keyword = requireBody(
+      (await _api.apiKeywordCreate(keyword: api.Keyword((b) => b..name = name)))
+          .data,
+    ).toDomain();
+    final search = savedSearchJson(RecipeQuery(keywordIds: {keyword.id}));
+    // Names of saved searches are unique.
+    final existing = await _ownSearch(name, userId);
+    final filter = requireBody(
+      existing == null
+          ? (await _api.apiCustomFilterCreate(
+              customFilter: api.CustomFilter(
+                (b) => b
+                  ..name = name
+                  ..search = search,
+              ),
+            )).data
+          : (await _api.apiCustomFilterPartialUpdate(
+              id: existing,
+              patchedCustomFilter: api.PatchedCustomFilter(
+                (b) => b..search = search,
+              ),
+            )).data,
+    );
+    return _setSearch(book.id, requireId(filter.id, 'CustomFilter'), userId);
+  }
+
+  /// The id of the user's saved search called [name], if there is one.
+  Future<int?> _ownSearch(String name, int userId) async {
+    for (var page = 1; ; page++) {
+      final body = requireBody(
+        (await _api.apiCustomFilterList(page: page, pageSize: _pageSize)).data,
+      );
+      for (final filter in body.results) {
+        if (filter.name == name && filter.createdBy == userId) return filter.id;
+      }
+      if (body.next == null) return null;
+    }
+  }
+
+  Future<RecipeBook> _setSearch(int bookId, int? searchId, int userId) async {
+    final response = await _dio.patch<Object?>(
+      '/api/recipe-book/$bookId/',
+      data: {'filter_id': searchId},
+    );
+    return _parse(response.data).toDomain(userId: userId);
+  }
+
+  Future<RecipeBook> _close(RecipeBook book) async {
+    final keyword = book.openKeywordId;
+    if (keyword == null) return book;
+    final userId = await _currentUser.id();
+    final recipes = <int>[];
+    for (var page = 1; ; page++) {
+      final found = await searchRecipes(
+        RecipeQuery(keywordIds: {keyword}),
+        page: page,
+        pageSize: _entryPageSize,
+      );
+      recipes.addAll([for (final recipe in found.items) recipe.id]);
+      if (!found.hasMore) break;
+    }
+    // One after the other: their order is the order of the book.
+    for (final recipe in recipes) {
+      await _addEntry(book.id, recipe);
+    }
+    // While the saved search is there, the book is still open and closing it
+    // can be tried again.
+    await _deleteKeyword(keyword);
+    final closed = await _setSearch(book.id, null, userId);
+    await _ignoringFailure(
+      () => _api.apiCustomFilterDestroy(id: book.savedSearch!.id),
+    );
+    return closed;
+  }
+
+  Future<void> _deleteKeyword(int id) async {
+    try {
+      await _api.apiKeywordDestroy(id: id);
+    } on DioException catch (e) {
+      // Deleted in Tandoor, or by an earlier try.
+      if (e.response?.statusCode != 404) rethrow;
+    }
   }
 
   /// Writes a book with [write], which adds the given field for its saved
@@ -138,11 +268,40 @@ class TandoorBookRepository implements BookRepository {
   }
 
   @override
-  Future<void> delete(int id) =>
-      guardRequest(() => _api.apiRecipeBookDestroy(id: id));
+  Future<void> delete(RecipeBook book) => guardRequest(() async {
+    await _api.apiRecipeBookDestroy(id: book.id);
+    if (book.openKeywordId case final keyword?) {
+      await _ignoringFailure(() => _api.apiKeywordDestroy(id: keyword));
+      await _ignoringFailure(
+        () => _api.apiCustomFilterDestroy(id: book.savedSearch!.id),
+      );
+    }
+  });
 
   @override
-  Future<void> add(int bookId, int recipeId) => guardRequest(() async {
+  Future<void> add(RecipeBook book, int recipeId) => guardRequest(() async {
+    final keyword = book.openKeywordId;
+    if (keyword == null) return _addEntry(book.id, recipeId);
+    // Tandoor ignores a keyword that doesn't exist. It is gone if the owner
+    // closed the book meanwhile.
+    await _api.apiKeywordRetrieve(id: keyword);
+    await _changeKeywords(recipeId, {
+      'keywords_add': [keyword],
+    });
+  });
+
+  /// Changes only the keywords of a recipe, which everyone may who can see
+  /// it.
+  Future<void> _changeKeywords(int recipeId, Map<String, List<int>> change) =>
+      _dio.put<Object?>(
+        '/api/recipe/batch_update/',
+        data: {
+          'recipes': [recipeId],
+          ...change,
+        },
+      );
+
+  Future<void> _addEntry(int bookId, int recipeId) async {
     try {
       await _api.apiRecipeBookEntryCreate(
         recipeBookEntry: api.RecipeBookEntry(
@@ -164,11 +323,11 @@ class TandoorBookRepository implements BookRepository {
       }
       if (existing.isEmpty) rethrow;
     }
-  });
+  }
 
   @override
-  Future<void> remove(int bookId, int recipeId) => guardRequest(() async {
-    for (final entry in await _entries(book: bookId, recipe: recipeId)) {
+  Future<void> remove(RecipeBook book, int recipeId) => guardRequest(() async {
+    for (final entry in await _entries(book: book.id, recipe: recipeId)) {
       try {
         await _api.apiRecipeBookEntryDestroy(
           id: requireId(entry.id, 'RecipeBookEntry'),
@@ -178,30 +337,34 @@ class TandoorBookRepository implements BookRepository {
         if (e.response?.statusCode != 404) rethrow;
       }
     }
+    if (book.openKeywordId case final keyword?) {
+      await _changeKeywords(recipeId, {
+        'keywords_remove': [keyword],
+      });
+    }
   });
 
   @override
   Future<RecipeBookList> booksContaining(int recipeId) =>
       guardRequest(() async {
-        final userId = _currentUser.id();
-        final entries = await _entries(recipe: recipeId);
-        final id = await userId;
-        final books = <int, RecipeBook>{};
-        for (final entry in entries) {
-          final book = entry.bookContent?.toDomain(userId: id);
-          if (book == null) {
-            throw const FormatException('RecipeBookEntry without its book');
-          }
-          books[book.id] = book;
+        final [entries as List<api.RecipeBookEntry>, all as RecipeBookList] =
+            await Future.wait<Object>([_entries(recipe: recipeId), books()]);
+        final ids = {for (final entry in entries) entry.book};
+        if (all.books.any((book) => book.isOpen && !ids.contains(book.id))) {
+          final recipe = requireBody(
+            (await _api.apiRecipeRetrieve(id: recipeId)).data,
+          ).toDomain();
+          final keywords = {for (final keyword in recipe.keywords) keyword.id};
+          ids.addAll([
+            for (final book in all.books)
+              if (keywords.contains(book.openKeywordId)) book.id,
+          ]);
         }
-        // As Tandoor orders [books].
         return RecipeBookList(
-          books: books.values.toList()
-            ..sort(
-              (a, b) => a.order != b.order
-                  ? a.order.compareTo(b.order)
-                  : a.id.compareTo(b.id),
-            ),
+          books: [
+            for (final book in all.books)
+              if (ids.contains(book.id)) book,
+          ],
         );
       });
 

@@ -164,8 +164,8 @@ void main() {
       await openPage(tester, 'Teilen mit');
       expect(
         find.text(
-          'Ausgewählte Personen können das Buch ansehen, aber nichts daran '
-          'ändern.',
+          'Ausgewählte Personen können das Buch ansehen. Rezepte hinzufügen '
+          'können sie nur, wenn du das im Buch erlaubst.',
         ),
         findsOneWidget,
       );
@@ -446,6 +446,74 @@ void main() {
       await goBack(tester);
       expect(dialog(), findsNothing);
       expect(find.byType(BookEditorScreen), findsNothing);
+    });
+  });
+
+  group('others can add recipes', () {
+    const title = 'Andere dürfen Rezepte hinzufügen';
+
+    testWidgets('opens a book and closes it again', (tester) async {
+      await openEdit(tester);
+      await tick(tester, find.text(title));
+      // An open book has no saved search to choose.
+      expect(find.text('Dynamisch'), findsNothing);
+      await tapButton(tester, 'Speichern');
+      expect(books.list.first.isOpen, isTrue);
+
+      await tester.tap(find.byTooltip('Bearbeiten'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+      await tick(tester, find.text(title));
+      expect(find.text('Keine Suche'), findsOneWidget);
+      await tapButton(tester, 'Speichern');
+      expect(books.list.first.isDynamic, isFalse);
+    });
+
+    testWidgets('a book opened on another device stays open', (tester) async {
+      await openEdit(tester);
+      final elsewhere = _mine.copyWith(savedSearch: openSearch(1, _mine.name));
+      books.list[0] = elsewhere;
+      await tester.enterText(nameField(), 'Schnell');
+      await tapButton(tester, 'Speichern');
+
+      expect(books.list.first, elsewhere.copyWith(name: 'Schnell'));
+    });
+
+    testWidgets('does not go with a saved search', (tester) async {
+      await openNew(tester);
+      await openPage(tester, 'Dynamisch');
+      await tick(tester, find.text('Unter 20 Minuten'));
+
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        isNull,
+      );
+      expect(
+        find.text('Geht nicht zusammen mit einer gespeicherten Suche.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('trying again does not create the book twice', (tester) async {
+      await openNew(tester);
+      await tester.enterText(nameField(), 'Gäste');
+      await tick(tester, find.text(title));
+      books.openFailure = const ServerFailure();
+      await tapButton(tester, 'Speichern');
+      expect(
+        find.textContaining('Das Buch konnte nicht gespeichert werden'),
+        findsOneWidget,
+      );
+
+      books.openFailure = null;
+      await tapButton(tester, 'Speichern');
+
+      expect(books.list, hasLength(3));
+      expect(books.list.last.isOpen, isTrue);
+      expect(find.text('Buch "Gäste" angelegt'), findsOneWidget);
     });
   });
 

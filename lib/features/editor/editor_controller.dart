@@ -288,7 +288,7 @@ class RecipeEditor extends _$RecipeEditor {
   EditorState _offer(EditorState state, StoredDraft? stored) {
     if (stored == null) return state;
     final changed =
-        stored.draft != state.original ||
+        stored.draft.withBookKeywordsOf(state.original) != state.original ||
         (stored.pictures != null &&
             !samePictures(state.storedPictures, stored.pictures!));
     if (!changed) {
@@ -306,7 +306,7 @@ class RecipeEditor extends _$RecipeEditor {
     if (current == null || stored == null || current.saving) return;
     state = AsyncData(
       current._copyWith(
-        draft: stored.draft,
+        draft: stored.draft.withBookKeywordsOf(current.original),
         pictures: switch (stored.pictures) {
           final pictures? => _stillThere(pictures, current.storedPictures),
           null => null,

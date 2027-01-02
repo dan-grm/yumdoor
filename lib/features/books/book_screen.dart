@@ -268,9 +268,10 @@ class _RecipesState extends ConsumerState<_Recipes> {
                       children: [
                         const _BackButton(),
                         const Spacer(),
-                        // Only the owner changes a book and its recipes
-                        // (docs/TANDOOR_API.md#recipe-books).
-                        if (book.own) ...[
+                        // Only the owner changes a book, and its recipes
+                        // unless it is open
+                        // (docs/TANDOOR_API.md#open-books).
+                        if (book.canAdd)
                           OfflineDisabled(
                             fromCache: fromCache,
                             builder: (context, enabled) => RoundIconButton(
@@ -283,8 +284,8 @@ class _RecipesState extends ConsumerState<_Recipes> {
                                   : null,
                             ),
                           ),
+                        if (book.own)
                           _EditButton(book: book, fromCache: fromCache),
-                        ],
                       ],
                     ),
                     SizedBox(height: t.space3),
@@ -425,9 +426,9 @@ class _RecipesState extends ConsumerState<_Recipes> {
         ),
       ];
     }
-    // Only what was added can be removed, and only by the owner; all of a
-    // plain book was.
-    final entries = widget.book.own && widget.book.isDynamic
+    // What was added can be removed by the owner, and what others added to an
+    // open book by everyone; all of a plain book was added.
+    final entries = widget.book.canAdd && widget.book.isDynamic
         ? ref.watch(bookEntryIdsProvider(widget.book.id))
         : null;
     final foods = [
@@ -659,7 +660,7 @@ class _Empty extends StatelessWidget {
               ),
               SizedBox(height: t.space2),
             ],
-            if (book.own)
+            if (book.canAdd)
               OfflineDisabled(
                 fromCache: fromCache,
                 builder: (context, enabled) => PillButton(
@@ -700,8 +701,9 @@ enum _RecipeAction { remove, retry }
 
 /// The menu of a recipe in a book: remove it, with undo. Disabled, with the
 /// reason as the only entry, where the user can't: the recipe is only in the
-/// book through its saved search, or the book is shared with them (only the
-/// owner removes recipes, docs/TANDOOR_API.md#recipe-books).
+/// book through its saved search, or the book is someone else's and not open,
+/// or the owner added the recipe before it was
+/// (docs/TANDOOR_API.md#open-books).
 class _RecipeMenu extends ConsumerWidget {
   const _RecipeMenu({
     required this.book,
@@ -749,7 +751,7 @@ class _RecipeMenu extends ConsumerWidget {
         context.l10n.bookChangeFailed(failureMessage(context, failure));
 
     try {
-      await repository.remove(book.id, recipe.id);
+      await repository.remove(book, recipe.id);
     } on Failure catch (failure) {
       say((context) => failed(context, failure));
       return;
@@ -761,7 +763,7 @@ class _RecipeMenu extends ConsumerWidget {
         label: messenger.context.l10n.bookUndo,
         onPressed: () async {
           try {
-            await repository.add(book.id, recipe.id);
+            await repository.add(book, recipe.id);
           } on Failure catch (failure) {
             say((context) => failed(context, failure));
             return;
@@ -776,16 +778,19 @@ class _RecipeMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final reason = !book.own
+    final reason = !book.canAdd
         ? l10n.bookRemoveOwnerOnly(book.owner.name)
-        : isEntry == false
+        : !book.own && isEntry == true
+        ? l10n.bookRemoveAddedByOwner(book.owner.name)
+        : !book.isOpen && isEntry == false
         ? l10n.bookRemoveDynamicOnly
         : null;
     return OfflineDisabled(
       fromCache: fromCache,
       builder: (context, enabled) => PopupMenuButton<_RecipeAction>(
         enabled:
-            enabled && (!book.own || isEntry != null || onRetryEntry != null),
+            enabled &&
+            (!book.canAdd || isEntry != null || onRetryEntry != null),
         tooltip: l10n.bookRecipeMenu(recipe.name),
         icon: const Icon(Icons.more_vert_rounded),
         iconColor: t.inkMuted,

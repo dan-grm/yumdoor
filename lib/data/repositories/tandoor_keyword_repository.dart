@@ -4,6 +4,7 @@ import '../../core/cancellation.dart';
 import '../../domain/models/keyword.dart';
 import '../../domain/models/result_page.dart';
 import '../../domain/repositories/keyword_repository.dart';
+import '../../domain/services/book_keyword.dart';
 import '../api/api_failures.dart';
 import '../mappers/keyword_mapper.dart';
 import '../mappers/mapping.dart';
@@ -26,7 +27,7 @@ class TandoorKeywordRepository implements KeywordRepository {
     );
     return [
       for (final keyword in requireBody(response.data).results)
-        keyword.toDomain(),
+        if (!isBookKeyword(keyword.name)) keyword.toDomain(),
     ];
   });
 
@@ -46,7 +47,10 @@ class TandoorKeywordRepository implements KeywordRepository {
       )).data,
     );
     return ResultPage(
-      items: [for (final keyword in response.results) keyword.toDomain()],
+      items: [
+        for (final keyword in response.results)
+          if (!isBookKeyword(keyword.name)) keyword.toDomain(),
+      ],
       totalCount: response.count,
       hasMore: response.next != null && response.results.isNotEmpty,
     );

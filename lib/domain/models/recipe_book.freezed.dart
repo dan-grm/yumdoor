@@ -15,8 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RecipeBook {
 
- int get id; String get name; String get description;/// Who created it. Only they can edit or delete it, or remove recipes
-/// from it; the users it is shared with can see it and add recipes.
+ int get id; String get name; String get description;/// Who created it. Only they can edit or delete it. The users it is
+/// shared with can see it, and change its recipes if it [isOpen].
  UserRef get owner;/// Whether the current user is the [owner].
  bool get own;/// The users the owner shared it with.
  List<UserRef> get sharedWith;/// The saved search that makes it dynamic, `null` for a plain book.
@@ -253,8 +253,8 @@ class _RecipeBook extends RecipeBook {
 @override final  int id;
 @override final  String name;
 @override@JsonKey() final  String description;
-/// Who created it. Only they can edit or delete it, or remove recipes
-/// from it; the users it is shared with can see it and add recipes.
+/// Who created it. Only they can edit or delete it. The users it is
+/// shared with can see it, and change its recipes if it [isOpen].
 @override final  UserRef owner;
 /// Whether the current user is the [owner].
 @override final  bool own;

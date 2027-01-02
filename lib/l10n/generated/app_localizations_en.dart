@@ -3179,6 +3179,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bookRemoveAddedByOwner(String name) {
+    return 'Only $name can remove this recipe';
+  }
+
+  @override
   String bookRecipeRemoved(String recipe) {
     return 'Removed \"$recipe\" from the book';
   }
@@ -3215,11 +3220,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookEditorSharedHelp =>
-      'Selected people can view the book but not change anything in it.';
+      'Selected people can view the book. They can only add recipes if you allow it in the book.';
 
   @override
   String get bookEditorSharedEmpty =>
       'There is nobody else here to share with.';
+
+  @override
+  String get bookEditorOpenTitle => 'Others can add recipes';
+
+  @override
+  String get bookEditorOpenHelp =>
+      'Everyone who sees the book can then add recipes and remove them again. In Tandoor itself, these recipes get a keyword.';
+
+  @override
+  String get bookEditorOpenNotDynamic =>
+      'Doesn\'t work together with a saved search.';
 
   @override
   String get bookEditorDynamicTitle => 'Dynamic';

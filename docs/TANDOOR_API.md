@@ -792,8 +792,7 @@ Search can also filter by `books`, which leaves out what a dynamic book's filter
 [Recipe search](#recipe-search)).
 
 Yumdoor treats books like playlists (`BookRepository`): recipes are added to a book directly, as entries
-(`RecipeBookEntry`). A saved search (`filter`) is optional and only makes a book dynamic. Yumdoor creates no tags or
-keywords for books.
+(`RecipeBookEntry`). A saved search (`filter`) is optional and only makes a book dynamic.
 
 - **Fields:** `id, name, description, shared` (users), `created_by` (read-only), `filter` (a nested CustomFilter or
   `null`; when written, Tandoor takes its `id` as `filter_id`), `filter_id`, `order`. The list holds the books the user created or that are shared with them, ordered by `order`, then
@@ -803,7 +802,7 @@ keywords for books.
 - **Permissions** (`(CustomIsOwner | (CustomIsShared & IsReadOnlyDRF))` on both view sets): someone a book is shared
   with can only **read** it. Since 2.7 they can't add entries any more either (**404**,
   `RecipeBookEntrySerializer.create` checks the owner). Editing or deleting the book and removing an entry is a **403**.
-  Yumdoor offers none of that for someone else's book.
+  Yumdoor offers none of that for someone else's book, unless it is [open](#open-books).
 - **Writing the saved search:** `filter_id` (new in 2.7, also on create), `null` for a plain book.
   A saved search that doesn't exist (any more) is a **400** `{"filter_id": [...]}`, as is one of someone else that isn't
   shared with the caller. Yumdoor then writes the book without the field, so a new book is plain and a changed one keeps
@@ -832,6 +831,24 @@ keywords for books.
   search) and the last also with `books_and=<id>`, plus `GET /api/recipe-book/<id>/` for the filter's current
   `search`. `filter=<id>` would also count the filter (it works for someone a book is shared with, even if the filter
   isn't shared with them and is missing from their `/api/custom-filter/`), but can't be combined with `books_and`.
+
+### Open books
+
+So that the people a book is shared with can add recipes, its owner can open it (`BookRepository.setOpen`). Yumdoor then
+creates a keyword `📖 <book name> #<book id>` and a saved search of the same name for it, and makes that the book's
+saved search (`RecipeBook.openKeywordId`). Checked with two users on 2.7.12:
+
+- **Adding and removing** is `PUT /api/recipe/batch_update/` with `{"recipes": [id], "keywords_add": [id]}` or
+  `keywords_remove`. It changes nothing else of the recipe, and every member of the space may do it for each recipe
+  they can see (`RecipeViewSet.batch_update`); Tandoor's guests can't. Unknown recipes and keywords are **ignored** with a
+  200, so Yumdoor asks for the keyword first.
+- So everyone in the space can change what is in an open book, not only those it is shared with.
+- **Entries** from before stay entries; only the owner can remove them.
+- **Closing** adds the recipes as entries, then deletes the keyword, and the saved search. Recipes the owner can't see
+  (someone else's private ones) are lost from the book.
+- **The keyword is hidden** (`isBookKeyword`) in pickers, lists, search and on recipes. `Recipe.keywords` still has it,
+  because saving a recipe writes all its keywords. Tandoor's own app shows it.
+- **Names are unique per space** for keywords (at most 64 characters) and saved searches, hence the book's id in them.
 
 ## Recipe import
 

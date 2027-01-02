@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/book_keyword.dart';
 import 'food.dart';
 import 'keyword.dart';
 import 'recipe_step.dart';
@@ -65,7 +66,11 @@ abstract class Recipe with _$Recipe {
     name: name,
     description: description,
     image: image,
-    keywords: keywords,
+    // As in the lists from the server: without those of open books.
+    keywords: [
+      for (final keyword in keywords)
+        if (!isBookKeyword(keyword.name)) keyword,
+    ],
     foods: foods,
     servings: servings,
     servingsText: servingsText,

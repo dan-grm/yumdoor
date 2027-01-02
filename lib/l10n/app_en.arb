@@ -1450,6 +1450,14 @@
       }
     }
   },
+  "bookRemoveAddedByOwner": "Only {name} can remove this recipe",
+  "@bookRemoveAddedByOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bookRecipeRemoved": "Removed \"{recipe}\" from the book",
   "@bookRecipeRemoved": {
     "description": "Snackbar after removing a recipe from a book, with an undo action.",
@@ -1491,7 +1499,7 @@
       }
     }
   },
-  "bookEditorSharedHelp": "Selected people can view the book but not change anything in it.",
+  "bookEditorSharedHelp": "Selected people can view the book. They can only add recipes if you allow it in the book.",
   "@bookEditorSharedHelp": {
     "description": "Help under the sharing heading of the book editor."
   },
@@ -1499,6 +1507,9 @@
   "@bookEditorSharedEmpty": {
     "description": "Shown in the book editor when the space has no other users."
   },
+  "bookEditorOpenTitle": "Others can add recipes",
+  "bookEditorOpenHelp": "Everyone who sees the book can then add recipes and remove them again. In Tandoor itself, these recipes get a keyword.",
+  "bookEditorOpenNotDynamic": "Doesn't work together with a saved search.",
   "bookEditorDynamicTitle": "Dynamic",
   "@bookEditorDynamicTitle": {
     "description": "Heading of the section of the book editor where the user picks a saved search that makes the book dynamic."

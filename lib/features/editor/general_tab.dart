@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../design/components/filter_chips.dart';
 import '../../design/design.dart';
 import '../../domain/models/recipe_draft.dart';
+import '../../domain/services/book_keyword.dart';
 import '../../domain/services/recipe_draft_validation.dart';
 import '../../l10n/l10n.dart';
 import 'delete_recipe.dart';
@@ -239,14 +240,16 @@ class _Keywords extends StatelessWidget {
           runSpacing: t.space2,
           children: [
             for (final (index, keyword) in keywords.indexed)
-              SelectedFilterChip(
-                label: keyword.name,
-                removeLabel: l10n.editorRemoveKeyword(keyword.name),
-                onRemove: switch (onRemove) {
-                  final onRemove? => () => onRemove(index),
-                  null => null,
-                },
-              ),
+              // Those of open books stay as they are.
+              if (!isBookKeyword(keyword.name))
+                SelectedFilterChip(
+                  label: keyword.name,
+                  removeLabel: l10n.editorRemoveKeyword(keyword.name),
+                  onRemove: switch (onRemove) {
+                    final onRemove? => () => onRemove(index),
+                    null => null,
+                  },
+                ),
             AddFilterChip(
               label: l10n.editorAddKeyword,
               tooltip: l10n.editorAddKeywordTooltip,
