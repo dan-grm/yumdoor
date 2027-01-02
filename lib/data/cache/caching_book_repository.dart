@@ -181,14 +181,19 @@ class CachingBookRepository implements BookRepository {
   Future<RecipeBook> update(RecipeBook book) => _remote.update(book);
 
   @override
-  Future<void> delete(int id) => _remote.delete(id);
+  Future<RecipeBook> setOpen(RecipeBook book, bool open) =>
+      _remote.setOpen(book, open);
 
   @override
-  Future<void> add(int bookId, int recipeId) => _remote.add(bookId, recipeId);
+  Future<void> delete(RecipeBook book) => _remote.delete(book);
 
   @override
-  Future<void> remove(int bookId, int recipeId) =>
-      _remote.remove(bookId, recipeId);
+  Future<void> add(RecipeBook book, int recipeId) =>
+      _remote.add(book, recipeId);
+
+  @override
+  Future<void> remove(RecipeBook book, int recipeId) =>
+      _remote.remove(book, recipeId);
 
   @override
   Future<RecipeBookList> booksContaining(int recipeId) => _read(

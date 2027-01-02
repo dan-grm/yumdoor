@@ -398,6 +398,36 @@ void main() {
       expect(find.text('Rückgängig'), findsNothing);
     });
 
+    testWidgets('adds to and removes from an open book of someone else', (
+      tester,
+    ) async {
+      books.list[2] = _shared.copyWith(
+        savedSearch: openSearch(3, _shared.name),
+      );
+      addEntries(3, {3: 'Bohneneintopf'});
+      recipes.bookEntries[3] = {3};
+      books.summaries[2] = _summary(2, 'Apfelkuchen');
+      await pumpBook(tester, 3);
+      await open(tester);
+
+      // Lena added this one before.
+      await tester.tap(find.text('Bohneneintopf').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Nur Lena kann dieses Rezept entfernen'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Apfelkuchen').last);
+      await tester.pumpAndSettle();
+      expect(books.found[3]!.single.id, 2);
+
+      await tester.tap(find.text('Apfelkuchen').last);
+      await tester.pumpAndSettle();
+      expect(books.found[3], isEmpty);
+      expect(find.text('Aus Lenas Lieblinge entfernt'), findsOneWidget);
+    });
+
     testWidgets('says when adding failed', (tester) async {
       await pumpBook(tester, 1);
       await open(tester);

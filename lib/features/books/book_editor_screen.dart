@@ -83,7 +83,14 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
 
   /// The users the book is shared with.
   late var _shared = widget.book?.sharedWith ?? const <UserRef>[];
-  late SavedFilter? _savedSearch = widget.book?.savedSearch;
+  late SavedFilter? _savedSearch = widget.book?.chosenSearch;
+
+  /// Whether others can add recipes.
+  late var _open = widget.book?.isOpen ?? false;
+
+  /// The book as it is on the server: changed by a save that then failed part
+  /// way, which the next one continues.
+  late RecipeBook? _stored = widget.book;
 
   var _showNameError = false;
   var _busy = false;
@@ -110,7 +117,8 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
     final book = widget.book;
     return _name.text.trim() != (book?.name ?? '') ||
         _description.text.trim() != (book?.description.trim() ?? '') ||
-        _savedSearch?.id != book?.savedSearch?.id ||
+        _savedSearch?.id != book?.chosenSearch?.id ||
+        _open != (book?.isOpen ?? false) ||
         !setEquals(
           {for (final user in _shared) user.id},
           {for (final user in book?.sharedWith ?? const <UserRef>[]) user.id},
@@ -170,7 +178,7 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
       context,
       (_) => BookSearchPage(
         selected: _savedSearch,
-        original: widget.book?.savedSearch,
+        original: widget.book?.chosenSearch,
       ),
     );
     if (choice != null) _change(() => _savedSearch = choice.search);
@@ -186,31 +194,45 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
     final repository = ref.read(bookRepositoryProvider);
     final container = ProviderScope.containerOf(context, listen: false);
     final navigator = Navigator.of(context);
-    final existing = widget.book;
     final sharedWith = _shared;
-    final savedSearch = _savedSearch;
+    final open = _open;
+    final savedSearch = open ? null : _savedSearch;
+    final description = _description.text.trim();
     setState(() {
       _busy = true;
       _error = null;
     });
-    final RecipeBook saved;
+    RecipeBook saved;
     try {
-      saved = existing == null
-          ? await repository.create(
-              name: name,
-              description: _description.text.trim(),
-              sharedWith: sharedWith,
-              savedSearch: savedSearch,
-            )
-          : await repository.update(
-              existing.copyWith(
-                name: name,
-                description: _description.text.trim(),
-                sharedWith: sharedWith,
-                savedSearch: savedSearch,
-              ),
-            );
+      if (_stored case var stored?) {
+        // First, as closing needs the saved search the book has.
+        if (stored.isOpen && !open) {
+          _stored = stored = await repository.setOpen(stored, false);
+        }
+        saved = await repository.update(
+          stored.copyWith(
+            name: name,
+            description: description,
+            sharedWith: sharedWith,
+            savedSearch: stored.isOpen ? stored.savedSearch : savedSearch,
+          ),
+        );
+      } else {
+        saved = await repository.create(
+          name: name,
+          description: description,
+          sharedWith: sharedWith,
+          savedSearch: savedSearch,
+        );
+      }
+      _stored = saved;
+      if (open && !saved.isOpen) {
+        _stored = saved = await repository.setOpen(saved, true);
+      }
     } on Failure catch (failure) {
+      // Part of it may be saved.
+      container.invalidate(booksProvider);
+      bookContentsChanged(container);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -226,7 +248,7 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
     bookContentsChanged(container);
     if (!mounted) return;
     navigator.pop((
-      existing == null ? BookEditOutcome.created : BookEditOutcome.saved,
+      widget.book == null ? BookEditOutcome.created : BookEditOutcome.saved,
       saved,
     ));
   }
@@ -264,7 +286,7 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
       _error = null;
     });
     try {
-      await repository.delete(book.id);
+      await repository.delete(_stored ?? book);
     } on Failure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -390,11 +412,34 @@ class _BookEditorScreenState extends ConsumerState<BookEditorScreen> {
         onTap: _busy ? null : () => unawaited(_chooseUsers()),
       ),
       Divider(height: t.space1, color: t.line),
-      _ValueRow(
-        label: l10n.bookEditorDynamicTitle,
-        value: _savedSearch?.name ?? l10n.bookEditorDynamicNone,
-        onTap: _busy ? null : () => unawaited(_chooseSearch()),
+      SwitchListTile(
+        value: _open,
+        // A book has one saved search, and an open one needs it.
+        onChanged: _busy || _savedSearch != null
+            ? null
+            : (value) => _change(() => _open = value),
+        title: Text(
+          l10n.bookEditorOpenTitle,
+          style: t.label.copyWith(color: t.ink),
+        ),
+        subtitle: Text(
+          _savedSearch == null
+              ? l10n.bookEditorOpenHelp
+              : l10n.bookEditorOpenNotDynamic,
+          style: t.caption.copyWith(color: t.inkMuted),
+        ),
+        contentPadding: EdgeInsets.zero,
+        activeThumbColor: t.onSage,
+        activeTrackColor: t.sage,
       ),
+      if (!_open) ...[
+        Divider(height: t.space1, color: t.line),
+        _ValueRow(
+          label: l10n.bookEditorDynamicTitle,
+          value: _savedSearch?.name ?? l10n.bookEditorDynamicNone,
+          onTap: _busy ? null : () => unawaited(_chooseSearch()),
+        ),
+      ],
       if (editing) ...[
         SizedBox(height: t.space5),
         Align(

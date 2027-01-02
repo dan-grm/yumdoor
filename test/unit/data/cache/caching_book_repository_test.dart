@@ -455,7 +455,7 @@ void main() {
       remote.failure = const OfflineFailure();
 
       await expectLater(
-        repository.add(_plain.id, _stew.id),
+        repository.add(_plain, _stew.id),
         throwsA(isA<OfflineFailure>()),
       );
       await expectLater(

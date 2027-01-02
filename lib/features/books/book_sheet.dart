@@ -48,9 +48,9 @@ Future<void> showBookSheet(
 /// toggling a check adds or removes the recipe right away. "Neues Buch"
 /// creates a book and adds the recipe to it in one step.
 ///
-/// Only the owner of a book changes its recipes
-/// (docs/TANDOOR_API.md#recipe-books); the books of others are disabled and
-/// say why.
+/// Only the owner of a book changes its recipes, unless it is open
+/// (docs/TANDOOR_API.md#open-books); the other books of others are disabled
+/// and say why.
 class BookSheet extends ConsumerStatefulWidget {
   const BookSheet({
     super.key,
@@ -131,14 +131,23 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     });
     try {
       if (add) {
-        await repository.add(book.id, widget.recipeId);
+        await repository.add(book, widget.recipeId);
       } else {
-        await repository.remove(book.id, widget.recipeId);
+        await repository.remove(book, widget.recipeId);
       }
       bookContentsChanged(container);
       if (mounted) {
         setState(
           () => add ? _containing?.add(book.id) : _containing?.remove(book.id),
+        );
+      }
+    } on UnauthorizedFailure catch (failure) {
+      // Added by the owner before the book was open.
+      if (add || book.own) {
+        _failed(failure);
+      } else if (mounted) {
+        setState(
+          () => _error = context.l10n.bookRemoveAddedByOwner(book.owner.name),
         );
       }
     } on Failure catch (failure) {
@@ -161,7 +170,7 @@ class _BookSheetState extends ConsumerState<BookSheet> {
     RecipeBook? book;
     try {
       book = await repository.create(name: name);
-      await repository.add(book.id, widget.recipeId);
+      await repository.add(book, widget.recipeId);
     } on Failure catch (failure) {
       // A book created but without the recipe still shows up in the list;
       // the user can tick it.
@@ -333,7 +342,7 @@ class _BookTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final enabled = !offline && !busy && book.own;
+    final enabled = !offline && !busy && book.canAdd;
     return CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
@@ -342,11 +351,13 @@ class _BookTile extends StatelessWidget {
       onChanged: enabled ? (value) => onChanged(value ?? false) : null,
       title: Text(
         book.name,
-        style: t.label.copyWith(color: book.own ? t.ink : t.inkMuted),
+        style: t.label.copyWith(color: book.canAdd ? t.ink : t.inkMuted),
       ),
       subtitle: !book.own
           ? Text(
-              l10n.bookSheetOwnerOnly(book.owner.name),
+              book.canAdd
+                  ? l10n.recipeBooksOwner(book.owner.name)
+                  : l10n.bookSheetOwnerOnly(book.owner.name),
               style: t.caption.copyWith(color: t.inkMuted),
             )
           : null,

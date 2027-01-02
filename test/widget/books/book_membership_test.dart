@@ -232,6 +232,48 @@ void main() {
       expect(books.entries[3] ?? const <int>{}, isEmpty);
     });
 
+    testWidgets('an open book of someone else can be changed', (tester) async {
+      books.list[2] = _shared.copyWith(
+        savedSearch: openSearch(3, _shared.name),
+      );
+      books.summaries[carrots] = _summary(carrots, 'Ofenkarotten');
+      await openSheet(tester);
+      expect(
+        find.descendant(
+          of: box('Lenas Lieblinge'),
+          matching: find.text('von Lena'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(box('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+      expect(books.found[3]!.single.id, carrots);
+      expect(checked(tester, 'Lenas Lieblinge'), isTrue);
+
+      await tester.tap(box('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+      expect(books.found[3], isEmpty);
+      expect(checked(tester, 'Lenas Lieblinge'), isFalse);
+    });
+
+    testWidgets('what the owner added to an open book stays', (tester) async {
+      books.list[2] = _shared.copyWith(
+        savedSearch: openSearch(3, _shared.name),
+      );
+      addEntry(3, carrots, 'Ofenkarotten');
+      await openSheet(tester);
+
+      await tester.tap(box('Lenas Lieblinge'));
+      await tester.pumpAndSettle();
+
+      expect(checked(tester, 'Lenas Lieblinge'), isTrue);
+      expect(
+        find.text('Nur Lena kann dieses Rezept entfernen'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('"Neues Buch" creates the book and adds the recipe', (
       tester,
     ) async {
@@ -391,6 +433,37 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Aus Buch entfernen'), findsNothing);
+    });
+
+    testWidgets('in an open book everyone removes what was added since', (
+      tester,
+    ) async {
+      books.list[2] = _shared.copyWith(
+        savedSearch: openSearch(3, _shared.name),
+      );
+      addEntry(3, 7, 'Zucchinipfanne');
+      books.summaries[2] = _summary(2, 'Apfelkuchen');
+      books.found[3] = [books.summaries[2]!];
+      await pumpBook(tester, 3);
+      expect(find.byTooltip('Rezept hinzufügen'), findsOneWidget);
+      expect(find.byTooltip('Bearbeiten'), findsNothing);
+
+      await openMenu(tester, 'Zucchinipfanne');
+      expect(
+        find.text('Nur Lena kann dieses Rezept entfernen'),
+        findsOneWidget,
+      );
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      await openMenu(tester, 'Apfelkuchen');
+      await tester.tap(find.text('Aus Buch entfernen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apfelkuchen'), findsNothing);
+
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apfelkuchen'), findsOneWidget);
     });
 
     testWidgets('in a shared book only the owner removes', (tester) async {

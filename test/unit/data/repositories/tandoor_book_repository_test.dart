@@ -9,6 +9,7 @@ import 'package:yumdoor/data/mappers/book_mapper.dart';
 import 'package:yumdoor/data/repositories/tandoor_book_repository.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
 import 'package:yumdoor/domain/models/recipe_query.dart';
+import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
@@ -47,7 +48,11 @@ void main() {
 
   /// The recipe searches the repository made.
   final searches = <({RecipeQuery query, int page, int pageSize})>[];
-  setUp(searches.clear);
+  var searchResults = const <RecipeSummary>[];
+  setUp(() {
+    searches.clear();
+    searchResults = const [];
+  });
 
   /// Answers the current user's preferences itself; everything else from
   /// [respond].
@@ -72,7 +77,12 @@ void main() {
         dio,
         searchRecipes: (query, {page = 1, pageSize = 25, cancel}) async {
           searches.add((query: query, page: page, pageSize: pageSize));
-          return const ResultPage(items: [], totalCount: 0, hasMore: false);
+          final found = searchResults;
+          return ResultPage(
+            items: found,
+            totalCount: found.length,
+            hasMore: false,
+          );
         },
       ),
       adapter,
@@ -266,7 +276,7 @@ void main() {
         (_) => jsonResponse({'id': 1, 'book': 112, 'recipe': 7}, status: 201),
       );
 
-      await books.add(112, 7);
+      await books.add(domainBook(0), 7);
 
       final request = apiRequests(adapter).single;
       expect(request.uri.path, '/tandoor/api/recipe-book-entry/');
@@ -285,7 +295,7 @@ void main() {
             : jsonResponse(entries),
       );
 
-      await books.add(112, 370);
+      await books.add(domainBook(0), 370);
 
       final check = apiRequests(adapter).last;
       expect(check.uri.queryParameters, containsPair('book', '112'));
@@ -299,7 +309,10 @@ void main() {
             : jsonResponse(page([])),
       );
 
-      await expectLater(books.add(112, 1), throwsA(isA<ServerFailure>()));
+      await expectLater(
+        books.add(domainBook(0), 1),
+        throwsA(isA<ServerFailure>()),
+      );
     });
 
     test('removes a recipe by its entry', () async {
@@ -311,7 +324,7 @@ void main() {
             : ResponseBody.fromString('', 204),
       );
 
-      await books.remove(112, 370);
+      await books.remove(domainBook(0), 370);
 
       final [list, delete] = apiRequests(adapter);
       expect(list.uri.queryParameters, containsPair('book', '112'));
@@ -329,33 +342,232 @@ void main() {
             : jsonResponse({'detail': 'Not found.'}, status: 404),
       );
 
-      await books.remove(112, 370);
+      await books.remove(domainBook(0), 370);
     });
 
     test('removing a recipe that is not in the book is no error', () async {
       final (books, adapter) = repository((_) => jsonResponse(page([])));
 
-      await books.remove(112, 1);
+      await books.remove(domainBook(0), 1);
 
       expect(apiRequests(adapter).single.method, 'GET');
     });
 
     test('lists the books a recipe is in', () async {
       final (books, adapter) = repository(
-        (_) => jsonResponse(tandoorFixture('recipe_book_entry_list.json')),
+        (request) => jsonResponse(
+          request.uri.path.contains('/recipe-book/')
+              ? page([bookJson(0), bookJson(1), bookJson(2)])
+              : tandoorFixture('recipe_book_entry_list.json'),
+        ),
       );
 
       final result = (await books.booksContaining(370)).books;
 
-      expect(
-        apiRequests(adapter).single.uri.queryParameters,
-        containsPair('recipe', '370'),
-      );
+      // No open book, so the recipe isn't needed.
+      final [entries, _] = apiRequests(adapter);
+      expect(entries.uri.queryParameters, containsPair('recipe', '370'));
       expect(
         [for (final book in result) book.name],
         ['Unsere Lieblingsrezepte', "Ben's baking"],
       );
       expect([for (final book in result) book.own], [true, false]);
+    });
+  });
+
+  group('an open book', () {
+    const keyword = {'id': 77, 'name': '📖 Lieblinge #112', 'label': ''};
+    const filter = {
+      'id': 55,
+      'name': '📖 Lieblinge #112',
+      'search': '{"keywords_and": [77], "version": "2"}',
+      'shared': <Object>[],
+      'created_by': annaId,
+    };
+    final openJson = {...bookJson(0), 'name': 'Lieblinge', 'filter': filter};
+    final open = api.standardSerializers
+        .deserializeWith(api.RecipeBook.serializer, openJson)!
+        .toDomain(userId: annaId);
+
+    /// Method and path (without the server's) of each request.
+    List<String> calls(FakeHttpAdapter adapter) => [
+      for (final r in apiRequests(adapter))
+        '${r.method} ${r.uri.path.replaceFirst('/tandoor/api/', '')}',
+    ];
+
+    ResponseBody answer(RequestOptions request) {
+      final path = request.uri.path;
+      if (request.method == 'DELETE') return ResponseBody.fromString('', 204);
+      if (path.contains('/keyword/')) return jsonResponse(keyword);
+      if (path.contains('/custom-filter/')) {
+        return jsonResponse(request.method == 'GET' ? page(const []) : filter);
+      }
+      if (path.contains('/recipe-book-entry/')) {
+        return jsonResponse(
+          request.method == 'GET'
+              ? page(const [])
+              : {'id': 1, 'book': 112, 'recipe': 7},
+        );
+      }
+      if (path.contains('/recipe-book/')) {
+        return jsonResponse(
+          (body(request)! as Map)['filter_id'] == null
+              ? {...openJson, 'filter': null}
+              : openJson,
+        );
+      }
+      return jsonResponse(const <String, Object?>{});
+    }
+
+    test('gets a keyword and a saved search for it', () async {
+      final (books, adapter) = repository(answer);
+
+      final result = await books.setOpen(
+        open.copyWith(savedSearch: null),
+        true,
+      );
+
+      expect(result.openKeywordId, 77);
+      expect(calls(adapter), [
+        'POST keyword/',
+        'GET custom-filter/',
+        'POST custom-filter/',
+        'PATCH recipe-book/112/',
+      ]);
+      final [created, _, search, patch] = apiRequests(adapter);
+      expect((body(created)! as Map)['name'], '📖 Lieblinge #112');
+      expect((body(search)! as Map)['name'], '📖 Lieblinge #112');
+      expect(
+        jsonDecode((body(search)! as Map)['search'] as String),
+        containsPair('keywords_and', [77]),
+      );
+      expect(body(patch), {'filter_id': 55});
+    });
+
+    test('uses the saved search an earlier try left', () async {
+      final (books, adapter) = repository(
+        (request) =>
+            request.method == 'GET' &&
+                request.uri.path.contains('/custom-filter/')
+            ? jsonResponse(page(const [filter]))
+            : answer(request),
+      );
+
+      await books.setOpen(open.copyWith(savedSearch: null), true);
+
+      expect(calls(adapter), contains('PATCH custom-filter/55/'));
+      expect(calls(adapter), isNot(contains('POST custom-filter/')));
+    });
+
+    test('keeps its recipes as entries when it is closed', () async {
+      searchResults = const [
+        RecipeSummary(id: 7, name: 'A'),
+        RecipeSummary(id: 8, name: 'B'),
+      ];
+      final (books, adapter) = repository(answer);
+
+      final result = await books.setOpen(open, false);
+
+      expect(result.isDynamic, isFalse);
+      expect(searches.single.query, const RecipeQuery(keywordIds: {77}));
+      // The keyword goes only once every recipe is an entry.
+      expect(calls(adapter), [
+        'POST recipe-book-entry/',
+        'POST recipe-book-entry/',
+        'DELETE keyword/77/',
+        'PATCH recipe-book/112/',
+        'DELETE custom-filter/55/',
+      ]);
+    });
+
+    test('loses nothing if closing fails part way', () async {
+      searchResults = const [RecipeSummary(id: 7, name: 'A')];
+      final (books, adapter) = repository(
+        (request) => request.uri.path.contains('/recipe-book-entry/')
+            ? jsonResponse(const <String, Object?>{}, status: 500)
+            : answer(request),
+      );
+
+      await expectLater(
+        books.setOpen(open, false),
+        throwsA(isA<ServerFailure>()),
+      );
+      expect(calls(adapter), ['POST recipe-book-entry/']);
+    });
+
+    test('recipes are added and removed by keyword', () async {
+      final (books, adapter) = repository(answer);
+
+      await books.add(open.copyWith(own: false), 7);
+      await books.remove(open.copyWith(own: false), 7);
+
+      expect(calls(adapter), [
+        'GET keyword/77/',
+        'PUT recipe/batch_update/',
+        'GET recipe-book-entry/',
+        'PUT recipe/batch_update/',
+      ]);
+      final requests = apiRequests(adapter);
+      expect(body(requests[1]), {
+        'recipes': [7],
+        'keywords_add': [77],
+      });
+      expect(body(requests[3]), {
+        'recipes': [7],
+        'keywords_remove': [77],
+      });
+    });
+
+    test('adding fails if it was closed meanwhile', () async {
+      final (books, _) = repository(
+        (request) => request.uri.path.contains('/keyword/')
+            ? jsonResponse(const {'detail': 'Not found.'}, status: 404)
+            : answer(request),
+      );
+
+      await expectLater(books.add(open, 7), throwsA(isA<NotFoundFailure>()));
+    });
+
+    test('is found by the keyword of the recipe', () async {
+      final recipe = tandoorFixture('recipe_apfelkuchen.json')! as Map;
+      final (books, _) = repository((request) {
+        final path = request.uri.path;
+        if (path.contains('/recipe-book-entry/')) return answer(request);
+        if (path.contains('/recipe-book/')) {
+          return jsonResponse(page([openJson, bookJson(1)]));
+        }
+        return jsonResponse({
+          ...recipe,
+          'keywords': [keyword],
+        });
+      });
+
+      final found = await books.booksContaining(7);
+
+      expect(found.books, [open]);
+    });
+
+    test('takes its keyword along when it is renamed or deleted', () async {
+      final (books, adapter) = repository(
+        (request) =>
+            request.uri.path.contains('/recipe-book/112/') &&
+                request.method == 'PATCH'
+            ? jsonResponse({...openJson, 'name': 'Neu'})
+            : answer(request),
+      );
+
+      await books.update(open.copyWith(name: 'Neu'));
+      await books.delete(open);
+
+      expect(calls(adapter), [
+        'PATCH recipe-book/112/',
+        'PATCH keyword/77/',
+        'PATCH custom-filter/55/',
+        'DELETE recipe-book/112/',
+        'DELETE keyword/77/',
+        'DELETE custom-filter/55/',
+      ]);
+      expect((body(apiRequests(adapter)[1])! as Map)['name'], '📖 Neu #112');
     });
   });
 
@@ -496,6 +708,9 @@ void main() {
       (_) => jsonResponse({'detail': 'nope'}, status: 403),
     );
 
-    await expectLater(books.delete(112), throwsA(isA<UnauthorizedFailure>()));
+    await expectLater(
+      books.delete(domainBook(0)),
+      throwsA(isA<UnauthorizedFailure>()),
+    );
   });
 }

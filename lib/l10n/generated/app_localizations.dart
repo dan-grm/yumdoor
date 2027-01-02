@@ -4850,6 +4850,12 @@ abstract class AppLocalizations {
   /// **'Nur {name} kann Rezepte aus diesem Buch entfernen'**
   String bookRemoveOwnerOnly(String name);
 
+  /// Shown for a recipe that the owner put into the book before others were allowed to.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur {name} kann dieses Rezept entfernen'**
+  String bookRemoveAddedByOwner(String name);
+
   /// Snackbar after removing a recipe from a book, with an undo action.
   ///
   /// In de, this message translates to:
@@ -4901,7 +4907,7 @@ abstract class AppLocalizations {
   /// Help under the sharing heading of the book editor.
   ///
   /// In de, this message translates to:
-  /// **'Ausgewählte Personen können das Buch ansehen, aber nichts daran ändern.'**
+  /// **'Ausgewählte Personen können das Buch ansehen. Rezepte hinzufügen können sie nur, wenn du das im Buch erlaubst.'**
   String get bookEditorSharedHelp;
 
   /// Shown in the book editor when the space has no other users.
@@ -4909,6 +4915,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Außer dir gibt es hier niemanden, mit dem du teilen kannst.'**
   String get bookEditorSharedEmpty;
+
+  /// Switch in the book editor: not only the owner can add and remove recipes.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere dürfen Rezepte hinzufügen'**
+  String get bookEditorOpenTitle;
+
+  /// Explains the switch; Tandoor shows the keyword Yumdoor uses for it.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle, die das Buch sehen, können dann Rezepte hinzufügen und wieder entfernen. In Tandoor selbst bekommen diese Rezepte ein Stichwort.'**
+  String get bookEditorOpenHelp;
+
+  /// Why the switch is disabled while the book has a saved search.
+  ///
+  /// In de, this message translates to:
+  /// **'Geht nicht zusammen mit einer gespeicherten Suche.'**
+  String get bookEditorOpenNotDynamic;
 
   /// Heading of the section of the book editor where the user picks a saved search that makes the book dynamic.
   ///

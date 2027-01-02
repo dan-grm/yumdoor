@@ -4,6 +4,7 @@ import '../../domain/models/ingredient.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_step.dart';
 import '../../domain/models/recipe_summary.dart';
+import '../../domain/services/book_keyword.dart';
 import 'food_mapper.dart';
 import 'keyword_mapper.dart';
 import 'mapping.dart';
@@ -15,7 +16,12 @@ extension RecipeOverviewMapper on api.RecipeOverview {
     name: name,
     description: description ?? '',
     image: optionalUri(image),
-    keywords: [...?keywords?.map((k) => k.toDomain())],
+    // Without those of open books, which aren't about the recipe. A whole
+    // recipe has them, so that saving it keeps them.
+    keywords: [
+      for (final keyword in [...?keywords?.map((k) => k.toDomain())])
+        if (!isBookKeyword(keyword.name)) keyword,
+    ],
     servings: servings ?? 1,
     servingsText: servingsText ?? '',
     workingTime: minutes(workingTime),

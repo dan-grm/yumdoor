@@ -33,22 +33,30 @@ abstract interface class BookRepository {
   /// deleted; the result shows what was saved.
   Future<RecipeBook> update(RecipeBook book);
 
+  /// Opens [book], one of the user's own, for everyone it is shared with to
+  /// add and remove recipes, or closes it again. Opening replaces its saved
+  /// search; closing keeps its recipes, as entries.
+  ///
+  /// If it fails part way, trying again finishes it.
+  Future<RecipeBook> setOpen(RecipeBook book, bool open);
+
   /// Deletes a book of the user's own, with its entries. Its saved search
-  /// stays.
-  Future<void> delete(int id);
+  /// stays, unless it is that of an open book.
+  Future<void> delete(RecipeBook book);
 
-  /// Adds the recipe [recipeId] to the book [bookId]. Owner and the users it
-  /// is shared with can; a recipe already in it stays there once.
-  Future<void> add(int bookId, int recipeId);
+  /// Adds the recipe [recipeId] to [book]. Only the owner can, or for an open
+  /// book everyone; a recipe already in it stays there once.
+  Future<void> add(RecipeBook book, int recipeId);
 
-  /// Removes the recipe [recipeId] from the book [bookId]. Only the owner
-  /// can; a recipe that isn't in it is no error. What the book's saved search
-  /// finds can't be removed.
-  Future<void> remove(int bookId, int recipeId);
+  /// Removes the recipe [recipeId] from [book]. Only the owner can, or for an
+  /// open book everyone; what the owner added before it was open only they
+  /// can remove ([UnauthorizedFailure]). A recipe that isn't in it is no
+  /// error. What a saved search the owner chose finds can't be removed.
+  Future<void> remove(RecipeBook book, int recipeId);
 
   /// The books the recipe [recipeId] was added to, in the order of [books].
-  /// Books whose saved search finds it but that don't hold it as an entry
-  /// aren't included. Offline, as last read for this recipe, if they were
+  /// Books that only a saved search the owner chose puts it in aren't
+  /// included. Offline, as last read for this recipe, if they were
   /// ([RecipeBookList.cachedAt]).
   Future<RecipeBookList> booksContaining(int recipeId);
 

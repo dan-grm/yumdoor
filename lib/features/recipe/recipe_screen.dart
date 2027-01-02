@@ -15,6 +15,7 @@ import '../../domain/models/diet.dart';
 import '../../domain/models/recipe.dart';
 import '../../domain/models/recipe_picture.dart';
 import '../../domain/models/recipe_step.dart';
+import '../../domain/services/book_keyword.dart';
 import '../../domain/services/scaling_service.dart';
 import '../../domain/services/step_template.dart';
 import '../../domain/services/text_match.dart';
@@ -442,6 +443,11 @@ class _TitleBlock extends StatelessWidget {
     final hasTimes =
         recipe.workingTime.inMinutes > 0 || recipe.waitingTime.inMinutes > 0;
     final hasMeta = recipe.rating != null || recipe.lastCooked != null;
+    // The open books are listed below.
+    final keywords = [
+      for (final keyword in recipe.keywords)
+        if (!isBookKeyword(keyword.name)) keyword,
+    ];
     // Not twice if the recipe also has a keyword of that name.
     final diet = switch (certainDiet(recipe.foods)) {
       final diet?
@@ -503,14 +509,14 @@ class _TitleBlock extends StatelessWidget {
             ),
           ),
         ],
-        if (recipe.keywords.isNotEmpty || diet != null) ...[
+        if (keywords.isNotEmpty || diet != null) ...[
           SizedBox(height: t.space3),
           Wrap(
             spacing: t.space2,
             runSpacing: t.space2,
             children: [
               if (diet != null) _DietBadge(diet),
-              for (final keyword in recipe.keywords)
+              for (final keyword in keywords)
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: t.surfaceSunken,

@@ -1,6 +1,7 @@
 @Tags(['integration'])
 library;
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/data/api/tandoor_dio.dart';
@@ -72,7 +73,7 @@ void main() {
     );
     addTearDown(() async {
       try {
-        await anna.books.delete(created.id);
+        await anna.books.delete(created);
       } on NotFoundFailure {
         // Deleted by the test.
       }
@@ -115,7 +116,7 @@ void main() {
       final names = ['Rindergulasch', 'Pfannkuchen'];
       final ids = [for (final name in names) await recipeId(name)];
       for (final id in ids) {
-        await anna.books.add(created.id, id);
+        await anna.books.add(created, id);
       }
 
       final page = await anna.books.addedRecipes(created.id, pageSize: 1);
@@ -174,7 +175,7 @@ void main() {
     expect(plain.isDynamic, isFalse);
     expect(plain.sharedWith, isEmpty);
 
-    await anna.books.delete(created.id);
+    await anna.books.delete(created);
     expect(
       (await anna.books.books()).books.where((b) => b.id == created.id),
       isEmpty,
@@ -195,7 +196,7 @@ void main() {
       name: 'Dynamisch (Test)',
       savedSearch: savedSearch,
     );
-    addTearDown(() => anna.books.delete(created.id));
+    addTearDown(() => anna.books.delete(created));
 
     expect(created.savedSearch?.id, savedSearch.id);
     expect(
@@ -214,10 +215,10 @@ void main() {
     final pfannkuchen = await recipeId('Pfannkuchen');
     final curry = await recipeId('Hähnchen-Curry');
 
-    await anna.books.add(created.id, pfannkuchen);
+    await anna.books.add(created, pfannkuchen);
     // Twice is once.
-    await anna.books.add(created.id, pfannkuchen);
-    await anna.books.add(created.id, curry);
+    await anna.books.add(created, pfannkuchen);
+    await anna.books.add(created, curry);
     expect(await names(RecipeQuery(bookIds: {created.id})), {
       'Pfannkuchen',
       'Hähnchen-Curry',
@@ -226,17 +227,90 @@ void main() {
 
     // Ben, whom it is shared with, can neither add nor remove.
     await expectLater(
-      ben.books.add(created.id, await recipeId('Rindergulasch')),
+      ben.books.add(created, await recipeId('Rindergulasch')),
       throwsA(isA<NotFoundFailure>()),
     );
     await expectLater(
-      ben.books.remove(created.id, curry),
+      ben.books.remove(created, curry),
       throwsA(isA<UnauthorizedFailure>()),
     );
 
-    await anna.books.remove(created.id, curry);
-    await anna.books.remove(created.id, curry);
+    await anna.books.remove(created, curry);
+    await anna.books.remove(created, curry);
     expect(await names(RecipeQuery(bookIds: {created.id})), {'Pfannkuchen'});
+  });
+
+  test('an open book lets others add and remove recipes', () async {
+    final pfannkuchen = await recipeId('Pfannkuchen');
+    final curry = await recipeId('Hähnchen-Curry');
+    final gulasch = await recipeId('Rindergulasch');
+    final created = await createBook(
+      'Offen (Test)',
+      sharedWith: [await user('ben')],
+    );
+    await anna.books.add(created, pfannkuchen);
+    final keywords = (await anna.recipes.fetchRecipe(curry)).keywords;
+
+    final open = await anna.books.setOpen(created, true);
+    expect(open.isOpen, isTrue);
+    final bens = await book(ben, 'Offen (Test)');
+    expect(bens.canAdd, isTrue);
+    await ben.books.add(bens, curry);
+    await ben.books.add(bens, curry);
+    await anna.books.add(open, gulasch);
+
+    Future<Set<String>> found(TandoorRepositories as) async => {
+      for (final r in (await as.books.foundRecipes(open.id)).items) r.name,
+    };
+    expect(await found(anna), {'Hähnchen-Curry', 'Rindergulasch'});
+    expect(await found(ben), {'Hähnchen-Curry', 'Rindergulasch'});
+    expect((await ben.books.recipeCount(bens)).count, 3);
+    expect([
+      for (final b in (await ben.books.booksContaining(curry)).books) b.id,
+    ], contains(open.id));
+
+    // The recipe has the keyword; lists and suggestions don't show it.
+    expect(
+      (await ben.recipes.fetchRecipe(curry)).keywords,
+      hasLength(keywords.length + 1),
+    );
+    expect(await ben.keywords.autocomplete('Offen (Test)'), isEmpty);
+    expect([
+      for (final f in await anna.savedFilters.savedFilters()) f.name,
+    ], isNot(contains(startsWith('📖'))));
+
+    // What Anna added before, only she removes.
+    await expectLater(
+      ben.books.remove(bens, pfannkuchen),
+      throwsA(isA<UnauthorizedFailure>()),
+    );
+    await ben.books.remove(bens, gulasch);
+    expect(await found(anna), {'Hähnchen-Curry'});
+
+    // Closed, it keeps its recipes, and Ben can't add any more.
+    final closed = await anna.books.setOpen(open, false);
+    expect(closed.isDynamic, isFalse);
+    expect(await names(RecipeQuery(bookIds: {open.id})), {
+      'Pfannkuchen',
+      'Hähnchen-Curry',
+    });
+    expect((await anna.recipes.fetchRecipe(curry)).keywords, keywords);
+    await expectLater(
+      ben.books.add(bens, gulasch),
+      throwsA(isA<NotFoundFailure>()),
+    );
+
+    // Closing finishes what an earlier try began: the keyword is gone.
+    final again = await anna.books.setOpen(closed, true);
+    await ben.books.add(await book(ben, 'Offen (Test)'), gulasch);
+    await Dio(
+      BaseOptions(
+        headers: {'Authorization': 'Bearer ${tandoor.token('anna')}'},
+      ),
+    ).deleteUri<Object?>(
+      tandoor.baseUrl.resolve('/api/keyword/${again.openKeywordId}/'),
+    );
+    expect((await anna.books.setOpen(again, false)).isDynamic, isFalse);
   });
 
   test(
@@ -249,7 +323,7 @@ void main() {
         throwsA(isA<UnauthorizedFailure>()),
       );
       await expectLater(
-        ben.books.delete(own.id),
+        ben.books.delete(own),
         throwsA(isA<UnauthorizedFailure>()),
       );
     },

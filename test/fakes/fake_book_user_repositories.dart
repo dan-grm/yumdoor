@@ -1,12 +1,21 @@
 import 'package:yumdoor/core/cancellation.dart';
 import 'package:yumdoor/core/failures.dart';
 import 'package:yumdoor/domain/models/recipe_book.dart';
+import 'package:yumdoor/domain/models/recipe_query.dart';
 import 'package:yumdoor/domain/models/recipe_summary.dart';
 import 'package:yumdoor/domain/models/result_page.dart';
 import 'package:yumdoor/domain/models/saved_filter.dart';
 import 'package:yumdoor/domain/models/user_ref.dart';
 import 'package:yumdoor/domain/repositories/book_repository.dart';
 import 'package:yumdoor/domain/repositories/user_repository.dart';
+import 'package:yumdoor/domain/services/book_keyword.dart';
+
+/// The saved search that makes the book [id] open.
+SavedFilter openSearch(int id, String name) => SavedFilter(
+  id: 900 + id,
+  name: bookKeywordName(id, name),
+  query: RecipeQuery(keywordIds: {800 + id}),
+);
 
 /// [BookRepository] for tests, in memory. Set [failure] to make it throw.
 /// A dynamic book counts only its [entries]; set [savedSearchCounts] for
@@ -86,24 +95,50 @@ class FakeBookRepository implements BookRepository {
     return list[index] = book;
   }
 
+  /// Set to make only [setOpen] throw.
+  Failure? openFailure;
+
   @override
-  Future<void> delete(int id) async {
+  Future<RecipeBook> setOpen(RecipeBook book, bool open) async {
     _check();
-    list.remove(_book(id));
-    entries.remove(id);
+    if (openFailure case final failure?) throw failure;
+    final index = list.indexOf(_book(book.id));
+    if (!open) {
+      (entries[book.id] ??= {}).addAll([
+        for (final recipe in found.remove(book.id) ?? <RecipeSummary>[])
+          recipe.id,
+      ]);
+    }
+    return list[index] = book.copyWith(
+      savedSearch: open ? openSearch(book.id, book.name) : null,
+    );
   }
 
   @override
-  Future<void> add(int bookId, int recipeId) async {
+  Future<void> delete(RecipeBook book) async {
     _check();
-    _book(bookId);
-    (entries[bookId] ??= {}).add(recipeId);
+    list.remove(_book(book.id));
+    entries.remove(book.id);
   }
 
   @override
-  Future<void> remove(int bookId, int recipeId) async {
+  Future<void> add(RecipeBook book, int recipeId) async {
     _check();
-    entries[bookId]?.remove(recipeId);
+    if (_book(book.id).isOpen) {
+      (found[book.id] ??= []).add(summaries[recipeId]!);
+    } else {
+      (entries[book.id] ??= {}).add(recipeId);
+    }
+  }
+
+  @override
+  Future<void> remove(RecipeBook book, int recipeId) async {
+    _check();
+    if (!book.own && (entries[book.id]?.contains(recipeId) ?? false)) {
+      throw const UnauthorizedFailure();
+    }
+    entries[book.id]?.remove(recipeId);
+    if (book.isOpen) found[book.id]?.removeWhere((r) => r.id == recipeId);
   }
 
   @override
@@ -112,7 +147,10 @@ class FakeBookRepository implements BookRepository {
     return RecipeBookList(
       books: [
         for (final book in list)
-          if (entries[book.id]?.contains(recipeId) ?? false) book,
+          if ((entries[book.id]?.contains(recipeId) ?? false) ||
+              (book.isOpen &&
+                  (found[book.id]?.any((r) => r.id == recipeId) ?? false)))
+            book,
       ],
       cachedAt: cachedAt,
     );
@@ -169,7 +207,11 @@ class FakeBookRepository implements BookRepository {
     return (
       count:
           (entries[book.id]?.length ?? 0) +
-          (book.isDynamic ? savedSearchCounts[book.id] ?? 0 : 0),
+          (book.isOpen
+              ? found[book.id]?.length ?? 0
+              : book.isDynamic
+              ? savedSearchCounts[book.id] ?? 0
+              : 0),
       cachedAt: cachedAt,
     );
   }

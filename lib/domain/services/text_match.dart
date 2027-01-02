@@ -1,5 +1,6 @@
 import '../models/food.dart';
 import '../models/keyword.dart';
+import 'book_keyword.dart';
 
 /// Matches names against a search text, ignoring case and accents ("Püree"
 /// matches "puree"), roughly like Tandoor's `icontains` with `unaccent`.
@@ -18,7 +19,9 @@ class TextMatcher {
       contains(food.name) ||
       (food.pluralName != null && contains(food.pluralName!));
 
-  bool keyword(Keyword keyword) => contains(keyword.name);
+  /// The keyword's name contains the text. Those of open books are hidden.
+  bool keyword(Keyword keyword) =>
+      !isBookKeyword(keyword.name) && contains(keyword.name);
 }
 
 /// [text] in lower case without accents: "Crème Brûlée" → "creme brulee".

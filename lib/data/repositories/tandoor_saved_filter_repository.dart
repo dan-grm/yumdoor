@@ -3,6 +3,7 @@ import 'package:tandoor_api/tandoor_api.dart' as api;
 import '../../domain/models/recipe_query.dart';
 import '../../domain/models/saved_filter.dart';
 import '../../domain/repositories/saved_filter_repository.dart';
+import '../../domain/services/book_keyword.dart';
 import '../api/api_failures.dart';
 import '../mappers/mapping.dart';
 import '../mappers/saved_filter_mapper.dart';
@@ -30,7 +31,11 @@ class TandoorSavedFilterRepository implements SavedFilterRepository {
         pageSize: _pageSize,
       );
       final body = requireBody(response.data);
-      filters.addAll(body.results.where((f) => !isSeasonFilter(f.search)));
+      filters.addAll(
+        body.results.where(
+          (f) => !isSeasonFilter(f.search) && !isBookKeyword(f.name),
+        ),
+      );
       if (body.next == null) break;
     }
     final id = await userId;

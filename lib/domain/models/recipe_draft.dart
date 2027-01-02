@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/book_keyword.dart';
 import 'food.dart';
 import 'ingredient.dart';
 import 'keyword.dart';
@@ -63,6 +64,25 @@ abstract class RecipeDraft with _$RecipeDraft {
     sourceUrl: recipe.sourceUrl,
     steps: [for (final step in recipe.steps) StepDraft.fromStep(step)],
   );
+
+  /// This draft in the open books of [recipe]: an older draft doesn't know
+  /// in which books the recipe was put meanwhile.
+  RecipeDraft withBookKeywordsOf(RecipeDraft recipe) {
+    Set<NamedRef> books(RecipeDraft draft) => {
+      for (final keyword in draft.keywords)
+        if (isBookKeyword(keyword.name)) keyword,
+    };
+    final now = books(recipe);
+    final before = books(this);
+    if (now.length == before.length && now.containsAll(before)) return this;
+    return copyWith(
+      keywords: [
+        for (final keyword in keywords)
+          if (!before.contains(keyword)) keyword,
+        ...now,
+      ],
+    );
+  }
 
   /// For keeping unsaved drafts locally.
   factory RecipeDraft.fromJson(Map<String, dynamic> json) =>
